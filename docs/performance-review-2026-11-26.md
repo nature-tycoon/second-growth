@@ -130,6 +130,26 @@ subsystems, a design reviewed first (AGENTS.md).
    (`play-profile` top speed); growth in size steps was dropped in October for being too small a win
    at normal speed, which doesn't apply here.
 
+   **Built 2026-11-27** (`refreshWorld` in js/render3d/scene.js, drawing only). Measured with
+   play-profile top speed and a timer round each part of `refreshWorld`, on the M5 with other sessions
+   running: top speed held 56–60 FPS (capped at 60), not 42–50, but the drawing work matched the review.
+   Two causes, both at top speed only:
+   - *Plants*: a plant pass's last region returns "more" so the next call compares the map again for
+     days that passed meanwhile; at 8 days a second there always are, so a new pass began at once and
+     the 400 ms gap never applied. The plants worked their 4 ms budget nearly every frame (about
+     2 s of plant work per 8 s). At top speed the gap now counts from the end of a pass.
+   - *Water*: every game day ran the water and flood check; on Sumatra most of those rebuild (20–60 ms
+     each). At top speed they now wait 500 ms (`TOP_WATER_MS`), so 2 a second instead of 8. A slower
+     speed, a pause or a player's edit catches up at once.
+
+   A/B against the unchanged code, two runs each (play-profile top speed): Sumatra drawing 10.8/10.0
+   to 7.0/7.1 ms a frame, whole frame (synced) 17.7/16.6 to 11.4/13.6 ms, frame p95 33 to 17 ms;
+   Amazon drawing 10.1/9.7 to 6.5/7.5 ms, synced 20.9/18.8 to 12.6/14.2 ms; plant work per 8 s about
+   2.0 s to 1.0 s on both. Normal speed takes the old path unchanged. Checks: two new cases in
+   `brush-render-check` (both fail on the old code). Still open: a Sumatra water rebuild is a 20–60 ms
+   frame of its own, now twice a second at top speed (and on any day the water changes at normal
+   speed); a patch rebuild of only the water that moved would remove the spike.
+
 **Built 2026-11-26 (items 1–3)**, live with the next release: `perf_sample` carries `draw_<part>_ms`
 and its p95 for each part of the drawing work, and `refresh_hz`; `slow_frames_pct` uses the new
 line; the frame loop paces by the screen's refresh. Details and how to read them in
