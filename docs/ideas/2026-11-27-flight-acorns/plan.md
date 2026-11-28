@@ -23,6 +23,10 @@ Branch: `claude/ideas-flight-acorns` (cut from origin/main 5b4dd98). Sessions ru
 - Acorns: sim dispersal plus jays and squirrels visibly carrying and burying acorns in autumn.
 - Leaning: storms and edges/slopes.
 
+## Added later
+
+- Cole: make the bobcat fully spotted. Real bobcats carry spots over the whole body, legs and belly included, often faint on the back and bold on the flanks and belly. Built that way, through the animal-model checklist with before/after pictures for Cole to judge, since cats were just reverted to their old models (49038fb).
+
 ## Sessions
 
 | # | Session | Area | Records | Model | Size |
@@ -32,6 +36,7 @@ Branch: `claude/ideas-flight-acorns` (cut from origin/main 5b4dd98). Sessions ru
 | 3 | Clumpy shrubs and acorn dispersal / mast years | plants | 0027, 0028 | Opus | M |
 | 4 | Jays and squirrels carry and bury acorns | wildlife behavior + drawing | 0030, 0027 | Opus | M |
 | 5 | Leaning and snapped trees | plants + drawing | 0028, 0024 | Opus | M |
+| 6 | Bobcat fully spotted (added by Cole 2026-11-27) | animal drawing | 0018 | Opus | S |
 
 Progress:
 
@@ -40,3 +45,4 @@ Progress:
 - [ ] s3
 - [ ] s4 (needs s3)
 - [ ] s5
+- [ ] s6
