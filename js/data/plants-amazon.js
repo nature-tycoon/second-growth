@@ -50,7 +50,7 @@ export default function buildAmazonPlants(def, mix, get) {
     desc: 'Floating rafts of lavender flowers on still water. Fish shelter and spawn among its roots.' });
 
   // ---------- Shrubs ----------
-  def({ key: 'heliconia', name: 'Lobster-claw heliconia', sci: 'Heliconia rostrata', layer: 1,
+  def({ key: 'heliconia', name: 'Lobster-claw heliconia', sci: 'Heliconia rostrata', layer: 1, clonal: true,
     moist: [0.4, 1], light: [0.25, 0.9], soil: 0.15, grow: 0.012, spread: 0.012, radius: 2, life: 20, cost: 9,
     look: { type: 'heliconia', leaf: '#3f8a3e', flower: '#e03a2a', bloom: [9, 10, 11, 0, 1] },
     desc: 'Paddle leaves and hanging red-and-yellow bracts, built for hummingbird bills.' });
@@ -66,7 +66,7 @@ export default function buildAmazonPlants(def, mix, get) {
     moist: [0.45, 0.9], light: [0.1, 0.65], soil: 0.3, grow: 0.008, spread: 0.008, radius: 2, life: 60, mast: 0.4, cost: 12,
     look: { type: 'shrub', leaf: '#35664a', berry: '#e0902a', fruit: [2, 3, 4] },
     desc: 'Chocolate starts here: a native understory tree whose pods grow straight from the trunk. Monkeys raid them.' });
-  def({ key: 'guadua', name: 'Guadua bamboo', sci: 'Guadua weberbaueri', layer: 1,
+  def({ key: 'guadua', name: 'Guadua bamboo', sci: 'Guadua weberbaueri', layer: 1, clonal: true,
     moist: [0.4, 1], light: [0.4, 1], grow: 0.02, spread: 0.012, radius: 3, life: 30, compete: 0.5, cost: 8,
     look: { type: 'bamboo', leaf: '#8aa84a', scale: 1.3 },
     desc: 'Giant native bamboo. Grows metres a month and fills gaps fast, sometimes too fast.' });

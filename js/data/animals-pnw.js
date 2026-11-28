@@ -177,7 +177,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.4 });
-    def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', group: 'Birds', move: 'fly',
+    def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', group: 'Birds', move: 'fly', caches: 30,
       speed: 3, hr: 25, max: 10, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.conifer[i] || W.distForest[i] <= 1 ? 1 : 0.4),
       sprite: { kind: 'songbird', size: 14, color: '#2a4a8a', breast: '#3a62a8', head: '#1c1c2a', crest: true },
@@ -271,7 +271,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ RIVER: 1, POND: 0.8, CREEK: 0.5, MARSH: 0.5 });
-    def({ key: 'eagle', name: 'Bald eagle', sci: 'Haliaeetus leucocephalus', group: 'Birds', move: 'fly', carries: ['cutthroat'],
+    def({ key: 'eagle', flightBout: 'soar', name: 'Bald eagle', sci: 'Haliaeetus leucocephalus', group: 'Birds', move: 'fly', carries: ['cutthroat'],
       speed: 3, hr: 350, max: 2, sources: ['S'], mig: 0.3, breed: [0], litter: [1, 2], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.2),
       req: g => Math.min(1, g.fishIndex / 6 + g.salmonBonus) * (g.bigTrees >= 3 ? 1 : 0.3),

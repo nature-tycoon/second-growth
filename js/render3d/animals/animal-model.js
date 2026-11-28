@@ -68,6 +68,7 @@ export function buildSpecies(def, { close = false } = {}) {
     // (every other four-legged mammal and every bird: the shared builders, from each kind's options)
     default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
   }
+  mo.mouth = m.mouthAt || null; // (a held acorn: held-acorns.js)
   mo.eye = m.eyeAt || null; mo.eyePivot = m.eyePivot || [0, 0, 0]; // where the eyes are, in model units (for eye-shine)
   if (m.noseAt) mo.faceMarks = { nose: m.noseAt, eye: m.eyeAt, ear: m.earMarks, brow: m.browAt }; // (review tools only)
   mo.eyeSpot = m.eyeAt || m.eyeSpot || null; // (and for fitting a kill's skull: every model with eyes)

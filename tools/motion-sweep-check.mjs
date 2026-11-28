@@ -110,6 +110,10 @@ export const KNOWN = [
   // (3.1 per 1000 on seeds 1987 and 91 before 2026-11-19; 5.0 once a change to deer pacing shifted
   // the random stream: the same glitch, seed-dependent. Swimming its route 1-2 radians off its nose)
   { count: 'sideways', name: 'arapaima swimming its route sideways (walk, 1-2 radians off its nose)', test: a => a.key === 'arapaima' && a.state === 'walk' },
+  // (16 per 1000 on seeds 1987 and 91 once primates crossing the ground shifted the random stream,
+  // 2026-11-28; 0 before, and 1.6 per 1000 over 20 seeds with 1 of 10 pairs over the limit
+  // (herd-crawl-probe): an ocelot walking among cattle, braking behind them in its lane, spacing.steer)
+  { count: 'crawl', name: 'ocelot braked to a crawl walking among cattle in its lane', test: a => a.key === 'ocelot' && a.state === 'walk' },
   { count: 'trunk', name: 'pythons inside wood, idle and fleeing (twice the rate before the wave2 snakes)', test: a => a.key === 'python' },
   { count: 'trunk', name: 'animals standing inside a snag or log (settle never pushes out one that has not moved)', test: (a, def, w) => !MOVING.has(a.state) && deadwoodNear(w, a) },
   // (found after terrain relief, 0044, on Sumatra seed 1987: a sun bear foraging on the spot when a

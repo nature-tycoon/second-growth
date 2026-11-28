@@ -26,3 +26,9 @@ const primate = def => ['walk', 'clamber', 'swing'].includes(climbStyle(def));
 export const climbSpeed = def => Math.min(def.speed, primate(def) ? drawnClimbPace(def) / CANOPY_ROUTE : climbPace(def) * .75);
 // Everyday travel speed in the simulation, in tiles per game day.
 export const travelSpeed = def => def.move === 'tree' ? climbSpeed(def) : def.speed;
+// A climber down on the ground: a walker monkey crossing to the next tree goes straight over open
+// ground, not along the wood, so at its full drawn stride (no CANOPY_ROUTE allowance), quicker
+// than it climbs; everyone else keeps its climbing pace there (canopy-links.js groundCrossing).
+export const groundPace = def => climbStyle(def) === 'walk' ? drawnClimbPace(def) : climbSpeed(def);
+// (travelSpeed for this animal now: a climber on the ground walks at groundPace)
+export const paceNow = (def, a) => def.move === 'tree' && a.move === 'ground' ? groundPace(def) : travelSpeed(def);

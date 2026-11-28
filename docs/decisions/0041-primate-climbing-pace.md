@@ -6,6 +6,8 @@
 - A primate's simulated `climbSpeed` is its drawn pace along the wood (`drawnClimbPace` in `sim/climb-pace.js`: the walker stride cap, the siamang swing) over `CANOPY_ROUTE`, so the body never trails the simulation. Every primate keeps real-time limbs at fast game speeds: the walkers' strides and leaps quickened with the game for a day (wildlife polish 4) and broke the howler jump checks (a readable crouch and landing, no skipped placements), so `fast` in `canopyStep` is 1. At speed 2 and up the body trails more; nobody follows one monkey in fast-forward.
 - Siamangs and orangutans cross only between crowns that join (`crownsJoin` in `sim/canopy-links.js`, used by `pathTo` in `sim/wildlife-intent.js`). Orangutans climb down and walk a gap (`crossGap`, `a.gapTo`, called from `walkStep`); siamangs leap a gap in an arc, arm reaching ahead (`render3d/canopy-motion.js`: `leaps` is the `leaps` trait or `sprite.ape`).
 - A check that forces a crossing must ask `crownsJoin` first: between crowns that don't join, a siamang now stays in its tree (`siamang-swing-check`).
+- Over the ground between sparse trees: a primate with the `crossesGround` trait (kind defaults monkey and orangutan; the siamang sets it false) whose canopy patch is a lone tree or a few (under `SMALL_PATCH` = 5 tiles, from chooseTarget's wander search; always when there is nowhere else up there, else at 15% of decisions) climbs down and walks to the best tree within 8 steps of ground (`groundCrossing` in `sim/canopy-links.js`: habitat × `w.canopy`² so it heads for forest, × home range, × `safety` from 0015, ÷ distance; recent trees count less), then rests at least `CROSS_REST` days before crossing again (`a.crossAfter`, saved). Down there it is `a.move 'ground'` with `a.gapTo`; `crossGap` climbs it up at the far trunk; one left on the ground by a scare goes on to it (`finishCrossing`, before `climberChoose`). Never in continuous canopy: keep it gated on the small patch. A walker monkey walks there at `groundPace` (its drawn stride cap, quicker than it climbs).
+- Drawn on the ground (`actors-climb.js`, `walkerDown`): a walker monkey lets go of the wood at once, climbs down and up at most 3 body lengths a second (the shift and canopy-height eases), steps with a distance-driven leg clock at 1.8× its branch stride (`gaitScale`), turns at most 3 rad/s, and turns onto the far trunk at `TURN.body`, not a snap. All of it is gated on `walkerDown` or `st.crossing` (set while it is down, cleared once it holds the wood again): monkeys dropping a hold up in the canopy keep the old eases. In fast-forward its legs keep real time as on the wood, so its feet slide there. Check: `primate-crossing-check` (the motion sweep skips primates on the ground: `groundWalker`). Probe: `node tools/primate-gap-probe.mjs`.
 - Measure with `node tools/monkey-movement-measure.mjs`; checks `canopy-links-check`, `monkey-pace-check`, `siamang-swing-check`, `howler-jump-check`, `howler-prototype-check`, `howler-game-tree-jump-check`.
 
 ## History
@@ -92,3 +94,26 @@ Howlers and capuchins measure identically. In a grown Sumatra forest (the releas
 ### Checks
 
 `node tools/monkey-movement-measure.mjs [species] [patchy|dense] [speed] [seconds] [count]` (`MEASURE_ROOT=<checkout>` for an A/B), and the existing primate checks: `canopy-grips-check`, `canopy-route-check`, `canopy-support-check`, `canopy-walker-profile-check`, `monkey-pace-check`, `monkey-transfer-check`, `orangutan-motion-check`, `primate-behavior-check`, `primate-stall-check`, `climber-cap-check`, and `canopy-links-check` (crown joins, an orangutan's ground crossing, a siamang's leap).
+
+### Over the ground between sparse trees (2026-11-28, idea batch flight-acorns s2)
+
+Cole: "When there aren't many trees, monkeys at the edge of the map stay stuck in a single tree." His answer: they walk to the next tree, not leave the map.
+
+**Cause.** Every route a climber had (chooseTarget's wander search, `roam`, `pathTo`, the fruit search) passed only through tree tiles (`passable` for `move 'tree'`), and the orangutan's `overGround` fallback still searched tree tiles. A lone tree was a one-tile world. Home ranges, edge clamping and the canopy links were not the cause: the start tree simply had no tree neighbours. The edge mattered only because arrivals come in through the edge trees, so that is where a troop ends up in a lone tree.
+
+**Built.** A crossing over the ground when the canopy patch is small (Rules above), drawn for walker monkeys, who had no ground walk: before, the body stayed up in the crown walking on the spot for 2–13 s after the simulation came down, then dropped in 0.3 s, its feet paddled about 3× the ground covered (the leg clock ran on time, not distance), and it snapped 30–69° in a frame at each trunk. Siamangs are left out: they leap what they can and keep to joined crowns. Real gibbons come down only rarely.
+
+**Measured** (`tools/primate-gap-probe.mjs`, troop of four at the west edge, 60 days, seed 1; median of the troop):
+
+| | before (all species) | after: lone trees | after: continuous canopy |
+| --- | --- | --- | --- |
+| trees used | 1 | 4–5 (siamang 1) | 9–19, as before |
+| time in the start tree | 100% | 3–20% | as before |
+| furthest from start | 0.5 tiles | 6–9 tiles | as before |
+| time on the ground | 0 | 22–34% monkeys, 54% orangutan | 0 (orangutan 29%, as before) |
+
+In grown game fixtures (`performanceFixture(map, 'high')`, 60 days, all primates), the share of time on the ground went from 0 to: howler 8.6%, spider 4.8%, capuchin 10.8%, Congo (mantled howler) 3.9%, langur 7.2%, siamang 0. A first version (patch under 8 tiles, 40% of decisions) gave 12–29%, too much for howlers, so it was tightened.
+
+With lone trees along the edge and forest from x 9, monkeys spend 15–36% of the 60 days in the forest block (before: 0, and 0 with suitability alone, which doesn't tell a lone tree from forest; hence the `w.canopy`² weight). The ground share among lone trees is high because a walker monkey covers about 0.5 tiles a game day at its stride cap (about 8 s at watch pace for a three-tile gap). Drawing (`primate-crossing-check`, howlers; capuchins and 3× speed are in the check too): never held on the wood on the ground, turn ≤ 15°/frame (capuchin 28°), step ≤ 0.04 tiles/frame, lag ≤ 0.24 tiles, 0.13 tiles a leg cycle (the walk carries 0.13).
+
+**Left.** The climb down and up is an eased move at the monkey's spot in the tile, not along the trunk. Orangutans keep their own ground drawing, which still holds on the wood for a while after coming down (seen 3–18 s in this layout), unchanged here.

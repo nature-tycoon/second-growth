@@ -18,6 +18,7 @@ import { PerchBough } from './bird-perch.js';
 import { SlothBridges } from './sloth-bridge.js';
 import { ActorView, animalViewRadius, pixelsPerUnit, perspectiveScale } from './actor-view.js';
 import { carcassDecay, fitCarcass, Remains } from './carcass-decay.js';
+import { HeldAcorns } from './held-acorns.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
 import { wadeOrSwim, gait, headPose, huntPose, sprawlSwim, stumblePose, slopePose } from './actors-ground.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
@@ -98,6 +99,7 @@ export class Actors {
     // reef animals and birds cast shadows shaped like themselves instead
     this.silhouettes = new AnimalShadows(scene, this.shadowMat);
     this.remains = new Remains(scene); // kills' bones, bared as they're eaten and rot
+    this.acorns = new HeldAcorns(scene); // acorns jays and squirrels carry and bury (held-acorns.js)
     this.decayOn = true; // (the Carcass decay setting: off, a kill lies whole and sinks away at the end)
     // The selected animal's marker: a thin ring with a faint glow lying flat on the ground under
     // it (or on the water, the branch or the seabed it's at), so nothing is drawn over the animal
@@ -158,7 +160,7 @@ export class Actors {
     this.lastT = time; this.frameNo++;
     const persp = perspectiveScale(camera, viewportHeight);
     F.begin(pixelsPerUnit(camera, viewportHeight), persp && { x: camera.position.x, y: camera.position.y, z: camera.position.z, scale: persp });
-    this.silhouettes.begin();
+    this.silhouettes.begin(); this.acorns.begin();
     // the prey a hunter is rushing right now (a longtom skips away from it), and every hunter out
     // hunting (a school of chromis or anthias drops into the coral when one comes near)
     const chased = new Set(), hunters = this.hunters || (this.hunters = []);
@@ -263,7 +265,7 @@ export class Actors {
     }
     if (!this.clean) this.pollinators?.draw(F); // (bees and butterflies at the flowers: pollinators.js)
     F.end();
-    this.silhouettes.end();
+    this.silhouettes.end(); this.acorns.end();
     for (const id of this.people.keys()) if (!pseen.has(id)) this.people.delete(id);
 
     this.shadows.count = sh;
@@ -435,7 +437,7 @@ export class Actors {
   }
 
   clear() {
-    this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end();
+    this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end(); this.acorns.begin(); this.acorns.end();
     this.slothBridges?.clear();
   }
 }

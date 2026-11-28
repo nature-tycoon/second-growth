@@ -63,11 +63,11 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'INVASIVE. Chokes wet meadows and ditches in dense mats. Shade from trees is its weakness.' });
 
   // ---------- Shrubs ----------
-  def({ key: 'salmonberry', name: 'Salmonberry', sci: 'Rubus spectabilis', layer: 1, moist: [0.5, 0.95], light: [0.15, 1], soil: 0.15,
+  def({ key: 'salmonberry', name: 'Salmonberry', sci: 'Rubus spectabilis', layer: 1, clonal: true, moist: [0.5, 0.95], light: [0.15, 1], soil: 0.15,
     grow: 0.007, spread: 0.015, radius: 3, life: 30, browse: 0.5, cost: 10,
     look: { type: 'shrub', leaf: '#5f9a4a', flower: '#e0508a', bloom: [0, 1], berry: '#f29a2e', fruit: [3, 4], fall: '#b3a13f', deciduous: true },
     desc: 'Magenta flowers feed returning hummingbirds; salmon-colored berries feed everything else.' });
-  def({ key: 'dogwood', name: 'Red-osier dogwood', sci: 'Cornus sericea', layer: 1, moist: [0.6, 1], light: [0.35, 1], wetOK: true,
+  def({ key: 'dogwood', name: 'Red-osier dogwood', sci: 'Cornus sericea', layer: 1, clonal: true, moist: [0.6, 1], light: [0.35, 1], wetOK: true,
     grow: 0.008, spread: 0.012, radius: 3, life: 30, browse: 0.8, beaverFood: true, cost: 10,
     look: { type: 'dogwood', leaf: '#5d8f48', flower: '#f1ecd2', bloom: [2, 3], berry: '#e7eef2', fruit: [5, 6], fall: '#b8452f', deciduous: true, stem: '#b0302a' },
     desc: 'Bright red winter stems along streambanks. Its roots stitch creek banks together.' });
@@ -75,19 +75,19 @@ export default function buildPnwPlants(def, mix, get) {
     grow: 0.012, spread: 0.014, radius: 4, life: 25, browse: 1, beaverFood: true, cost: 9,
     look: { type: 'willow', leaf: '#8aa872', fall: '#d6c24a', deciduous: true },
     desc: "Beavers' favorite food. Grows back from the stump after being chewed, so beaver and willow thrive together." });
-  def({ key: 'rose', name: 'Nootka rose', sci: 'Rosa nutkana', layer: 1, moist: [0.2, 0.85], light: [0.4, 1],
+  def({ key: 'rose', name: 'Nootka rose', sci: 'Rosa nutkana', layer: 1, clonal: true, moist: [0.2, 0.85], light: [0.4, 1],
     grow: 0.008, spread: 0.014, radius: 3, life: 25, browse: 0.4, cost: 8,
     look: { type: 'shrub', leaf: '#628f4c', flower: '#f07aa8', bloom: [2, 3], berry: '#d23a2a', fruit: [6, 7, 8, 9], fall: '#b7663a', deciduous: true, small: true },
     desc: 'Wild rose whose hips hang on into winter, feeding birds when little else is left.' });
-  def({ key: 'snowberry', name: 'Common snowberry', sci: 'Symphoricarpos albus', layer: 1, moist: [0.1, 0.75], light: [0.35, 1],
+  def({ key: 'snowberry', name: 'Common snowberry', sci: 'Symphoricarpos albus', layer: 1, clonal: true, moist: [0.1, 0.75], light: [0.35, 1],
     grow: 0.009, spread: 0.014, radius: 3, life: 30, browse: 0.5, cost: 8,
     look: { type: 'shrub', leaf: '#7b9c67', flower: '#f2c6d2', bloom: [3], berry: '#f4f6f4', fruit: [6, 7, 8, 9, 10], fall: '#a39a5a', deciduous: true, small: true },
     desc: 'Tough, thicket-forming shrub with white berries that persist through winter.' });
-  def({ key: 'oregongrape', name: 'Tall Oregon grape', sci: 'Mahonia aquifolium', layer: 1, moist: [0.1, 0.7], light: [0.1, 1], soil: 0.2,
+  def({ key: 'oregongrape', name: 'Tall Oregon grape', sci: 'Mahonia aquifolium', layer: 1, clonal: true, moist: [0.1, 0.7], light: [0.1, 1], soil: 0.2,
     grow: 0.006, spread: 0.01, radius: 3, life: 40, cost: 10,
     look: { type: 'holly', leaf: '#2f5e34', flower: '#f3cf2a', bloom: [0, 1], berry: '#40508f', fruit: [4, 5] },
     desc: "Oregon's state flower. Evergreen holly-like leaves and early flowers for queen bumblebees." });
-  def({ key: 'salal', name: 'Salal', sci: 'Gaultheria shallon', layer: 1, moist: [0.25, 0.85], light: [0.0, 0.9], soil: 0.3,
+  def({ key: 'salal', name: 'Salal', sci: 'Gaultheria shallon', layer: 1, clonal: true, moist: [0.25, 0.85], light: [0.0, 0.9], soil: 0.3,
     grow: 0.006, spread: 0.012, radius: 2, life: 60, browse: 0.4, cost: 9,
     look: { type: 'salal', leaf: '#335f36', flower: '#f1d9df', bloom: [2, 3], berry: '#2a2340', fruit: [4, 5, 6] },
     desc: 'Glossy evergreen understory shrub that forms dense cover. Its berries feed bears and birds.' });
@@ -137,7 +137,7 @@ export default function buildPnwPlants(def, mix, get) {
     grow: 0.0032, spread: 0.008, radius: 4, life: 90, cost: 22,
     look: { type: 'ash', leaf: '#6c9a4c', fall: '#d9c55a', deciduous: true, bark: '#8a8174' },
     desc: 'One of the few trees that can stand in seasonally flooded bottomlands.' });
-  def({ key: 'oak', leafOut: 6, name: 'Oregon white oak', sci: 'Quercus garryana', layer: 2, heightM: 20, moist: [0.0, 0.5], light: [0.6, 1],
+  def({ key: 'oak', leafOut: 6, name: 'Oregon white oak', sci: 'Quercus garryana', layer: 2, cached: true, masting: true, heightM: 20, moist: [0.0, 0.5], light: [0.6, 1],
     grow: 0.0022, spread: 0.006, radius: 4, life: 250, mast: 1, cost: 26,
     look: { type: 'oak', leaf: '#5b7f3f', fall: '#a8783a', deciduous: true, bark: '#6d6457' },
     desc: 'Slow, gnarled, and long-lived. Its acorns and open savannas support hundreds of species.' });

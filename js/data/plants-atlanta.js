@@ -97,11 +97,11 @@ export default function buildAtlantaPlants(def, mix, get) {
     grow: 0.012, spread: 0.012, radius: 3, life: 25, browse: 0.4, cost: 9,
     look: { type: 'shrub', leaf: '#6a9a48', flower: '#eab0d2', bloom: [3, 4], berry: '#a040c8', fruit: [6, 7], deciduous: true },
     desc: 'Clusters of startling purple berries in fall that catbirds, mockingbirds and thrashers strip clean.' });
-  def({ key: 'hydrangea', name: 'Oakleaf hydrangea', sci: 'Hydrangea quercifolia', layer: 1, moist: [0.3, 0.8], light: [0.1, 0.85], soil: 0.15,
+  def({ key: 'hydrangea', name: 'Oakleaf hydrangea', sci: 'Hydrangea quercifolia', layer: 1, clonal: true, moist: [0.3, 0.8], light: [0.1, 0.85], soil: 0.15,
     grow: 0.01, spread: 0.008, radius: 3, life: 40, cost: 11,
     look: { type: 'shrub', leaf: '#5a8a42', flower: '#f4f0e0', bloom: [2, 3], fall: '#a8302a', deciduous: true },
     desc: 'A Georgia native with big white flower cones and wine-red autumn leaves. Handsome enough for any front yard.' });
-  def({ key: 'azalea', name: 'Piedmont azalea', sci: 'Rhododendron canescens', layer: 1, moist: [0.3, 0.85], light: [0.1, 0.8], soil: 0.2,
+  def({ key: 'azalea', name: 'Piedmont azalea', sci: 'Rhododendron canescens', layer: 1, clonal: true, moist: [0.3, 0.85], light: [0.1, 0.8], soil: 0.2,
     grow: 0.009, spread: 0.008, radius: 3, life: 50, cost: 12,
     look: { type: 'shrub', leaf: '#6a9a50', flower: '#f4a8c8', bloom: [0, 1], deciduous: true },
     desc: 'The wild azalea: fragrant pink trumpets in March, just as the hummingbirds get back from Central America.' });
@@ -109,7 +109,7 @@ export default function buildAtlantaPlants(def, mix, get) {
     grow: 0.01, spread: 0.01, radius: 3, life: 40, browse: 0.3, cost: 10,
     look: { type: 'shrub', leaf: '#6f9a4a', flower: '#e4de3a', bloom: [0], berry: '#d0202a', fruit: [6], fall: '#e4c43a', deciduous: true },
     desc: 'Tiny yellow flowers before the leaves in March, red berries for migrating thrushes, and food for spicebush swallowtail caterpillars.' });
-  def({ key: 'elderberry', name: 'American elderberry', sci: 'Sambucus canadensis', layer: 1, moist: [0.35, 1], light: [0.4, 1],
+  def({ key: 'elderberry', name: 'American elderberry', sci: 'Sambucus canadensis', layer: 1, clonal: true, moist: [0.35, 1], light: [0.4, 1],
     grow: 0.016, spread: 0.014, radius: 3, life: 15, browse: 0.4, cost: 8,
     look: { type: 'shrub', leaf: '#6a9a50', flower: '#f4f0dc', bloom: [2, 3], berry: '#2e1e3c', fruit: [4, 5], deciduous: true },
     desc: 'Fast-growing, with flat white flower heads and dark berries that feed dozens of birds.' });
@@ -117,7 +117,7 @@ export default function buildAtlantaPlants(def, mix, get) {
     grow: 0.012, spread: 0.01, radius: 3, life: 30, cost: 9,
     look: { type: 'shrub', leaf: '#5f9048', flower: '#f2eee0', bloom: [3, 4], deciduous: true },
     desc: 'White pincushion flowers at the water\'s edge that butterflies can\'t resist. Happy standing in a pond.' });
-  def({ key: 'sweetspire', name: 'Virginia sweetspire', sci: 'Itea virginica', layer: 1, moist: [0.45, 1], light: [0.2, 1], wetOK: true,
+  def({ key: 'sweetspire', name: 'Virginia sweetspire', sci: 'Itea virginica', layer: 1, clonal: true, moist: [0.45, 1], light: [0.2, 1], wetOK: true,
     grow: 0.011, spread: 0.01, radius: 2, life: 30, cost: 9,
     look: { type: 'shrub', leaf: '#5a8a44', flower: '#f4f2e6', bloom: [1, 2], fall: '#b02a2a', deciduous: true },
     desc: 'Drooping white flower tails in spring and scarlet leaves in fall. Tough in wet clay and rain gardens.' });
@@ -135,11 +135,11 @@ export default function buildAtlantaPlants(def, mix, get) {
     desc: 'The builder\'s foundation shrub, clipped into a green box. Evergreen and tidy, but no flowers, berries or insects to speak of.' });
 
   // ---------- Trees ----------
-  def({ key: 'whiteoak', leafOut: 6, name: 'White oak', sci: 'Quercus alba', layer: 2, heightM: 25, moist: [0.1, 0.7], light: [0.45, 1],
+  def({ key: 'whiteoak', leafOut: 6, name: 'White oak', sci: 'Quercus alba', layer: 2, cached: true, masting: true, heightM: 25, moist: [0.1, 0.7], light: [0.45, 1],
     grow: 0.0026, spread: 0.006, radius: 4, life: 300, mast: 1, cost: 26,
     look: { type: 'oak', leaf: '#5b8040', fall: '#9a4a2a', deciduous: true, bark: '#8a8478', scale: 1.33 },
     desc: 'The keystone tree of the Piedmont. Over 500 kinds of caterpillars eat oak leaves, and those caterpillars feed nearly every songbird\'s nestlings.' });
-  def({ key: 'willowoak', leafOut: 6, name: 'Willow oak', sci: 'Quercus phellos', layer: 2, heightM: 25, moist: [0.3, 1], light: [0.45, 1],
+  def({ key: 'willowoak', leafOut: 6, name: 'Willow oak', sci: 'Quercus phellos', layer: 2, cached: true, masting: true, heightM: 25, moist: [0.3, 1], light: [0.45, 1],
     grow: 0.0036, spread: 0.006, radius: 4, life: 150, mast: 0.8, cost: 22,
     look: { type: 'ash', leaf: '#5f8a44', fall: '#b89a3a', deciduous: true, bark: '#6d665a' },
     desc: 'The great street tree of Atlanta, with narrow leaves and a wide, shady crown over the sidewalk. Tough in compacted clay.' });

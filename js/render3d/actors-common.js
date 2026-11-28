@@ -13,6 +13,7 @@ import { siamangSwing } from './siamang-swing.js';
 import { canopyTile } from './canopy-support.js';
 import { isCanopyWalker } from './canopy-walker-profile.js';
 import { animalViewRadius } from './actor-view.js';
+import { carrying } from '../sim/acorn-caching.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
 // Every drawn animal and visitor turns through turnToward, and only once a frame (0025): kinds
@@ -81,6 +82,20 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     held(st, pdef, st.x + fx * f, st.y + lie, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, st.y + lie, st.z + fz * f, st.yaw + 0.5, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
   }
+}
+
+// A jay's or squirrel's acorn (sim/acorn-caching.js): in the bill or the teeth while it's carried
+// (the mouth point moved with the body, F.m: the head is level then), and lying in its scrape in
+// front of the animal while it's buried, sinking out of sight. Not drawn through cover by the lens.
+const ACORN_LEN = 0.13; // (of the animal's length: drawn a little big, like the animals, to read at a distance)
+const mouthAt = new THREE.Vector3();
+function drawAcorn(A, a, def, st, sc, mo, ground) {
+  const c = a.acorn, len = (def.sprite.len || def.sprite.size || 10) * sc * ACORN_LEN;
+  mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+  if (carrying(a)) { A.acorns.add(mouthAt.x, mouthAt.y - len * 0.15, mouthAt.z, st.yaw, len); return; }
+  if (c.phase !== 'bury' || !(c.T > 0)) return;
+  const u = 1 - c.t / c.T;
+  if (u < 0.85) A.acorns.add(mouthAt.x, ground + len * (0.3 - 0.55 * u / 0.85), mouthAt.z, st.yaw + 0.8, len);
 }
 
 // Where the held meal is, for the lens: its centre and about half its length (only while tracked).
@@ -207,7 +222,7 @@ export function beginAnimal(A, fr, a) {
     walker: false, bathing: false, preening: false, fight: null, bugling: false,
     lift: 0, // (a flier's height over where it would rest: drawnHeight; a landing bird's flare reads it)
     ax: 0, az: 0, hunt: null, poseFly: null, posePitch: 0, poseRoll: 0,
-    branchPitch: 0, branchRoll: 0, branchYaw: 0, eating: false, eatPose: 0, phase: 0, grips: null,
+    branchPitch: 0, branchRoll: 0, branchYaw: 0, eating: false, eatPose: 0, phase: 0, grips: null, gaitScale: 1,
   };
 }
 
@@ -250,7 +265,7 @@ export function turnBody(c) {
 export function bodyPhase(c) {
   const { a, st, mo, sc, dx, dz, walker, eating } = c;
   // (a bird's wings beat on its own wing clock: faster to land and take off, held still in a glide: actors-fly.js flightPose)
-  const phase = st.wing != null ? st.wing : mo.primate === 2 || st.branch && (mo.primate || mo.canopyFeet) ? st.branchPhase || 0 : mo.swims ? st.swimPhase : walker && st.legPhase != null ? st.legPhase : a.phase * Math.PI;
+  const phase = st.wing != null ? st.wing : mo.primate === 2 || mo.primate === 1 && !st.branch && a.move === 'ground' || st.branch && (mo.primate || mo.canopyFeet) ? st.branchPhase || 0 : mo.swims ? st.swimPhase : walker && st.legPhase != null ? st.legPhase : a.phase * Math.PI;
   if (eating) st.graze = 0;
   // A crawling snake's bends advance by the distance it covers, so they stay put on the ground
   // (one full bend per body length; see uSlither in animals/animal-material.js, which reads it from the fly slot).
@@ -262,7 +277,7 @@ export function bodyPhase(c) {
 // and its shadow.
 export function finishAnimal(A, c) {
   const { game, F, k, a, def, st, sc, mo, surf, ground, flying, swimming, ax, az, y, phase, grips, eatPose, poseFly, posePitch, poseRoll, branchPitch, branchRoll, branchYaw, fight, bugling, bathing, shadow } = c;
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, st.gait, mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly, mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, st.gait * (c.gaitScale ?? 1), mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly, mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent);
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
@@ -280,6 +295,7 @@ export function finishAnimal(A, c) {
   st.revealBounds = mo.revealBounds; // (the body's box, for the tracking lens: see focus.js)
   if (st.revealBounds) { st.revealMatrix ||= new THREE.Matrix4(); st.revealMatrix.copy(F.m); }
   // (after the reads of F.m above, which must still hold this animal's own instance)
+  if (a.acorn && !a.leaving && mo.mouth && A.acorns) drawAcorn(A, a, def, st, sc, mo, ground);
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)
   if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)

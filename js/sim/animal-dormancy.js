@@ -46,7 +46,7 @@ function clearActivities(a) {
   a.bird = null; a.birdGoal = null; a.birdGround = false; a.forage = null; a.forageGoal = null;
   a.fruitMeal = null; a.fruitGoal = null; a.greet = null; a.goal = null; a.target = null;
   a.hunt = null; a.assist = false; a.feedAt = null; a.carcass = null; a.restSpot = null;
-  a.threat = null; a.moveProgress = null;
+  a.threat = null; a.moveProgress = null; a.acorn = null;
 }
 function danger(wl, a, def) {
   for (const b of wl.agents) {

@@ -2,7 +2,7 @@
 // Keep these independent of Game, map modules and rendering so they create no import cycle.
 import { T, F, BORDER, MONTHS_PER_YEAR, SPEEDS } from '../config.js';
 import { WORLD_ARRAY_TYPES, EXTRA_ARRAYS, extraArrayLimit } from './world-schema.js';
-import { TRAIT_BOOLEANS } from './animal-kinds.js';
+import { TRAIT_BOOLEANS, FLIGHT_BOUTS } from './animal-kinds.js';
 import { FISHING_STYLES } from './animal-fishing.js';
 
 /** @typedef {0|1|2} PlantLayer Groundcover, shrub, tree; separate from species IDs. */
@@ -84,6 +84,9 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {string} [mapId]
  * @property {boolean} [resprout] grows back from the root after fire, or (trees) after browsing (decision 0033)
  * @property {boolean} [thorny] armed: browsers take less of it, and it shelters saplings growing in it (decision 0033)
+ * @property {boolean} [clonal] spreads mostly by suckers, rhizomes or runners beside itself, into clonal clumps (sim/plants.js sucker)
+ * @property {boolean} [cached] its seed is carried off and buried by caching animals (`caches`), else mostly drops under the parent (sim/acorns.js)
+ * @property {boolean} [masting] bears by the map-wide mast year: a heavy crop every few years, lean ones between (sim/acorns.js mastCrop)
  * @property {boolean} [gravelOK]
  * @property {boolean} [birdSpread]
  * @property {boolean} [floating]
@@ -306,7 +309,7 @@ const optional = (o, names, path, check) => { for (const key of names.split(' ')
 const references = (values, lookup, path) => list(values, path, (key, p) => { text(key, p); if (!Object.hasOwn(lookup, key)) fail(p, `a species key defined in this map (got ${key})`); });
 const layer = (v, path) => choice(v, path, [0, 1, 2]);
 
-const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverFood resprout gravelOK birdSpread floating swampTree weedy crustOK sod exotic caterpillars dune fencePost mangrove fragile cay thorny pods';
+const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverFood resprout gravelOK birdSpread floating swampTree weedy crustOK sod exotic caterpillars dune fencePost mangrove fragile cay thorny pods clonal cached masting';
 const PLANT_NUMBERS = 'compete soil spread radius life cost graze browse mast fuel fireSurvival matureAge soilK pioneer bleach seedSpacing smother fruitFood harvest heightM cndd windfirm decay farSeed grassFireKill floodDays leafOut';
 const PLANT_FIELDS = keys(`key name sci desc layer moist light grow look mapId id host disperser seedTravel kindName tab was nectar dormant ${PLANT_BOOLEANS} ${PLANT_NUMBERS}`);
 const LOOK_FIELDS = keys('type leaf bloom fruit deciduous evergreen tropical savanna dryForest scale flower berry fall dry bark head stem seed plume bloomTint fruitSize airy small crownBloom hangFruit fruitOnWood climbs morphs');
@@ -342,8 +345,8 @@ export function assertSeedMix(m, plant, path = 'mix') {
 }
 
 const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples ${TRAIT_BOOLEANS}`;
-const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare';
-const ANIMAL_FIELDS = keys(`key name sci desc group move sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
+const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches';
+const ANIMAL_FIELDS = keys(`key name sci desc group move sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
 
 /** @param {AnimalSpec} a */
@@ -368,6 +371,7 @@ export function assertAnimalSpec(a, path = 'animal') {
   optional(a, 'eatsFruit', path, (v, q) => choice(v, q, ['toss', 'chew', 'peck']));
   optional(a, 'flightStyle', path, (v, q) => choice(v, q, ['soar', 'bound', 'swoop', 'steady']));
   optional(a, 'fishes', path, (v, q) => choice(v, q, FISHING_STYLES));
+  optional(a, 'flightBout', path, (v, q) => choice(v, q, FLIGHT_BOUTS));
   if (a.wallow) { object(a.wallow, `${path}.wallow`); number(a.wallow.size, `${path}.wallow.size`, Number.MIN_VALUE); optional(a.wallow, 'rut', `${path}.wallow`, boolean); }
   if (a.surfaceEscape) { object(a.surfaceEscape, `${path}.surfaceEscape`); number(a.surfaceEscape.dash, `${path}.surfaceEscape.dash`, 1, 4); number(a.surfaceEscape.tiles, `${path}.surfaceEscape.tiles`, 1, 30); }
 }

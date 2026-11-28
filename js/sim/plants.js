@@ -9,6 +9,7 @@ import { hash2 } from '../rng.js';
 import { tileWaterLevel, groundAt } from './waterline.js';
 import { trunkSpot } from './ground-obstacles.js';
 import { GUARDED, GUARD_YEARS } from './tree-guard.js';
+import { acornDay, acornFall } from './acorns.js';
 
 const rangeFit = (v, lo, hi, soft) => v < lo ? Math.max(0, 1 - (lo - v) / soft) : v > hi ? Math.max(0, 1 - (v - hi) / soft) : 1;
 
@@ -391,6 +392,17 @@ function disperse(w, p, x, y, rng, radiusBoost, far = 0) {
   trySeed(w, p, w.idx(xx, yy), rng);
 }
 const PERCHLESS_LOSS = 0.6;
+// Clonal shrubs (p.clonal: snowberry, salal, rose, salmonberry...) spread by suckers, rhizomes,
+// runners or layering stems: a new stem comes up right beside the old, so each grows as a clump
+// that widens year on year instead of a scatter. CLONAL_SHARE of its spread goes that way.
+const CLONAL_SHARE = 0.75;
+export function sucker(w, p, x, y, rng) {
+  const k = (rng() * 8) | 0, dx = [-1, 0, 1, -1, 1, -1, 0, 1][k], dy = [-1, -1, -1, 0, 0, 1, 1, 1][k];
+  if (!w.inb(x + dx, y + dy)) return;
+  w.seedFrom = 'sucker';
+  trySeed(w, p, w.idx(x + dx, y + dy), rng);
+  w.seedFrom = 'parent';
+}
 function perchNear(w, x, y) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (!w.inb(x + dx, y + dy)) continue;
@@ -422,6 +434,7 @@ export function updatePlants(game) {
     far[p.id] = farSeed(p, frugivores, here); // (the share of its seed carried far, §6)
   }
   const birdBoost = frugivores > 0 ? 1 : 0;
+  const acorns = acornDay(game); // (in the acorn months: this year's crop and who caches it, sim/acorns.js)
   const soilRate = 0.00012;
   // The seed bank: every tile remembers the last native groundcover that grew well on it. When
   // the land is healthy (plenty of native cover), those buried seeds come back up on bare or
@@ -504,7 +517,12 @@ export function updatePlants(game) {
         if (g > 0.6) {
           const berry = !!p.look.fruit;
           const boost = berry ? birdBoost * 3 : 0;
-          if (rng() < p.spread * sf * (berry && frugivores ? 1.5 : 1)) disperse(w, p, x, y, rng, boost);
+          // a suckering or runner-spreading shrub mostly sends up a new stem beside itself, so it
+          // grows as a clonal clump; the rest of its spread is seed, carried as any other (and
+          // only that share gains from the birds about)
+          const clone = p.clonal ? CLONAL_SHARE : 0;
+          if (clone && rng() < p.spread * sf * clone) sucker(w, p, x, y, rng);
+          else if (rng() < p.spread * sf * (1 - clone) * (berry && frugivores ? 1.5 : 1)) disperse(w, p, x, y, rng, boost);
           // blackberry also creeps by rooting canes
           if (p.birdSpread && rng() < 0.006 * sf) disperse(w, p, x, y, rng, -1);
         }
@@ -548,7 +566,9 @@ export function updatePlants(game) {
       else if (dies) removeTree(w, i, dies, rng);
       else {
         g = Math.min(1, g); w.treeG[i] = g; cover += g * 1.5;
-        if (g > 0.75 && rng() < p.spread * sf * (disperserMult[p.id] ?? 1)) disperse(w, p, x, y, rng, 0, far[p.id]);
+        // (acorns fall in the autumn, and the jays and squirrels carry them off: sim/acorns.js)
+        if (p.cached) { if (acorns && g > 0.75 && rng() < acorns.rate[p.id]) acornFall(w, p, x, y, rng, acorns, trySeed); }
+        else if (g > 0.75 && rng() < p.spread * sf * (disperserMult[p.id] ?? 1)) disperse(w, p, x, y, rng, 0, far[p.id]);
         if (p.nfix) {
           w.soil[i] += 0.0007 * g;
           if (x > 0) w.soil[i - 1] += 0.0002 * g;

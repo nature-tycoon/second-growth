@@ -7,11 +7,12 @@ import { clamp } from '../config.js';
 import { AnimalSpacing } from './animal-positioning.js';
 import { fleeUpdate, updateVigilance, playUpdate, sparUpdate, arrive, fleeFire } from './animal-life.js';
 import { birdArrive, birdUpdate, carryUpdate } from './bird-behavior.js';
+import { flyLeg } from './bird-flight.js';
 import { fishUpdate, fishing, fishFed } from './fishing.js';
 import { cervidNeedsRejoin } from './cervid-groups.js';
 import { primateUpdate } from './primate-behavior.js';
 import { forageArrive, forageUpdate } from './animal-foraging.js';
-import { travelSpeed } from './climb-pace.js';
+import { paceNow } from './climb-pace.js';
 import { hoverStep } from './animal-territory.js';
 import { updateDormancy } from './animal-dormancy.js';
 import { settle, aimDrink } from './steering.js';
@@ -27,6 +28,7 @@ import { WildlifeWater } from './wildlife-water.js';
 import { WildlifeMove } from './wildlife-move.js';
 import { Animal, standable } from './wildlife-shared.js';
 import { isAnimalState } from './animal-states.js';
+import { acornArrive, cacheUpdate } from './acorn-caching.js';
 export { passable, canLand } from './animal-terrain.js';
 export { inRiver } from './wildlife-shared.js';
 export { SALMON_RUN_MONTH, SALMON_MIN_HABITAT } from './wildlife-salmon.js';
@@ -139,7 +141,7 @@ export class Wildlife {
           else a.drinkT = 0;
         }
       }
-      const sp = travelSpeed(def) * dt * (a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up; waders step slowly
+      const sp = paceNow(def, a) * dt * (a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up; waders step slowly
       if (a.state !== 'hunt' && a.state !== 'flee' && a.state !== 'play' && a.state !== 'walk' && a.run) a.run = null;
       if (a.dash && a.state !== 'walk') a.dash = null; // (a longtom's dash ends with its escape swim)
       switch (a.state) {
@@ -172,8 +174,10 @@ export class Wildlife {
           break;
         case 'fly':
           a.alt = a.alt > 1 ? Math.max(1, a.alt - dt * 0.6) : Math.min(1, a.alt + dt * 3); // (gliding down from a soar)
+          flyLeg(a); // (a long flight's next leg: bird-flight.js)
           if (this.stepToward(a, a.tx, a.ty, sp)) {
-            a.state = 'idle'; a.flying = false;
+            if (flyLeg(a, true)) break; // (a waypoint reached in one step isn't the landing)
+            a.state = 'idle'; a.flying = false; a.bout = null;
             const i = w.inb(Math.floor(a.x), Math.floor(a.y)) ? w.idx(Math.floor(a.x), Math.floor(a.y)) : -1;
             if (i >= 0 && !canLand(w, i, def)) { a.flying = true; a.wait = 0; break; }
             // a wader settles in (one come to fish starts soon: fishing.js)
@@ -181,6 +185,7 @@ export class Wildlife {
             arrive(this, a);
             birdArrive(this, a);
             forageArrive(this, a);
+            acornArrive(this, a); // (a jay at the oak or the cache: acorn-caching.js; last, and only while still idle)
           }
           break;
         case 'hunt':
@@ -209,6 +214,9 @@ export class Wildlife {
           break;
         case 'spar':
           sparUpdate(this, a, def, sp, dt);
+          break;
+        case 'stash':
+          cacheUpdate(this, a, def, dt);
           break;
         case 'feed':
           a.feedT -= dt;
@@ -249,7 +257,7 @@ export class Wildlife {
   // -------------------------------------------------------------- persistence
   serialize() {
     return {
-      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, path: null })),
+      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, acorn: a.acorn ? { ...a.acorn } : a.acorn, path: null })),
       nextId: this.nextId,
       state: this.state.map(s => ({ discovered: s.discovered, lastYear: s.lastYear, blockedNotified: s.blockedNotified, births: s.births, residents: s.residents, since: s.since, lostNoted: s.lostNoted })),
       salmon: this.salmon, dams: this.dams,
@@ -260,7 +268,7 @@ export class Wildlife {
     this.risk = null; // (a few weeks' memory of danger, not saved)
     this.carcasses = [];
     this.flyovers = []; this.passageWait = 8 + simRandom() * 10;
-    this.agents = d.agents.map(oldFacing).map(a => Object.assign(new Animal(), a, { territory: a.territory ? { ...a.territory } : undefined, dormancy: a.dormancy ? { ...a.dormancy } : undefined, range: a.range ? { ...a.range, route: a.range.route?.slice() } : undefined, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : undefined, moveProgress: null, fruitGoal: null, forageGoal: null, forage: null, state: a.state === 'walk' || a.state === 'forage' ? 'idle' : a.state, greet: null, socialWith: null, socialUntil: 0,
+    this.agents = d.agents.map(oldFacing).map(a => Object.assign(new Animal(), a, { territory: a.territory ? { ...a.territory } : undefined, dormancy: a.dormancy ? { ...a.dormancy } : undefined, range: a.range ? { ...a.range, route: a.range.route?.slice() } : undefined, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : undefined, acorn: a.acorn ? { ...a.acorn } : undefined, moveProgress: null, fruitGoal: null, forageGoal: null, forage: null, state: a.state === 'walk' || a.state === 'forage' ? 'idle' : a.state, greet: null, socialWith: null, socialUntil: 0,
       wait: a.state === 'idle' ? Math.max(0.5, a.drinkT || 0) : 0.5,
       passing: undefined })); // (only flyovers pass over; older saves have monarchs marked so by mistake, which broke drawing)
     this.nextId = d.nextId;

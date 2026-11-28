@@ -12,6 +12,7 @@ import { treeTrunk } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { fruitAt } from './primate-behavior.js';
 import { simRandom } from './sim-random.js';
+import { flightBout, longFlight, onWater } from './bird-flight.js';
 
 export const isBird = def => def?.move === 'fly' && (def.group === 'Birds' || def.group === 'Seabirds');
 // What a bird does when it lands, from its traits (js/data/animal-kinds.js). trunk: it forages on
@@ -99,8 +100,10 @@ export function soar(wl, a, def) {
   const cx = clamp(j >= 0 ? j % w.w + 0.5 : a.x, r + 1, w.w - r - 1), cy = clamp(j >= 0 ? (j / w.w | 0) + 0.5 : a.y, r + 1, w.h - r - 1);
   if (cx > w.w - r - 1 || cy > w.h - r - 1) return false; // (a map too small to circle in)
   a.state = 'bird'; a.birdGoal = null; a.birdGround = false; a.flying = true; a.path = null;
-  a.bird = { kind: 'soar', t: 20 + simRandom() * 20, cx, cy, r, dir: simRandom() < 0.5 ? -1 : 1,
-    ang: Math.atan2(a.y - cy, a.x - cx), ph: a.phase, beat: simRandom() * 6.3 };
+  // (the circle drifts on the wind and from thermal to thermal, so over a soar it crosses the map)
+  const drift = simRandom() * Math.PI * 2, ds = travelSpeed(def) * SOAR_DRIFT;
+  a.bird = { kind: 'soar', t: 40 + simRandom() * 50, cx, cy, r, dir: simRandom() < 0.5 ? -1 : 1,
+    ang: Math.atan2(a.y - cy, a.x - cx), ph: a.phase, beat: simRandom() * 6.3, vx: Math.cos(drift) * ds, vy: Math.sin(drift) * ds, ox: cx, oy: cy };
   return true;
 }
 // It steers for a point SOAR_LOOK round the circle ahead of where it is, so it always faces along
@@ -108,8 +111,19 @@ export function soar(wl, a, def) {
 // stepToward needs to turn the heading, so the heading froze while the bird went on round, and a
 // red-tail circled tail first.)
 export const SOAR_LOOK = 0.35;
+// How fast the circle drifts, as a share of its flight speed: slow enough that the bird still
+// reads as circling, not flying a wavy line.
+const SOAR_DRIFT = 0.12, SOAR_RANGE = 12;
 function soarStep(wl, a, def, b, dt, pace = 0.8) {
   const sp = travelSpeed(def) * dt * pace;
+  if (b.vx) { // (turning back off the map's edge; older saves' soars have no drift)
+    const w = wl.game.world, m = b.r + 1;
+    // (and back toward where it began past SOAR_RANGE, so it keeps over the ground it chose)
+    const nx = b.cx + b.vx * dt, ny = b.cy + b.vy * dt, far = Math.hypot(nx - b.ox, ny - b.oy) > SOAR_RANGE;
+    if (nx < m || nx > w.w - m || far && (nx - b.ox) * b.vx > 0) b.vx = -b.vx;
+    if (ny < m || ny > w.h - m || far && (ny - b.oy) * b.vy > 0) b.vy = -b.vy;
+    b.cx = clamp(b.cx + b.vx * dt, m, w.w - m); b.cy = clamp(b.cy + b.vy * dt, m, w.h - m);
+  }
   b.ang = Math.atan2(a.y - b.cy, a.x - b.cx) + b.dir * SOAR_LOOK;
   wl.stepToward(a, b.cx + Math.cos(b.ang) * b.r, b.cy + Math.sin(b.ang) * b.r, sp * 1.2);
   a.alt = Math.min(1.6, a.alt + dt * 0.6);
@@ -266,7 +280,10 @@ export function birdChoose(wl, a, def) {
   if (!w.inb(x, y)) return false;
   const i = w.idx(x, y), profile = birdProfile(def, wl.game.catalog), roll = simRandom();
   const suit = wl.suit[a.sp];
-  if (def.soar && simRandom() < 0.35 && soar(wl, a, def)) return true;
+  const style = flightBout(def);
+  // (a hungry eagle, soaring by style but not hunting from the soar, would drop it next step: birdUpdate)
+  const soarHunts = def.soar || !(preyFor(def, wl.game) && a.hunger >= huntHunger(def));
+  if (style === 'soar' && soarHunts && simRandom() < 0.55 && soar(wl, a, def)) return true;
   // A breeding bird returns to a remembered suitable site. Removing the tree,
   // snag or nest box makes it choose another; the visit is a visible routine.
   if (def.breed?.includes(wl.game.month) && roll < 0.16) {
@@ -278,6 +295,12 @@ export function birdChoose(wl, a, def) {
       return true;
     }
   }
+  // a long flight now and then, by flight style (bird-flight.js): a songbird across the map to
+  // another tree, a duck to other water, circling before it drops in, a seabird sweeping about
+  // (a trunk feeder only to another big trunk, never off to trees it can't work)
+  const lands = style === 'waterfowl' ? onWater(w) : profile.trunk ? j => trunkTile(w, j) && suit[j] > 0.03 :
+    profile.perch && style === 'perch' ? j => perchTile(w, j) && suit[j] > 0.03 : j => suit[j] > 0.1;
+  if (longFlight(wl, a, def, lands)) return true;
   if (profile.bath && roll < 0.28) {
     const bank = wl.bankSpot(a);
     if (bank) {
@@ -378,8 +401,11 @@ export function birdUpdate(wl, a, def, dt) {
     if (w.fire[i] || b.t <= 0) { a.bird = null; a.state = 'idle'; a.wait = 0; return; }
     // A hungry hawk hunts from up here: it watches the ground below and stoops on what it sees,
     // and moves on before long if nothing shows.
+    // (an eagle soaring by flight style, not a hunter from the soar: def.soar, ends it to go about
+    // its usual hunting or fishing)
+    if (!def.soar && diet && a.hunger >= huntHunger(def)) { a.bird = null; a.state = 'idle'; a.wait = 0; return; }
     if (diet && a.hunger >= huntHunger(def)) {
-      if (!b.hunting) { b.hunting = true; b.t = Math.min(b.t, 4 + simRandom() * 3); }
+      if (!b.hunting) { b.hunting = true; b.t = Math.min(b.t, 8 + simRandom() * 6); } // (a hunting soar: a few wide circles, decision 0060)
       if ((b.scan = (b.scan || 0) - dt) <= 0) { b.scan = 0.3; if (wl.paced() && wl.startHunt(a, def, diet, 7)) return; }
     }
     soarStep(wl, a, def, b, dt);

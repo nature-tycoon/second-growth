@@ -14,6 +14,7 @@ import { T, LEVEL } from '../js/config.js';
 import { birdProfile, birdChoose } from '../js/sim/bird-behavior.js';
 import { treeTrunk } from '../js/sim/ground-obstacles.js';
 import { mulberry32 } from '../js/rng.js';
+import { forceSimRandom, forcedSimRandom } from '../js/sim/sim-random.js';
 let checks = 0;
 const check = (name, fn) => { fn(); checks++; console.log(`PASS ${name}`); };
 Math.random = mulberry32(1987);
@@ -31,14 +32,23 @@ function grove(map, treeKey) {
 }
 for (const [map, tree] of [['pnw', 'fir'], ['atlanta', 'whiteoak']]) {
   check(`${map}: a pileated woodpecker spends much of its time working trunks in a stand of big trees`, () => {
-    const g = grove(map, tree), wl = g.wildlife, W = g.catalog.animal.woodpecker;
-    assert.equal(birdProfile(W, g.catalog).trunk, true);
-    const a = wl.spawn(W, 40, 30, { silent: true }); Object.assign(a, { x: 40.5, y: 30.5, wait: 0 });
-    let on = 0, n = 0, rose = false, last = null;
-    for (let k = 0; k < 1600; k++) {
-      wl.update(0.05);
-      if (a.bird?.kind === 'trunk') { on++; if (last === a.bird && a.bird.h > (a.bird.h0 ??= a.bird.h) + 0.01) rose = true; last = a.bird; }
-      n++;
+    // (three seeded runs together: one run's share swings 0 to 90% with the random draws, as a bird
+    // that happens to fly out of the small grove wanders a while; over 20 seeds it averages about 60%)
+    let on = 0, n = 0, rose = false;
+    const before = forcedSimRandom();
+    for (const seed of [11, 12, 13]) {
+      forceSimRandom(mulberry32(seed));
+      try {
+        const g = grove(map, tree), wl = g.wildlife, W = g.catalog.animal.woodpecker;
+        assert.equal(birdProfile(W, g.catalog).trunk, true);
+        const a = wl.spawn(W, 40, 30, { silent: true }); Object.assign(a, { x: 40.5, y: 30.5, wait: 0 });
+        let last = null;
+        for (let k = 0; k < 1600; k++) {
+          wl.update(0.05);
+          if (a.bird?.kind === 'trunk') { on++; if (last === a.bird && a.bird.h > (a.bird.h0 ??= a.bird.h) + 0.01) rose = true; last = a.bird; }
+          n++;
+        }
+      } finally { forceSimRandom(before); }
     }
     assert.ok(on / n > 0.25, `on a trunk ${Math.round(100 * on / n)}% of the time`);
     assert.ok(rose, 'it hitches up the trunk as it works');

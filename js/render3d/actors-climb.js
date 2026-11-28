@@ -16,6 +16,13 @@ import { slothBridge } from './sloth-bridge.js';
 import { howlerWeight, limitHowlerWeight } from './howler-motion.js';
 import { crownTile, turnToward, TURN } from './actors-common.js';
 
+// A walker monkey down on the ground (crossing to the next tree: sim/canopy-links.js groundCrossing).
+export const walkerDown = (mo, a) => mo.primate === 1 && a.move === 'ground';
+// Its walk there: the shader's walker gait carries the body about 0.27 body lengths a cycle
+// (a foot's stance, 0.2 body lengths over three quarters of the cycle: animal-material.js);
+// on the ground it strides this much longer, and steps at most WALKER_CADENCE radians a second.
+const WALKER_CYCLE = .27, WALKER_GROUND_STRIDE = 1.8, WALKER_CADENCE = Math.PI * 2 * 3.5;
+
 // monkeys and sloths live up in the crowns (or on a snag's bare top)
 export function crownHeight(A, rec) {
   const { game, w, def } = rec;
@@ -34,7 +41,11 @@ export function canopyHeight(rec) {
   const perched = def.move === 'tree' || (def.move === 'fly' && !a.birdGround && !flying && inside && !!w.tree[i]);
   if (perched && st.canopyY != null && !returning) {
     const gap = y - st.canopyY;
-    st.canopyY += gap * Math.min(1, k * 0.9);
+    let rise = gap * Math.min(1, k * 0.9);
+    // (a walker monkey climbing down to cross the ground goes at its climbing pace, about three
+    // body lengths a second, not dropping out of the crown: walkerDown)
+    if (st.crossing || walkerDown(rec.mo, a)) { const most = rec.mo.len * rec.sc * 3 * (rec.frameDt || 1 / 30); rise = clamp(rise, -most, most); }
+    st.canopyY += rise;
     if (a.state !== 'idle') y = st.canopyY + Math.min(0.12, Math.abs(y - st.canopyY) * 0.3); // (a hop only when it's actually moving)
     else y = st.canopyY;
   } else st.canopyY = perched ? y : null;
@@ -47,7 +58,10 @@ export function branchPose(A, rec) {
   const { game, w, a, def, st, mo, sc, k, time, returning, canopySites, yaw0, gait0 } = rec;
   let { ax, az, y, branchPitch, branchRoll, branchYaw } = rec;
   if (def.move === 'tree') {
-    let site = A.flora?.treeSites.get(crownTile(A, rec));
+    // (a walker monkey down on the ground, crossing to the next tree, lets go of the wood at once
+    // and climbs down to the ground at its climbing pace: climbSupport, sim/canopy-links.js; a leap
+    // already in the air lands first)
+    let site = walkerDown(mo, a) && !st.canopyLeap && !st.howlerJump ? null : A.flora?.treeSites.get(crownTile(A, rec));
     const requestedSite = site;
     const supportsValid = !A.flora || rebaseCanopy(st, A.flora) || regripCanopy(st, A.flora, mo, sc); // (a crown on a new scaffold)
     const deliberateTransfer = mo.primate === 1 || mo.primate === 2 || mo.primate === 3;
@@ -150,7 +164,11 @@ export function branchPose(A, rec) {
       if (!steering && Math.cos(yaw - yaw0) < 0) { yaw += Math.PI; sign = -1; }
       // (on a branch it turns to the branch's way instead of the body's heading: from where it was)
       st.yaw = yaw0;
-      if (returning || firstHold) turnToward(st, yaw, TURN.snap, 1);
+      // (a walker monkey up the next trunk from the ground turns onto the wood at its body's pace,
+      // not in one frame: it was facing the way it walked over)
+      const upFromGround = firstHold && !returning && st.crossing && st.onBranch === false;
+      if (upFromGround) turnToward(st, yaw, TURN.body, k);
+      else if (returning || firstHold) turnToward(st, yaw, TURN.snap, 1);
       else if (steering) turnToward(st, yaw, mo.primate === 2 ? TURN.ape : TURN.canopy, k);
       // Follow a steep main limb with the whole body rather than holding a
       // nearly level torso through it. Rotate around the actual hold.
@@ -201,7 +219,11 @@ export function branchPose(A, rec) {
         .applyQuaternion(canopyRotation(st.yaw + branchYaw, branchPitch, branchRoll, A.holdRotation));
       ax = st.branchPoint.x - A.holdOffset.x; az = st.branchPoint.z - A.holdOffset.z;
       y = st.branchPoint.y + motion.lift - A.holdOffset.y; st.canopyY = y;
-    } else { st.branchRoute = null; st.branchAt = null; st.branchPoint = null; st.slothBridge = null; }
+    } else {
+      // (letting go, it keeps facing the way it faced on the wood, then turns at its own pace)
+      if (st.branchPoint && walkerDown(mo, a)) { st.yaw += st.branchYaw || 0; st.branchYaw = 0; }
+      st.branchRoute = null; st.branchAt = null; st.branchPoint = null; st.slothBridge = null;
+    }
   } else st.branch = null;
   rec.ax = ax; rec.az = az; rec.y = y; rec.branchPitch = branchPitch; rec.branchRoll = branchRoll; rec.branchYaw = branchYaw;
 }
@@ -216,14 +238,18 @@ export function climbSupport(A, rec) {
   // Climbing down off the last tree (often to leave the map) or back up into
   // one, ease from the drawn body to the new position rather than jumping.
   if (def.move === 'tree') {
+    // (st.crossing: a walker monkey down for a crossing over the ground, until it is back on the wood)
+    if (walkerDown(mo, a)) st.crossing = true;
+    else if (st.crossing && st.branch && !st.shiftOffset) st.crossing = false;
     if (st.onBranch !== undefined && !!st.branch !== st.onBranch && !returning) st.shiftOffset = { x: st.x - ax, y: st.y - y, z: st.z - az, time };
     st.onBranch = !!st.branch;
     if (returning) st.shiftOffset = null;
     else if (st.shiftOffset) {
       const o = st.shiftOffset, step = Math.max(0, Math.min(.1, time - o.time));
       let fade = game.speed > 0 ? Math.exp(-6 * step) : 1;
-      if (mo.primate === 2) {
-        // A delayed climb must not become a dash when leaving the wood.
+      if (mo.primate === 2 || st.crossing) {
+        // A delayed climb must not become a dash when leaving the wood (nor a drop: a walker
+        // monkey climbs down to the ground, and back up the next trunk, at this pace too).
         const distance = Math.hypot(o.x, o.y, o.z);
         fade = Math.max(fade, 1 - step * mo.len * sc * 3 / Math.max(distance, 1e-9));
       }
@@ -241,15 +267,19 @@ export function climbSupport(A, rec) {
   const eating = mo.primate && (a.state === 'primate' && a.fruitMeal || leafMeal);
   const eatTime = leafMeal ? time - (st.leafAt ??= time) : (st.leafAt = null, a.fruitMeal?.elapsed);
   const eatPose = eating ? Math.min(1, eatTime / .6) * (.8 + .2 * Math.sin(eatTime * 5)) : 0;
-  if (mo.primate === 2 && !st.branch) {
+  const ape = mo.primate === 2;
+  if (ape && !st.branch || walkerDown(mo, a) && !st.branch) {
     const step = Math.max(0, Math.min(.1, time - (st.groundTime ?? time)));
-    // (on the ground an orangutan turns its body no faster than a radian a second)
+    // (on the ground an orangutan turns its body no faster than a radian a second, a monkey three;
+    // their legs keep step with the ground they cover, a monkey's in longer strides than on the
+    // wood: WALKER_GROUND_STRIDE)
     if (game.speed === 0) st.yaw = yaw0;
     else if (!returning) {
-      st.yaw = yaw0; if (body) turnToward(st, body.target, body.ease, k, step);
-      const travelled = Math.hypot(ax - st.x, az - st.z);
-      st.branchPhase = (st.branchPhase || 0) + Math.min(travelled / Math.max(.06, mo.len * sc * .65) * Math.PI * 2, step * ORANGUTAN_CADENCE);
+      st.yaw = yaw0; if (body) turnToward(st, body.target, body.ease, k, step * (ape ? 1 : 3));
+      const travelled = Math.hypot(ax - st.x, az - st.z), cycle = mo.len * sc * (ape ? .65 : WALKER_CYCLE * WALKER_GROUND_STRIDE);
+      st.branchPhase = (st.branchPhase || 0) + Math.min(travelled / Math.max(.06, cycle) * Math.PI * 2, step * (ape ? ORANGUTAN_CADENCE : WALKER_CADENCE));
     }
+    if (!ape) rec.gaitScale = WALKER_GROUND_STRIDE;
   }
   st.groundTime = time;
   rec.ax = ax; rec.az = az; rec.y = y; rec.eating = eating; rec.eatPose = eatPose;

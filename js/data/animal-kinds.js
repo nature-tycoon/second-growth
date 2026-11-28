@@ -45,6 +45,8 @@
 //   restShare     a primate: the share of the daylight hours it spends resting, sitting in a crown
 //                 (or on the ground for a ground monkey), most of it through the midday heat, and
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
+//   crossesGround  a climber that comes down and walks over open ground to the next tree when its
+//                 canopy is only a lone tree or a few: primates (canopy-links.js groundCrossing)
 //   jinks         a runner that escapes by cutting hard to one side as its hunter closes in, so the
 //                 faster hunter overshoots: hares, gazelles, impala, deer (animal-life.js, decision 0026)
 //   freezes      small prey that lives by cover: with a hunter in view but not yet close it freezes,
@@ -59,6 +61,15 @@
 //                 folded in a shallow dip (songbirds, woodpeckers, toucans); 'swoop' swallows and
 //                 swifts: steep banks as they weave; 'steady' straight, steady beats and only gentle
 //                 banks (ducks, herons, cranes, boobies, parrots, hummingbirds; the default)
+//   flightBout    how long it stays on the wing per flight (bird-flight.js, decision 0060): 'perch'
+//                 (the default) mostly short hops between perches, now and then a long flight across
+//                 the map; 'still' sits and waits and flies only short hops (owls, perch hunters); 'soar' circles on the air and drifts across the map (def.soar implies it);
+//                 'waterfowl' flies fast and far between waters, circling before it comes down;
+//                 'aerial' feeds or travels on the wing in long sweeping loops (seabirds); 'wade'
+//                 flies between shallows (a wader's default)
+//   caches        a scatter-hoarder: it carries seeds off and buries them, and the ones it forgets
+//                 come up. The number is how far it typically carries one, in tiles (about 8 m):
+//                 squirrels tens of metres, jays hundreds (sim/acorns.js: oaks, `cached` plants)
 //   wades         a bird that stands and feeds in the shallows, legs in the water, stepping
 //                 about and striking at its feet: herons, cranes, dippers (animal-terrain.js
 //                 shallowsFor, wildlife-water.js wade; drawn legs-deep: animal-model.js wadeDepth)
@@ -102,23 +113,27 @@ export const KIND_TRAITS = {
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
-  monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4 }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25 }, sloth: { climb: 'hang' },
+  squirrel: { caches: 4 },
+  monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound' },
   hummer: { ...smallBird, bathes: false },
   woodpecker: { ...smallBird, nestHole: true, trunkFeed: true, flightStyle: 'bound' },
-  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true },
-  booby: { floats: true, perches: false, flocks: true, fishes: 'dive' },
+  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl' },
+  booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightBout: 'aerial' },
   heron: { perches: false, sitsInCrowns: false, wades: true }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true },
-  secretary: { groundFeed: true, flightStyle: 'soar' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
+  secretary: { groundFeed: true, flightStyle: 'soar', flightBout: 'still' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
   macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss', flightStyle: 'bound' },
-  owl: { nestHole: true, scaresSmallBirds: true, flightStyle: 'soar' }, raptor: { scaresSmallBirds: true, flightStyle: 'soar' },
-  vulture: { flightStyle: 'soar' },
+  owl: { nestHole: true, scaresSmallBirds: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, flightStyle: 'soar' },
+  vulture: { flightStyle: 'soar', flightBout: 'soar' },
 };
 
 // The species' own value, else its kind's default (undefined when neither sets it).
 export const trait = (def, name) => def[name] ?? KIND_TRAITS[def.sprite?.kind]?.[name];
 
+// flightBout's values (contracts.js checks them; js/sim/bird-flight.js acts on them).
+export const FLIGHT_BOUTS = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'wade'];
+
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks freezes surfaceFish bottomDweller breathesAir wades fastWater bobs';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround';
