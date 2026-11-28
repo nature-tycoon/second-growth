@@ -332,6 +332,7 @@ function bird(m, s) {
     tube(m, [[hp[0] + hr * 0.78, hp[1] + hr * 0.23, side * hr * 0.6], [hp[0] + hr * 0.32, hp[1] + hr * 0.25, side * hr * 0.88], [hp[0] - hr * 0.62, hp[1] + hr * 0.1, side * hr * 0.7]], [hr * 0.05, hr * 0.07, hr * 0.035], '#54432e', hd);
   }
   const bb = [hp[0] + hr * 0.85, hp[1] - hr * (o.duck ? 0.25 : 0.1), 0], bl = S * o.beak;
+  m.mouthAt = [bb[0] + Math.max(bl, S * 0.06) * 0.55, bb[1] - S * 0.015, 0]; // (where a held seed sits: between the mandibles, held-acorns.js)
   if (o.toucan) {
     // the toco's huge bill: two flat-sided mandibles, deepest where they leave the face, tapering
     // to a down-curved tip; orange with a deeper ridge, a thin black ring at the base and a big

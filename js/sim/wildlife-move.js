@@ -9,6 +9,7 @@ import { facePoint } from './animal-positioning.js';
 import { endHunt, arrive } from './animal-life.js';
 import { birdArrive } from './bird-behavior.js';
 import { climberArrive } from './climbers.js';
+import { acornArrive } from './acorn-caching.js';
 import { crossGap } from './canopy-links.js';
 import { fishArrive } from './fishing.js';
 import { inRut } from './cervid-groups.js';
@@ -49,7 +50,7 @@ export class WildlifeMove {
   walkStep(a, def, sp, dt) {
     const w = this.game.world;
     if (a.gapTo != null || a.move === 'tree') crossGap(this, a, def, a.path?.[a.path.length - 1] ?? -1); // (down a trunk at a gap the crowns don't span, and up the far one)
-    if (!a.path || !a.path.length) { a.state = 'idle'; a.run = null; a.wait = a.move === 'swim' && !def.reef ? 0.1 + simRandom() * 0.3 : def.patrol ? 0.2 + simRandom() * 0.8 : def.familyHerd && a.follow ? 0.25 : def.familyHerd && !a.greet && !a.follow ? (inRut(this.game) && isMaleVariant(def, a) && def.sprite.male?.antlers ? 0.5 + simRandom() * 1.5 : 3 + simRandom() * 4) : 0.5 + simRandom() * 3; arrive(this, a); birdArrive(this, a); primateArrive(this, a); forageArrive(this, a); fishArrive(this, a); climberArrive(this, a); return; }
+    if (!a.path || !a.path.length) { a.state = 'idle'; a.run = null; a.wait = a.move === 'swim' && !def.reef ? 0.1 + simRandom() * 0.3 : def.patrol ? 0.2 + simRandom() * 0.8 : def.familyHerd && a.follow ? 0.25 : def.familyHerd && !a.greet && !a.follow ? (inRut(this.game) && isMaleVariant(def, a) && def.sprite.male?.antlers ? 0.5 + simRandom() * 1.5 : 3 + simRandom() * 4) : 0.5 + simRandom() * 3; arrive(this, a); birdArrive(this, a); primateArrive(this, a); forageArrive(this, a); fishArrive(this, a); climberArrive(this, a); acornArrive(this, a); return; }
     if (smoothWalker(def) && a.course?.path !== a.path) shapeCourse(this, a, def); // (a journey walks a curve: see animal-course.js)
     const j = a.path[a.path.length - 1];
     if (def.reef) { if (this.swimToward(a, j, sp * (a.pace || 1) * (a.dash || a.run || 1), dt) && (a.path.pop(), !a.path.length)) a.dash = null; return; }

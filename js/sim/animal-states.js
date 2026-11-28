@@ -28,6 +28,7 @@ export const ANIMAL_STATES = Object.freeze({
   flee: { means: 'running from a predator or a fire', step: 'fleeUpdate (animal-life.js)', fields: ['threat', 'fleeOff', 'run'] },
   play: { means: 'young animals chasing each other', step: 'playUpdate (animal-life.js)', fields: ['target', 'playT', 'playN', 'run'] },
   spar: { means: 'two males sparring', step: 'sparUpdate (animal-life.js)', fields: ['sparWith', 'sparAt', 'sparT', 'sparLoser', 'sparLight', 'sparSince'] },
+  stash: { means: 'a jay or squirrel picking up an acorn at an oak, or burying it at its cache (between, it flies or walks)', step: 'cacheUpdate (acorn-caching.js)', fields: ['acorn'] },
   feed: { means: 'eating a kill, a carcass, fruit or a fish where it stands', step: 'Wildlife.update', fields: ['feedT', 'feedAt', 'carcass', 'prey'] },
   leave: { means: 'walking or flying off the map, then removed', step: 'Wildlife.update', fields: ['leaveWait', 'leaveDays', 'leaving', 'path', 'tx', 'ty'] },
   dormant: { means: 'hibernating or brumating in a winter shelter', step: 'updateDormancy (animal-dormancy.js), before the switch', fields: ['dormancy'] },

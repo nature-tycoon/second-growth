@@ -42,9 +42,9 @@ function layer(w, a, x = a.x, y = a.y, grounded = false) {
 // How far a walker veers off its line to pass one in its way (radians): smoothWalk turns no
 // further than this toward steer's point, and steer brakes for whoever is walking in that lane.
 export const STEER_VEER = 1.0;
-// Standing still on the ground: idle, feeding, foraging, or a family lead stopped mid-walk to wait
+// Standing still on the ground: idle, feeding, foraging, picking up or burying an acorn (stash), or a family lead stopped mid-walk to wait
 // for its family (a.waitFam: animal-trails.js waitForFamily), which others pass round like any other.
-export const standsStill = a => a.state === 'idle' || a.state === 'feed' || a.state === 'forage' || a.waitFam?.on != null;
+export const standsStill = a => a.state === 'idle' || a.state === 'feed' || a.state === 'forage' || a.state === 'stash' || a.waitFam?.on != null;
 const standing = standsStill;
 const HERD_ROOM = 0.85; // (of the two bodies' lengths, centre to centre: about a body length of ground between)
 

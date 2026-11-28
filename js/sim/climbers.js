@@ -39,7 +39,7 @@ export function fullTrees(wl, a) {
 // A predator near enough that a squirrel on the ground makes for a tree: one that hunts it here,
 // or any cat, dog, fox, hawk, owl or snake (as small birds take alarm: bird-behavior.js).
 const HUNTERS = new Set(['feline', 'canine', 'raptor', 'owl', 'snake']);
-function danger(wl, a, r = 6) {
+export function danger(wl, a, r = 6) {
   const g = wl.game;
   for (const o of wl.agents) {
     if (o === a || o.leaving || Math.abs(o.x - a.x) > r || Math.abs(o.y - a.y) > r) continue;

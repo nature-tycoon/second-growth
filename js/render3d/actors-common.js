@@ -13,6 +13,7 @@ import { siamangSwing } from './siamang-swing.js';
 import { canopyTile } from './canopy-support.js';
 import { isCanopyWalker } from './canopy-walker-profile.js';
 import { animalViewRadius } from './actor-view.js';
+import { carrying } from '../sim/acorn-caching.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
 const SOAR_BANK = 0.35; // a circling hawk leans into its turn
@@ -82,6 +83,20 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     held(st, pdef, st.x + fx * f, st.y + lie, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, st.y + lie, st.z + fz * f, st.yaw + 0.5, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
   }
+}
+
+// A jay's or squirrel's acorn (sim/acorn-caching.js): in the bill or the teeth while it's carried
+// (the mouth point moved with the body, F.m: the head is level then), and lying in its scrape in
+// front of the animal while it's buried, sinking out of sight. Not drawn through cover by the lens.
+const ACORN_LEN = 0.13; // (of the animal's length: drawn a little big, like the animals, to read at a distance)
+const mouthAt = new THREE.Vector3();
+function drawAcorn(A, a, def, st, sc, mo, ground) {
+  const c = a.acorn, len = (def.sprite.len || def.sprite.size || 10) * sc * ACORN_LEN;
+  mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+  if (carrying(a)) { A.acorns.add(mouthAt.x, mouthAt.y - len * 0.15, mouthAt.z, st.yaw, len); return; }
+  if (c.phase !== 'bury' || !(c.T > 0)) return;
+  const u = 1 - c.t / c.T;
+  if (u < 0.85) A.acorns.add(mouthAt.x, ground + len * (0.3 - 0.55 * u / 0.85), mouthAt.z, st.yaw + 0.8, len);
 }
 
 // Where the held meal is, for the lens: its centre and about half its length (only while tracked).
@@ -278,6 +293,7 @@ export function finishAnimal(A, c) {
   st.revealBounds = mo.revealBounds; // (the body's box, for the tracking lens: see focus.js)
   if (st.revealBounds) { st.revealMatrix ||= new THREE.Matrix4(); st.revealMatrix.copy(F.m); }
   // (after the reads of F.m above, which must still hold this animal's own instance)
+  if (a.acorn && !a.leaving && mo.mouth && A.acorns) drawAcorn(A, a, def, st, sc, mo, ground);
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)
   if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)

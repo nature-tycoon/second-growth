@@ -9,6 +9,7 @@ import { animalRadius } from './animal-positioning.js';
 import { huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
 import { birdChoose, carryCatch, birdAlarm } from './bird-behavior.js';
 import { climberChoose, fullTrees } from './climbers.js';
+import { acornChoose } from './acorn-caching.js';
 import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
 import { fishChoose, fishing, fishFed } from './fishing.js';
 import { cervidLeader, keepCervidGroup, followCervid, inRut } from './cervid-groups.js';
@@ -302,6 +303,7 @@ export class WildlifeIntent {
     a.run = null;
     a.bird = null; a.birdGoal = null; a.birdGround = false;
     a.fruitMeal = null; a.fruitGoal = null;
+    a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
     const w = this.game.world;
     const map = this.suit[a.sp];
     if (wriggleOn(this, a, def)) return; // (a stranded fish part way over the ground goes on: fish-wriggle.js)
@@ -315,6 +317,7 @@ export class WildlifeIntent {
     if (!a.leaving && watch(this, a, def)) return;
     if (!a.leaving && socialHold(this, a, def)) return;
     if (finishCrossing(this, a, def)) return; // (a primate on the ground part way to the next tree goes on to it: canopy-links.js)
+    if (acornChoose(this, a, def)) return; // jays and squirrels in the acorn months carry one off to bury (acorn-caching.js)
     if (climberChoose(this, a, def)) return; // climbers: room in the tree, and squirrels down to the ground (climbers.js)
     // A newly formed family supersedes an old independent roaming trip.
     if (def.herd && a.trip != null && (this.herdLeader(a) !== a || def.familyHerd && inRut(this.game) && isMaleVariant(def, a))) a.trip = null;
