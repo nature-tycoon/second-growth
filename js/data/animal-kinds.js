@@ -61,6 +61,9 @@
 //                 'waterfowl' flies fast and far between waters, circling before it comes down;
 //                 'aerial' feeds or travels on the wing in long sweeping loops (seabirds); 'wade'
 //                 flies between shallows (a wader's default)
+//   caches        a scatter-hoarder: it carries seeds off and buries them, and the ones it forgets
+//                 come up. The number is how far it typically carries one, in tiles (about 8 m):
+//                 squirrels tens of metres, jays hundreds (sim/acorns.js: oaks, `cached` plants)
 //   wades         a bird that stands and feeds in the shallows, legs in the water, stepping
 //                 about and striking at its feet: herons, cranes, dippers (animal-terrain.js
 //                 shallowsFor, wildlife-water.js wade; drawn legs-deep: animal-model.js wadeDepth)
@@ -104,6 +107,7 @@ export const KIND_TRAITS = {
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
+  squirrel: { caches: 4 },
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true },
   hummer: { ...smallBird, bathes: false },

@@ -42,7 +42,7 @@ Progress:
 
 - [x] s1
 - [x] s2
-- [ ] s3
+- [x] s3
 - [ ] s4 (needs s3)
 - [ ] s5
 - [ ] s6

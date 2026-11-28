@@ -90,6 +90,7 @@ export class World {
     this.canopyMonth = 0; // (updateCanopy)
     this.distSources = null; // which tiles are sources of which distance field (updateDistances)
     this.seedbank = null; this.bankStrength = 0; // invasive seed bank (maps with definition.seedbank)
+    this.acornCaches = []; // the newest acorn caches, for the drawing (sim/acorns.js cacheSpots; not saved)
     this.grazed = null; this.herbivory = null; this.browseDamage = null; this.mulchDays = null; // herbivory and mulch
     this.trod = null; this.trailE = null; this.trailS = null; this.trailDensity = null; this.trailMax = null; // game trails
     this.waterLevel = null; this.waterDepth = null; this.waterManaged = null; this.waterOwner = null; this.waterWetDays = null; // HollisWater

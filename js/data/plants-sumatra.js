@@ -63,7 +63,7 @@ export default function buildSumatraPlants(def, mix, get) {
     moist: [0.35, 0.95], light: [0.05, 0.7], soil: 0.2, grow: 0.01, spread: 0.01, radius: 2, life: 25, cost: 9,
     look: { type: 'salal', leaf: '#326448', flower: '#e8502a', bloom: [1, 2, 3, 7, 8] },
     desc: 'Red-orange flower heads in the shady understory. Sunbirds and butterflies work every one.' });
-  def({ key: 'ginger', name: 'Torch ginger', sci: 'Etlingera elatior', layer: 1,
+  def({ key: 'ginger', name: 'Torch ginger', sci: 'Etlingera elatior', layer: 1, clonal: true,
     moist: [0.45, 1], light: [0.15, 0.75], soil: 0.2, grow: 0.012, spread: 0.012, radius: 2, life: 20, cost: 9,
     look: { type: 'ginger', scale: 0.72, leaf: '#3e8040', flower: '#e02a3a', bloom: [8, 9, 10, 11, 0] },
     desc: 'Leafy canes taller than a person, and waxy red flower torches on their own stalks near the ground. A forest-edge plant of damp gullies.' });
@@ -71,7 +71,7 @@ export default function buildSumatraPlants(def, mix, get) {
     moist: [0.35, 0.95], light: [0.05, 0.7], soil: 0.25, grow: 0.008, spread: 0.008, radius: 3, life: 60, cost: 12,
     look: { type: 'rattan', leaf: '#4a7038', berry: '#c8a868', fruit: [9, 10] },
     desc: 'A spiny climbing palm that hauls itself up into the canopy on whip-like hooks. Its canes become furniture; harvested carefully, it pays people to keep the forest standing.' });
-  def({ key: 'bamboo', name: 'Giant bamboo', sci: 'Gigantochloa apus', layer: 1, wetOK: true,
+  def({ key: 'bamboo', name: 'Giant bamboo', sci: 'Gigantochloa apus', layer: 1, clonal: true, wetOK: true,
     moist: [0.35, 1], light: [0.4, 1], grow: 0.02, spread: 0.01, radius: 3, life: 40, compete: 0.5, cost: 8,
     look: { type: 'bamboo', leaf: '#86a64a', scale: 1.4 },
     desc: 'Native clumping bamboo along streams. It binds riverbanks against floods and grows a stem as thick as a leg in a few months.' });
