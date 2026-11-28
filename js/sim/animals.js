@@ -7,6 +7,7 @@ import { clamp } from '../config.js';
 import { AnimalSpacing } from './animal-positioning.js';
 import { fleeUpdate, updateVigilance, playUpdate, sparUpdate, arrive, fleeFire } from './animal-life.js';
 import { birdArrive, birdUpdate, carryUpdate } from './bird-behavior.js';
+import { flyLeg } from './bird-flight.js';
 import { fishUpdate, fishing, fishFed } from './fishing.js';
 import { cervidNeedsRejoin } from './cervid-groups.js';
 import { primateUpdate } from './primate-behavior.js';
@@ -172,8 +173,10 @@ export class Wildlife {
           break;
         case 'fly':
           a.alt = a.alt > 1 ? Math.max(1, a.alt - dt * 0.6) : Math.min(1, a.alt + dt * 3); // (gliding down from a soar)
+          flyLeg(a); // (a long flight's next leg: bird-flight.js)
           if (this.stepToward(a, a.tx, a.ty, sp)) {
-            a.state = 'idle'; a.flying = false;
+            if (flyLeg(a, true)) break; // (a waypoint reached in one step isn't the landing)
+            a.state = 'idle'; a.flying = false; a.bout = null;
             const i = w.inb(Math.floor(a.x), Math.floor(a.y)) ? w.idx(Math.floor(a.x), Math.floor(a.y)) : -1;
             if (i >= 0 && !canLand(w, i, def)) { a.flying = true; a.wait = 0; break; }
             // a wader settles in (one come to fish starts soon: fishing.js)

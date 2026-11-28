@@ -142,7 +142,7 @@ export default function buildReefAnimals(def) {
     sprite: { kind: 'booby', size: 18, show: 1.12, bib: true, color: '#4a3a2c', breast: '#f2efe6', head: '#4a3a2c', flight: '#2e241c', bill: '#e2cc6a', eye: '#ece8c0' },
     desc: 'Plunges from the air like a dart to catch fish, then sits on the water to rest and swallow, bobbing on the swell.',
     hint: 'Plenty of fish near the surface.' });
-  def({ key: 'noddy', groundFeed: false, fishes: 'dip', name: 'Black noddy', sci: 'Anous minutus', group: 'Seabirds', move: 'fly',
+  def({ key: 'noddy', groundFeed: false, flightStyle: 'aerial', fishes: 'dip', name: 'Black noddy', sci: 'Anous minutus', group: 'Seabirds', move: 'fly',
     speed: 2.6, hr: 30, max: 40, minK: 4, groupSize: [4, 8], sources: ['N', 'E'], mig: 0.6, breed: [7, 8, 9], litter: [1, 1], life: 18, mature: 2,
     suit: (W, i) => (W.tree[i] === W.catalog.plant.pisonia?.id && W.treeG[i] > 0.45 ? 1 : 0),
     sprite: { kind: 'songbird', size: 12, color: '#2e2a28', breast: '#3a3430', head: '#34302c', cap: '#ecebe6', tailLength: 0.4, tailGraduation: -0.08, wingShape: 'pointed', bill: '#1a1a1a' },

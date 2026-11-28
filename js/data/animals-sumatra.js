@@ -233,7 +233,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 1, RIPARIAN: 1, SHRUB: 0.5, MARSH: 0.5 });
-    def({ key: 'serpenteagle', name: 'Crested serpent eagle', sci: 'Spilornis cheela', group: 'Birds', move: 'fly', carries: ['flyingfrog'],
+    def({ key: 'serpenteagle', flightStyle: 'soar', name: 'Crested serpent eagle', sci: 'Spilornis cheela', group: 'Birds', move: 'fly', carries: ['flyingfrog'],
       speed: 1.2, hr: 90, max: 3, sources: ['N', 'E'], mig: 0.2, breed: [1, 2], litter: [1, 1], life: 20, mature: 3,
       prey: ['python', 'monitor', 'flyingfrog'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.4),

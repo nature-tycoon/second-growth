@@ -2,7 +2,7 @@
 
 ## Rules
 
-- Soaring is `def.soar` (hawks, white-backed vulture): an idle, fed bird circles open ground; a hungry one hunts or searches from the soar. Ease altitude, never clamp it.
+- Soaring is flight style `soar` (`flightStyle` in `sim/bird-flight.js`: `def.soar` implies it, plus the vulture kind and the bald and serpent eagles): an idle, fed bird circles open ground, the circle drifting slowly (`SOAR_DRIFT`, within `SOAR_RANGE` of where it began, decision 0059); a hungry `def.soar` bird hunts or searches from the soar, a hungry soarer without `def.soar` (the eagles) ends it and hunts or fishes as before. Ease altitude, never clamp it.
 - A soaring bird steers for a point `SOAR_LOOK` (0.35 rad) round its circle ahead of where it is (`soarStep`; the hunt's `circle` phase and a seabird's `watch` circle in `fishing.js` do the same), never for a point one step ahead: `stepToward` turns the heading only for a target over 0.02 tiles away, and at watch pace a step is less, so a hawk circled tail first. `bird-behavior-check` tests heading against flight at 0.002 days a step; `SPEED=4 node tools/motion-sweep-check.mjs` runs the sweep at watch pace (`tailFirst`, limit 0, any flier).
 - After a catch, `carryCatch` (`sim/bird-behavior.js`) decides: prey listed in `def.carries` (or any juvenile) is mantled and carried to a perch within 10 tiles; heavier prey is eaten where it fell; a heavy fish is dragged to the bank. The data contract checks that `carries` names only prey the species hunts.
 - `a.prey` is drawn in the talons and under the feet, never longer than 0.85× the bird.

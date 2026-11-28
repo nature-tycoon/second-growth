@@ -53,6 +53,12 @@
 //                 watch and fleeUpdate; drawn crouched by actors-ground.js headPose; decision 0006)
 //   swallowsWhole  it swallows its catch whole, head first, and leaves no carcass: snakes
 //                 (animal-life.js swallow; the bulge drawn by actors-common.js gulpBulge)
+//   flightStyle   how long it stays on the wing per flight (bird-flight.js, decision 0039): 'perch'
+//                 (the default) mostly short hops between perches, now and then a long flight across
+//                 the map; 'still' sits and waits and flies only short hops (owls, perch hunters); 'soar' circles on the air and drifts across the map (def.soar implies it);
+//                 'waterfowl' flies fast and far between waters, circling before it comes down;
+//                 'aerial' feeds or travels on the wing in long sweeping loops (seabirds); 'wade'
+//                 flies between shallows (a wader's default)
 //   wades         a bird that stands and feeds in the shallows, legs in the water, stepping
 //                 about and striking at its feet: herons, cranes, dippers (animal-terrain.js
 //                 shallowsFor, wildlife-water.js wade; drawn legs-deep: animal-model.js wadeDepth)
@@ -100,16 +106,19 @@ export const KIND_TRAITS = {
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true },
   hummer: { ...smallBird, bathes: false },
   woodpecker: { ...smallBird, nestHole: true, trunkFeed: true },
-  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true },
-  booby: { floats: true, perches: false, flocks: true, fishes: 'dive' },
+  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightStyle: 'waterfowl' },
+  booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightStyle: 'aerial' },
   heron: { perches: false, sitsInCrowns: false, wades: true }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true },
-  secretary: { groundFeed: true }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss' },
+  secretary: { groundFeed: true, flightStyle: 'still' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss' },
   macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss' },
-  owl: { nestHole: true, scaresSmallBirds: true }, raptor: { scaresSmallBirds: true },
+  owl: { nestHole: true, scaresSmallBirds: true, flightStyle: 'still' }, raptor: { scaresSmallBirds: true }, vulture: { flightStyle: 'soar' },
 };
 
 // The species' own value, else its kind's default (undefined when neither sets it).
 export const trait = (def, name) => def[name] ?? KIND_TRAITS[def.sprite?.kind]?.[name];
+
+// flightStyle's values (contracts.js checks them; js/sim/bird-flight.js acts on them).
+export const FLIGHT_STYLES = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'wade'];
 
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 

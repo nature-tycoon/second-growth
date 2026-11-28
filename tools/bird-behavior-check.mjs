@@ -13,6 +13,7 @@ import { PASSAGE_SPECIES } from '../js/data/bird-passage.js';
 import { passageChoices, spawnPassage, updatePassage } from '../js/sim/bird-passage.js';
 import { birdChoose, birdArrive, birdUpdate, birdAlarm, isBird, carryCatch, liftable, soar } from '../js/sim/bird-behavior.js';
 import { trait } from '../js/data/animal-kinds.js';
+import { longFlight, flyLeg, flightStyle, onWater } from '../js/sim/bird-flight.js';
 import { T, F, isWater } from '../js/config.js';
 import { mulberry32 } from '../js/rng.js';
 import { startFeed } from '../js/sim/animal-life.js';
@@ -260,7 +261,7 @@ check('A hungry soaring hawk hunts from its circle, and moves on soon if nothing
   a.hunger = 0; fixed(0.1, () => birdChoose(wl, a, ANIMAL.hawk));
   assert.equal(a.bird?.kind, 'soar');
   a.hunger = 8; birdUpdate(wl, a, ANIMAL.hawk, 0.05);
-  assert.equal(a.bird?.kind, 'soar'); assert.ok(a.bird.t <= 7, 'a hungry hawk soars on only a few days more');
+  assert.equal(a.bird?.kind, 'soar'); assert.ok(a.bird.t <= 14, 'a hungry hawk soars on only a few wide circles more');
   const vole = spawn(g, 'vole', a.x + 3, a.y); vole.state = 'idle';
   for (let k = 0; k < 10 && a.state === 'bird'; k++) birdUpdate(wl, a, ANIMAL.hawk, 0.05);
   assert.equal(a.state, 'hunt'); assert.equal(a.target, vole.id);
@@ -420,5 +421,42 @@ check('A vulture feeds down on the ground at the carcass, never from a tree besi
   assert.ok(Math.hypot(v.x - c.x, v.y - c.y) < 1.2, 'beside the body');
   for (let k = 0; k < 200 && v.state === 'feed'; k++) wl.update(0.05);
   assert.notEqual(v.state, 'feed'); assert.equal(v.birdGround, false, 'off the ground again after the meal');
+});
+check('A long flight flies every leg without landing between, even in big steps, and a duck comes down on water', () => {
+  const g = setup(), w = g.world, wl = g.wildlife;
+  for (let y = 10; y < 50; y++) for (let x = 38; x < 52; x++) w.terrain[w.idx(x, y)] = T.POND;
+  const a = spawn(g, 'mallard', 20.5, 30.5), def = ANIMAL.mallard;
+  assert.equal(flightStyle(def), 'waterfowl'); assert.equal(flightStyle(ANIMAL.owl), 'still'); assert.equal(flightStyle(ANIMAL.robin), 'perch');
+  let ok = false;
+  for (let k = 0; k < 200 && !ok; k++) ok = longFlight(wl, a, def, onWater(w));
+  assert.ok(ok && a.bout?.legs.length > 3, 'a long flight with a circle of legs');
+  const legs = a.bout.legs, snap = a.bout;
+  let landed = 0, steps = 0, leg = 0;
+  for (; steps < 4000 && a.state === 'fly'; steps++) { wl.update(steps % 2 ? 0.3 : 0.05); if (a.bout) leg = Math.max(leg, a.bout.k); }
+  assert.equal(a.state === 'fly', false, 'it lands in the end');
+  assert.ok(leg >= legs.length - 2, `flew through its legs (${leg} of ${legs.length})`);
+  assert.ok(Math.hypot(a.x - legs.at(-1)[0], a.y - legs.at(-1)[1]) < 0.6, 'landed at the end, not on a waypoint');
+  assert.ok(isWater(w.terrain[idx(g, a)]), 'on the water');
+  assert.equal(snap.k, 0, 'the saved bout was never changed in place (undo snapshots share it)');
+  a.bout = { legs: [[1, 1], [2, 2]], k: 0 }; a.tx = 5; a.ty = 5; flyLeg(a);
+  assert.equal(a.bout, null, 'a bird sent elsewhere has left its long flight');
+});
+check('A drifting soar keeps its circle inside the map and near where it began, and a long flight survives a save', () => {
+  const g = setup(), wl = g.wildlife, w = g.world, a = spawn(g, 'hawk', 4.5, 4.5);
+  a.hunger = 0; assert.equal(soar(wl, a, ANIMAL.hawk), true);
+  const b = a.bird, ox = b.cx, oy = b.cy; b.t = 1e6; b.vx = -0.5; b.vy = -0.5;
+  for (let k = 0; k < 4000; k++) { a.hunger = 0; birdUpdate(wl, a, ANIMAL.hawk, 0.05); }
+  assert.ok(b.cx >= b.r + 1 - 1e-9 && b.cy >= b.r + 1 - 1e-9 && b.cx <= w.w - b.r - 1 && b.cy <= w.h - b.r - 1, 'inside the map');
+  assert.ok(Math.hypot(b.cx - ox, b.cy - oy) < 13, 'within SOAR_RANGE of its start');
+  const d = spawn(g, 'mallard', 20.5, 30.5);
+  for (let y = 10; y < 50; y++) for (let x = 38; x < 52; x++) w.terrain[w.idx(x, y)] = T.POND;
+  let ok = false; for (let k = 0; k < 200 && !ok; k++) ok = longFlight(wl, d, ANIMAL.mallard, onWater(w));
+  assert.ok(ok);
+  for (let k = 0; k < 20; k++) wl.update(0.05);
+  const saved = JSON.parse(JSON.stringify(wl.serialize())); wl.load(saved);
+  const e = wl.agents.find(o => o.id === d.id);
+  assert.ok(e.bout && e.state === 'fly', 'still on its long flight after loading');
+  for (let k = 0; k < 4000 && e.state === 'fly'; k++) wl.update(0.05);
+  assert.ok(isWater(w.terrain[idx(g, e)]), 'and comes down on the water');
 });
 console.log(`${checks} bird behavior checks passed.`);

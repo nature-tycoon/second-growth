@@ -18,7 +18,7 @@ export const ANIMAL_STATES = Object.freeze({
   idle: { means: 'standing, resting or drinking; picks what to do next when `wait` runs out', step: 'chooseTarget (wildlife-intent.js)', fields: ['wait', 'drinkT', 'drinkAt', 'restAt', 'stillT', 'hover'] },
   walk: { means: 'walking a path on the ground, through the trees or in water', step: 'walkStep (wildlife-move.js)', fields: ['path', 'trip', 'walkOn', 'waitFam', 'dash', 'run', 'wriggle'] },
   approach: { means: 'the last steps to a bank to drink', step: 'Wildlife.update', fields: ['localGoal', 'bankGoal', 'waterTrip'] },
-  fly: { means: 'flying straight to (tx, ty), then landing', step: 'Wildlife.update', fields: ['tx', 'ty', 'flying', 'alt'] },
+  fly: { means: 'flying straight to (tx, ty), then landing; on a long flight (bout) through its legs first (bird-flight.js)', step: 'Wildlife.update', fields: ['tx', 'ty', 'flying', 'alt', 'bout'] },
   hunt: { means: 'stalking and chasing prey', step: 'huntUpdate (wildlife-intent.js)', fields: ['hunt', 'target', 'huntTime', 'assist', 'run'] },
   carry: { means: 'a raptor flying off with its catch', step: 'carryUpdate (bird-behavior.js)', fields: ['carry', 'prey'] },
   fish: { means: 'watching the water, diving or wading for fish', step: 'fishUpdate (fishing.js)', fields: ['fishing'] },

@@ -269,7 +269,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ RIVER: 1, POND: 0.8, CREEK: 0.5, MARSH: 0.5 });
-    def({ key: 'eagle', name: 'Bald eagle', sci: 'Haliaeetus leucocephalus', group: 'Birds', move: 'fly', carries: ['cutthroat'],
+    def({ key: 'eagle', flightStyle: 'soar', name: 'Bald eagle', sci: 'Haliaeetus leucocephalus', group: 'Birds', move: 'fly', carries: ['cutthroat'],
       speed: 3, hr: 350, max: 2, sources: ['S'], mig: 0.3, breed: [0], litter: [1, 2], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.2),
       req: g => Math.min(1, g.fishIndex / 6 + g.salmonBonus) * (g.bigTrees >= 3 ? 1 : 0.3),
