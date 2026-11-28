@@ -56,9 +56,13 @@ function loadPostHog() {
     autocapture: false,              // we send named game events instead of every click
     capture_pageview: true,
     capture_pageleave: true,
-    // No session replays: nobody watched them, and filming the 3D view kept its drawing buffer
-    // and read it back from the graphics chip every second, which cost players frame rate.
+    // Replays never start on their own: only startReplay() below starts one, for a small sample of
+    // first visits on computers with frame rate to spare. The 3D view is never filmed (that kept its
+    // drawing buffer and read it back from the graphics chip, which cost players frame rate in
+    // October), so a replay shows the page, panels, film and pointer over a blank view.
     disable_session_recording: true,
+    session_recording: { maskAllInputs: false, maskTextSelector: '.ph-mask' },
+    loaded: () => { libLoaded = true; if (replayWanted) startReplay(); },
     // Also gate automatic/queued SDK events if the player opts out while it loads.
     before_send: event => trackingAllowed() ? event : null,
   });
@@ -77,6 +81,54 @@ export function initAnalytics() {
 }
 
 export const analyticsReady = () => !!P();
+
+// ---- Session replays for a small sample (docs/posthog-player-perf.md, "Replays"). Only a first visit
+// on a computer (not a touch screen, not a chip judged weak) can be picked, one in REPLAY_SHARE, decided
+// once per tab. Recording stops after REPLAY_MAX_MS, or the moment the game shows any sign of strain:
+// a perf_sample under 90% of its frame cap or with over 10% slow frames, an automatic step down in
+// quality, or a software-drawing, battery, quality or lost-view notice. Every eligible session carries
+// replay_group (recorded or control), so perf_sample can show recorded sessions run as well as the rest.
+const REPLAY_SHARE = 0.2, REPLAY_MAX_MS = 3 * 60 * 1000;
+const STRAIN = new Set(['software_render_notice', 'battery_hint', 'quality_hint', 'webgl_context_lost']);
+let libLoaded = false, replayWanted = false, replay = null; // replay: { t0, timer } while recording
+function replayPicked() {
+  try {
+    let v = sessionStorage.getItem('sg-replay');
+    if (v == null) { v = Math.random() < REPLAY_SHARE ? '1' : '0'; sessionStorage.setItem('sg-replay', v); }
+    return v === '1';
+  } catch (e) { return false; }
+}
+// Called once the farm is drawn (main.js, with game_loaded).
+export function maybeReplay({ firstVisit, touch, weak }) {
+  const ph = P();
+  if (!ph || !firstVisit || touch || weak) return;
+  const picked = replayPicked();
+  ph.register({ replay_group: picked ? 'recorded' : 'control' });
+  if (picked) { replayWanted = true; if (libLoaded) startReplay(); }
+}
+function startReplay() {
+  const ph = P();
+  if (!ph || replay || !replayWanted || !trackingAllowed()) return;
+  replayWanted = false;
+  try { ph.startSessionRecording(true); } catch (e) { return; }
+  replay = { t0: performance.now(), timer: setTimeout(() => stopReplay('time'), REPLAY_MAX_MS) };
+  track('replay_started', {});
+}
+export function stopReplay(reason) {
+  if (!replay) return;
+  const ph = P(), seconds = Math.round((performance.now() - replay.t0) / 1000);
+  clearTimeout(replay.timer); replay = null;
+  try { ph?.stopSessionRecording(); } catch (e) { /* ignore */ }
+  track('replay_stopped', { reason, seconds });
+}
+function watchStrain(event, props) {
+  if (!replay) return;
+  if (event === 'perf_sample') {
+    const target = props.target_fps || 60;
+    if (!(props.fps >= 0.9 * target) || props.slow_frames_pct > 10) stopReplay('slow');
+  } else if (event === 'auto_quality' && props.reason !== 'room') stopReplay('quality');
+  else if (STRAIN.has(event)) stopReplay(event);
+}
 
 // For the moment the player leaves: sent with sendBeacon so it survives the tab closing.
 export function trackExit(event, props = {}) {
@@ -169,6 +221,7 @@ export function track(event, props = {}) {
   const ph = P();
   if (!ph || !trackingAllowed()) return;
   try { ph.capture(event, props); } catch (e) { /* never let analytics break the game */ }
+  watchStrain(event, props);
 }
 
 // Player feedback goes straight to PostHog's capture API instead of through the tracking
