@@ -1,4 +1,4 @@
-// How long a bird stays on the wing per flight, by its flight style (decision 0039). Most flights
+// How long a bird stays on the wing per flight, by its flight style (decision 0060). Most flights
 // are the short hops bird-behavior.js picks; a long flight here is a few legs flown without
 // landing (a.bout), turning at each leg's point no more than a circle's 45° step.
 import { trait } from '../data/animal-kinds.js';
@@ -6,13 +6,13 @@ import { clamp, isWater } from '../config.js';
 import { canLand } from './animal-terrain.js';
 import { simRandom } from './sim-random.js';
 import { territoryRadius } from './animal-territory.js';
-export { FLIGHT_STYLES } from '../data/animal-kinds.js';
+export { FLIGHT_BOUTS } from '../data/animal-kinds.js';
 
 // 'soar' rides the air in wide circles (hawks, eagles, vultures), 'waterfowl' flies fast and far
 // between waters (ducks), 'aerial' feeds or travels on the wing (seabirds), 'wade' flies between
 // shallows (herons, cranes), 'perch' hops from perch to perch (most songbirds, parrots), 'still'
 // sits and waits on a perch and flies only short hops (owls, perch-hunting raptors).
-export const flightStyle = def => trait(def, 'flightStyle') ?? (def.soar ? 'soar' : trait(def, 'wades') ? 'wade' : 'perch');
+export const flightBout = def => trait(def, 'flightBout') ?? (def.soar ? 'soar' : trait(def, 'wades') ? 'wade' : 'perch');
 
 // Per style: the chance a decision is a long flight, how far away it lands (tiles), and how many
 // laps it circles its landing spot before it comes down (radius in tiles). Real songbirds mostly
@@ -29,7 +29,7 @@ const between = ([lo, hi]) => lo + simRandom() * (hi - lo);
 // Start a long flight if its style rolls one and a landing spot `good(i)` lies in reach. True when
 // it's on its way.
 export function longFlight(wl, a, def, good) {
-  const bout = BOUTS[flightStyle(def)];
+  const bout = BOUTS[flightBout(def)];
   if (!bout || simRandom() >= bout.chance) return false;
   const w = wl.game.world, [lo, hi] = bout.reach, keep = within(wl, a, def);
   let to = -1;

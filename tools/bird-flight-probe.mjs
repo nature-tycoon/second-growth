@@ -3,7 +3,7 @@
 // game.update on a restored landscape peopled with every species (motion-sweep's setup). A flight
 // is one unbroken spell with a.flying set, from lift-off to landing; spells under 0.01 days (a
 // flutter while settling) are left out. Times are in animal-days and in real seconds at watch pace
-// (ANIMAL_SPEEDS[4]). Grouped by flight style (js/sim/bird-flight.js flightStyle).
+// (ANIMAL_SPEEDS[4]). Grouped by flight style (js/sim/bird-flight.js flightBout).
 // DAYS=20 SEEDS=1987,91 by default. Not a pass/fail check: before/after numbers for 2026-11-27 s1.
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
@@ -20,7 +20,7 @@ const maps = process.argv.slice(2).length ? process.argv.slice(2) : BIOME_LIST.m
 const WATCH = ANIMAL_SPEEDS[4], STEP = 0.05;
 const med = v => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
 const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
-const style = def => styleMod?.flightStyle(def) ?? '-';
+const style = def => styleMod?.flightBout(def) ?? '-';
 
 const all = {};
 for (const map of maps) for (const seed of SEEDS) {

@@ -1,8 +1,8 @@
-# 0059 Flight bouts by flight style
+# 0060 Flight bouts by flight style
 
 ## Rules
 
-- How long a bird stays up per flight is its flight style, a trait (`flightStyle`, `sim/bird-flight.js`), never a species name: `perch` (default: songbirds, parrots, hummingbirds, woodpeckers), `still` (owls, perch hunters: harpy, laughing falcon, secretary bird), `soar` (`def.soar`, vultures, bald and serpent eagles), `waterfowl` (ducks), `aerial` (boobies, noddies), `wade` (a wader's default).
+- How long a bird stays up per flight is its flight style, a trait (`flightBout`, `sim/bird-flight.js`), never a species name: `perch` (default: songbirds, parrots, hummingbirds, woodpeckers), `still` (owls, perch hunters: harpy, laughing falcon, secretary bird), `soar` (`def.soar`, vultures, bald and serpent eagles), `waterfowl` (ducks), `aerial` (boobies, noddies), `wade` (a wader's default).
 - A long flight is a few legs flown without landing (`a.bout = { legs, k }`, `longFlight`), started from `birdChoose` after nest visits, by `BOUTS[style].chance`: perch 0.08 (one curved leg to a perch 14–30 tiles off), waterfowl 0.25 (to water 10–35 tiles off, circling it 0.75–1.5 laps as it comes down), aerial 0.6 (1–2 laps). `still` and `wade` have none.
 - A long flight lands only inside the bird's home range and territory when it has them, or `homeChoose` / `territorialChoose` calls it straight back.
 - `flyLeg` (Wildlife.update `fly`, before the step) turns for the next leg a tile short of a point (circle points 45° apart), and on a step that reaches a point outright (big steps, time-lapse): a waypoint is never a landing. The landing flare (`flight-clearance.js`, within a tile of `a.tx`) only ever sees the last leg.

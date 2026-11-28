@@ -13,7 +13,7 @@ import { PASSAGE_SPECIES } from '../js/data/bird-passage.js';
 import { passageChoices, spawnPassage, updatePassage } from '../js/sim/bird-passage.js';
 import { birdChoose, birdArrive, birdUpdate, birdAlarm, isBird, carryCatch, liftable, soar } from '../js/sim/bird-behavior.js';
 import { trait } from '../js/data/animal-kinds.js';
-import { longFlight, flyLeg, flightStyle, onWater } from '../js/sim/bird-flight.js';
+import { longFlight, flyLeg, flightBout, onWater } from '../js/sim/bird-flight.js';
 import { T, F, isWater } from '../js/config.js';
 import { mulberry32 } from '../js/rng.js';
 import { startFeed } from '../js/sim/animal-life.js';
@@ -426,7 +426,7 @@ check('A long flight flies every leg without landing between, even in big steps,
   const g = setup(), w = g.world, wl = g.wildlife;
   for (let y = 10; y < 50; y++) for (let x = 38; x < 52; x++) w.terrain[w.idx(x, y)] = T.POND;
   const a = spawn(g, 'mallard', 20.5, 30.5), def = ANIMAL.mallard;
-  assert.equal(flightStyle(def), 'waterfowl'); assert.equal(flightStyle(ANIMAL.owl), 'still'); assert.equal(flightStyle(ANIMAL.robin), 'perch');
+  assert.equal(flightBout(def), 'waterfowl'); assert.equal(flightBout(ANIMAL.owl), 'still'); assert.equal(flightBout(ANIMAL.robin), 'perch');
   let ok = false;
   for (let k = 0; k < 200 && !ok; k++) ok = longFlight(wl, a, def, onWater(w));
   assert.ok(ok && a.bout?.legs.length > 3, 'a long flight with a circle of legs');

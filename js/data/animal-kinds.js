@@ -55,7 +55,13 @@
 //                 watch and fleeUpdate; drawn crouched by actors-ground.js headPose; decision 0006)
 //   swallowsWhole  it swallows its catch whole, head first, and leaves no carcass: snakes
 //                 (animal-life.js swallow; the bulge drawn by actors-common.js gulpBulge)
-//   flightStyle   how long it stays on the wing per flight (bird-flight.js, decision 0039): 'perch'
+//   flightStyle   how a bird flies between places (drawing only: actors-fly.js flightPose): 'soar'
+//                 broad wings, wide banks, a few beats then a glide on still wings (raptors,
+//                 vultures, owls, hornbills); 'bound' small birds: a burst of beats, then wings
+//                 folded in a shallow dip (songbirds, woodpeckers, toucans); 'swoop' swallows and
+//                 swifts: steep banks as they weave; 'steady' straight, steady beats and only gentle
+//                 banks (ducks, herons, cranes, boobies, parrots, hummingbirds; the default)
+//   flightBout    how long it stays on the wing per flight (bird-flight.js, decision 0060): 'perch'
 //                 (the default) mostly short hops between perches, now and then a long flight across
 //                 the map; 'still' sits and waits and flies only short hops (owls, perch hunters); 'soar' circles on the air and drifts across the map (def.soar implies it);
 //                 'waterfowl' flies fast and far between waters, circling before it comes down;
@@ -109,22 +115,23 @@ export const KIND_TRAITS = {
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
   squirrel: { caches: 4 },
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
-  songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true },
+  songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound' },
   hummer: { ...smallBird, bathes: false },
-  woodpecker: { ...smallBird, nestHole: true, trunkFeed: true },
-  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightStyle: 'waterfowl' },
-  booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightStyle: 'aerial' },
+  woodpecker: { ...smallBird, nestHole: true, trunkFeed: true, flightStyle: 'bound' },
+  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl' },
+  booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightBout: 'aerial' },
   heron: { perches: false, sitsInCrowns: false, wades: true }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true },
-  secretary: { groundFeed: true, flightStyle: 'still' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss' },
-  macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss' },
-  owl: { nestHole: true, scaresSmallBirds: true, flightStyle: 'still' }, raptor: { scaresSmallBirds: true }, vulture: { flightStyle: 'soar' },
+  secretary: { groundFeed: true, flightStyle: 'soar', flightBout: 'still' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
+  macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss', flightStyle: 'bound' },
+  owl: { nestHole: true, scaresSmallBirds: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, flightStyle: 'soar' },
+  vulture: { flightStyle: 'soar', flightBout: 'soar' },
 };
 
 // The species' own value, else its kind's default (undefined when neither sets it).
 export const trait = (def, name) => def[name] ?? KIND_TRAITS[def.sprite?.kind]?.[name];
 
-// flightStyle's values (contracts.js checks them; js/sim/bird-flight.js acts on them).
-export const FLIGHT_STYLES = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'wade'];
+// flightBout's values (contracts.js checks them; js/sim/bird-flight.js acts on them).
+export const FLIGHT_BOUTS = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'wade'];
 
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 

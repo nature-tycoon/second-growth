@@ -12,7 +12,7 @@ import { treeTrunk } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { fruitAt } from './primate-behavior.js';
 import { simRandom } from './sim-random.js';
-import { flightStyle, longFlight, onWater } from './bird-flight.js';
+import { flightBout, longFlight, onWater } from './bird-flight.js';
 
 export const isBird = def => def?.move === 'fly' && (def.group === 'Birds' || def.group === 'Seabirds');
 // What a bird does when it lands, from its traits (js/data/animal-kinds.js). trunk: it forages on
@@ -280,7 +280,7 @@ export function birdChoose(wl, a, def) {
   if (!w.inb(x, y)) return false;
   const i = w.idx(x, y), profile = birdProfile(def, wl.game.catalog), roll = simRandom();
   const suit = wl.suit[a.sp];
-  const style = flightStyle(def);
+  const style = flightBout(def);
   // (a hungry eagle, soaring by style but not hunting from the soar, would drop it next step: birdUpdate)
   const soarHunts = def.soar || !(preyFor(def, wl.game) && a.hunger >= huntHunger(def));
   if (style === 'soar' && soarHunts && simRandom() < 0.55 && soar(wl, a, def)) return true;
@@ -405,7 +405,7 @@ export function birdUpdate(wl, a, def, dt) {
     // its usual hunting or fishing)
     if (!def.soar && diet && a.hunger >= huntHunger(def)) { a.bird = null; a.state = 'idle'; a.wait = 0; return; }
     if (diet && a.hunger >= huntHunger(def)) {
-      if (!b.hunting) { b.hunting = true; b.t = Math.min(b.t, 8 + simRandom() * 6); } // (a hunting soar: a few wide circles, decision 0059)
+      if (!b.hunting) { b.hunting = true; b.t = Math.min(b.t, 8 + simRandom() * 6); } // (a hunting soar: a few wide circles, decision 0060)
       if ((b.scan = (b.scan || 0) - dt) <= 0) { b.scan = 0.3; if (wl.paced() && wl.startHunt(a, def, diet, 7)) return; }
     }
     soarStep(wl, a, def, b, dt);
