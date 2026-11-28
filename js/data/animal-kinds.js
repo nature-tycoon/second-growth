@@ -45,6 +45,8 @@
 //   restShare     a primate: the share of the daylight hours it spends resting, sitting in a crown
 //                 (or on the ground for a ground monkey), most of it through the midday heat, and
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
+//   crossesGround  a climber that comes down and walks over open ground to the next tree when its
+//                 canopy is only a lone tree or a few: primates (canopy-links.js groundCrossing)
 //   jinks         a runner that escapes by cutting hard to one side as its hunter closes in, so the
 //                 faster hunter overshoots: hares, gazelles, impala, deer (animal-life.js, decision 0026)
 //   freezes      small prey that lives by cover: with a hunter in view but not yet close it freezes,
@@ -102,7 +104,7 @@ export const KIND_TRAITS = {
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
-  monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4 }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25 }, sloth: { climb: 'hang' },
+  monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true },
   hummer: { ...smallBird, bathes: false },
   woodpecker: { ...smallBird, nestHole: true, trunkFeed: true },
@@ -123,4 +125,4 @@ export const FLIGHT_STYLES = ['perch', 'still', 'soar', 'waterfowl', 'aerial', '
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks freezes surfaceFish bottomDweller breathesAir wades fastWater bobs';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround';

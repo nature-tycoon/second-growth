@@ -12,7 +12,7 @@ import { fishUpdate, fishing, fishFed } from './fishing.js';
 import { cervidNeedsRejoin } from './cervid-groups.js';
 import { primateUpdate } from './primate-behavior.js';
 import { forageArrive, forageUpdate } from './animal-foraging.js';
-import { travelSpeed } from './climb-pace.js';
+import { paceNow } from './climb-pace.js';
 import { hoverStep } from './animal-territory.js';
 import { updateDormancy } from './animal-dormancy.js';
 import { settle, aimDrink } from './steering.js';
@@ -140,7 +140,7 @@ export class Wildlife {
           else a.drinkT = 0;
         }
       }
-      const sp = travelSpeed(def) * dt * (a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up; waders step slowly
+      const sp = paceNow(def, a) * dt * (a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up; waders step slowly
       if (a.state !== 'hunt' && a.state !== 'flee' && a.state !== 'play' && a.state !== 'walk' && a.run) a.run = null;
       if (a.dash && a.state !== 'walk') a.dash = null; // (a longtom's dash ends with its escape swim)
       switch (a.state) {

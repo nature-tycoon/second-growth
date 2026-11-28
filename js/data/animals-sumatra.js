@@ -27,7 +27,8 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.5, RIPARIAN: 0.8 });
-    def({ key: 'siamang', restShare: 0.38, name: 'Siamang', sci: 'Symphalangus syndactylus', group: 'Mammals', move: 'tree',
+    def({ key: 'siamang', restShare: 0.38, crossesGround: false, // (siamangs leap the gaps they can and keep to the crowns: decision 0041)
+      name: 'Siamang', sci: 'Symphalangus syndactylus', group: 'Mammals', move: 'tree',
       speed: 1.2, hr: 30, max: 12, minK: 2, groupSize: [2, 4], sources: ['N', 'E'], mig: 0.2,
       breed: [3], litter: [1, 1], life: 35, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),

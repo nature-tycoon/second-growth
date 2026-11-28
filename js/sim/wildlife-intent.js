@@ -9,7 +9,7 @@ import { animalRadius } from './animal-positioning.js';
 import { huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
 import { birdChoose, carryCatch, birdAlarm } from './bird-behavior.js';
 import { climberChoose, fullTrees } from './climbers.js';
-import { crossingLimits, crownsJoin } from './canopy-links.js';
+import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
 import { fishChoose, fishing, fishFed } from './fishing.js';
 import { cervidLeader, keepCervidGroup, followCervid, inRut } from './cervid-groups.js';
 import { primateChoose, primateRest, asleep } from './primate-behavior.js';
@@ -314,6 +314,7 @@ export class WildlifeIntent {
     // a predator close by comes before anything else (on land)
     if (!a.leaving && watch(this, a, def)) return;
     if (!a.leaving && socialHold(this, a, def)) return;
+    if (finishCrossing(this, a, def)) return; // (a primate on the ground part way to the next tree goes on to it: canopy-links.js)
     if (climberChoose(this, a, def)) return; // climbers: room in the tree, and squirrels down to the ground (climbers.js)
     // A newly formed family supersedes an old independent roaming trip.
     if (def.herd && a.trip != null && (this.herdLeader(a) !== a || def.familyHerd && inRut(this.game) && isMaleVariant(def, a))) a.trip = null;
@@ -480,6 +481,9 @@ export class WildlifeIntent {
         stamp[j] = stampN; parent[j] = i; bfsQ[tail++] = j;
       }
     }
+    // (a primate whose canopy here is a lone tree or a few comes down and crosses the ground to the
+    // next one, at once if there is nowhere else up here, else now and then: canopy-links.js)
+    if (a.move === 'tree' && tail < SMALL_PATCH && (best === start || simRandom() < 0.15) && groundCrossing(this, a, def, i => stamp[i] === stampN)) return;
     // (an air-breather left in a puddle wriggles over wet ground to bigger water: fish-wriggle.js)
     if (swim && wriggleOut(this, a, def, bfsQ, tail, i => stamp[i] === stampN, swim)) return;
     // nothing better around: now and then it potters off a few steps anyway (foraging, sniffing

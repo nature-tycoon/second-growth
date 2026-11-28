@@ -41,7 +41,7 @@ Branch: `claude/ideas-flight-acorns` (cut from origin/main 5b4dd98). Sessions ru
 Progress:
 
 - [x] s1
-- [ ] s2
+- [x] s2
 - [ ] s3
 - [ ] s4 (needs s3)
 - [ ] s5
