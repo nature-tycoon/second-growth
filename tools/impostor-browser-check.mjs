@@ -53,6 +53,10 @@ for (const [map, pixelRatio, cell] of [['sumatra', 1, 64], ['amazon', 2, 128]]) 
       R.gl.info.reset(); R.gl.render(R.scene, R.camera); const t=R.gl.info.render.triangles; sm.needsUpdate=keep;
       return t;})()`;
     await pause(software ? 8000 : 4000);
+    // (the zoom reaches the plants only on the next drawn frame; on CI's software frames the first
+    // one after the restore can take longer than the pause, so wait for it rather than read the
+    // starting view: 'sumatra: not at the far level (1)' on 2026-11-28, twice in a row)
+    await browser.waitFor('window.secondGrowth.renderer.flora.view[0] === 3', `${map}: the zoom out never reached the plants`, 120000).catch(() => {});
     const s = await browser.evaluate(state);
     if (s.lod !== 3) fail(`${map}: not at the far level (${s.lod})`);
     if (s.cell !== cell) fail(`${map}: ${s.cell}-pixel pictures at a device pixel ratio of ${pixelRatio}, expected ${cell}`);
