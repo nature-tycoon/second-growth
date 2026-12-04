@@ -299,7 +299,7 @@ export class Renderer {
     // the view adjusts its resolution to keep up (see autoResolution); it starts afresh whenever
     // the settings change
     this.autoRes = true;
-    if (fresh) { this.resScale = 1; this.resWin = null; this.roomFor = 0; this.resStart = null; this.peakFps = 0; this.resTried = null; this.resNoGain = false; this.slowN = 0; this.resCeil = null; }
+    if (fresh) { this.resScale = 1; this.resWin = null; this.roomFor = 0; this.resStart = null; this.peakFps = 0; this.resTried = null; this.resNoGain = false; this.slowN = 0; this.resCeil = null; this.resCeilUntil = 0; this.raisedAt = null; this.raisedFrom = null; }
     this.dpr = this.baseDpr * this.resScale;
     this.gl.setPixelRatio(this.dpr);
     this.windOn = !!s.wind;
@@ -365,16 +365,21 @@ export class Renderer {
   //   typical one looks fine.
   // - A phone held to 30 frames a second (low power mode) isn't pushed down for running at 30,
   //   and "room to spare" means close to the fastest it has run, so it can climb back up.
-  // - If a step down doesn't make it any faster, pixels weren't the problem (the simulation is):
-  //   the step is undone and it stops trading sharpness for nothing.
+  // - If stepping down doesn't make it any faster, pixels weren't the problem (the processor is):
+  //   the steps are undone and it stops trading sharpness for nothing. A descent is judged as a
+  //   whole, down to the floor, not step by step: frames come in whole screen refreshes, so held
+  //   to 30 the rate jumps 30 -> 20 -> 15 and one 15% step often shows no gain on its own. Judged
+  //   per step, slow laptops and Chromebooks undid the first step and never lowered it again
+  //   (docs/posthog-review-2026-12.md; tools/auto-resolution-check.mjs).
+  // - The second after a change isn't measured (its buffers are reallocated: a long frame).
   // - It never goes below one pixel per screen point on a phone; a computer can go a little
   //   lower (built-in graphics on older laptops) before the shadows go.
   autoResolution() {
     if (!this.autoRes) return;
     const now = performance.now(), A = this.resWin;
     this.resStart ??= now;
-    // a long gap means the game was in the background: start counting afresh
-    if (!A || now - A.last > 3000) { this.resWin = { t0: now, last: now, gaps: [] }; return; }
+    // a long gap means the game was in the background: start counting afresh (and so after a change)
+    if (!A || now - A.last > 3000 || now < (this.resQuietUntil ?? 0)) { this.resWin = { t0: now, last: now, gaps: [] }; return; }
     A.gaps.push(now - A.last); A.last = now;
     if (now - A.t0 < 2000) return;
     this.resWin = { t0: now, last: now, gaps: [] };
@@ -383,23 +388,31 @@ export class Renderer {
     this.peakFps = Math.min(120, Math.max(this.peakFps || 0, fps));
     const min = Math.min(1, (TOUCH ? 1 : 0.7) / this.baseDpr), peak = this.peakFps;
     let sc = this.resScale;
-    // judge the last step down: no faster means it didn't help, so take it back for good
-    const tried = this.resTried;
-    if (tried) {
-      this.resTried = null;
-      if (fps < tried.fps * 1.1) { this.resNoGain = true; this.setRes(tried.sc); return; }
-    }
     // (a screen that tops out near 30 is held there: only a real stumble below that counts)
     const slow = fps < (peak > 27 && peak < 35 ? 24 : 26);
+    // judge the descent so far against where it started: faster, or no longer slow, keeps it; still
+    // as slow steps on down; at the floor and no faster, pixels weren't it: back to the start for good
+    const from = this.resTried;
+    if (from) {
+      if (fps >= from.fps * 1.1 || !slow) this.resTried = null;
+      else if (sc > min + 0.005) { this.setRes(Math.max(min, sc * 0.85)); return; }
+      else { this.resTried = null; this.resNoGain = true; this.setRes(from.sc); return; }
+    }
     this.slowN = slow ? (this.slowN || 0) + 1 : 0;
-    if (slow && this.slowN >= 2 && !this.resNoGain && sc > min + 0.005) {
+    // too slow right after a step up: that step was one too far, so go straight back to where it
+    // kept up and don't climb past it for two minutes (shaving the ceiling a hair at a time kept it
+    // cycling between a slow and a smooth scale every few seconds; kept for good, a laptop plugged
+    // back in never got its sharpness back)
+    if (now > (this.resCeilUntil ?? 0)) this.resCeil = null;
+    if (slow && now - (this.raisedAt ?? -1e9) < 12000 && this.raisedFrom != null) {
+      this.resCeil = this.raisedFrom; this.resCeilUntil = now + 120000; this.raisedAt = null; this.slowN = 0;
+      this.setRes(this.raisedFrom);
+    } else if (slow && this.slowN >= 2 && !this.resNoGain && sc > min + 0.005) {
       this.resTried = { fps, sc }; this.slowN = 0;
-      // too slow right after a step up: that step was one too far, so don't climb that high again
-      if (now - (this.raisedAt || -1e9) < 12000) this.resCeil = sc - 0.001;
       this.setRes(Math.max(min, sc * 0.85));
     } else if (fps >= peak * 0.9 && sc < Math.min(1, this.resCeil ?? 1)) {
       this.roomFor += 2;
-      if (this.roomFor >= 6) { this.roomFor = 0; this.raisedAt = now; this.setRes(Math.min(1, this.resCeil ?? 1, sc * 1.12)); }
+      if (this.roomFor >= 6) { this.roomFor = 0; this.raisedAt = now; this.raisedFrom = sc; this.setRes(Math.min(1, this.resCeil ?? 1, sc * 1.12)); }
     } else {
       this.roomFor = 0;
       if (fps < 20 && (sc <= min + 0.005 || this.resNoGain) && this.sun.castShadow) { this.sun.castShadow = false; this.shadowsDropped = true; }
@@ -480,6 +493,7 @@ export class Renderer {
     }
   }
   setRes(sc) {
+    this.resQuietUntil = performance.now() + 1000; // (see autoResolution)
     this.resScale = sc; this.dpr = this.baseDpr * sc;
     this.gl.setPixelRatio(this.dpr); this.resize();
   }
