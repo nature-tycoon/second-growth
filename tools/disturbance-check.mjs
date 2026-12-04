@@ -58,8 +58,8 @@ check('A windstorm kills through removeTree as wind, releases waiting saplings a
   assert.equal(w.treeDeathsEst.wind, r.established);
   assert.ok((r.released.hemlock || 0) > 0 && w.understoryReleased.hemlock === r.released.hemlock, 'released hemlock reported');
   let logs = 0, hemlock = 0;
-  for (let i = 0; i < w.n; i++) { if (w.feature[i] === F.LOG) logs++; if (w.tree[i] === PLANT.hemlock.id) hemlock++; if (w.understory[i]) assert.ok(w.tree[i], 'no understory without a tree'); }
-  assert.ok(logs >= r.established * 0.6, 'wind leaves mostly logs');
+  for (let i = 0; i < w.n; i++) { if (w.feature[i] === F.LOG || (w.feature[i] === F.SNAG && w.fall[i])) logs++; if (w.tree[i] === PLANT.hemlock.id) hemlock++; if (w.understory[i]) assert.ok(w.tree[i], 'no understory without a tree'); }
+  assert.ok(logs >= r.established * 0.6, 'wind leaves mostly logs, or a snapped stub (sim/tree-lean.js)');
   assert.equal(hemlock, r.released.hemlock, 'released saplings hold the tiles');
   assert.equal(w.feature[w.idx(2, 2)], F.LOG, 'the snag fell (severity 1)');
   // the same seed gives the same storm

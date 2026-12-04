@@ -19,6 +19,7 @@ export const EXTRA_ARRAYS = Object.freeze({
   deadwoodId: Uint8Array, // (0028 §5: what each snag and log was; older saves' deadwood rots as a typical hardwood)
   meadow: Uint8Array, wallow: Uint8Array, wallowWet: Uint8Array, // (0034: beaver meadows and wallows; older saves have none)
   guard: Uint8Array, // (wire tree guards, sim/tree-guard.js; older saves have none)
+  lean: Uint8Array, fall: Uint8Array, // (leaning trees, snapped stubs: sim/tree-lean.js; older saves get growth leans on load, no storm ones)
 });
 
 export const extraArrayLimit = (key, tiles) => key === 'trailDensity' ? tiles * TRAIL_RESOLUTION ** 2 : tiles;

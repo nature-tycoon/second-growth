@@ -5,6 +5,7 @@ import { MAP_W, MAP_H, BORDER, T, F, LAID, isWater, clamp } from './config.js';
 import { activeCatalog } from './data/catalog.js';
 import { mulberry32, hash2, valueNoise } from './rng.js';
 import { removeTree } from './sim/plants.js';
+import { growthLean } from './sim/tree-lean.js';
 import { fillPits, creekDownhill, creekFalls, tileDistance, smoothstep } from './maps/landform.js';
 import { smoothCourse, rasterCourse, shapeShore, outsideCreek } from './maps/water-shape.js';
 import { WATER_FILL } from './sim/waterline.js';
@@ -67,6 +68,9 @@ export class World {
     this.meadow = u8(); this.wallow = u8(); this.wallowWet = u8();
     // wire tree guards (sim/tree-guard.js: PLANTED or GUARDED, only while the tile has a tree; saved)
     this.guard = u8();
+    // leaning trees and storm-snapped deadwood (sim/tree-lean.js: lean goes with the living tree,
+    // fall with the snag or log; saved)
+    this.lean = u8(); this.fall = u8();
     this.structures = [];
     this.variant = u8();
     // derived
@@ -140,7 +144,7 @@ export class World {
     this.shrub[i] = 0; this.shrubG[i] = 0;
     this.understory[i] = 0; this.understoryG[i] = 0; // (cleared first: the tile is cleared, nothing is released)
     if (cause && this.tree[i]) removeTree(this, i, cause, null, { deadwood: false });
-    this.tree[i] = 0; this.treeG[i] = 0; this.treeAge[i] = 0; this.guard[i] = 0;
+    this.tree[i] = 0; this.treeG[i] = 0; this.treeAge[i] = 0; this.guard[i] = 0; this.lean[i] = 0;
   }
 
   // (level: false for the player's buildings, which are levelled through terrain-edit.js, levelBuilding)
@@ -170,7 +174,7 @@ export class World {
   setPlant(i, p, g = 0.08, age = 0) {
     if (p.layer === 0) { this.ground[i] = p.id; this.groundG[i] = g; }
     else if (p.layer === 1) { this.shrub[i] = p.id; this.shrubG[i] = g; }
-    else { this.tree[i] = p.id; this.treeG[i] = g; this.treeAge[i] = age; this.guard[i] = 0; } // (a new tree has no guard yet: sim/tree-guard.js)
+    else { this.tree[i] = p.id; this.treeG[i] = g; this.treeAge[i] = age; this.guard[i] = 0; this.lean[i] = growthLean(this, i); } // (a new tree has no guard yet: sim/tree-guard.js; its lean from the slope and the edge it starts on)
   }
 }
 
