@@ -275,5 +275,22 @@
       }
     },
     "calls": {}
+  },
+  "knepp": {
+    "birds": {},
+    "calls": {
+      "barnOwl": {
+        "recording": "barn-owl",
+        "decision": "Field recording of the western barn owl (Tyto alba), the same species as Britain's."
+      },
+      "raven": {
+        "recording": "raven",
+        "decision": "Field recording of the common raven (Corvus corax), the same species as Britain's."
+      },
+      "moo": {
+        "recording": "cow",
+        "decision": "Real cattle recording; longhorns and Tauros are domestic cattle."
+      }
+    }
   }
 }

@@ -170,6 +170,8 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {boolean} [familyHerd]
  * @property {number} [kg] adult live body mass, for herbivore pressure in kg per hectare (decision 0033)
  * @property {boolean} [tramples] walks through saplings and knocks them back (sim/ground-obstacles.js)
+ * @property {boolean} [roots] a pig or boar that turns the turf over where it feeds, leaving bare soil (sim/rooting.js; a map calls rootGround)
+ * @property {number} [browseShare] the share of its feeding that is browse, for a large herbivore whose diet differs from its kind's (decision 0033)
  * @property {boolean} [notPrey]
  * @property {boolean} [patrol]
  * @property {boolean} [soar] a raptor that circles high over open ground between perches
@@ -344,8 +346,8 @@ export function assertSeedMix(m, plant, path = 'mix') {
   // Repeated keys are intentional weights (for example, the reef's starter mix).
 }
 
-const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples ${TRAIT_BOOLEANS}`;
-const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches';
+const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
+const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches browseShare';
 const ANIMAL_FIELDS = keys(`key name sci desc group move sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
 

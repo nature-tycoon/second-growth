@@ -42,6 +42,8 @@
 .loading-screen[data-map="atlanta"] { --land: #ff9d72; --sky-2: #172623; --sky-3: #3a4038; --dawn: #f1a88b; --sun: #ffd6b5; --far: #2d3a35; --mid: #212f2a; --back: #18241f; --near: #111b17; --front: #0a120f; }
 .loading-screen[data-map="chinandega"] { --land: #6fd6c2; --sky-2: #13262a; --sky-3: #33453c; --dawn: #f2b47a; --sun: #ffd9a2; --far: #2f3f39; --mid: #23332c; --back: #192820; --near: #121e18; --front: #0a130f; }
 .loading-screen[data-map="sumatra"] { --land: #b6dc5a; --sky-3: #33493a; --dawn: #d9c99b; --sun: #f2e6bc; --far: #2b463a; --mid: #1d372b; --back: #142a20; --near: #0f2119; --front: #08140e; }
+/* Knepp: purple emperor violet over a soft, damp English dawn */
+.loading-screen[data-map="knepp"] { --land: #b9a2f0; --sky-3: #3a4540; --dawn: #e6c8a8; --sun: #f6e8cc; --far: #2c3f36; --mid: #20322a; --back: #172720; --near: #101d17; --front: #08130e; }
 /* the reef is seen from under water: the light comes down from the surface instead of up from a horizon */
 .loading-screen[data-map="reef"] { --land: #63bdf6; --sky-1: #123e4c; --sky-2: #0d2f3a; --sky-3: #08202a; --dawn: #6fc3d6; --sun: #d8f2f2; --far: #0f3540; --mid: #0b2b35; --back: #08232c; --near: #061d24; --front: #04141a; }
 

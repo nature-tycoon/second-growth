@@ -12,7 +12,7 @@ import {openBrowser,projectRoot} from './browser-session.mjs';
 const out=fileURLToPath(new URL('../website/review-media/',import.meta.url));
 const sources=fileURLToPath(new URL('../dist/website-capture-source/',import.meta.url));
 await mkdir(out,{recursive:true});await mkdir(sources,{recursive:true});
-const mapNames=['pnw','amazon','serengeti','atlanta','chinandega','reef','sumatra'];
+const mapNames=['pnw','amazon','serengeti','atlanta','chinandega','reef','sumatra','knepp'];
 const selected=process.argv.find(a=>a.startsWith('--maps='))?.slice(7).split(',');
 if(selected?.some(map=>!mapNames.includes(map)))throw Error('Unknown map in --maps');
 const moments=process.argv.includes('--moments');
@@ -50,6 +50,15 @@ if(!selected){
   console.log('Same-save creek sequence prepared.',JSON.stringify(stages));
   sequence={seed:1987,difficulty:'standard',initialDay:20,elapsedDays:240,daysPerYear:120,actions:actionsLog,stages,sourceSaves:'dist/website-capture-source/ (local, excluded from website)'};
 }
+// Knepp's restored look is its open mosaic, not closed forest: grow it by playing the scripted
+// rewilding (tools/knepp-rewild-plan.mjs) for 15 years, and capture it in midsummer.
+if(!moments&&(selected||mapNames).includes('knepp')){
+  const {kneppRewildPlan}=await import('./knepp-rewild-plan.mjs');
+  const g=new Game();g.newGame(1987,'free','standard','knepp',7);const plan=kneppRewildPlan(g,ToolActions);
+  for(let d=0;d<15*120+40;d++){plan.day(d);g.dailyTick();for(let k=0;k<10;k++)g.wildlife.update(.1);}
+  await writeFile(sources+'knepp-rewild.json',JSON.stringify(g.saveData(),(key,value)=>value instanceof Uint8Array?Buffer.from(value).toString('base64'):value));
+  console.log('Knepp grown for 15 years: '+g.dateString());
+}
 const browser=await openBrowser({label:'site-content',width:1800,height:1200});
 async function save(file,data,meta){const bytes=Buffer.from(data.split(',')[1],'base64');await writeFile(out+file,bytes);captures.push({file,width:1800,height:1200,sha256:hash(bytes),...meta});console.log('Captured '+file);}
 async function ready(path){await browser.navigate(path);await browser.waitFor('window.websiteScene?.ready','Fresh habitat scene');const error=await browser.evaluate('window.websiteScene.error');if(error)throw Error(error);}
@@ -59,7 +68,7 @@ try{
     await save('creek-'+stage+'.jpg',await browser.evaluate('websiteScene.capture()'),{map:'pnw',kind:'same-save sequence',stage,frame:await browser.evaluate('websiteScene.frame'),...sequence.stages[stage]});
   }
   for(const map of creekOnly?[]:selected||mapNames){
-    await ready('/tools/website-scenes.html?map='+map+(moments?'&moments=1':''));
+    await ready('/tools/website-scenes.html?map='+map+(moments?'&moments=1':map==='knepp'?'&source=knepp-rewild':''));
     const meta={map,kind:moments?'staged keystone moment study':'staged restored habitat study',day:await browser.evaluate('websiteScene.game.day'),date:await browser.evaluate('websiteScene.game.dateString()'),seed:1987,frame:await browser.evaluate('websiteScene.frame'),posedSpecies:await browser.evaluate('websiteScene.placed'),moment:await browser.evaluate('websiteScene.moment')};
     await save('landscape-'+map+'.jpg',await browser.evaluate('websiteScene.capture()'),meta);
     if(map==='pnw'&&!moments){

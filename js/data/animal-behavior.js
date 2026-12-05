@@ -28,7 +28,8 @@ const playsFor = def => def.group === 'Mammals' && !NO_PLAY.has(def.sprite.kind)
 const BROWSE_SHARE = { giraffe: 1, rhino: 1, sumrhino: 1, tapir: 0.9, impala: 0.45, elephant: 0.5, gajah: 0.5, sambar: 0.6, elk: 0.35 };
 function herbivoreFor(def, forage) {
   if (!def.kg || def.reef || def.move === 'fly' || !forage.some(f => f === 'grass' || f === 'browse')) return null;
-  const browse = BROWSE_SHARE[def.key] ?? (forage[0] === 'browse' ? 0.8 : forage.includes('browse') ? 0.3 : 0);
+  // (browseShare on a species' definition: its own share, for cattle and deer that differ from their kind)
+  const browse = def.browseShare ?? BROWSE_SHARE[def.key] ?? (forage[0] === 'browse' ? 0.8 : forage.includes('browse') ? 0.3 : 0);
   // breaks: elephants push over and strip young trees; rubs: antlered males fray saplings
   return { kg: def.kg, browse, breaks: !!def.tramples, rubs: !!def.sprite.male?.antlers };
 }

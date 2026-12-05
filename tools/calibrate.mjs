@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-const MAPS = ['pnw', 'atlanta', 'serengeti', 'amazon', 'sumatra', 'chinandega', 'reef'];
+const MAPS = ['pnw', 'atlanta', 'serengeti', 'amazon', 'sumatra', 'chinandega', 'reef', 'knepp'];
 const SEEDS = [7, 11, 23, 31, 47, 59, 71, 83, 97];
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const idle = process.argv.includes('--idle');
@@ -22,7 +22,7 @@ const years = +(args[1] || 15);
 const seeds = SEEDS.slice(0, Math.max(1, +(args[2] || 3)));
 const maps = which === 'all' ? MAPS : which.split(',');
 for (const m of maps) if (!MAPS.includes(m)) throw new Error(`unknown map ${m} (${MAPS.join(', ')})`);
-const modeOf = m => (m === 'pnw' && !idle ? 'restore' : 'idle');
+const modeOf = m => (idle ? 'idle' : m === 'pnw' ? 'restore' : m === 'knepp' ? 'rewild' : 'idle'); // (Knepp runs its scripted rewilding: idle, it has no herds)
 
 const SIM = fileURLToPath(new URL('./balance-sim.mjs', import.meta.url));
 const SAVE = fileURLToPath(new URL('./release-output/calibrate.json', import.meta.url));

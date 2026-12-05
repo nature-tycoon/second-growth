@@ -1,0 +1,493 @@
+// Low Weald wildlife (the Knepp map, West Sussex). Knepp's rewilding works through animals: with no
+// wolves, lynx or bears left in England, free-roaming stand-ins for the great herbivores that once
+// lived here (aurochs, tarpan, wild boar, elk, bison) are let loose on the old farm, and the way they
+// graze, browse, trample, root and wallow makes the patchwork of grassland, thorny scrub and young
+// wood that nightingales, turtle doves and purple emperors need.
+// Each species describes where it can live (suit: per-tile 0..1) and what it needs across the whole
+// estate (req: multiplier on carrying capacity). Carrying capacity K = sum(suit) / hr, capped at max.
+// Numbers are this map's share (about 180 acres) of the Southern Block's herds (Knepp, 2009 onwards).
+// Months: 0=Mar ... 9=Dec 10=Jan 11=Feb
+
+import { habW, near } from './animals.js';
+
+/** @param {import('./contracts.js').DefineAnimal} def */
+export default function buildKneppAnimals(def) {
+  const stat = (g, k) => g.stats?.[k] || 0;
+  // scrub and grassland side by side: what most of Knepp's returning birds want. (thicket, maps/knepp.js:
+  // scrub in blocks, not the old flailed hedge lines, which held a nightingale or two at most)
+  const edge = (W, i, n = 3) => near(W.distCover[i], n, 0.35);
+
+  // ------------------------------------------------------------------ The herd
+  // Domestic animals, standing in for wild ones that are gone. They don't count as wildlife, they
+  // breed on the estate, and the surplus goes to Knepp's own butcher every autumn (maps/knepp.js).
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.85, SHRUB: 0.55, YOUNG_FOREST: 0.45, MATURE_FOREST: 0.3, RIPARIAN: 0.5, MARSH: 0.35, INVASIVE: 0.4, BARE: 0.15 });
+    def({ key: 'longhorn', kg: 550, domestic: true, fixedMax: true, intro: 6000, minK: 3, browseShare: 0.25,
+      name: 'English longhorn cattle', sci: 'Bos taurus', group: 'The herd', move: 'ground',
+      herd: true, herdR: 3, herdMax: 10, speed: 0.9, hr: 260, max: 10, groupSize: [5, 6], sources: [], mig: 0, breed: [1, 2, 3], litter: [1, 1], life: 18, mature: 2,
+      suit: (W, i) => w[W.habitat[i]] * (0.55 + 0.45 * Math.min(1, W.graze[i] * 1.5)),
+      sprite: { kind: 'buffalo', horns: 'sweep', len: 38, h: 20, leg: 15, color: '#8a4a2a', belly: '#9a5a36', dark: '#3a2418', finch: '#f2ece0', show: 1.1 },
+      desc: 'Stand-ins for the aurochs, the wild ox of prehistoric Britain. Hardy, calm, with huge curving horns and a white "finching" stripe down the back. They graze, browse bramble and sallow, push through scrub and open it up, and calve out on the estate with no help.',
+      hint: 'Grassland with scrub to browse. Release them anywhere with grazing.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.8, SHRUB: 0.45, YOUNG_FOREST: 0.3, MATURE_FOREST: 0.2, RIPARIAN: 0.35, MARSH: 0.45, INVASIVE: 0.4, BARE: 0.15 });
+    def({ key: 'pony', kg: 320, domestic: true, fixedMax: true, intro: 4000, minK: 2, browseShare: 0.1,
+      name: 'Exmoor pony', sci: 'Equus ferus caballus', group: 'The herd', move: 'ground',
+      herd: true, herdR: 2.5, herdMax: 6, speed: 1.2, hr: 320, max: 5, groupSize: [3, 4], sources: [], mig: 0, breed: [1, 2], litter: [1, 1], life: 25, mature: 3,
+      suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.graze[i] * 1.5)),
+      sprite: { kind: 'zebra', plain: true, len: 30, h: 16, leg: 14, color: '#7a5a3a', belly: '#b8986a', dark: '#2a1e16', mealy: '#d8c09a', show: 1.1 },
+      desc: 'Stand-ins for the tarpan, the wild horse of Europe. A tough moorland breed close to the wild type: bay-brown with a pale "mealy" muzzle. They crop grass short and leave latrines that become patches of tall herbs, and they strip bark in hard winters.',
+      hint: 'Open grassland. They need room more than shelter.' });
+  }
+  {
+    const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.9, MEADOW: 0.7, FARM: 0.6, RIPARIAN: 0.9, MARSH: 0.6, INVASIVE: 0.6 });
+    def({ key: 'tamworth', kg: 230, domestic: true, fixedMax: true, intro: 2500, minK: 2, roots: true, wallow: { size: 0.8 },
+      name: 'Tamworth pig', sci: 'Sus scrofa domesticus', group: 'The herd', move: 'ground',
+      speed: 1.1, hr: 260, max: 6, groupSize: [3, 4], sources: [], mig: 0, breed: [8, 9, 0, 1], litter: [3, 5], life: 12, mature: 1,
+      suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.insects[i])),
+      sprite: { kind: 'peccary', len: 32, h: 15, leg: 9, color: '#c8642a', belly: '#d07a3a', snout: 0.4, longEars: true, show: 1.15 },
+      desc: 'Stand-ins for the wild boar: a ginger, long-snouted old English breed. They root the turf up like a rotavator, hunting worms and roots, and the bare soil they leave is where sallow, thistles and wildflowers seed in. They wallow in summer and swim the ponds.',
+      hint: 'Woods, scrub and wet ground with roots and acorns to dig for.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.75, SHRUB: 0.65, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.45, RIPARIAN: 0.6, MARSH: 0.55, INVASIVE: 0.4, BARE: 0.1 });
+    // (not at Knepp: the Tauros Programme's cattle run free in the Netherlands, Spain, Portugal,
+    // Croatia and Czechia. Here it is the step further Knepp's own longhorns point towards.)
+    def({ key: 'tauros', kg: 750, domestic: true, fixedMax: true, intro: 15000, minK: 3, browseShare: 0.3,
+      name: 'Tauros cattle', sci: 'Bos taurus', group: 'The herd', move: 'ground',
+      herd: true, herdR: 3, herdMax: 8, speed: 1.1, hr: 320, max: 8, groupSize: [4, 5], sources: [], mig: 0, breed: [1, 2, 3], litter: [1, 1], life: 18, mature: 2.5,
+      suit: (W, i) => w[W.habitat[i]] * (0.55 + 0.45 * Math.min(1, W.graze[i] * 1.5)),
+      // (the cows red-brown, the bulls black with a pale stripe down the back and a pale muzzle)
+      sprite: { kind: 'buffalo', horns: 'lyre', len: 42, h: 23, leg: 18, color: '#7a4a2a', belly: '#8a5a36', dark: '#3a2418', muzzle: '#d8d0c0', show: 1.15,
+        male: { len: 44, h: 25, leg: 19, color: '#241a14', belly: '#2e2219', dark: '#120c0a', eel: '#c8a878' }, maleName: 'bull' },
+      desc: 'Not at Knepp yet. The Tauros Programme in the Netherlands has spent twenty years crossing hardy old breeds (Sayaguesa, Maremmana, Highland and more) to bring back the aurochs\' look and wildness: long-legged, lyre-horned, the bulls black with a pale stripe down the back, the cows red-brown. Herds already run free in rewilded land across Europe. Bigger and wilder than longhorns, they open thicker scrub.',
+      hint: 'A big, varied landscape: grassland, scrub and wood. Takes the place of longhorns or runs with them.' });
+  }
+
+  // ------------------------------------------------------------------ Mammals
+  {
+    const w = habW({ MEADOW: 1, SHRUB: 0.75, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.65, RIPARIAN: 0.6, FARM: 0.35, MARSH: 0.2 });
+    // (Knepp's fallow came from Petworth Park in 2001; they graze more than any other deer here)
+    def({ key: 'fallow', kg: 55, fixedMax: true, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 4000, minK: 2, browseShare: 0.3,
+      name: 'Fallow deer', sci: 'Dama dama', group: 'Mammals', move: 'ground',
+      speed: 1.6, hr: 140, max: 10, groupSize: [4, 6], sources: [], mig: 0, breed: [3], litter: [1, 1], life: 14, mature: 1.5,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 6, 0.5),
+      sprite: { kind: 'deer', slender: true, len: 33, h: 16, leg: 16, color: '#a8683a', belly: '#f0e6d4', dark: '#3a2416', tailTop: '#141010', rump: '#f4f0e8', dapple: '#f2ead8', tailLen: 1.4, earSize: 1.05,
+        male: { len: 36, h: 17, leg: 17, antlers: 'palmate', neckWidth: 0.22 }, maleName: 'buck' },
+      desc: 'Brought to Britain by the Normans for their deer parks, and released at Knepp from Petworth Park in 2001. Spotted chestnut in summer, with a black-edged white rump; the bucks carry broad, flat antlers and groan in the autumn rut.',
+      hint: 'Grassland near woodland cover.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, SHRUB: 0.7, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.7, RIPARIAN: 0.6, MARSH: 0.55, FARM: 0.3 });
+    def({ key: 'reddeer', fixedMax: true, jinks: false, wallow: { rut: true, size: 1 }, kg: 120, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 6000, minK: 2, browseShare: 0.35,
+      bachelorSize: 3, bachelorR: 4.5, bachelorJoin: 8, bachelorSoloAge: 6,
+      name: 'Red deer', sci: 'Cervus elaphus', group: 'Mammals', move: 'ground',
+      speed: 1.5, hr: 220, max: 6, groupSize: [3, 5], sources: [], mig: 0, breed: [3], litter: [1, 1], life: 16, mature: 2,
+      suit: (W, i) => w[W.habitat[i]],
+      sprite: { scale: 0.85, kind: 'deer', slender: true, len: 42, h: 20, leg: 20, color: '#8a5634', belly: '#a8846a', dark: '#3a2618', neck: '#6a4228', rump: '#e0ccaa',
+        depth: 0.92, neckWidth: 0.19, headSize: 1.1, snoutLen: 1.22, muzzleDepth: 0.52, earSize: 1.15, tailLen: 0.5, tailW: 0.7, tailTop: '#d8c09a',
+        face: { brow: 0.1, bridge: 0.15, ring: 0.1, tear: 0.4, band: 0, chin: 0.25, spot: 0, throat: 0, grey: 0.05 },
+        male: { len: 46, h: 22, leg: 21, antlers: 'red', neckWidth: 0.25 }, maleName: 'stag' },
+      desc: 'Britain\'s biggest wild land animal. Hinds and calves graze and browse together; in October the stags roar, wallow in mud and fight over the hinds.',
+      hint: 'A big mix of grassland, scrub and woodland.' });
+  }
+  {
+    const w = habW({ SHRUB: 1, YOUNG_FOREST: 1, MATURE_FOREST: 0.7, RIPARIAN: 0.8, MEADOW: 0.55, FARM: 0.25, MARSH: 0.3 });
+    def({ key: 'roedeer', kg: 22, name: 'Roe deer', sci: 'Capreolus capreolus', group: 'Mammals', move: 'ground',
+      speed: 1.7, hr: 90, max: 8, minK: 1, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.35, breed: [2, 3], litter: [1, 2], life: 10,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3) * (0.6 + 0.4 * Math.min(1, W.browse[i])),
+      sprite: { kind: 'deer', slender: true, len: 26, h: 13, leg: 14, color: '#9a5a32', belly: '#c8b098', dark: '#2a2018', tailTop: '#f4f0e8', rump: '#f4f0e8', tailLen: 0.2, earSize: 1.15,
+        face: { brow: 0, bridge: 0, ring: 0.2, tear: 0.2, band: 0.8, chin: 0.9, spot: 0, throat: 0, grey: 0 },
+        male: { antlers: 'roe', neckWidth: 0.2 }, maleName: 'buck' },
+      desc: 'A small native deer, foxy red in summer and grey in winter, with a white rump and a black nose. Roe live alone or in pairs in scrub and woodland edge, and came back to Knepp by themselves.',
+      hint: 'Scrub and young woodland next to grassland.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, YOUNG_FOREST: 0.85, MATURE_FOREST: 0.75, SHRUB: 0.75, RIPARIAN: 0.6, MARSH: 0.4, FARM: 0.5 });
+    // (Knepp's ambition, not yet its herd: Britain's first wild bison since prehistory were let go at
+    // Wilder Blean in Kent in 2022, and Knepp's ecologists went to see them in the Netherlands in 2026)
+    def({ key: 'bison', fixedMax: true, kg: 650, herd: true, herdR: 2.5, herdMax: 6, intro: 25000, minK: 3, browseShare: 0.3, tramples: false,
+      name: 'European bison', sci: 'Bison bonasus', group: 'Mammals', move: 'ground',
+      speed: 1.1, hr: 360, max: 6, groupSize: [4, 5], sources: [], mig: 0, breed: [2, 3], litter: [1, 1], life: 22, mature: 3,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 8, 0.5),
+      sprite: { kind: 'buffalo', horns: 'short', len: 40, h: 24, leg: 15, color: '#5a3a22', belly: '#4a3020', dark: '#24180e', mane: '#3a2614', show: 1.2 },
+      desc: 'Not at Knepp yet, but on its wish list since 2001. The wisent, Europe\'s heaviest land animal, hunted out of the wild by 1927 and bred back from 54 zoo animals. Bison fell trees by stripping bark, dust-bathe in sandy hollows and open paths through scrub that nothing else can.',
+      hint: 'Grassland beside woodland, and room: they need the biggest range of anything here.' });
+  }
+  {
+    const wt = habW({ CREEK: 1, POND: 0.9, MARSH: 0.8, RIVER: 0.5, RIPARIAN: 0.35 });
+    def({ key: 'beaver', name: 'Eurasian beaver', sci: 'Castor fiber', group: 'Mammals', move: 'semi',
+      speed: 0.9, hr: 20, max: 8, groupSize: [2, 2], sources: [], mig: 0, intro: 5000,
+      breed: [1], litter: [1, 3], life: 12, mature: 2,
+      suit: (W, i) => wt[W.habitat[i]] * near(W.distWoody[i], 3, 0.1),
+      sprite: { kind: 'beaver', len: 26, color: '#6a4a32', belly: '#7a5a3e' },
+      desc: 'Hunted out of Britain by the 1500s. Knepp\'s first pair, Brooke and Banksy, came in 2020; they and their kits have dammed the streams into ponds and flooded meadows, and in 2026 the young ones dug their way out into the Adur.',
+      hint: 'A stream or pond lined with sallow, alder or willow.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.65, YOUNG_FOREST: 0.5, RIPARIAN: 0.5, MARSH: 0.3, MATURE_FOREST: 0.3 });
+    def({ key: 'fox', name: 'Red fox', sci: 'Vulpes vulpes', group: 'Mammals', move: 'ground',
+      speed: 2, hr: 220, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [0], litter: [3, 5], life: 6,
+      prey: ['rabbit', 'vole', 'hare'], preyPer: 7,
+      suit: (W, i) => w[W.habitat[i]],
+      sprite: { kind: 'canine', len: 26, h: 11, leg: 11, color: '#c8642a', belly: '#f2ece2', dark: '#2a1a12', tailTip: '#f4f0e8' },
+      desc: 'With no wolves or lynx, the fox is the top predator left at Knepp, hunting voles and rabbits in the long grass.',
+      hint: 'Rough grassland with voles and rabbits, and scrub to den in.' });
+  }
+  {
+    const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.9, MEADOW: 0.6, RIPARIAN: 0.7, FARM: 0.3 });
+    def({ key: 'badger', name: 'European badger', sci: 'Meles meles', group: 'Mammals', move: 'ground',
+      speed: 0.9, hr: 160, max: 5, groupSize: [2, 3], sources: ['N', 'E'], mig: 0.25, breed: [11, 0], litter: [2, 3], life: 12,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 3, 0.4) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
+      sprite: { kind: 'raccoon', badger: true, len: 28, color: '#8a8682', belly: '#2a2624', dark: '#141210' },
+      desc: 'Lives in family groups in big setts dug into woodland banks, and snuffles out earthworms and beetles at night, many of them from under the cowpats.',
+      hint: 'Woodland or thick scrub to dig a sett in, next to grassland full of worms.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.4, RIPARIAN: 0.3 });
+    def({ key: 'hare', kg: 3.5, name: 'Brown hare', sci: 'Lepus europaeus', group: 'Mammals', move: 'ground',
+      speed: 2.1, hr: 30, max: 8, groupSize: [1, 2], sources: ['W', 'E', 'N'], mig: 0.35, breed: [0, 1, 2, 3, 4], litter: [1, 3], life: 4, mature: 0.4,
+      suit: (W, i) => w[W.habitat[i]] * (W.distCover[i] >= 2 ? 1 : 0.5),
+      sprite: { kind: 'rabbit', len: 24, color: '#9a7a52', belly: '#e8e0d0', show: 1.3 },
+      desc: 'Long-legged and black-tipped ears. In March the hares "box" in the open fields; the leverets lie out in the grass with no burrow at all.',
+      hint: 'Wide open grassland.' });
+  }
+  {
+    const w = habW({ SHRUB: 1, MEADOW: 0.8, FARM: 0.5, RIPARIAN: 0.6, YOUNG_FOREST: 0.4, INVASIVE: 0.5 });
+    def({ key: 'rabbit', kg: 1.5, name: 'European rabbit', sci: 'Oryctolagus cuniculus', group: 'Mammals', move: 'ground',
+      speed: 1.3, hr: 8, max: 24, groupSize: [2, 3], sources: ['W', 'E'], mig: 0.4, breed: [0, 1, 2, 3, 4, 5], litter: [3, 5], life: 2.5, mature: 0.3,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3),
+      sprite: { kind: 'rabbit', len: 18, color: '#8a7458', belly: '#c8b8a0', show: 1.3 },
+      desc: 'Rabbits graze the sward short round their warrens. Food for the fox, buzzards and stoats.',
+      hint: 'Grassland next to scrub or a bank to burrow in.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, MARSH: 0.6, RIPARIAN: 0.6, SHRUB: 0.5, FARM: 0.05, INVASIVE: 0.2 });
+    def({ key: 'vole', name: 'Field vole', sci: 'Microtus agrestis', group: 'Mammals', move: 'ground',
+      speed: 0.8, hr: 5, max: 40, sources: ['W', 'E', 'N', 'S'], mig: 0.6, breed: [0, 1, 2, 3, 4, 5, 6], litter: [3, 5], life: 1.2, mature: 0.15,
+      suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.graze[i] * 1.5)),
+      sprite: { kind: 'rodent', len: 11, color: '#6a5a42', belly: '#8a7a62' },
+      desc: 'Lives in runways through tussocky grass. Barn owls, kestrels, foxes and storks all depend on it.',
+      hint: 'Long, rough native grassland.' });
+  }
+  {
+    const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MATURE_FOREST: 0.6, RIPARIAN: 0.6 });
+    def({ key: 'dormouse', name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', group: 'Mammals', move: 'ground',
+      speed: 0.7, hr: 6, max: 20, sources: ['N', 'E'], mig: 0.15, breed: [3, 4], litter: [2, 4], life: 4, mature: 0.3,
+      suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] ? 1 : 0.3) * (0.4 + 0.6 * Math.min(1, W.berries[i] + W.nectar[i])),
+      req: g => Math.min(1, stat(g, 'thicket') / 300),
+      sprite: { kind: 'squirrel', len: 8, color: '#d09040', belly: '#f0dca8', show: 1.6 },
+      desc: 'A golden, big-eyed climber that hardly ever touches the ground. It sleeps through the winter, feeds on flowers, berries and hazelnuts, and needs thick, joined-up scrub and hedges. Rare and protected.',
+      hint: 'Big, connected thickets of hazel, bramble and thorn.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, RIPARIAN: 1, MARSH: 0.9, POND: 0.9, SHRUB: 0.7, YOUNG_FOREST: 0.7, MATURE_FOREST: 0.6, FARM: 0.1 });
+    def({ key: 'bat', name: 'Barbastelle bat', sci: 'Barbastella barbastellus', group: 'Mammals', move: 'fly',
+      speed: 3, hr: 10, max: 20, sources: ['N', 'E', 'S', 'W'], mig: 0.3, breed: [3], litter: [1, 1], life: 10,
+      season: [0, 1, 2, 3, 4, 5, 6, 7],
+      suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.4),
+      // (roosts behind loose bark on old and dead oaks)
+      req: g => Math.min(1, (g.snagCount * 3 + g.bigTrees * 0.3 + g.nestboxCount * 2 + g.structureCount * 2) / 20),
+      sprite: { kind: 'bat', size: 12, color: '#2a2420' },
+      desc: 'One of Britain\'s rarest bats, with a pug face and ears that meet over its head. It roosts under loose bark on dead and dying trees and hunts moths over the scrub. Knepp has 13 of Britain\'s 17 breeding bat species.',
+      hint: 'Old trees and snags to roost in, and moth-rich scrub and grassland.' });
+  }
+
+  // ------------------------------------------------------------------ Birds
+  {
+    const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.55, RIPARIAN: 0.8, MATURE_FOREST: 0.1, MEADOW: 0.1 });
+    // Knepp: 1 territory in 2005, 62 singing males in 2025. They want big, dense thorn scrub, cut
+    // open by the grazers, not a closed wood.
+    def({ key: 'nightingale', groundFeed: true, name: 'Nightingale', sci: 'Luscinia megarhynchos', group: 'Birds', move: 'fly',
+      speed: 2.4, hr: 8, max: 24, sources: ['N', 'E', 'S'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 3,
+      season: [1, 2, 3, 4, 5],
+      suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] && W.shrubG[i] > 0.6 ? 1 : 0.35) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
+      req: g => Math.min(1, Math.max(0, (stat(g, 'thicket') - 120) / 400)),
+      sprite: { kind: 'songbird', size: 11, color: '#8a6a4a', breast: '#d8ccb8', head: '#8a6a4a', tail: '#a8603a', ring: '#e8e0d0' },
+      desc: 'A plain brown bird with the most famous song in Europe, sung day and night from deep in the thorns in April and May. Nightingales have fallen by over 90% in Britain; Knepp went from one territory to more than sixty.',
+      hint: 'Big, dense thickets of blackthorn, hawthorn and bramble, with grazers keeping their edges open.' });
+  }
+  {
+    const w = habW({ SHRUB: 1, MEADOW: 0.7, RIPARIAN: 0.6, YOUNG_FOREST: 0.4, FARM: 0.2 });
+    // Knepp: 2 singing males in 2008, 23 in 2020. Seed-eaters: they need weedy, bare and rooted ground
+    // for seed, tall thorn to nest in, and water.
+    def({ key: 'turtledove', groundFeed: true, name: 'Turtle dove', sci: 'Streptopelia turtur', group: 'Birds', move: 'fly',
+      speed: 2.8, hr: 18, max: 12, groupSize: [2, 2], sources: ['S', 'E'], mig: 0.4, breed: [2, 3], litter: [1, 2], life: 4,
+      season: [1, 2, 3, 4, 5],
+      suit: (W, i) => w[W.habitat[i]] * edge(W, i) * near(W.distWater[i], 12, 0.4),
+      req: g => Math.min(1, Math.max(0, (stat(g, 'thicket') - 150) / 350)) * Math.min(1, 0.3 + stat(g, 'rooted') / 60),
+      sprite: { kind: 'songbird', size: 13, color: '#b0784a', breast: '#d8b0a8', head: '#9aa0a8', tail: '#4a4448', spots: true, collar: '#2a2a2a', wingShape: 'pointed' },
+      desc: 'Its soft purring was the sound of the English summer; it has fallen by 98% since 1970 and could be gone from Britain soon. Knepp is one of its last strongholds: seeds on bare, disturbed ground (pigs!), thorny scrub to nest in, and water.',
+      hint: 'Tall thorn scrub, weedy ground the pigs have rooted, and water nearby.' });
+  }
+  {
+    const w = habW({ SHRUB: 1, MEADOW: 0.8, YOUNG_FOREST: 0.7, RIPARIAN: 0.8, MARSH: 0.6 });
+    def({ key: 'cuckoo', name: 'Cuckoo', sci: 'Cuculus canorus', group: 'Birds', move: 'fly',
+      speed: 3, hr: 60, max: 4, sources: ['S', 'E'], mig: 0.35, breed: [1, 2], litter: [1, 1], life: 5,
+      season: [1, 2, 3, 4],
+      suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.5),
+      // (it lays in the nests of small birds, and its young eat hairy caterpillars)
+      req: g => Math.min(1, stat(g, 'thicket') / 300),
+      sprite: { kind: 'songbird', size: 15, color: '#6a7078', breast: '#e8e4dc', head: '#6a7078', tail: '#4a5058', barred: true, wingShape: 'pointed', tailLength: 0.9 },
+      desc: 'The call of spring, back from the Congo in April. Each female lays her eggs in the nests of dunnocks, reed warblers and meadow pipits.',
+      hint: 'Scrub and rough grassland full of caterpillars and small birds\' nests.' });
+  }
+  {
+    const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.6, RIPARIAN: 0.7, MEADOW: 0.2 });
+    // the oak planter: jays bury thousands of acorns each autumn, many in thorny scrub (sim/acorns.js)
+    def({ key: 'jay', name: 'Eurasian jay', sci: 'Garrulus glandarius', group: 'Birds', move: 'fly', caches: 40,
+      speed: 3, hr: 30, max: 8, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
+      suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] <= 2 ? 1 : 0.4),
+      sprite: { kind: 'songbird', size: 14, color: '#c8a090', breast: '#d8b0a0', head: '#d8c8c0', tail: '#141414', band: '#3a6ad0', crest: true },
+      desc: 'A shy, pinkish crow with electric-blue wing patches. Each autumn a jay buries thousands of acorns, often at the edge of thorn scrub, and forgets plenty. The oaks coming up through Knepp\'s blackthorn were mostly planted by jays.',
+      hint: 'Oaks with acorns, and woodland or scrub to bury them in.' });
+  }
+  {
+    const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.7, MEADOW: 0.6, FARM: 0.7, RIPARIAN: 0.6 });
+    def({ key: 'woodpigeon', groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', group: 'Birds', move: 'fly',
+      speed: 3, hr: 10, max: 24, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3, 4], litter: [1, 2], life: 4,
+      suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.browse[i])),
+      sprite: { kind: 'songbird', size: 15, color: '#8a8e98', breast: '#b8989a', head: '#7a8090', tail: '#5a5e68', collar: '#f4f4f0' },
+      desc: 'Plump, grey, with a white neck patch and a lazy five-note coo. Eats clover, acorns, ivy berries and crops. The peregrines\' favourite meal.',
+      hint: 'Trees to nest in and fields to feed on. Not picky.' });
+  }
+  {
+    const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.6, RIPARIAN: 0.5 });
+    def({ key: 'woodpecker', name: 'Great spotted woodpecker', sci: 'Dendrocopos major', group: 'Birds', move: 'fly',
+      speed: 3, hr: 40, max: 5, sources: ['N', 'E'], mig: 0.3, breed: [1, 2], litter: [2, 3], life: 7,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distSnag[i], 6, 0.35),
+      req: g => Math.min(1, (g.snagCount + g.bigTrees * 0.1) / 4),
+      sprite: { kind: 'woodpecker', size: 13, color: '#141414', breast: '#f2efe6', head: '#141414', vent: '#c8201e' },
+      desc: 'Drums on dead branches in spring. It chisels its nest hole in soft dead wood, and old holes become homes for bats and other birds.',
+      hint: 'Old trees and standing dead wood.' });
+  }
+  {
+    const w = habW({ MARSH: 1, MEADOW: 0.8, POND: 0.6, CREEK: 0.6, RIPARIAN: 0.5, FARM: 0.3 });
+    // The white stork project (with Roy Dennis and the Durrell trust) brought storks to Knepp from 2016;
+    // in 2020 a pair hatched the first wild white storks in Britain for over 600 years.
+    def({ key: 'stork', name: 'White stork', sci: 'Ciconia ciconia', group: 'Birds', move: 'fly', intro: 8000, minK: 1,
+      speed: 1.2, hr: 70, max: 8, groupSize: [2, 2], sources: [], mig: 0, breed: [1, 2], litter: [2, 4], life: 25, mature: 3,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
+      // they nest in the crowns of big old oaks (Knepp's nest in dead and dying oaks)
+      req: g => Math.min(1, (g.bigTrees + g.snagCount * 2) / 12),
+      prey: ['vole', 'toad'], preyPer: 8,
+      sprite: { scale: 0.8, kind: 'heron', stork: true, size: 27, color: '#eeeae0', breast: '#f4f0e8', head: '#f4f0e8', flight: '#1e1e1c', bill: '#c8402e', show: 0.9 },
+      desc: 'Gone from Britain since the Middle Ages. The birds released here nest on big old oaks, clattering their bills at each other, and stalk the wet grassland for worms, beetles, voles and frogs. They fly to Africa for the winter, and come back.',
+      hint: 'Wet, insect-rich grassland and big old trees to nest in.' });
+  }
+  {
+    const w = habW({ MARSH: 1, POND: 0.9, CREEK: 0.9, RIVER: 0.7, RIPARIAN: 0.5, MEADOW: 0.3 });
+    def({ key: 'heron', name: 'Grey heron', sci: 'Ardea cinerea', group: 'Birds', move: 'fly',
+      speed: 2, hr: 60, max: 3, sources: ['S', 'N'], mig: 0.4, breed: [0, 1], litter: [2, 3], life: 8,
+      suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
+      req: g => Math.min(1, (g.fishIndex + g.frogIndex) / 6),
+      sprite: { scale: 0.72, kind: 'heron', size: 26, color: '#9aa0a8', breast: '#e8e8e4', head: '#f2f2ee', flight: '#2a2c30' },
+      desc: 'Stands like a statue at the water\'s edge, then stabs for fish and frogs.',
+      hint: 'Ponds and streams with fish and frogs.' });
+  }
+  {
+    const w = habW({ CREEK: 1, POND: 0.9, RIVER: 0.8, MARSH: 0.5 });
+    def({ key: 'kingfisher', groundFeed: false, name: 'Kingfisher', sci: 'Alcedo atthis', group: 'Birds', move: 'fly',
+      speed: 3.5, hr: 40, max: 3, sources: ['S'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 3,
+      suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.2),
+      req: g => Math.min(1, g.fishIndex / 4),
+      sprite: { kind: 'songbird', size: 10, color: '#1a8ac8', breast: '#e8782a', head: '#1a7ab8', face: '#e8782a', wingShape: 'pointed', tailLength: 0.3, bill: '#141414' },
+      desc: 'A streak of electric blue along the stream. It dives for small fish from a branch over the water and nests in a tunnel in the bank.',
+      hint: 'Clear water with small fish, and branches hanging over it.' });
+  }
+  {
+    const w = habW({ POND: 1, MARSH: 0.9, CREEK: 0.6, RIVER: 0.5, RIPARIAN: 0.3, MEADOW: 0.15 });
+    def({ key: 'mallard', name: 'Mallard', sci: 'Anas platyrhynchos', group: 'Birds', move: 'fly',
+      speed: 2.5, hr: 12, max: 12, groupSize: [2, 2], sources: ['S', 'W'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 4,
+      suit: (W, i) => w[W.habitat[i]],
+      sprite: { kind: 'duck', size: 15, mallard: true, color: '#917650', head: '#a08b65', breast: '#b79d70', mottled: true, faceStripe: true, bill: '#c08c4c', speculum: '#3a48b8',
+        male: { color: '#9a9690', head: '#1e5a3a', breast: '#6a3a2a', bill: '#d8c040', mottled: false, faceStripe: false, collar: '#f4f4f0' } },
+      desc: 'The everyday duck. Dabbles in the shallows and nests in the long grass by the water.',
+      hint: 'Ponds and slow water with reedy edges.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.6, RIPARIAN: 0.5 });
+    def({ key: 'buzzard', soar: true, name: 'Common buzzard', sci: 'Buteo buteo', group: 'Birds', move: 'fly',
+      speed: 3, hr: 260, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [1], litter: [1, 3], life: 12,
+      prey: ['rabbit', 'vole'], preyPer: 8,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 4, 0.5),
+      sprite: { kind: 'raptor', size: 22, color: '#6a4a30', breast: '#e0d0b8', head: '#6a4a30', tail: '#8a6a4a', tailBars: '#3a2a1e', bill: '#3a3632' },
+      desc: 'Mewing as it circles over the fields. Hunts rabbits and voles from a fence post or the air, and eats worms and carrion when it has to.',
+      hint: 'Open grassland with trees to perch and nest in.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.8, MARSH: 0.6, SHRUB: 0.5, RIPARIAN: 0.5, YOUNG_FOREST: 0.3 });
+    def({ key: 'kite', soar: true, name: 'Red kite', sci: 'Milvus milvus', group: 'Birds', move: 'fly',
+      speed: 3, hr: 300, max: 2, sources: ['N', 'W'], mig: 0.3, breed: [1], litter: [1, 2], life: 15,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 6, 0.5),
+      sprite: { kind: 'raptor', size: 26, color: '#a84a26', breast: '#b8603a', head: '#c8c8c0', tail: '#c8602a', forkTail: true, bill: '#3a3632' },
+      desc: 'Nearly wiped out in Britain by 1990, brought back from Spain and Sweden, and now drifting over Sussex again on long, angled wings, twisting its forked tail. A scavenger of road kill and carcasses.',
+      hint: 'Open country with tall trees by the woods to nest in.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.8, MARSH: 0.8, POND: 0.6, SHRUB: 0.6, RIPARIAN: 0.6 });
+    def({ key: 'peregrine', name: 'Peregrine falcon', sci: 'Falco peregrinus', group: 'Birds', move: 'fly',
+      speed: 4, hr: 500, max: 2, sources: ['N', 'S'], mig: 0.2, breed: [1], litter: [2, 3], life: 12, mature: 2,
+      prey: ['woodpigeon', 'mallard'], preyPer: 6,
+      suit: (W, i) => w[W.habitat[i]],
+      // (Knepp's pair first bred in 2016, on the castle; here, they need tall perches: the big old oaks)
+      req: g => Math.min(1, g.bigTrees / 20),
+      sprite: { kind: 'raptor', size: 20, color: '#3a4250', breast: '#e8e4dc', head: '#1e2228', tail: '#3a4250', tailBars: '#1e2228', bill: '#3a3a3a', wingShape: 'pointed' },
+      desc: 'The fastest animal on Earth, stooping on pigeons at over 300 km/h. Nearly wiped out by DDT in the 1960s, and nesting at Knepp since 2016.',
+      hint: 'Open ground full of pigeons and ducks, and a tall perch.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.7, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.7, MARSH: 0.5 });
+    def({ key: 'raven', name: 'Raven', sci: 'Corvus corax', group: 'Birds', move: 'fly',
+      speed: 3, hr: 400, max: 2, sources: ['N', 'W'], mig: 0.25, breed: [0, 1], litter: [2, 4], life: 15, mature: 2,
+      suit: (W, i) => w[W.habitat[i]],
+      // (scavengers: where the herds die out on the land, there are carcasses)
+      req: g => Math.min(1, g.bigTrees / 15) * Math.min(1, 0.3 + stat(g, 'herd') / 15),
+      sprite: { kind: 'songbird', size: 20, color: '#141418', breast: '#18181c', head: '#141418', tail: '#141418', bill: '#141418', wingShape: 'fingered' },
+      desc: 'The biggest crow, tumbling and croaking over the estate. Ravens were persecuted out of lowland England; Knepp\'s first pair in living memory nested in 2009, drawn by the carcasses of animals that die out on the land.',
+      hint: 'Big old trees to nest in, and a herd on the land.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, MARSH: 0.6, RIPARIAN: 0.6, SHRUB: 0.4, FARM: 0.15 });
+    def({ key: 'barnowl', name: 'Barn owl', sci: 'Tyto alba', group: 'Birds', move: 'fly',
+      speed: 2.5, hr: 120, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 4,
+      prey: ['vole'], preyPer: 10,
+      suit: (W, i) => w[W.habitat[i]],
+      req: g => Math.min(1, (g.nestboxCount * 4 + g.structureCount * 3 + g.bigTrees * 0.3) / 6),
+      sprite: { kind: 'owl', barn: true, size: 20, color: '#c8a46a', breast: '#f4ece0', head: '#c8a46a' },
+      desc: 'Ghost-white over the long grass at dusk, quartering for voles. It nests in old barns, hollow oaks and owl boxes.',
+      hint: 'Rough, tussocky grassland full of voles, and an old barn, hollow tree or nest box.' });
+  }
+  {
+    const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.6, SHRUB: 0.4, MEADOW: 0.4 });
+    def({ key: 'tawnyowl', name: 'Tawny owl', sci: 'Strix aluco', group: 'Birds', move: 'fly',
+      speed: 2.5, hr: 100, max: 3, sources: ['N', 'E'], mig: 0.3, breed: [0, 1], litter: [2, 3], life: 6,
+      prey: ['vole', 'dormouse'], preyPer: 10,
+      suit: (W, i) => w[W.habitat[i]],
+      req: g => Math.min(1, (g.bigTrees * 0.2 + g.snagCount + g.nestboxCount * 2) / 5),
+      sprite: { kind: 'owl', size: 19, color: '#8a5a34', breast: '#c8a070', head: '#8a5a34' },
+      desc: 'The "tu-whit tu-whoo" of the woods at night: the female\'s "ke-wick" and the male\'s hoot. Nests in hollow oaks.',
+      hint: 'Woodland with old, hollow trees.' });
+  }
+
+  // ------------------------------------------------------------------ Insects
+  {
+    const w = habW({ YOUNG_FOREST: 1, SHRUB: 0.9, RIPARIAN: 0.9, MATURE_FOREST: 0.8, MEADOW: 0.3 });
+    // The purple emperor: caterpillars on sallow, adults up in the oak canopy (a "master tree"), and the
+    // males come down to drink from dung, puddles and carcasses. Knepp has the biggest colony in Britain.
+    def({ key: 'emperor', quick: true, name: 'Purple emperor', sci: 'Apatura iris', group: 'Insects', move: 'fly',
+      speed: 1.3, hr: 2.5, max: 30, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.5, breed: [4], litter: [2, 4], life: 1, mature: 0.08,
+      season: [3, 4, 5],
+      suit: (W, i) => w[W.habitat[i]] * (W.tree[i] || W.shrub[i] ? 1 : 0.4),
+      req: g => Math.max(0, Math.min(1, (stat(g, 'sallow') - 80) / 250)) * Math.min(1, 0.2 + stat(g, 'oaks') / 40),
+      sprite: { kind: 'butterfly', size: 11, color: '#3e2c5c', vein: '#141018', spots: '#f2f0ea', show: 1.2 },
+      desc: 'Britain\'s "His Majesty": a big, wary butterfly that flashes iridescent purple. The caterpillars eat only sallow; the adults live up in the oaks and come down to drink from cowpats, puddles and dead animals. Knepp went from none to the biggest colony in Britain, 283 counted in a day in 2025.',
+      hint: 'Lots of sallow (goat willow), and tall oaks nearby.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.5, RIPARIAN: 0.4, MARSH: 0.3 });
+    def({ key: 'dungbeetle', noDrink: true, name: 'Dor beetle', sci: 'Geotrupes spiniger', group: 'Insects', move: 'ground',
+      speed: 0.3, hr: 2, max: 30, minK: 2, groupSize: [2, 4], sources: ['N', 'E'], mig: 0.5, breed: [3, 4, 5], litter: [3, 5], life: 1, mature: 0.2,
+      // (dung from animals never wormed with ivermectin: Knepp has 23 species of dung beetle)
+      needs: ['longhorn', 'pony', 'tamworth', 'tauros', 'fallow', 'reddeer', 'bison'], needsPer: 1.5,
+      suit: (W, i) => w[W.habitat[i]],
+      sprite: { kind: 'beetle', size: 5, color: '#1a1e2a', show: 0.55 },
+      desc: 'A big, shiny blue-black beetle that digs tunnels under cowpats and fills them with dung for its larvae. Dung beetles bury the dung, aerate the clay and feed badgers, bats and storks; they can only live where animals graze that aren\'t dosed with wormers.',
+      hint: 'Grazing animals on the land, and no wormers.' });
+  }
+  {
+    const w = habW({ MEADOW: 1, SHRUB: 0.8, RIPARIAN: 0.6, MARSH: 0.5, YOUNG_FOREST: 0.3, FARM: 0.05 });
+    def({ key: 'bumblebee', quick: true, name: 'Buff-tailed bumblebee', sci: 'Bombus terrestris', group: 'Insects', move: 'fly',
+      speed: 1.4, hr: 1.2, max: 30, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.9, breed: [1, 2, 3], litter: [2, 4], life: 0.5, mature: 0.08,
+      season: [0, 1, 2, 3, 4, 5, 6],
+      suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.1 + W.nectar[i] * 1.8),
+      sprite: { kind: 'bee', size: 5, color: '#e8b82a', dark: '#1a1612', show: 1.32 },
+      desc: 'The queens wake in March and need flowers every month until autumn: sallow and blackthorn first, then clover, bramble, knapweed and thistle.',
+      hint: 'Flowers from spring to autumn: blossoming scrub, then a flowery sward.' });
+  }
+
+  // ------------------------------------------------------------------ Reptiles & amphibians
+  {
+    const w = habW({ POND: 1, MARSH: 1, MEADOW: 0.6, RIPARIAN: 0.8, SHRUB: 0.6, YOUNG_FOREST: 0.4 });
+    def({ key: 'toad', name: 'Common toad', sci: 'Bufo bufo', group: 'Reptiles & amphibians', move: 'semi',
+      speed: 0.4, hr: 6, max: 24, sources: ['N', 'E', 'S'], mig: 0.3, breed: [0], litter: [3, 5], life: 8, mature: 1,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 12, 0.15) * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
+      sprite: { kind: 'frog', size: 10, color: '#8a6a44', dark: '#5a4028' },
+      desc: 'Walks back to the pond it was born in every March, in great crowds on wet nights.',
+      hint: 'A pond to breed in, and rough grassland and scrub around it.' });
+  }
+  {
+    const w = habW({ POND: 1, MARSH: 0.7, MEADOW: 0.5, SHRUB: 0.7, YOUNG_FOREST: 0.6, RIPARIAN: 0.6 });
+    def({ key: 'newt', name: 'Great crested newt', sci: 'Triturus cristatus', group: 'Reptiles & amphibians', move: 'semi',
+      speed: 0.35, hr: 5, max: 20, sources: ['N', 'E'], mig: 0.2, breed: [1, 2], litter: [2, 3], life: 12,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 5, 0.05) * (W.distCover[i] <= 3 ? 1 : 0.4),
+      // (fish eat its eggs and young: it breeds in the old field ponds, not the river)
+      sprite: { kind: 'newt', size: 11, color: '#3a362e', belly: '#f0a02a' },
+      desc: 'Britain\'s biggest newt: warty, nearly black, with a fiery orange belly and, in spring, a jagged crest on the male. It needs fish-free field ponds with scrub and long grass close by.',
+      hint: 'Old field ponds without fish, with scrub and rough grass around them.' });
+  }
+  {
+    const w = habW({ MARSH: 1, POND: 0.9, RIPARIAN: 0.9, MEADOW: 0.7, SHRUB: 0.7, CREEK: 0.6 });
+    def({ key: 'grasssnake', huntsAshore: true, name: 'Grass snake', sci: 'Natrix helvetica', group: 'Reptiles & amphibians', move: 'semi',
+      speed: 0.6, hr: 20, max: 6, sources: ['N', 'E', 'S'], mig: 0.25, breed: [3], litter: [3, 5], life: 12, mature: 2,
+      prey: ['toad', 'newt'], preyPer: 4,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.3),
+      sprite: { kind: 'snake', size: 22, color: '#5a6a3a', stripe: '#5a6a3a', side: '#141410', belly: '#e8e0b8' },
+      desc: 'Britain\'s biggest snake, olive with a yellow collar, harmless, and a strong swimmer. It hunts frogs and toads, and lays its eggs in warm, rotting heaps of vegetation.',
+      hint: 'Ponds and wet grassland full of frogs and toads.' });
+  }
+
+  // ------------------------------------------------------------------ Fish
+  {
+    const w = habW({ CREEK: 1, RIVER: 0.5, POND: 0.3 });
+    // The Adur's sea trout: brown trout that go to sea and come back up to spawn in clean gravel. When
+    // the Environment Agency took out the Adur's weirs at Knepp in 2012, they were back within a year.
+    def({ key: 'seatrout', name: 'Sea trout', sci: 'Salmo trutta', group: 'Fish', move: 'swim',
+      speed: 1.8, hr: 4, max: 16, minK: 1, groupSize: [1, 2], sources: ['S'], mig: 0.3, breed: [8, 9], litter: [2, 4], life: 6, mature: 2,
+      suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0) * Math.max(0, Math.min(1, (W.waterQ[i] - 0.34) / 0.35)),
+      sprite: { kind: 'fish', size: 18, color: '#c8ccd0', spots: '#2a2a2a', head: '#8a9098' },
+      desc: 'A silver, sea-going brown trout. It runs up the Adur from the sea in autumn to spawn in clean gravel in the stream, if weirs and culverts don\'t stop it, and unlike a salmon it lives to come back another year.',
+      hint: 'A shaded, clean stream with open passage down to the river.' });
+  }
+  {
+    const w = habW({ POND: 1, CREEK: 0.7, RIVER: 0.8, MARSH: 0.4 });
+    def({ key: 'roach', name: 'Roach', sci: 'Rutilus rutilus', group: 'Fish', move: 'swim',
+      speed: 1.2, hr: 2, max: 30, groupSize: [3, 5], sources: ['S'], mig: 0.3, breed: [1, 2], litter: [3, 6], life: 6, mature: 1,
+      suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.4),
+      sprite: { kind: 'fish', size: 11, color: '#b8c0c4', head: '#8a949a', finColor: '#c8402a' },
+      desc: 'A silvery shoaling fish with red fins and eyes, in the ponds and the slow river. Food for herons, kingfishers and otters.',
+      hint: 'Ponds and slow water connected to the river.' });
+  }
+
+  return {
+    groups: ['The herd', 'Mammals', 'Birds', 'Insects', 'Reptiles & amphibians', 'Fish'],
+    names: {
+      longhorn: ['longhorn', 'longhorns'], pony: ['Exmoor pony', 'Exmoor ponies'], tamworth: ['Tamworth pig', 'Tamworth pigs'], tauros: ['Tauros', 'Tauros cattle'],
+      fallow: ['fallow deer', 'fallow deer'], reddeer: ['red deer', 'red deer'], roedeer: ['roe deer', 'roe deer'], bison: ['bison', 'bison'],
+      beaver: ['beaver', 'beavers'], fox: ['fox', 'foxes'], badger: ['badger', 'badgers'], hare: ['brown hare', 'brown hares'], rabbit: ['rabbit', 'rabbits'],
+      vole: ['field vole', 'field voles'], dormouse: ['dormouse', 'dormice'], bat: ['barbastelle', 'barbastelles'],
+      nightingale: ['nightingale', 'nightingales'], turtledove: ['turtle dove', 'turtle doves'], cuckoo: ['cuckoo', 'cuckoos'], jay: ['jay', 'jays'],
+      woodpigeon: ['woodpigeon', 'woodpigeons'], woodpecker: ['great spotted woodpecker', 'great spotted woodpeckers'], stork: ['white stork', 'white storks'],
+      heron: ['grey heron', 'grey herons'], kingfisher: ['kingfisher', 'kingfishers'], mallard: ['mallard', 'mallards'], buzzard: ['buzzard', 'buzzards'],
+      kite: ['red kite', 'red kites'], peregrine: ['peregrine', 'peregrines'], raven: ['raven', 'ravens'], barnowl: ['barn owl', 'barn owls'], tawnyowl: ['tawny owl', 'tawny owls'],
+      emperor: ['purple emperor', 'purple emperors'], dungbeetle: ['dor beetle', 'dor beetles'], bumblebee: ['bumblebee', 'bumblebees'],
+      toad: ['common toad', 'common toads'], newt: ['great crested newt', 'great crested newts'], grasssnake: ['grass snake', 'grass snakes'],
+      seatrout: ['sea trout', 'sea trout'], roach: ['roach', 'roach'],
+    },
+    // how far each keeps from people on the trails and safari tracks (0..1)
+    shy: {
+      longhorn: 0, pony: 0.05, tamworth: 0, tauros: 0.2, fallow: 0.6, reddeer: 0.6, roedeer: 0.6, bison: 0.3, beaver: 0.7, fox: 0.6, badger: 0.8,
+      hare: 0.4, rabbit: 0.2, vole: 0.05, dormouse: 0.6, bat: 0.05, nightingale: 0.3, turtledove: 0.6, cuckoo: 0.4, jay: 0.5, woodpigeon: 0.1,
+      woodpecker: 0.3, stork: 0.3, heron: 0.5, kingfisher: 0.4, mallard: 0.15, buzzard: 0.4, kite: 0.3, peregrine: 0.5, raven: 0.5, barnowl: 0.4,
+      tawnyowl: 0.4, emperor: 0.2, dungbeetle: 0, bumblebee: 0, toad: 0.1, newt: 0.2, grasssnake: 0.5, seatrout: 0.3, roach: 0.1,
+    },
+    frugivores: ['tamworth', 'badger', 'fox', 'jay', 'woodpigeon', 'dormouse', 'nightingale'],
+    // (the deer fence round the estate holds the herds and the big deer in; roe jump it, and foxes,
+    // badgers and hares go under)
+    fenced: ['longhorn', 'pony', 'tamworth', 'tauros', 'fallow', 'reddeer', 'bison'],
+    damBuilders: ['beaver'],
+    browsers: { longhorn: 0.004, tauros: 0.005, fallow: 0.004, reddeer: 0.006, roedeer: 0.006, bison: 0.006, pony: 0.002 },
+    fishHunters: { heron: 'fish', kingfisher: 'fish' },
+  };
+}

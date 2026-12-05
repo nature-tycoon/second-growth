@@ -15,9 +15,10 @@ import ATLANTA from './maps/atlanta.js';
 import CHINANDEGA from './maps/chinandega.js';
 import REEF from './maps/reef.js';
 import SUMATRA from './maps/sumatra.js';
+import KNEPP from './maps/knepp.js';
 
-export const BIOMES = { pnw: PNW, amazon: AMAZON, serengeti: SERENGETI, atlanta: ATLANTA, chinandega: CHINANDEGA, reef: REEF, sumatra: SUMATRA };
-export const BIOME_LIST = [PNW, AMAZON, SERENGETI, ATLANTA, CHINANDEGA, REEF, SUMATRA];
+export const BIOMES = { pnw: PNW, amazon: AMAZON, serengeti: SERENGETI, atlanta: ATLANTA, chinandega: CHINANDEGA, reef: REEF, sumatra: SUMATRA, knepp: KNEPP };
+export const BIOME_LIST = [PNW, AMAZON, SERENGETI, ATLANTA, CHINANDEGA, REEF, SUMATRA, KNEPP];
 
 export let biome = null;
 const hooks = [];

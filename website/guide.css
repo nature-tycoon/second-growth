@@ -9,6 +9,7 @@
 [data-land="chinandega"] { --land: #77cbbb; --stage-a: #e1f1ea; --stage-b: #a6d1c4; }
 [data-land="reef"] { --land: #67b9f0; --stage-a: #dcedf8; --stage-b: #9cc4e0; }
 [data-land="sumatra"] { --land: #b2d462; --stage-a: #ebf2d4; --stage-b: #bdd190; }
+[data-land="knepp"] { --land: #ad96e4; --stage-a: #ece6f6; --stage-b: #c4b6e0; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .guide svg { width: 1em; height: 1em; fill: currentColor; flex-shrink: 0; }

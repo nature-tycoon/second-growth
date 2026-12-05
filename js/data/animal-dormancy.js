@@ -8,6 +8,11 @@ const PROFILES = {
   'pnw:turtle': { kind: 'brumation', shelter: 'pond', months: LONG_WINTER, rate: 0.05, interval: 7 },
   'atlanta:chipmunk': { kind: 'torpor', shelter: 'ground', solitary: true, months: LONG_WINTER, rate: 0.1, interval: 4 },
   'atlanta:bat': { kind: 'hibernation', shelter: 'roost', months: WINTER, rate: 0.05, interval: 8 },
+  'knepp:dormouse': { kind: 'hibernation', shelter: 'ground', solitary: true, months: LONG_WINTER, rate: 0.05, interval: 10 }, // (all winter, in a woven nest on the ground)
+  'knepp:bat': { kind: 'hibernation', shelter: 'roost', months: WINTER, rate: 0.05, interval: 8 },
+  'knepp:grasssnake': { kind: 'brumation', shelter: 'ground', months: LONG_WINTER, rate: 0.05, interval: 7 },
+  'knepp:toad': { kind: 'brumation', shelter: 'ground', months: WINTER, rate: 0.05, interval: 7 },
+  'knepp:newt': { kind: 'brumation', shelter: 'ground', months: WINTER, rate: 0.05, interval: 7 },
   'atlanta:boxturtle': { kind: 'brumation', shelter: 'ground', months: LONG_WINTER, rate: 0.05, interval: 7 },
 };
 export const dormancyProfileFor = def => PROFILES[`${def.mapId}:${def.key}`] || null;

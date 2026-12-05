@@ -39,6 +39,11 @@ export const SOUNDSCAPES = {
   sumatra: { birds: { hornbill: 'hornbill', bulbul: 'bulbul', sunbird: 'sunbird', kingfisher: 'rattle', serpenteagle: 'eagle' },
     seasons: [1, 0.9, 1, 1], insects: [0.015, 0.017, 0.014, 0.016],
     calls: [['siamang', 'siamang', 'morning', 0.045], ['barnowl', 'barnOwl', 'night', 0.025], ['flyingfrog', 'treeFrog', 'wetNight', 0.18, [7, 8, 9, 10]], ['gajah', 'elephant', 'anytime', 0.015], ['tiger', 'tiger', 'night', 0.012]] },
+  // (only voices with a field recording of the same species: barn owl, raven, cattle. Nightingale,
+  // turtle dove and cuckoo want recordings of their own, decision 0002)
+  knepp: { birds: {},
+    seasons: [1, 0.85, 0.4, 0.25], insects: [0, 0.004, 0.0015, 0],
+    calls: [['barnowl', 'barnOwl', 'night', 0.03], ['raven', 'raven', 'day', 0.02], ['longhorn', 'moo', 'day', 0.02], ['tauros', 'moo', 'day', 0.015]] },
   reef: { birds: { booby: 'booby', noddy: 'noddy' }, seasons: [0.8, 0.7, 1, 1], insects: [0, 0, 0, 0], calls: [] },
 };
 
@@ -46,7 +51,7 @@ export const SOUNDSCAPES = {
 export function natureMix(L, weather, season) {
   if (!L || !SOUNDSCAPES[L.map]) return { rain: 0, wind: 0, creek: 0, river: 0, falls: 0, leaves: 0, surf: 0, reef: 0, bugs: 0, cicadas: 0, birds: 0 };
   const P = SOUNDSCAPES[L.map], marine = L.map === 'reef', rain = weather === 'rain', snow = weather === 'snow';
-  const cold = (L.map === 'pnw' || L.map === 'atlanta') && season === 3;
+  const cold = (L.map === 'pnw' || L.map === 'atlanta' || L.map === 'knepp') && season === 3;
   const day = Math.max(0, 1 - L.night), growth = 0.25 + 0.75 * L.health;
   // Calm weather should leave space between wildlife calls. Trees shelter the low wind
   // bed, and foliage only adds a light rustle instead of a constant broadband rush.
