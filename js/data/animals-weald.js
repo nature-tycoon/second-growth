@@ -1,25 +1,25 @@
-// Low Weald wildlife (the Knepp map, West Sussex). Knepp's rewilding works through animals: with no
+// Low Weald wildlife (the Sussex Weald map). This rewilding works through animals: with no
 // wolves, lynx or bears left in England, free-roaming stand-ins for the great herbivores that once
 // lived here (aurochs, tarpan, wild boar, elk, bison) are let loose on the old farm, and the way they
 // graze, browse, trample, root and wallow makes the patchwork of grassland, thorny scrub and young
 // wood that nightingales, turtle doves and purple emperors need.
 // Each species describes where it can live (suit: per-tile 0..1) and what it needs across the whole
 // estate (req: multiplier on carrying capacity). Carrying capacity K = sum(suit) / hr, capped at max.
-// Numbers are this map's share (about 180 acres) of the Southern Block's herds (Knepp, 2009 onwards).
+// Numbers are this map's share (about 180 acres) of a Sussex rewilding's herds (about 2009 onwards).
 // Months: 0=Mar ... 9=Dec 10=Jan 11=Feb
 
 import { habW, near } from './animals.js';
 
 /** @param {import('./contracts.js').DefineAnimal} def */
-export default function buildKneppAnimals(def) {
+export default function buildWealdAnimals(def) {
   const stat = (g, k) => g.stats?.[k] || 0;
-  // scrub and grassland side by side: what most of Knepp's returning birds want. (thicket, maps/knepp.js:
+  // scrub and grassland side by side: what most of the returning birds want. (thicket, maps/weald.js:
   // scrub in blocks, not the old flailed hedge lines, which held a nightingale or two at most)
   const edge = (W, i, n = 3) => near(W.distCover[i], n, 0.35);
 
   // ------------------------------------------------------------------ The herd
   // Domestic animals, standing in for wild ones that are gone. They don't count as wildlife, they
-  // breed on the estate, and the surplus goes to Knepp's own butcher every autumn (maps/knepp.js).
+  // breed on the estate, and the surplus goes off to the butcher every autumn (maps/weald.js).
   {
     const w = habW({ MEADOW: 1, FARM: 0.85, SHRUB: 0.55, YOUNG_FOREST: 0.45, MATURE_FOREST: 0.3, RIPARIAN: 0.5, MARSH: 0.35, INVASIVE: 0.4, BARE: 0.15 });
     def({ key: 'longhorn', kg: 550, domestic: true, fixedMax: true, intro: 6000, minK: 3, browseShare: 0.25,
@@ -52,8 +52,8 @@ export default function buildKneppAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.75, SHRUB: 0.65, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.45, RIPARIAN: 0.6, MARSH: 0.55, INVASIVE: 0.4, BARE: 0.1 });
-    // (not at Knepp: the Tauros Programme's cattle run free in the Netherlands, Spain, Portugal,
-    // Croatia and Czechia. Here it is the step further Knepp's own longhorns point towards.)
+    // (not part of the Sussex rewilding: the Tauros Programme's cattle run free in the Netherlands, Spain, Portugal,
+    // Croatia and Czechia. Here it is the step further the longhorns point towards.)
     def({ key: 'tauros', kg: 750, domestic: true, fixedMax: true, intro: 15000, minK: 3, browseShare: 0.3,
       name: 'Tauros cattle', sci: 'Bos taurus', group: 'The herd', move: 'ground',
       herd: true, herdR: 3, herdMax: 8, speed: 1.1, hr: 320, max: 8, groupSize: [4, 5], sources: [], mig: 0, breed: [1, 2, 3], litter: [1, 1], life: 18, mature: 2.5,
@@ -61,21 +61,21 @@ export default function buildKneppAnimals(def) {
       // (the cows red-brown, the bulls black with a pale stripe down the back and a pale muzzle)
       sprite: { kind: 'buffalo', horns: 'lyre', len: 42, h: 23, leg: 18, color: '#7a4a2a', belly: '#8a5a36', dark: '#3a2418', muzzle: '#d8d0c0', show: 1.15,
         male: { len: 44, h: 25, leg: 19, color: '#241a14', belly: '#2e2219', dark: '#120c0a', eel: '#c8a878' }, maleName: 'bull' },
-      desc: 'Not at Knepp yet. The Tauros Programme in the Netherlands has spent twenty years crossing hardy old breeds (Sayaguesa, Maremmana, Highland and more) to bring back the aurochs\' look and wildness: long-legged, lyre-horned, the bulls black with a pale stripe down the back, the cows red-brown. Herds already run free in rewilded land across Europe. Bigger and wilder than longhorns, they open thicker scrub.',
+      desc: 'Not part of the Sussex rewilding yet. The Tauros Programme in the Netherlands has spent twenty years crossing hardy old breeds (Sayaguesa, Maremmana, Highland and more) to bring back the aurochs\' look and wildness: long-legged, lyre-horned, the bulls black with a pale stripe down the back, the cows red-brown. Herds already run free in rewilded land across Europe. Bigger and wilder than longhorns, they open thicker scrub.',
       hint: 'A big, varied landscape: grassland, scrub and wood. Takes the place of longhorns or runs with them.' });
   }
 
   // ------------------------------------------------------------------ Mammals
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.75, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.65, RIPARIAN: 0.6, FARM: 0.35, MARSH: 0.2 });
-    // (Knepp's fallow came from Petworth Park in 2001; they graze more than any other deer here)
+    // (they came from an old deer park; fallow graze more than any other deer here)
     def({ key: 'fallow', kg: 55, fixedMax: true, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 4000, minK: 2, browseShare: 0.3,
       name: 'Fallow deer', sci: 'Dama dama', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 140, max: 10, groupSize: [4, 6], sources: [], mig: 0, breed: [3], litter: [1, 1], life: 14, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 6, 0.5),
       sprite: { kind: 'deer', slender: true, len: 33, h: 16, leg: 16, color: '#a8683a', belly: '#f0e6d4', dark: '#3a2416', tailTop: '#141010', rump: '#f4f0e8', dapple: '#f2ead8', tailLen: 1.4, earSize: 1.05,
         male: { len: 36, h: 17, leg: 17, antlers: 'palmate', neckWidth: 0.22 }, maleName: 'buck' },
-      desc: 'Brought to Britain by the Normans for their deer parks, and released at Knepp from Petworth Park in 2001. Spotted chestnut in summer, with a black-edged white rump; the bucks carry broad, flat antlers and groan in the autumn rut.',
+      desc: 'Brought to Britain by the Normans for their deer parks, and turned out on rewilded Sussex land from an old deer park in 2001. Spotted chestnut in summer, with a black-edged white rump; the bucks carry broad, flat antlers and groan in the autumn rut.',
       hint: 'Grassland near woodland cover.' });
   }
   {
@@ -100,19 +100,19 @@ export default function buildKneppAnimals(def) {
       sprite: { kind: 'deer', slender: true, len: 26, h: 13, leg: 14, color: '#9a5a32', belly: '#c8b098', dark: '#2a2018', tailTop: '#f4f0e8', rump: '#f4f0e8', tailLen: 0.2, earSize: 1.15,
         face: { brow: 0, bridge: 0, ring: 0.2, tear: 0.2, band: 0.8, chin: 0.9, spot: 0, throat: 0, grey: 0 },
         male: { antlers: 'roe', neckWidth: 0.2 }, maleName: 'buck' },
-      desc: 'A small native deer, foxy red in summer and grey in winter, with a white rump and a black nose. Roe live alone or in pairs in scrub and woodland edge, and came back to Knepp by themselves.',
+      desc: 'A small native deer, foxy red in summer and grey in winter, with a white rump and a black nose. Roe live alone or in pairs in scrub and woodland edge, and come back to rewilded land by themselves.',
       hint: 'Scrub and young woodland next to grassland.' });
   }
   {
     const w = habW({ MEADOW: 1, YOUNG_FOREST: 0.85, MATURE_FOREST: 0.75, SHRUB: 0.75, RIPARIAN: 0.6, MARSH: 0.4, FARM: 0.5 });
-    // (Knepp's ambition, not yet its herd: Britain's first wild bison since prehistory were let go at
-    // Wilder Blean in Kent in 2022, and Knepp's ecologists went to see them in the Netherlands in 2026)
+    // (an ambition of the Sussex rewilding, not yet its herd: Britain's first wild bison since prehistory were let go at
+    // Wilder Blean in Kent in 2022, and Sussex ecologists went to see them in the Netherlands in 2026)
     def({ key: 'bison', fixedMax: true, kg: 650, herd: true, herdR: 2.5, herdMax: 6, intro: 25000, minK: 3, browseShare: 0.3, tramples: false,
       name: 'European bison', sci: 'Bison bonasus', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 360, max: 6, groupSize: [4, 5], sources: [], mig: 0, breed: [2, 3], litter: [1, 1], life: 22, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 8, 0.5),
       sprite: { kind: 'buffalo', horns: 'short', len: 40, h: 24, leg: 15, color: '#5a3a22', belly: '#4a3020', dark: '#24180e', mane: '#3a2614', show: 1.2 },
-      desc: 'Not at Knepp yet, but on its wish list since 2001. The wisent, Europe\'s heaviest land animal, hunted out of the wild by 1927 and bred back from 54 zoo animals. Bison fell trees by stripping bark, dust-bathe in sandy hollows and open paths through scrub that nothing else can.',
+      desc: 'Not part of the Sussex rewilding yet, but long on its wish list. The wisent, Europe\'s heaviest land animal, hunted out of the wild by 1927 and bred back from 54 zoo animals. Bison fell trees by stripping bark, dust-bathe in sandy hollows and open paths through scrub that nothing else can.',
       hint: 'Grassland beside woodland, and room: they need the biggest range of anything here.' });
   }
   {
@@ -122,7 +122,7 @@ export default function buildKneppAnimals(def) {
       breed: [1], litter: [1, 3], life: 12, mature: 2,
       suit: (W, i) => wt[W.habitat[i]] * near(W.distWoody[i], 3, 0.1),
       sprite: { kind: 'beaver', len: 26, color: '#6a4a32', belly: '#7a5a3e' },
-      desc: 'Hunted out of Britain by the 1500s. Knepp\'s first pair, Brooke and Banksy, came in 2020; they and their kits have dammed the streams into ponds and flooded meadows, and in 2026 the young ones dug their way out into the Adur.',
+      desc: 'Hunted out of Britain by the 1500s. A pair came to a Sussex rewilding in 2020; they and their kits have dammed the streams into ponds and flooded meadows, and in 2026 the young ones dug their way out into the Adur.',
       hint: 'A stream or pond lined with sallow, alder or willow.' });
   }
   {
@@ -132,7 +132,7 @@ export default function buildKneppAnimals(def) {
       prey: ['rabbit', 'vole', 'hare'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'canine', len: 26, h: 11, leg: 11, color: '#c8642a', belly: '#f2ece2', dark: '#2a1a12', tailTip: '#f4f0e8' },
-      desc: 'With no wolves or lynx, the fox is the top predator left at Knepp, hunting voles and rabbits in the long grass.',
+      desc: 'With no wolves or lynx, the fox is the top predator left here, hunting voles and rabbits in the long grass.',
       hint: 'Rough grassland with voles and rabbits, and scrub to den in.' });
   }
   {
@@ -190,14 +190,14 @@ export default function buildKneppAnimals(def) {
       // (roosts behind loose bark on old and dead oaks)
       req: g => Math.min(1, (g.snagCount * 3 + g.bigTrees * 0.3 + g.nestboxCount * 2 + g.structureCount * 2) / 20),
       sprite: { kind: 'bat', size: 12, color: '#2a2420' },
-      desc: 'One of Britain\'s rarest bats, with a pug face and ears that meet over its head. It roosts under loose bark on dead and dying trees and hunts moths over the scrub. Knepp has 13 of Britain\'s 17 breeding bat species.',
+      desc: 'One of Britain\'s rarest bats, with a pug face and ears that meet over its head. It roosts under loose bark on dead and dying trees and hunts moths over the scrub. One Sussex rewilding has 13 of Britain\'s 17 breeding bat species.',
       hint: 'Old trees and snags to roost in, and moth-rich scrub and grassland.' });
   }
 
   // ------------------------------------------------------------------ Birds
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.55, RIPARIAN: 0.8, MATURE_FOREST: 0.1, MEADOW: 0.1 });
-    // Knepp: 1 territory in 2005, 62 singing males in 2025. They want big, dense thorn scrub, cut
+    // Sussex rewilding: 1 territory in 2005, 62 singing males in 2025. They want big, dense thorn scrub, cut
     // open by the grazers, not a closed wood.
     def({ key: 'nightingale', groundFeed: true, name: 'Nightingale', sci: 'Luscinia megarhynchos', group: 'Birds', move: 'fly',
       speed: 2.4, hr: 8, max: 24, sources: ['N', 'E', 'S'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 3,
@@ -205,12 +205,12 @@ export default function buildKneppAnimals(def) {
       suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] && W.shrubG[i] > 0.6 ? 1 : 0.35) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
       req: g => Math.min(1, Math.max(0, (stat(g, 'thicket') - 120) / 400)),
       sprite: { kind: 'songbird', size: 11, color: '#8a6a4a', breast: '#d8ccb8', head: '#8a6a4a', tail: '#a8603a', ring: '#e8e0d0' },
-      desc: 'A plain brown bird with the most famous song in Europe, sung day and night from deep in the thorns in April and May. Nightingales have fallen by over 90% in Britain; Knepp went from one territory to more than sixty.',
+      desc: 'A plain brown bird with the most famous song in Europe, sung day and night from deep in the thorns in April and May. Nightingales have fallen by over 90% in Britain; A Sussex rewilding went from one territory to more than sixty.',
       hint: 'Big, dense thickets of blackthorn, hawthorn and bramble, with grazers keeping their edges open.' });
   }
   {
     const w = habW({ SHRUB: 1, MEADOW: 0.7, RIPARIAN: 0.6, YOUNG_FOREST: 0.4, FARM: 0.2 });
-    // Knepp: 2 singing males in 2008, 23 in 2020. Seed-eaters: they need weedy, bare and rooted ground
+    // Sussex rewilding: 2 singing males in 2008, 23 in 2020. Seed-eaters: they need weedy, bare and rooted ground
     // for seed, tall thorn to nest in, and water.
     def({ key: 'turtledove', groundFeed: true, name: 'Turtle dove', sci: 'Streptopelia turtur', group: 'Birds', move: 'fly',
       speed: 2.8, hr: 18, max: 12, groupSize: [2, 2], sources: ['S', 'E'], mig: 0.4, breed: [2, 3], litter: [1, 2], life: 4,
@@ -218,7 +218,7 @@ export default function buildKneppAnimals(def) {
       suit: (W, i) => w[W.habitat[i]] * edge(W, i) * near(W.distWater[i], 12, 0.4),
       req: g => Math.min(1, Math.max(0, (stat(g, 'thicket') - 150) / 350)) * Math.min(1, 0.3 + stat(g, 'rooted') / 60),
       sprite: { kind: 'songbird', size: 13, color: '#b0784a', breast: '#d8b0a8', head: '#9aa0a8', tail: '#4a4448', spots: true, collar: '#2a2a2a', wingShape: 'pointed' },
-      desc: 'Its soft purring was the sound of the English summer; it has fallen by 98% since 1970 and could be gone from Britain soon. Knepp is one of its last strongholds: seeds on bare, disturbed ground (pigs!), thorny scrub to nest in, and water.',
+      desc: 'Its soft purring was the sound of the English summer; it has fallen by 98% since 1970 and could be gone from Britain soon. Rewilded land in Sussex is one of its last strongholds: seeds on bare, disturbed ground (pigs!), thorny scrub to nest in, and water.',
       hint: 'Tall thorn scrub, weedy ground the pigs have rooted, and water nearby.' });
   }
   {
@@ -240,7 +240,7 @@ export default function buildKneppAnimals(def) {
       speed: 3, hr: 30, max: 8, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] <= 2 ? 1 : 0.4),
       sprite: { kind: 'songbird', size: 14, color: '#c8a090', breast: '#d8b0a0', head: '#d8c8c0', tail: '#141414', band: '#3a6ad0', crest: true },
-      desc: 'A shy, pinkish crow with electric-blue wing patches. Each autumn a jay buries thousands of acorns, often at the edge of thorn scrub, and forgets plenty. The oaks coming up through Knepp\'s blackthorn were mostly planted by jays.',
+      desc: 'A shy, pinkish crow with electric-blue wing patches. Each autumn a jay buries thousands of acorns, often at the edge of thorn scrub, and forgets plenty. The oaks coming up through the blackthorn were mostly planted by jays.',
       hint: 'Oaks with acorns, and woodland or scrub to bury them in.' });
   }
   {
@@ -264,12 +264,12 @@ export default function buildKneppAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, MEADOW: 0.8, POND: 0.6, CREEK: 0.6, RIPARIAN: 0.5, FARM: 0.3 });
-    // The white stork project (with Roy Dennis and the Durrell trust) brought storks to Knepp from 2016;
+    // The white stork project (with Roy Dennis and the Durrell trust) brought storks to a Sussex rewilding from 2016;
     // in 2020 a pair hatched the first wild white storks in Britain for over 600 years.
     def({ key: 'stork', name: 'White stork', sci: 'Ciconia ciconia', group: 'Birds', move: 'fly', intro: 8000, minK: 1,
       speed: 1.2, hr: 70, max: 8, groupSize: [2, 2], sources: [], mig: 0, breed: [1, 2], litter: [2, 4], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
-      // they nest in the crowns of big old oaks (Knepp's nest in dead and dying oaks)
+      // they nest in the crowns of big old oaks (in Sussex they nest in dead and dying oaks)
       req: g => Math.min(1, (g.bigTrees + g.snagCount * 2) / 12),
       prey: ['vole', 'toad'], preyPer: 8,
       sprite: { scale: 0.8, kind: 'heron', stork: true, size: 27, color: '#eeeae0', breast: '#f4f0e8', head: '#f4f0e8', flight: '#1e1e1c', bill: '#c8402e', show: 0.9 },
@@ -331,10 +331,10 @@ export default function buildKneppAnimals(def) {
       speed: 4, hr: 500, max: 2, sources: ['N', 'S'], mig: 0.2, breed: [1], litter: [2, 3], life: 12, mature: 2,
       prey: ['woodpigeon', 'mallard'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
-      // (Knepp's pair first bred in 2016, on the castle; here, they need tall perches: the big old oaks)
+      // (a pair first bred there in 2016, on a building; here, they need tall perches: the big old oaks)
       req: g => Math.min(1, g.bigTrees / 20),
       sprite: { kind: 'raptor', size: 20, color: '#3a4250', breast: '#e8e4dc', head: '#1e2228', tail: '#3a4250', tailBars: '#1e2228', bill: '#3a3a3a', wingShape: 'pointed' },
-      desc: 'The fastest animal on Earth, stooping on pigeons at over 300 km/h. Nearly wiped out by DDT in the 1960s, and nesting at Knepp since 2016.',
+      desc: 'The fastest animal on Earth, stooping on pigeons at over 300 km/h. Nearly wiped out by DDT in the 1960s, and nesting on a Sussex rewilding since 2016.',
       hint: 'Open ground full of pigeons and ducks, and a tall perch.' });
   }
   {
@@ -345,7 +345,7 @@ export default function buildKneppAnimals(def) {
       // (scavengers: where the herds die out on the land, there are carcasses)
       req: g => Math.min(1, g.bigTrees / 15) * Math.min(1, 0.3 + stat(g, 'herd') / 15),
       sprite: { kind: 'songbird', size: 20, color: '#141418', breast: '#18181c', head: '#141418', tail: '#141418', bill: '#141418', wingShape: 'fingered' },
-      desc: 'The biggest crow, tumbling and croaking over the estate. Ravens were persecuted out of lowland England; Knepp\'s first pair in living memory nested in 2009, drawn by the carcasses of animals that die out on the land.',
+      desc: 'The biggest crow, tumbling and croaking over the estate. Ravens were persecuted out of lowland England; The first pair in living memory on a Sussex rewilding nested in 2009, drawn by the carcasses of animals that die out on the land.',
       hint: 'Big old trees to nest in, and a herd on the land.' });
   }
   {
@@ -375,21 +375,21 @@ export default function buildKneppAnimals(def) {
   {
     const w = habW({ YOUNG_FOREST: 1, SHRUB: 0.9, RIPARIAN: 0.9, MATURE_FOREST: 0.8, MEADOW: 0.3 });
     // The purple emperor: caterpillars on sallow, adults up in the oak canopy (a "master tree"), and the
-    // males come down to drink from dung, puddles and carcasses. Knepp has the biggest colony in Britain.
+    // males come down to drink from dung, puddles and carcasses. A Sussex rewilding has the biggest colony in Britain.
     def({ key: 'emperor', quick: true, name: 'Purple emperor', sci: 'Apatura iris', group: 'Insects', move: 'fly',
       speed: 1.3, hr: 2.5, max: 30, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.5, breed: [4], litter: [2, 4], life: 1, mature: 0.08,
       season: [3, 4, 5],
       suit: (W, i) => w[W.habitat[i]] * (W.tree[i] || W.shrub[i] ? 1 : 0.4),
       req: g => Math.max(0, Math.min(1, (stat(g, 'sallow') - 80) / 250)) * Math.min(1, 0.2 + stat(g, 'oaks') / 40),
       sprite: { kind: 'butterfly', size: 11, color: '#3e2c5c', vein: '#141018', spots: '#f2f0ea', show: 1.2 },
-      desc: 'Britain\'s "His Majesty": a big, wary butterfly that flashes iridescent purple. The caterpillars eat only sallow; the adults live up in the oaks and come down to drink from cowpats, puddles and dead animals. Knepp went from none to the biggest colony in Britain, 283 counted in a day in 2025.',
+      desc: 'Britain\'s "His Majesty": a big, wary butterfly that flashes iridescent purple. The caterpillars eat only sallow; the adults live up in the oaks and come down to drink from cowpats, puddles and dead animals. A Sussex rewilding went from none to the biggest colony in Britain, 283 counted in a day in 2025.',
       hint: 'Lots of sallow (goat willow), and tall oaks nearby.' });
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.5, RIPARIAN: 0.4, MARSH: 0.3 });
     def({ key: 'dungbeetle', noDrink: true, name: 'Dor beetle', sci: 'Geotrupes spiniger', group: 'Insects', move: 'ground',
       speed: 0.3, hr: 2, max: 30, minK: 2, groupSize: [2, 4], sources: ['N', 'E'], mig: 0.5, breed: [3, 4, 5], litter: [3, 5], life: 1, mature: 0.2,
-      // (dung from animals never wormed with ivermectin: Knepp has 23 species of dung beetle)
+      // (dung from animals never wormed with ivermectin: a Sussex rewilding has 23 species of dung beetle)
       needs: ['longhorn', 'pony', 'tamworth', 'tauros', 'fallow', 'reddeer', 'bison'], needsPer: 1.5,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'beetle', size: 5, color: '#1a1e2a', show: 0.55 },
@@ -442,7 +442,7 @@ export default function buildKneppAnimals(def) {
   {
     const w = habW({ CREEK: 1, RIVER: 0.5, POND: 0.3 });
     // The Adur's sea trout: brown trout that go to sea and come back up to spawn in clean gravel. When
-    // the Environment Agency took out the Adur's weirs at Knepp in 2012, they were back within a year.
+    // the Environment Agency took out the Adur's weirs there in 2012, they were back within a year.
     def({ key: 'seatrout', name: 'Sea trout', sci: 'Salmo trutta', group: 'Fish', move: 'swim',
       speed: 1.8, hr: 4, max: 16, minK: 1, groupSize: [1, 2], sources: ['S'], mig: 0.3, breed: [8, 9], litter: [2, 4], life: 6, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0) * Math.max(0, Math.min(1, (W.waterQ[i] - 0.34) / 0.35)),

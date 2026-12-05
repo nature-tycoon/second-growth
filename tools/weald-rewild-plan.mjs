@@ -1,11 +1,11 @@
-// The scripted Knepp rewilding that balance-sim runs in `rewild` mode (--map=knepp): what Knepp did,
+// The scripted Sussex Weald rewilding that balance-sim runs in `rewild` mode (--map=weald): what the Sussex rewilding did,
 // in roughly its order. Year 1: the internal fences out, the balsam pulled, longhorns and ponies in,
 // a little meadow seed on the worst arable clay and a few patches of thorn. Year 2: Tamworths and
 // fallow deer. Year 3: red deer. Year 5: beavers on the stream. Then hands off: the animals do it.
-//   const plan = kneppRewildPlan(game, ToolActions);  ...each day: plan.day(d) before dailyTick
+//   const plan = wealdRewildPlan(game, ToolActions);  ...each day: plan.day(d) before dailyTick
 import { F } from '../js/config.js';
 
-export function kneppRewildPlan(g, ToolActions) {
+export function wealdRewildPlan(g, ToolActions) {
   const w = g.world;
   const actions = new ToolActions(g, { refreshEnvironment: false });
   const use = (key, x, y, radius = 0) => { const s = actions.begin(key); actions.paint(s, x, y, radius); return actions.end(s).count; };

@@ -25,7 +25,7 @@ export const PALETTES = {
     autumn: ['#bda26a', '#aa8059', '#a26860'],
     pasture: ['#87a66f', '#98a672', '#8ca472', '#859e6d'],
   },
-  knepp: {
+  weald: {
     name: 'Hawthorn, oak & clay',
     needle: ['#3e6650', '#5e806a'], canopy: ['#4e7550', '#8ea672'],
     shrub: ['#466c4e', '#7a966a'], ground: ['#6a8c5e', '#a2b67e'], wet: ['#557a68', '#91a888'],

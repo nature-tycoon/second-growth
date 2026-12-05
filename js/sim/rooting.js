@@ -3,8 +3,8 @@
 // grass and herbs on it gone, the shrubs and trees above left standing; windblown seed (sallow,
 // thistle, birch) and buried seed come up in it. Most rooting is in the soft months from autumn to
 // spring, little in a dry summer when the clay sets hard. Under trees, where the ground is the
-// woodland flora's, they root less (Knepp watches its bluebells).
-// A map turns it on by calling rootGround(game) from its daily hook (Knepp's Tamworths).
+// woodland flora's, they root less (Sussex rewilders watch their bluebells).
+// A map turns it on by calling rootGround(game) from its daily hook (the Sussex Weald's Tamworths).
 
 import { T, isWater } from '../config.js';
 

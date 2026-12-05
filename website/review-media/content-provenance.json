@@ -835,11 +835,11 @@
       "capturedAt": "2026-11-12T06:42:56.320Z"
     },
     {
-      "file": "landscape-knepp.jpg",
+      "file": "landscape-weald.jpg",
       "width": 1800,
       "height": 1200,
       "sha256": "12f6ea4d1911a9568825d7c766fa4d7164e545028d35a5807529e11ceea2ec91",
-      "map": "knepp",
+      "map": "weald",
       "kind": "staged restored habitat study",
       "day": 1840,
       "date": "July, Year 16",

@@ -2,7 +2,7 @@
 //   node tools/balance-sim.mjs idle 10        (leave the farm alone)
 //   node tools/balance-sim.mjs restore 15 x   (scripted restoration; a 3rd arg prints the event log)
 // --map=serengeti runs another map (restore is the Hollis plan, so pnw only; other maps run idle;
-//   rewild is Knepp's plan: node tools/balance-sim.mjs rewild 15 --map=knepp).
+//   rewild is the Sussex Weald plan: node tools/balance-sim.mjs rewild 15 --map=weald).
 // --run-seed=N picks the run seed (weather, fires, wildlife: decision 0035), as calibrate.mjs does per seed.
 // --json prints one JSON line at the end instead (vital signs, species and herbivores at the start
 // and the end), for tools/calibrate.mjs.
@@ -13,7 +13,7 @@ const { Game } = await import(root + 'game.js');
 const { ToolActions } = await import(root + 'tool-actions.js');
 const { ecoMetrics } = await import(root + 'sim/eco-metrics.js');
 const { hollisRestorePlan } = await import('./hollis-restore-plan.mjs');
-const { kneppRewildPlan } = await import('./knepp-rewild-plan.mjs');
+const { wealdRewildPlan } = await import('./weald-rewild-plan.mjs');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const flag = name => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const json = process.argv.includes('--json');
@@ -22,11 +22,11 @@ const years = +(args[1] || 10);
 const runSeed = flag('run-seed'); // (the run seed, decision 0035: weather, fires and wildlife; left out, the fixed default)
 const g = new Game(); g.newGame(1987, undefined, undefined, flag('map') || undefined, runSeed == null ? undefined : +runSeed >>> 0);
 if (mode === 'restore' && g.map !== 'pnw') throw new Error('restore is the Hollis (pnw) plan; use idle on other maps');
-if (mode === 'rewild' && g.map !== 'knepp') throw new Error('rewild is the Knepp plan; run it with --map=knepp');
+if (mode === 'rewild' && g.map !== 'weald') throw new Error('rewild is the Sussex Weald plan; run it with --map=weald');
 const notes = [];
 g.on('notify', n => notes.push(`[${g.dateString()}] ${n.text}`));
 const w = g.world;
-const plan = mode === 'restore' ? hollisRestorePlan(g, ToolActions) : mode === 'rewild' ? kneppRewildPlan(g, ToolActions) : null;
+const plan = mode === 'restore' ? hollisRestorePlan(g, ToolActions) : mode === 'rewild' ? wealdRewildPlan(g, ToolActions) : null;
 const ANIMALS = g.catalog.animals;
 const line = () => {
   const s = g.cache.score;

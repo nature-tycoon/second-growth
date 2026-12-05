@@ -1,21 +1,22 @@
-// Map: Knepp, the Southern Block of the Knepp Castle Estate in the Low Weald of West Sussex, England.
-// In 2001 Charlie Burrell and Isabella Tree sold the dairy herd and the farm machinery: seventeen years
-// of intensive farming on heavy Weald clay had lost money every year. With Frans Vera's ideas about
-// how Europe's wild herds once shaped its landscapes, they took out the internal fences and let
-// free-roaming longhorn cattle, Exmoor ponies, Tamworth pigs and fallow and red deer loose to do what
-// aurochs, tarpan, wild boar and elk once did. Thorny scrub came up through the old fields, oaks grew
-// up inside it, and nightingales, turtle doves, purple emperors, peregrines and white storks came back.
-// This map is a 180-acre corner of the Southern Block by the River Adur, as it was in 2001.
+// Map: Sussex Weald, an old dairy farm in the Low Weald of West Sussex, England, as it was in 2001.
+// Seventeen years of intensive farming on heavy Weald clay had lost money every year, so the dairy herd
+// and the machinery were sold. Following Frans Vera's ideas about how Europe's wild herds once shaped
+// its landscapes, the internal fences came out and free-roaming longhorn cattle, Exmoor ponies,
+// Tamworth pigs and fallow and red deer were let loose to do what aurochs, tarpan, wild boar and elk
+// once did. Thorny scrub came up through the old fields, oaks grew up inside it, and nightingales,
+// turtle doves, purple emperors, peregrines and white storks came back. The facts and numbers in the
+// map's texts are real results from rewilding in Sussex (decision 0061); the estate is left unnamed.
 //
-// What's Knepp's own here: free-roaming herds you release from the Wildlife tab (and Tauros cattle and
-// bison, which Knepp hasn't got yet), pigs that root the turf open for seed to land in (sim/rooting.js),
-// an autumn cull that keeps the herds below what the land can feed and sells the meat, rent from the old
-// farm buildings, and goals that follow Knepp's real results. The thorn-nursery idea itself is the
-// game's own herbivory model (decision 0033): thorny shrubs shelter the young trees growing up in them.
+// What's this map's own: free-roaming herds you release from the Wildlife tab (and Tauros cattle and
+// bison, which the Sussex rewilding hasn't got), pigs that root the turf open for seed to land in
+// (sim/rooting.js), an autumn cull that keeps the herds below what the land can feed and sells the
+// meat, rent from the old farm buildings, and goals that follow real results. The thorn-nursery idea
+// itself is the game's own herbivory model (decision 0033): thorny shrubs shelter the young trees
+// growing up in them.
 
-import buildKneppPlants from '../data/plants-knepp.js';
-import buildKneppAnimals from '../data/animals-knepp.js';
-import { generateKnepp, kneppBorderCell, streamX, FIELDS } from './knepp-world.js';
+import buildWealdPlants from '../data/plants-weald.js';
+import buildWealdAnimals from '../data/animals-weald.js';
+import { generateWeald, wealdBorderCell, streamX, FIELDS } from './weald-world.js';
 import { FIRST_GOAL, culvertExists, pop, speciesPresent } from '../sim/goals.js';
 import { T, F, H } from '../config.js';
 import { moment, momentFree } from '../sim/moments.js';
@@ -33,29 +34,29 @@ const mosaicOk = g => { const [a, b, c] = mosaic(g); return a >= 25 && a <= 60 &
 const herdHere = g => ['longhorn', 'pony', 'tamworth'].filter(k => pop(g, k) > 0).length;
 const beaverDams = g => { const w = g.world; let n = 0; for (let i = 0; i < w.n; i++) if (w.feature[i] === F.DAM && !(w.marks[i] & 4)) n++; return n; };
 
-// The herds and deer the estate culls each autumn, and what a head fetches from Knepp's butcher
-// (Knepp Wild Range Meat: about 75 tonnes a year of organic, free-roaming meat). Ponies aren't eaten;
-// the spare ones go to other rewilding projects.
+// The herds and deer the estate culls each autumn, and what a head fetches as free-range meat (one
+// Sussex rewilding sells about 75 tonnes a year of it). Ponies aren't eaten; the spare ones go to
+// other rewilding projects.
 const CULL = { longhorn: 1500, tauros: 1700, tamworth: 350, pony: 300, fallow: 140, reddeer: 260 };
 const KEEP = 0.8;   // a full herd is taken back this far below what the land can carry, so it isn't grazed bare
-const RENT = { barn: 220, house: 160, silo: 40, shed: 90 }; // a month: Knepp lets its old farm buildings as workshops and offices
+const RENT = { barn: 220, house: 160, silo: 40, shed: 90 }; // a month: the old farm buildings are let as workshops and offices
 
 const GOALS = [
   FIRST_GOAL,
   { key: 'fences', name: 'Take the fences out', reward: 1500,
-    desc: 'Pull out 150 tiles of internal field fence (Remove → Demolish). Knepp took its internal fences out in 2001 so the animals could roam the whole block. Keep the boundary fence: it holds the herds in.',
+    desc: 'Pull out 150 tiles of internal field fence (Remove → Demolish). Out go the internal fences, so the animals can roam the whole farm, as in the Sussex rewilding of 2001. Keep the boundary fence: it holds the herds in.',
     check: g => fencesGone(g) >= 150, prog: g => `${Math.min(150, fencesGone(g))} / 150 removed` },
   { key: 'plough', name: 'The plough stops', reward: 2000,
-    desc: 'Let 600 tiles of the old arable fields turn to grassland or scrub. Most of Knepp came back on its own; sowing Weald meadow seed on the worst clay speeds it up.',
+    desc: 'Let 600 tiles of the old arable fields turn to grassland or scrub. Most of the land will come back on its own; sowing Weald meadow seed on the worst clay speeds it up.',
     check: g => st(g, 'arableBack') >= 600, prog: g => `${Math.min(600, st(g, 'arableBack')).toLocaleString()} / 600 tiles` },
   { key: 'herd', name: 'The free-roaming herd', reward: 3000,
     desc: 'Release longhorn cattle, Exmoor ponies and Tamworth pigs (Wildlife tab). Each feeds differently: cattle graze and browse, ponies crop grass short, pigs root the turf open. Together they make the patchwork that nothing else can.',
     check: g => herdHere(g) >= 3, prog: g => `${herdHere(g)} / 3 kinds released` },
   { key: 'culvert', name: 'Free the stream', reward: 2000,
-    desc: 'Take out the culvert where the track crosses the stream. In 2012 the Environment Agency took the weirs out of the Adur at Knepp, and sea trout were back within a year.',
+    desc: 'Take out the culvert where the track crosses the stream. In 2012 the Environment Agency took weirs out of the Adur beside a Sussex rewilding, and sea trout were back within a year.',
     check: g => !culvertExists(g.world), prog: g => culvertExists(g.world) ? 'Culvert still in place' : 'Done' },
   { key: 'deer', name: 'Deer on the move', reward: 3000,
-    desc: 'Bring fallow and red deer onto the estate. Knepp\'s fallow came from Petworth Park in 2001. Deer browse more than cattle, so they hold the scrub back from the open glades.',
+    desc: 'Bring fallow and red deer onto the estate. Rewilders in Sussex brought fallow in from an old deer park. Deer browse more than cattle, so they hold the scrub back from the open glades.',
     check: g => pop(g, 'fallow') > 0 && pop(g, 'reddeer') > 0, prog: g => `${pop(g, 'fallow') ? 'Fallow here' : 'No fallow'}, ${pop(g, 'reddeer') ? 'red deer here' : 'no red deer'}` },
   { key: 'balsam', name: 'Beat the balsam', reward: 2500,
     desc: 'Get invasive plants below half a percent of the land. Himalayan balsam smothers the stream and riverbanks; pull it before it seeds in late summer.',
@@ -67,24 +68,24 @@ const GOALS = [
     desc: 'Get 25 young oaks growing up inside thorny scrub, where the grazers can\'t reach them. Jays bury the acorns; the thorns keep the deer and cattle off. This is how the wood-pastures of Europe renewed themselves, and why there are oaks centuries old standing in the hedges.',
     check: g => st(g, 'oakNursery') >= 25, prog: g => `${Math.min(25, st(g, 'oakNursery'))} / 25 young oaks in thorn` },
   { key: 'nightingale', name: 'Nightingales', reward: 4000,
-    desc: 'Have 6 nightingales singing on the estate in spring. They nest deep in big thorn thickets. Knepp went from one territory in 2005 to 62 singing males in 2025.',
+    desc: 'Have 6 nightingales singing on the estate in spring. They nest deep in big thorn thickets. A Sussex rewilding went from one territory in 2005 to 62 singing males in 2025.',
     check: g => pop(g, 'nightingale') >= 6, prog: g => `${pop(g, 'nightingale')} / 6 here` },
   { key: 'turtledove', name: 'Turtle doves', reward: 5000,
     desc: 'Turtle doves breed on the estate. Britain has lost 98% of them; they need tall thorn to nest in, water, and seed from bare, disturbed ground like the soil the pigs root up.',
     check: g => pop(g, 'turtledove') > 0, prog: g => `${pop(g, 'turtledove')} here` },
   { key: 'emperor', name: 'His Majesty', reward: 5000,
-    desc: 'Purple emperors fly here. Their caterpillars eat only sallow, which seeds into bare ground; the adults hold court high in the oaks. Knepp has the biggest colony in Britain.',
+    desc: 'Purple emperors fly here. Their caterpillars eat only sallow, which seeds into bare ground; the adults hold court high in the oaks. A Sussex rewilding now has the biggest colony in Britain.',
     check: g => pop(g, 'emperor') > 0, prog: g => `${pop(g, 'emperor')} here` },
   { key: 'beavers', name: 'The engineers return', reward: 4000,
-    desc: 'Release beavers (Wildlife tab) and let them dam the stream. Knepp\'s first pair came in 2020. Their ponds hold back floodwater on the clay and fill with dragonflies.',
+    desc: 'Release beavers (Wildlife tab) and let them dam the stream. Beavers came back to a Sussex rewilding in 2020. Their ponds hold back floodwater on the clay and fill with dragonflies.',
     check: g => beaverDams(g) > 0, prog: g => pop(g, 'beaver') ? `${pop(g, 'beaver')} beavers, ${beaverDams(g)} dam${beaverDams(g) === 1 ? '' : 's'}` : 'No beavers yet' },
   { key: 'storks', name: 'Storks on the oaks', reward: 6000,
-    desc: 'White storks raise young here. In 2020 a pair at Knepp hatched the first wild white storks in Britain for over 600 years. They nest on big old oaks and feed on wet, insect-rich grassland.',
+    desc: 'White storks raise young here. In 2020 a pair on rewilded land in Sussex hatched the first wild white storks in Britain for over 600 years. They nest on big old oaks and feed on wet, insect-rich grassland.',
     check: g => !!g.flags.storkChicks, prog: g => pop(g, 'stork') ? `${pop(g, 'stork')} storks, no chicks yet` : 'No storks yet' },
   { key: 'mosaic', name: 'A shifting mosaic', reward: 6000,
     desc: 'Hold the land as a patchwork: a quarter to 60% grassland, 15 to 45% scrub, and 10 to 40% woodland, all at once. Too few grazers and scrub closes over everything; too many and nothing grows up.',
     check: mosaicOk, prog: g => { const [a, b, c] = mosaic(g); return `${a}% grassland, ${b}% scrub, ${c}% wood`; } },
-  { key: 'meat', name: 'Wild Range Meat', reward: 3000,
+  { key: 'meat', name: 'Free-range meat', reward: 3000,
     desc: 'Earn $3,000 from one autumn\'s cull. With no wolves left, the herds are culled each autumn to keep them below what the land can feed; the meat is sold, and it pays for the rewilding.',
     check: g => (g.flags.bestCull || 0) >= 3000, prog: g => `Best autumn: $${(g.flags.bestCull || 0).toLocaleString()} / $3,000` },
   { key: 'species25', name: 'Wild Sussex', reward: 6000,
@@ -164,7 +165,7 @@ function estateDaily(g) {
     if (rent) g.earn(rent, 'lets');
     if (!g.flags.rentHint && g.day >= 20 && rent) {
       g.flags.rentHint = true;
-      g.notify(`The old dairy buildings are let as workshops and offices: $${rent.toLocaleString()} a month. Knepp did the same. Bats and barn owls like them too.`, 'info');
+      g.notify(`The old dairy buildings are let as workshops and offices: $${rent.toLocaleString()} a month. Many rewilding farms do the same. Bats and barn owls like them too.`, 'info');
     }
   }
 
@@ -186,7 +187,7 @@ function estateDaily(g) {
     if (total) {
       g.earn(total, 'meat');
       g.flags.bestCull = Math.max(g.flags.bestCull || 0, total);
-      g.notify(`The autumn cull: ${parts.join(', ')} taken off to keep the herds below what the land can feed. Knepp Wild Range Meat sold it for $${total.toLocaleString()}. With no wolves, this is the predator's job.`, 'info');
+      g.notify(`The autumn cull: ${parts.join(', ')} taken off to keep the herds below what the land can feed. The farm sold it as free-range meat for $${total.toLocaleString()}. With no wolves, this is the predator's job.`, 'info');
     }
   }
 
@@ -227,7 +228,7 @@ const MOMENTS = {
   },
   emperor: {
     title: 'His Majesty comes down',
-    text: 'A purple emperor has come down from the oak canopy to drink salts from the ground, flashing iridescent purple as it turns in the sun. Its caterpillars fed on the sallow that seeded into ground the pigs rooted and the plough left bare. Collectors once lured them down with rotting meat; at Knepp they come down to the cowpats.',
+    text: 'A purple emperor has come down from the oak canopy to drink salts from the ground, flashing iridescent purple as it turns in the sun. Its caterpillars fed on the sallow that seeded into ground the pigs rooted and the plough left bare. Collectors once lured them down with rotting meat; here they come down to the cowpats.',
   },
   turtledove: {
     title: 'The turtle dove purrs',
@@ -240,22 +241,22 @@ const MOMENTS = {
 };
 
 export default {
-  id: 'knepp',
-  name: 'Sussex',
-  farm: 'Knepp',
+  id: 'weald',
+  name: 'Sussex Weald',
+  farm: 'Sussex Weald',
   income: ['meat', 'lets'], // (its own money rows: see the money panel)
-  incomeNames: { meat: 'Knepp Wild Range Meat (the autumn cull)', lets: 'Rent from the old farm buildings' },
+  incomeNames: { meat: 'Free-range meat (the autumn cull)', lets: 'Rent from the old farm buildings' },
   region: 'West Sussex, England',
   blurb: 'A failing dairy farm on heavy Weald clay by the River Adur, where free-roaming longhorns, ponies, pigs and deer are let loose to do the rewilding. Bring back the nightingales, turtle doves, purple emperors and white storks.',
-  image: 'assets/maps/knepp.jpg',
+  image: 'assets/maps/weald.jpg',
   pinLabel: 'n',
   lat: 50.97, lon: -0.36,
-  plants: buildKneppPlants,
-  animals: buildKneppAnimals,
+  plants: buildWealdPlants,
+  animals: buildWealdAnimals,
   goals: GOALS,
   moments: MOMENTS,
-  generate: generateKnepp,
-  borderCell: kneppBorderCell,
+  generate: generateWeald,
+  borderCell: wealdBorderCell,
   northCreek: streamX, // (its stream carried on through the drawn land beyond the north fence, outsideCreek)
   stats: estateStats,
   daily: estateDaily,
@@ -265,7 +266,7 @@ export default {
     ['mallard', 2, 96, 12, 3], ['heron', 1, 66, 72, 4], ['vole', 6, 60, 76, 10], ['jay', 2, 106, 6, 5], ['woodpecker', 1, 108, 8, 5],
     ['toad', 3, 22, 40, 3], ['roach', 4, 96, 10, 2], ['badger', 2, 104, 10, 4]],
   startText: 'Spring, 2001. The dairy herd has been sold and the machinery auctioned. The fields lie bare after the last ploughing, the hedges are flailed into boxes, and the stream runs straight and brown to the Adur. A buzzard mews over Big Field. There are no nightingales.',
-  story: `<p><b>Knepp Castle Estate, West Sussex, 2001.</b> For seventeen years Charlie Burrell farmed 3,500 acres of heavy Weald clay here, as hard as anyone: dairy, arable, the best machinery. It lost money every year. The clay sets like concrete in summer and turns to porridge in winter. So he and Isabella Tree sold the herd and stopped. Instead of planting a wood or tending a nature reserve, they will let nature lead, with free-roaming animals standing in for the great herds that shaped Europe before people: the aurochs, the wild horse, the wild boar, the elk and the bison. This is a corner of the Southern Block, by the River Adur. No one knows yet what it will become.</p>`,
+  story: `<p><b>The Sussex Weald, 2001.</b> For seventeen years this estate was farmed on heavy Weald clay, as hard as any: dairy, arable, the best machinery. It lost money every year. The clay sets like concrete in summer and turns to porridge in winter. So the owners sold the herd and stopped. Instead of planting a wood or tending a nature reserve, they will let nature lead, with free-roaming animals standing in for the great herds that shaped Europe before people: the aurochs, the wild horse, the wild boar, the elk and the bison. This is one corner of the estate, by the River Adur. No one knows yet what it will become.</p>`,
   rules: [
     'This is rewilding, not restoration. You don\'t decide what grows where. <b>You release the animals, take out what holds nature back, and let the land find its own way.</b> Wildlife comes in from the rest of the estate and the countryside when there is room for it.',
     '<b>The herd does the work.</b> Release longhorn cattle, Exmoor ponies and Tamworth pigs, and fallow and red deer, from the Wildlife tab. Cattle and ponies graze; deer browse; pigs root the turf open. Grazing keeps glades open; browsing holds scrub back at its edges; rooting makes seedbeds.',
@@ -273,7 +274,7 @@ export default {
     '<b>No predators.</b> Wolves, lynx and bears are long gone from England, so the herds would grow until they ate the land bare. Every November the estate culls them back below what the land can feed, and sells the meat. That is income, and it keeps the balance.',
     '<b>Heavy clay.</b> It is waterlogged all winter and cracks in summer. It recovers slowly, but rooting, trampling and dung bring the life back into it. The plough wore it out; the grass and the dung beetles will rebuild it.',
     '<b>The estate pays its way.</b> Rent from the old dairy buildings, the meat from the cull, safari and camping visitors, and a Countryside Stewardship grant.',
-    '<b>Go bigger.</b> Tauros cattle (bred to bring back the aurochs) and European bison aren\'t at Knepp yet, but Knepp hopes for bison one day. You can try them here.',
+    '<b>Go bigger.</b> Tauros cattle (bred to bring back the aurochs) and European bison aren\'t part of the Sussex rewilding that inspired this land, though bison are hoped for one day. You can try them here.',
   ],
   firstYear: [
     '<b>Take out the internal fences</b> (Remove → Demolish) so the herds can roam everywhere. Leave the boundary fence.',
@@ -330,7 +331,7 @@ export default {
     S: ['balsam', 'balsam', 'alder', 'crackwillow', 'rush', 'meadowsweet', 'sallow'],
   },
   forestRain: { N: 0.003, E: 0.004 },
-  regionalRain: 2, // (the rest of Knepp, rewilding all round this corner, seeds it from every side)
+  regionalRain: 2, // (the rest of the estate, rewilding all round this corner, seeds it from every side)
   windSeeds: ['sallow', 'sallow', 'birch', 'thistle', 'ragwort', 'ash', 'fleabane'],
   berrySeeds: ['hawthorn', 'blackthorn', 'dogrose', 'bramble', 'elder', 'holly', 'crab', 'guelder', 'dogwood'],
   floodSeeds: ['crackwillow', 'alder', 'sallow', 'balsam', 'rush', 'meadowsweet'],

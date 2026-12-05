@@ -38,7 +38,7 @@ function spawn(g, key, x, y) {
 const run = (g, until, n = 800) => { for (let k = 0; k < n && !until(); k++) g.wildlife.update(0.05); };
 
 check('Fishers have profiles on every map; they fish where they do not already hunt fish', () => {
-  const fishers = { pnw: ['heron', 'kingfisher', 'eagle', 'otter', 'bear'], atlanta: ['heron'], amazon: ['cocoi', 'amkingfisher'], chinandega: ['egret'], sumatra: ['stork', 'kingfisher'], reef: ['booby', 'noddy'], knepp: ['heron', 'kingfisher', 'stork'] };
+  const fishers = { pnw: ['heron', 'kingfisher', 'eagle', 'otter', 'bear'], atlanta: ['heron'], amazon: ['cocoi', 'amkingfisher'], chinandega: ['egret'], sumatra: ['stork', 'kingfisher'], reef: ['booby', 'noddy'], weald: ['heron', 'kingfisher', 'stork'] };
   for (const b of BIOME_LIST) {
     const g = new Game(); g.newGame(1987, 'free', 'standard', b.id);
     for (const key of fishers[b.id] || []) assert.ok(fishing(g.catalog.animal[key], g), `${b.id}/${key} fishes on Standard`);

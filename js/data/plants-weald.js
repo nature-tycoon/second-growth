@@ -1,16 +1,16 @@
-// Low Weald plant species (the Knepp map, West Sussex).
+// Low Weald plant species (the Sussex Weald map).
 // Months: 0=Mar 1=Apr 2=May 3=Jun 4=Jul 5=Aug 6=Sep 7=Oct 8=Nov 9=Dec 10=Jan 11=Feb
 // moist / light are preferred ranges on a 0..1 scale. soil = minimum soil health.
 // grow = maturity gained per day in ideal conditions. spread = daily seeding chance once mature.
-// The Weald clay is heavy and badly drained: waterlogged all winter, baked hard in summer. Knepp's
-// story is what grows back on it once the plough stops and free-roaming animals are let in: thorny
+// The Weald clay is heavy and badly drained: waterlogged all winter, baked hard in summer. The
+// rewilding story is what grows back on it once the plough stops and free-roaming animals are let in: thorny
 // scrub (blackthorn, hawthorn, dog rose, bramble) first, sallow on the bare, rooted ground, and young
 // oaks coming up inside the thorns where the grazers can't reach them (Vera's wood-pasture; decision 0033).
 
 /** @param {import('./contracts.js').DefinePlant} def
  * @param {function(import('./contracts.js').SeedMix):void} mix
  * @param {function(string):import('./contracts.js').PlantDefinition} get */
-export default function buildKneppPlants(def, mix, get) {
+export default function buildWealdPlants(def, mix, get) {
   // ---------- Groundcover ----------
   // The dairy and arable years left fields of sown ryegrass: native, but a fertilised one-species
   // sward that feeds nothing else. Like a lawn it counts as farmland, not grassland.
@@ -52,7 +52,7 @@ export default function buildKneppPlants(def, mix, get) {
   def({ key: 'thistle', name: 'Creeping thistle', sci: 'Cirsium arvense', layer: 0, weedy: true, clonal: true, moist: [0.15, 0.85], light: [0.55, 1],
     grow: 0.03, spread: 0.035, radius: 3, life: 6, graze: 0.05, cost: 2,
     look: { type: 'tallforb', leaf: '#5a7e48', flower: '#b878c0', bloom: [3, 4, 5], plume: true },
-    desc: 'Floods old arable land in the first years. Farmers hate it; butterflies love it: in 2009 millions of painted ladies laid their eggs on Knepp\'s thistles. It fades as grassland and scrub close over.' });
+    desc: 'Floods old arable land in the first years. Farmers hate it; butterflies love it: in 2009 millions of painted ladies laid their eggs on the thistles of a Sussex rewilding. It fades as grassland and scrub close over.' });
   def({ key: 'ragwort', name: 'Common ragwort', sci: 'Jacobaea vulgaris', layer: 0, weedy: true, moist: [0.05, 0.7], light: [0.6, 1],
     grow: 0.028, spread: 0.03, radius: 3, life: 3, graze: 0, cost: 2,
     look: { type: 'tallforb', leaf: '#4e7a3e', flower: '#f4c818', bloom: [4, 5, 6] },
@@ -88,7 +88,7 @@ export default function buildKneppPlants(def, mix, get) {
     desc: 'INVASIVE. Pink flowers taller than a person, and seed pods that explode metres downstream. It smothers riverbanks then dies in winter, leaving the banks bare to wash away. Pull it before it seeds; grazers help.' });
 
   // ---------- Shrubs ----------
-  // The thorny ones are Knepp's nurseries: grazers can't reach a young oak growing up inside them.
+  // The thorny ones are the nurseries: grazers can't reach a young oak growing up inside them.
   def({ key: 'blackthorn', name: 'Blackthorn', sci: 'Prunus spinosa', layer: 1, clonal: true, moist: [0.15, 0.85], light: [0.4, 1],
     grow: 0.011, spread: 0.016, radius: 3, life: 40, browse: 0.3, cost: 8,
     look: { type: 'shrub', leaf: '#3e6a34', flower: '#f6f4ee', bloom: [0], crownBloom: true, berry: '#3a3a68', fruit: [6, 7, 8], fall: '#8a6a3a', deciduous: true },
@@ -108,7 +108,7 @@ export default function buildKneppPlants(def, mix, get) {
   def({ key: 'sallow', name: 'Goat willow (sallow)', sci: 'Salix caprea', layer: 1, moist: [0.35, 1], light: [0.55, 1], wetOK: true,
     grow: 0.014, spread: 0.02, radius: 6, life: 40, browse: 0.8, beaverFood: true, cost: 9,
     look: { type: 'willow', leaf: '#7a9a62', flower: '#f0d860', bloom: [0], fall: '#c8b848', deciduous: true },
-    desc: 'Pussy willow. Its fluffy seed blows in and comes up on bare ground: soil the pigs have rooted, or the old plough furrows. Purple emperor caterpillars eat nothing else, and Knepp\'s sallow made it the best purple emperor site in Britain.' });
+    desc: 'Pussy willow. Its fluffy seed blows in and comes up on bare ground: soil the pigs have rooted, or the old plough furrows. Purple emperor caterpillars eat nothing else, and the sallow of a Sussex rewilding made it the best purple emperor site in Britain.' });
   def({ key: 'hazel', name: 'Hazel', sci: 'Corylus avellana', layer: 1, moist: [0.2, 0.8], light: [0.15, 1], soil: 0.2,
     grow: 0.009, spread: 0.01, radius: 3, life: 80, browse: 0.6, cost: 10,
     look: { type: 'shrub', leaf: '#5a8a44', flower: '#e8d870', bloom: [11, 0], fall: '#d8b840', deciduous: true, airy: true },
@@ -172,7 +172,7 @@ export default function buildKneppPlants(def, mix, get) {
   for (const m of [
     { key: 'mix_meadow', name: 'Weald meadow seed', layer: 0, cost: 3, density: 0.75,
       species: ['bent', 'yorkshirefog', 'buttercup', 'knapweed', 'trefoil', 'oxeye'],
-      desc: 'Native grass and wildflower seed harvested from old Sussex meadows. Knepp let most fields come back on their own, but a sowing speeds up the worst ones.' },
+      desc: 'Native grass and wildflower seed harvested from old Sussex meadows. Rewilding lets most fields come back on their own, but a sowing speeds up the worst ones.' },
     { key: 'mix_wet', name: 'Wet meadow & pond edge', layer: 0, cost: 4, density: 0.75,
       species: ['rush', 'meadowsweet', 'fleabane', 'iris', 'reed'],
       desc: 'For the waterlogged clay, the pond margins and the river\'s floodplain.' },

@@ -38,7 +38,7 @@ function shelter(g, a, feature = F.LOG) {
 }
 function sleep(g, a) { const d = g.catalog.animals[a.sp]; assert.ok(updateDormancy(g.wildlife, a, d)); assert.ok(shelteredDormant(g.wildlife, a, d)); }
 const cases = [['pnw', 'bear'], ['pnw', 'gartersnake'], ['pnw', 'turtle'], ['atlanta', 'chipmunk'], ['atlanta', 'bat'], ['atlanta', 'boxturtle'],
-  ['knepp', 'dormouse'], ['knepp', 'bat'], ['knepp', 'grasssnake'], ['knepp', 'toad'], ['knepp', 'newt']];
+  ['weald', 'dormouse'], ['weald', 'bat'], ['weald', 'grasssnake'], ['weald', 'toad'], ['weald', 'newt']];
 check('Every map catalog applies winter dormancy only to the selected residents', () => {
   const selected = new Set(cases.map(([map, key]) => `${map}:${key}`)); let found = 0, entries = 0;
   for (const b of BIOME_LIST) {

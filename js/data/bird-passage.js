@@ -32,6 +32,6 @@ export const PASSAGE_ROUTES = {
   serengeti: { storks: ['white_stork'], weavers: ['weaver'], vultures: ['vulture'], egrets: ['great_egret'] },
   chinandega: { parrots: ['lora', 'chocoyo'], egrets: ['egret'], storks: ['egret'], swallows: ['barn_swallow'], vultures: ['black_vulture'] },
   sumatra: { hornbills: ['hornbill'], parrots: ['hanging_parrot'], egrets: ['great_egret'], swallows: ['barn_swallow'] },
-  knepp: { geese: ['canada_goose'], songbirds: ['woodpigeon'], swallows: ['barn_swallow'], storks: ['stork'] },
+  weald: { geese: ['canada_goose'], songbirds: ['woodpigeon'], swallows: ['barn_swallow'], storks: ['stork'] },
   reef: { egrets: ['booby'], swallows: ['noddy'] },
 };

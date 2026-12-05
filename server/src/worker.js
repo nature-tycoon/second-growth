@@ -20,7 +20,7 @@ const LIMIT_PER_MINUTE = 5;
 const RATINGS_MAX_AGE = 600;
 // shared farms (decision 0047): gzip-compressed share files, kept a year, at most this many a day
 // in all (two KV writes each, under the free tier's 1,000 writes a day)
-export const MAPS = ['pnw', 'amazon', 'serengeti', 'atlanta', 'chinandega', 'reef', 'sumatra', 'knepp'];
+export const MAPS = ['pnw', 'amazon', 'serengeti', 'atlanta', 'chinandega', 'reef', 'sumatra', 'weald'];
 const MAX_FARM = 2 * 1024 * 1024, FARM_TTL = 365 * 86400, SHARES_PER_DAY = 400;
 const ID_LETTERS = '23456789abcdefghjkmnpqrstuvwxyz'; // (no 0/o, 1/l/i look-alikes)
 const ID_RE = /^[23456789abcdefghjkmnpqrstuvwxyz]{10}$/;

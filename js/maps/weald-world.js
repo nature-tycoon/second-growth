@@ -1,5 +1,5 @@
-// Knepp: a corner of the Southern Block of the Knepp Castle Estate in the Low Weald of West Sussex,
-// by the River Adur, as it was in 2001 when the Burrells sold the dairy herd and stopped farming.
+// Sussex Weald: a corner of an old dairy estate in the Low Weald of West Sussex, by the River Adur,
+// as it was in 2001 when the dairy herd was sold and the farming stopped.
 // Heavy Weald clay that floods in winter and cracks in summer: arable fields of worn-out clay, a
 // ryegrass dairy ley, hedgerows with old oaks standing in them, a straightened stream through a
 // culvert to the Adur, marl-pit field ponds, a scrap of ancient wood, and the empty dairy buildings.
@@ -37,7 +37,7 @@ export const FIELDS = [
 ];
 export const PONDS = [[22, 37, 2.6, 1.8], [96, 10, 3, 2.2], [102, 72, 2.4, 1.8], [52, 26, 2, 1.5]];
 
-export function generateKnepp(seed = 2001, catalog = activeCatalog) {
+export function generateWeald(seed = 2001, catalog = activeCatalog) {
   const w = new World(undefined, undefined, catalog);
   const rng = mulberry32(seed);
   const W = w.w, Hh = w.h, P = catalog.plant;
@@ -230,10 +230,10 @@ function wealdLand(w) {
   };
 }
 
-// Around the estate: Knepp's own woods and parkland north and east (oak, hornbeam, hazel, rough grass
+// Around this corner: the estate's own woods and parkland north and east (oak, hornbeam, hazel, rough grass
 // with scrub coming), the A24 beyond a hedge to the west, and across the Adur to the south its water
 // meadows, with willows and alders along the bank.
-export function kneppBorderCell(x, y, r, r2, world) {
+export function wealdBorderCell(x, y, r, r2, world) {
   const P = k => world.catalog.plant[k].id;
   const rt = riverRow(x, world.h);
   if (y >= world.h + 3) {
@@ -247,7 +247,7 @@ export function kneppBorderCell(x, y, r, r2, world) {
     if (x === -1) return { t: T.PASTURE, ground: P('bent'), g: 0.9 };
     return { t: T.FIELD };                                                            // the neighbour's farm beyond the road
   }
-  // the rest of Knepp, north and east: a patchwork of old woods and rewilding grassland and scrub
+  // the rest of the estate, north and east: a patchwork of old woods and rewilding grassland and scrub
   const d = Math.max(-y, x - world.w + 1);
   const wood = valueNoise(x + 200, y + 200, 9, 401) > 0.45 || d > 6;
   if (wood) {

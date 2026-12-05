@@ -10,7 +10,7 @@ try {
   let g;
   const stage=params.get('stage');
   // (source: a save the capture script grew by playing the map, for a map whose restored look isn't
-  // closed forest: Knepp's open mosaic of grassland, thorn scrub and young oak)
+  // closed forest: the Sussex Weald's open mosaic of grassland, thorn scrub and young oak)
   const source=params.get('source');
   if(stage||source){
     g=new Game();
@@ -40,14 +40,14 @@ try {
       for(const [key,x,y] of [['greenturtle',57,60],['parrotfish',53,61],['tang',55,62],['butterfly',54,59],['chromis',56,59],['chromis',57,59],['chromis',56,60]])pose(key,x,y,'reef');
     }
     if(map==='sumatra'){pose('orangutan',61,39,'tree');pose('siamang',64,37,'tree');}
-    if(map==='knepp'){pose('longhorn',60,46,'land',-.6);pose('longhorn',62,47,'land',-.9);pose('longhorn',59,48,'land',-.4);pose('pony',66,43,'land',.3);pose('pony',67,44,'land',.1);pose('tamworth',57,44,'land',-1.2);pose('stork',63,50,'land',-.5);}
+    if(map==='weald'){pose('longhorn',60,46,'land',-.6);pose('longhorn',62,47,'land',-.9);pose('longhorn',59,48,'land',-.4);pose('pony',66,43,'land',.3);pose('pony',67,44,'land',.1);pose('tamworth',57,44,'land',-1.2);pose('stork',63,50,'land',-.5);}
     g.wildlife.recount();
   }
   g.speed=0;
   const r=new Renderer(document.getElementById('view'),{preserveDrawingBuffer:true});
   r.applySettings({quality:'high',qualityChosen:true,shadows:true,wind:false,dayCycle:false,weather:false});r.autoRes=false;r.time=17;r.az=r.azTarget=Math.PI/4;
   r.drawFX=()=>r.ux.clearRect(0,0,r.ui.width,r.ui.height);
-  const frames={pnw:[57,58,1.75],amazon:[53,48,2.1],serengeti:[48,43,2],atlanta:[31,25,1.35],chinandega:[45,44,1.25],reef:[55,61,2.7],sumatra:[61,39,2.65,2],knepp:[62,44,1.15]};
+  const frames={pnw:[57,58,1.75],amazon:[53,48,2.1],serengeti:[48,43,2],atlanta:[31,25,1.35],chinandega:[45,44,1.25],reef:[55,61,2.7],sumatra:[61,39,2.65,2],weald:[62,44,1.15]};
   // A supported, level branch and a front-facing camera make the ape's face
   // readable. This only chooses a study pose; production models are unchanged.
   let portraitReady=false;
