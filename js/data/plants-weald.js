@@ -44,6 +44,11 @@ export default function buildWealdPlants(def, mix, get) {
     grow: 0.024, spread: 0.028, radius: 2, life: 5, graze: 0.3, cost: 3,
     look: { type: 'forb', leaf: '#6a9050', flower: '#f6f4ea', bloom: [2, 3] },
     desc: 'Big white daisies that are among the first wildflowers back into old arable fields.' });
+  // (an annual: short life, seeds hard each July)
+  def({ key: 'rattle', name: 'Yellow rattle', sci: 'Rhinanthus minor', layer: 0, moist: [0.1, 0.8], light: [0.55, 1],
+    grow: 0.03, spread: 0.03, radius: 2, life: 2, graze: 0.4, cost: 3,
+    look: { type: 'forb', leaf: '#7a9448', flower: '#f0d040', bloom: [2, 3] },
+    desc: 'The meadow-maker. Its roots tap into the grasses around it and weaken them, so wildflowers get room in a sward that would otherwise smother them. The ripe seeds rattle in their pods in July, which told farmers it was time to cut hay.' });
   def({ key: 'fleabane', name: 'Common fleabane', sci: 'Pulicaria dysenterica', layer: 0, moist: [0.5, 0.95], light: [0.5, 1],
     grow: 0.022, spread: 0.024, radius: 2, life: 8, graze: 0.1, cost: 3,
     look: { type: 'forb', leaf: '#7a9a62', flower: '#f0c020', bloom: [4, 5] },
@@ -171,8 +176,8 @@ export default function buildWealdPlants(def, mix, get) {
   // ---------- Seed mixes ----------
   for (const m of [
     { key: 'mix_meadow', name: 'Weald meadow seed', layer: 0, cost: 3, density: 0.75,
-      species: ['bent', 'yorkshirefog', 'buttercup', 'knapweed', 'trefoil', 'oxeye'],
-      desc: 'Native grass and wildflower seed harvested from old Sussex meadows. Rewilding lets most fields come back on their own, but a sowing speeds up the worst ones.' },
+      species: ['bent', 'yorkshirefog', 'buttercup', 'knapweed', 'trefoil', 'oxeye', 'rattle'],
+      desc: 'Native grass and wildflower seed harvested from old Sussex meadows, with yellow rattle to hold the grasses back. Sow it straight into the old ryegrass ley: it is harrowed in. Rewilding lets most fields come back on their own, but a sowing speeds up the worst ones.' },
     { key: 'mix_wet', name: 'Wet meadow & pond edge', layer: 0, cost: 4, density: 0.75,
       species: ['rush', 'meadowsweet', 'fleabane', 'iris', 'reed'],
       desc: 'For the waterlogged clay, the pond margins and the river\'s floodplain.' },
@@ -204,7 +209,7 @@ export default function buildWealdPlants(def, mix, get) {
   Object.entries({ oak: 0.85, hornbeam: 0.4, ash: 0.4, fieldmaple: 0.4, service: 0.4, crab: 0.3, alder: 0.3, crackwillow: 0.3, birch: 0.2 })
     .forEach(([k, v]) => { get(k).fireSurvival = v; });
   for (const [k, months, amount] of [['blackthorn', [0], 0.5], ['sallow', [0], 0.6], ['hawthorn', [2], 0.5], ['bramble', [3, 4], 0.6],
-    ['knapweed', [3, 4, 5], 0.6], ['thistle', [4, 5], 0.5], ['fleabane', [4, 5], 0.4], ['crab', [1, 2], 0.4]]) get(k).nectar = { months, amount };
+    ['knapweed', [3, 4, 5], 0.6], ['rattle', [2, 3], 0.3], ['thistle', [4, 5], 0.5], ['fleabane', [4, 5], 0.4], ['crab', [1, 2], 0.4]]) get(k).nectar = { months, amount };
   // How much deer, cattle and ponies seek out each young tree (browse, 0..1) and which grow back after
   // it (decision 0033). Oak seedlings are browsed hard in open grass; ash, maple and sallow too.
   Object.entries({ oak: 0.7, ash: 0.6, fieldmaple: 0.6, hornbeam: 0.5, service: 0.7, crab: 0.6, birch: 0.4, alder: 0.3, crackwillow: 0.8 })

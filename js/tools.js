@@ -150,7 +150,10 @@ export function createTools(catalog) {
         if (!game.flags.sodHint) { game.flags.sodHint = true; game.notify('Nothing can be planted into lawn. Lift the sod first with Remove → Pull invasives, then plant.', 'info'); }
         return 'unsuitable';
       }
-      if (ids[i]) return null;
+      // a sown farm ley (exotic groundcover: the Weald's ryegrass) is harrowed and overseeded: groundcover
+      // sown over it takes the tile. Without this the meadow brush did nothing on a map that starts all ley.
+      const ley = layer === 0 && w.ground[i] && PLANTS[w.ground[i]].exotic;
+      if (ids[i] && !ley) return null;
       if (!inFence && rng() > density) return null;
       if (spaced && stroke?.count && (rng() > 0.78 || besidePlanted(w, i, stroke))) return null;
       // each seed ends up where it suits best: weight by suitability
@@ -163,6 +166,7 @@ export function createTools(catalog) {
       if (total <= 0) return 'unsuitable';
       let r = rng() * total, pick = species[0];
       for (let k = 0; k < species.length; k++) { r -= s[k]; if (r <= 0) { pick = species[k]; break; } }
+      if (ley && !game.flags.leyHint) { game.flags.leyHint = true; game.notify('Sown into the old ley: the ryegrass is harrowed out where the seed goes in. Yellow rattle in the mix keeps the grass from closing back over.', 'info'); }
       w.setPlant(i, pick, inFence ? 0.3 : 0.1);
       game.stats.planted++;
       // a native groundcover sown where invasives were pulled out: the ground is taken back for good
