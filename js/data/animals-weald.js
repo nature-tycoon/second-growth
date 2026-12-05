@@ -26,7 +26,7 @@ export default function buildWealdAnimals(def) {
       name: 'English longhorn cattle', sci: 'Bos taurus', group: 'The herd', move: 'ground',
       herd: true, herdR: 3, herdMax: 10, speed: 0.9, hr: 260, max: 10, groupSize: [5, 6], sources: [], mig: 0, breed: [1, 2, 3], litter: [1, 1], life: 18, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.55 + 0.45 * Math.min(1, W.graze[i] * 1.5)),
-      sprite: { kind: 'buffalo', horns: 'sweep', len: 38, h: 20, leg: 15, color: '#8a4a2a', belly: '#9a5a36', dark: '#3a2418', finch: '#f2ece0', show: 1.1 },
+      sprite: { kind: 'buffalo', horns: 'sweep', len: 38, h: 20, leg: 15, color: '#7e4428', belly: '#8e5232', dark: '#3a2418', brindle: '#3a2016', finch: '#f2ece0', show: 1.1 },
       desc: 'Stand-ins for the aurochs, the wild ox of prehistoric Britain. Hardy, calm, with huge curving horns and a white "finching" stripe down the back. They graze, browse bramble and sallow, push through scrub and open it up, and calve out on the estate with no help.',
       hint: 'Grassland with scrub to browse. Release them anywhere with grazing.' });
   }
@@ -60,7 +60,7 @@ export default function buildWealdAnimals(def) {
       suit: (W, i) => w[W.habitat[i]] * (0.55 + 0.45 * Math.min(1, W.graze[i] * 1.5)),
       // (the cows red-brown, the bulls black with a pale stripe down the back and a pale muzzle)
       sprite: { kind: 'buffalo', horns: 'lyre', len: 42, h: 23, leg: 18, color: '#7a4a2a', belly: '#8a5a36', dark: '#3a2418', muzzle: '#d8d0c0', show: 1.15,
-        male: { len: 44, h: 25, leg: 19, color: '#241a14', belly: '#2e2219', dark: '#120c0a', eel: '#c8a878' }, maleName: 'bull' },
+        male: { len: 44, h: 25, leg: 19, color: '#241a14', belly: '#2e2219', dark: '#120c0a', eel: '#c8a878', withers: 0.14 }, maleName: 'bull' },
       desc: 'Not part of the Sussex rewilding yet. The Tauros Programme in the Netherlands has spent twenty years crossing hardy old breeds (Sayaguesa, Maremmana, Highland and more) to bring back the aurochs\' look and wildness: long-legged, lyre-horned, the bulls black with a pale stripe down the back, the cows red-brown. Herds already run free in rewilded land across Europe. Bigger and wilder than longhorns, they open thicker scrub.',
       hint: 'A big, varied landscape: grassland, scrub and wood. Takes the place of longhorns or runs with them.' });
   }
