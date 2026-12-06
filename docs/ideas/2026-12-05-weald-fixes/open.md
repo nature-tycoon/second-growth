@@ -37,3 +37,8 @@ All five sessions landed on `claude/ideas-weald-fixes` (801b204, 3621a3e, 4a022b
 - Check fallow bucks' palms meet when sparring (`SPAR_FIT` has no `palmate` entry).
 - Newt warty/speckled skin as a soft `spots` coat.
 - Add `weald:` photos to `tools/animal-photo-overlay.html` for future model passes.
+
+## Cole's answers (2026-12-05)
+
+- Squash the branch into one commit before pushing: yes (do it at push time).
+- Next batch: seasonal antlers (+ fallow winter coat); Exmoor horse head + Tamworth body; turtle doves and nightingales earlier; meadow extras (rattle weakens grass, July "Cut hay", brush says why it planted nothing).
