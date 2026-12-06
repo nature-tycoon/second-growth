@@ -112,6 +112,9 @@ for (const map of MAPS) {
       ok(loose === 0, `${id}${look === def ? '' : ' (male)'}: ${loose} antler or horn points not on the skull (they'd bend with the neck)`);
       for (const rr of [r * 0.5, r, DIP_MAX]) { const { worst, n } = skullStretch(d, lg, rr); ok(n > 0 && worst < 1e-6 * L, `${id}${look === def ? '' : ' (male)'} skull ${n ? `stretches ${worst.toFixed(4)}` : 'has no tagged points'} at r ${rr.toFixed(2)}`); }
     }
+    // an antlered male keeps his doe's neck proportion: a thicker neck bent down to graze bunched into a stubby lump under the head
+    const ml = maleLook(def);
+    if (ml !== def && ml.sprite.antlers) ok((ml.sprite.neckWidth ?? null) === (def.sprite.neckWidth ?? null), `${id} (male) neckWidth ${ml.sprite.neckWidth} differs from the female's ${def.sprite.neckWidth}: stags graze with the doe's neck`);
     // on a slope, nose down or up: the muzzle meets the ground there, never under it
     for (const pitch of [-0.3, 0.3]) {
       const target = 0, rr = reachFor(d, target, pitch), h = low(d, pts, rr, pitch);
