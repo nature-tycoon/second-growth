@@ -639,16 +639,16 @@ const WILDEBEEST_HEAD = [
 // Topi and Coke's hartebeest heads for horseHead (rows as WILDEBEEST_HEAD's), from Commons photos:
 // broad at the eyes, high under the horn base, then a long, slim, even face, the muzzle a little
 // fuller at its end. 'narrow' (hartebeest): longer, narrower and shallower all the way down.
-const ALCELAPHINE_HEAD = {
+const ALCELAPHINE_HEAD = { // (a real jaw: the head stays deep from the cheek down the lower jaw to a deep, blunt muzzle: Cole, 2026-12-06, "too narrow depthwise")
   long: [
-    [0.00, 0.05, 0.16, 0.1, 0.08], [0.07, 0.0, 0.32, 0.16, 0.12], [0.17, 0.0, 0.41, 0.18, 0.14], [0.27, 0.0, 0.4, 0.165, 0.13],
-    [0.38, 0.0, 0.35, 0.13, 0.11], [0.5, 0.0, 0.31, 0.11, 0.098], [0.62, 0.0, 0.29, 0.104, 0.094], [0.74, 0.0, 0.28, 0.108, 0.098],
-    [0.84, 0.0, 0.28, 0.116, 0.104], [0.92, 0.0, 0.28, 0.122, 0.11], [0.97, 0.01, 0.27, 0.118, 0.106], [1.0, 0.03, 0.23, 0.1, 0.09],
+    [0.00, 0.05, 0.16, 0.1, 0.08], [0.07, 0.0, 0.36, 0.16, 0.12], [0.17, 0.0, 0.5, 0.18, 0.15], [0.27, 0.0, 0.52, 0.165, 0.145],
+    [0.38, 0.0, 0.46, 0.135, 0.128], [0.5, 0.0, 0.4, 0.115, 0.11], [0.62, 0.0, 0.37, 0.108, 0.104], [0.74, 0.0, 0.36, 0.112, 0.106],
+    [0.84, 0.0, 0.355, 0.12, 0.112], [0.92, 0.0, 0.35, 0.125, 0.116], [0.97, 0.01, 0.33, 0.12, 0.11], [1.0, 0.03, 0.28, 0.1, 0.092],
   ],
   narrow: [
-    [0.00, 0.04, 0.15, 0.09, 0.07], [0.07, 0.0, 0.29, 0.145, 0.11], [0.17, 0.0, 0.36, 0.165, 0.128], [0.27, 0.0, 0.35, 0.148, 0.118],
-    [0.38, 0.0, 0.3, 0.113, 0.098], [0.5, 0.0, 0.265, 0.094, 0.086], [0.62, 0.0, 0.245, 0.088, 0.082], [0.74, 0.0, 0.235, 0.09, 0.084],
-    [0.84, 0.0, 0.235, 0.097, 0.09], [0.92, 0.0, 0.24, 0.104, 0.095], [0.97, 0.01, 0.23, 0.1, 0.092], [1.0, 0.03, 0.2, 0.086, 0.078],
+    [0.00, 0.04, 0.15, 0.09, 0.07], [0.07, 0.0, 0.33, 0.145, 0.11], [0.17, 0.0, 0.45, 0.165, 0.135], [0.27, 0.0, 0.47, 0.148, 0.13],
+    [0.38, 0.0, 0.41, 0.115, 0.11], [0.5, 0.0, 0.35, 0.097, 0.094], [0.62, 0.0, 0.32, 0.091, 0.089], [0.74, 0.0, 0.31, 0.093, 0.09],
+    [0.84, 0.0, 0.305, 0.1, 0.095], [0.92, 0.0, 0.3, 0.106, 0.099], [0.97, 0.01, 0.285, 0.102, 0.095], [1.0, 0.03, 0.24, 0.088, 0.08],
   ],
 };
 // What sits on a horse's head (horseHead, model-core) beyond the eyes, for an Exmoor pony, from
@@ -1461,7 +1461,7 @@ const MAMMALS = {
   antelope: s => {
     const L = s.len, H = s.h, leg = s.leg, by = leg + H * 0.5, narrow = s.face === 'narrow';
     const prof = ALCELAPHINE_HEAD[s.face] || ALCELAPHINE_HEAD.long, ped = s.pedicel ?? 0.06, sl = s.slope ?? 0.14;
-    const F = horseFrame({ P: [L * 0.68, by + H * (narrow ? 0.92 : 0.86)], ang: narrow ? -1.18 : -1.08, Lh: H * (narrow ? 1.04 : 0.88), profile: prof }), eyeR = H * 0.034;
+    const F = horseFrame({ P: [L * 0.68, by + H * (narrow ? 0.92 : 0.86)], ang: narrow ? -1.18 : -1.08, Lh: H * (narrow ? 1.04 : 0.88), muzzle: s.faceLen ?? 1, profile: prof }) /* (faceLen: the face from the middle on shorter; Cole, 2026-12-06, both "shorten the muzzle") */, eyeR = H * (narrow ? 0.037 : 0.034);
     const ew = narrow ? 0.155 : 0.17, eyeAt = F.at(narrow ? 0.2 : 0.23, 0.1, ew - eyeR * 0.45 / F.Lh);
     const hR = [H * 0.22, H * 0.18, H * 0.15], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28];
     const dark = col(s.dark), body = col(s.color);
@@ -1485,7 +1485,7 @@ const MAMMALS = {
     const legColor = s.patches ? (u, p) => tmp.copy(tan).lerp(dark, 0.88 * smooth(leg * 0.5, leg * 0.62, p.y)) : col(s.belly); // (tan stockings below the knees and hocks)
     // (the neck: slim and upright from the top of the high shoulders to the back of the head)
     const nb = [L * 0.27, by + H * 0.22, 0], nh = F.at(0.16, 0.24), nm = [(nb[0] + nh[0]) / 2 + H * 0.01, (nb[1] + nh[1]) / 2 + H * 0.05, 0];
-    const top = F.at(-ped, 0.06); // (the top of the pedicel, where the horns leave it)
+    const top = ped ? F.at(-ped, 0.07) : F.at(0.07, 0.04); // (the top of the pedicel, where the horns leave it; with none, the horns root on the crown between the ears)
     return {
       H, leg, detail: true, fine: true, splitHoof: true, wide: 0.8, hip: -0.08 - sl * 0.3, shoulder: sl,
       chest: 1.05, legR0: H * 0.13, legR1: H * 0.05, smoothLegs: true, legSeg: 12,
@@ -1495,8 +1495,11 @@ const MAMMALS = {
       head: hP, headR: hR, snout: H * 0.04, nose: false, horse: F, horseTip: 0.09, horseChin: 0.2, headPaint,
       ears: 'none', eyeR, eyeOut: eyeAt[2] / hR[2], eyeColor: deerEye(), eyeFar: '#141110',
       antlers: (m, hp, hr, hd) => {
-        // the pedicel: the forehead running on up into a bony base, broad from side to side
-        tube(m, [F.at(0.2, 0.16), F.at(0.04, 0.08), top], [[F.Lh * 0.12, F.Lh * 0.14], [F.Lh * 0.1, F.Lh * 0.13], [F.Lh * 0.075, F.Lh * 0.12]], headPaint, { ...hd, up: [F.n[0], F.n[1], 0], sub: 4, seg: 12 });
+        // the pedicel: the forehead itself running on up into a bony base, as wide as the forehead
+        // where it leaves it and tapering evenly, so it reads as part of the skull, not a post on it
+        // (Cole, 2026-12-06: "improve the bump"); a topi has none (pedicel 0), only a low crown
+        if (ped) tube(m, [F.at(0.26, 0.17), F.at(0.12, 0.1), F.at(-ped * 0.45, 0.075), top],
+          [[F.Lh * 0.13, F.Lh * 0.08], [F.Lh * 0.12, F.Lh * 0.13], [F.Lh * 0.09, F.Lh * 0.13], [F.Lh * 0.07, F.Lh * 0.115]], headPaint, { ...hd, up: [F.n[0], F.n[1], 0], sub: 5, seg: 14 });
         const ridged = (u, p) => tmp.copy(col('#3a3129')).lerp(col('#1f1a16'), 0.5 + 0.5 * u.x).multiplyScalar(u.x < 0.4 && Math.sin(u.x * 40) > 0.1 ? 0.7 : 1);
         for (const side of [1, -1]) {
           const k = s.hornLen ?? 1, at = (x, y, z) => [top[0] + H * x * k, top[1] + H * y * k, side * H * z * k];
