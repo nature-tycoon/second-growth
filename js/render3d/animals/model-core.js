@@ -728,7 +728,7 @@ function horseHead(m, f, paint, o, hd) {
 }
 
 function quadruped(m, s, o) {
-  const L = s.len, H = o.H, leg = o.leg, W = o.wide ?? 1;
+  const L = o.bodyLen ?? s.len, H = o.H, leg = o.leg, W = o.wide ?? 1; // (bodyLen: a drawn length other than the sprite's len, which the simulation reads)
   const by = leg + H * 0.5;
   const base = grad(s.color, s.belly || s.color, -0.3, 0.5);
   // spotted coats (bobcat): small dark rosettes on the back and flanks
