@@ -225,6 +225,9 @@ const SOAR_BANK = 0.35; // (a circling hawk leans into its turn)
 const BANK_MAX = { soar: 0.5, bound: 0.4, swoop: 0.85, steady: 0.25 }, BANK_GAIN = { soar: 0.35, bound: 0.35, swoop: 0.7, steady: 0.3 };
 const FLARE_H = 1.4, REACH_H = 0.5, FLARE_PITCH = 0.5, FLARE_BEAT = 1.2, CLIMB_PITCH = 0.15, HOVER_PITCH = 0.4;
 const BOUND = { beats: 5, flap: 0.5, dip: 0.35 }, GLIDE = { beats: 11, flap: 0.36 };
+// Tumbling (trait tumbles, a raven): now and then, soaring or gliding, it rolls right over and comes
+// up level, one full turn over TUMBLE_S seconds, eased in and out; the next comes TUMBLE_GAP later.
+const TUMBLE_S = 0.9, TUMBLE_GAP = [10, 30];
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
 export function flightPose(c) {
@@ -276,6 +279,15 @@ export function flightPose(c) {
     const bankTo = soaring ? a.bird.dir * SOAR_BANK
       : clamp(-st.turnRate * BANK_GAIN[style], -BANK_MAX[style], BANK_MAX[style]) * clamp(st.fly, 0, 1) * (1 - 0.6 * st.flare);
     st.bank = (st.bank || 0) + (bankTo - (st.bank || 0)) * Math.min(1, k * (soaring ? 1 : 0.7));
+  }
+  if (trait(def, 'tumbles')) {
+    const free = flying && (soaring || cruising) && !landing && !a.carry && !a.prey;
+    const wait = n => TUMBLE_GAP[0] + ((a.id * 0.618 + n * 0.382) % 1) * (TUMBLE_GAP[1] - TUMBLE_GAP[0]); // (each bird its own rhythm, no random draw)
+    st.tumbleIn ??= wait(0) * 0.4;
+    if (st.roll == null) {
+      if (free && frameDt > 0 && (st.tumbleIn -= frameDt) <= 0) { st.tumbles = (st.tumbles || 0) + 1; st.roll = 0; st.tumbleIn = wait(st.tumbles); }
+    } else if ((st.roll += frameDt / TUMBLE_S) >= 1) st.roll = null; // (a whole turn: it ends level, as it began)
+    else c.poseRoll += (a.id % 2 ? 1 : -1) * Math.PI * 2 * smooth(0, 1, st.roll);
   }
   // The flare: nose up, wings open and beating, legs forward in the last half tile (not while carrying a catch in its feet).
   c.posePitch += (st.flarePitch = FLARE_PITCH * st.flare + CLIMB_PITCH * st.power + HOVER_PITCH * st.hover);

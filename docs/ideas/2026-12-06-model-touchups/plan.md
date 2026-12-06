@@ -23,5 +23,5 @@ All real. Topi and hartebeest really have long narrow faces (hartebeest's especi
 | | Session | Ideas | Model | Size |
 |---|---|---|---|---|
 | [x] 1 | Butterfly and bee touch-ups | 1, 2, 3 | sonnet | S |
-| [ ] 2 | Raven and underwings | 4, 5, 6 | opus | M |
+| [x] 2 | Raven and underwings | 4, 5, 6 | opus | M |
 | [ ] 3 | Topi and hartebeest faces | 7 | opus | M |

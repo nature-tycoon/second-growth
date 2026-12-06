@@ -164,6 +164,7 @@ class Model {
     g.setAttribute('aExt', e.attributes.position.clone());
     g.setAttribute('aExtN', e.attributes.normal.clone());
     if (hard || this.hard) g.userData = { ...g.userData, hard: true }; // (a clone shares its source's userData)
+    gloss ||= this.sheen || 0; // (sheen: every part of the model shines that little, a raven's glossy plumage)
     if (gloss) g.userData = { ...g.userData, gloss };
     this.parts.push(g);
   }

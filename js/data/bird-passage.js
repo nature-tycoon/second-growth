@@ -13,7 +13,7 @@ export const PASSAGE_SPECIES = {
     { kind: 'heron', size: 23, color: '#ecece3', breast: '#f5f3ea', head: '#f5f3ea', bill: '#d8ae32', beat: 0.65 },
     'A white wetland bird with broad wings and slow wingbeats. This group is travelling between wetlands.'),
   white_stork: bird('white_stork', 'White stork', 'Ciconia ciconia',
-    { kind: 'heron', stork: true, size: 27, color: '#eeeae0', breast: '#f4f0e8', head: '#f4f0e8', flight: '#282825', bill: '#b44736', beat: 0.5 },
+    { kind: 'heron', stork: true, size: 27, color: '#eeeae0', breast: '#f4f0e8', head: '#f4f0e8', flight: '#282825', bill: '#b44736', beat: 0.5, under: { lining: '#f2eee6', flight: '#282825' } },
     'Migrating storks cross East Africa on broad wings. These birds are passing through.'),
   black_vulture: bird('black_vulture', 'Black vulture', 'Coragyps atratus',
     { kind: 'vulture', size: 24, color: '#292b2b', breast: '#323332', head: '#555652', bill: '#aaaa9b', flight: '#292b2b', wingtip: '#bebfb9', darkRuff: true, beat: 0.55 },

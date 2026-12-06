@@ -278,7 +278,8 @@ export default function buildWealdAnimals(def) {
       // they nest in the crowns of big old oaks (in Sussex they nest in dead and dying oaks)
       req: g => Math.min(1, (g.bigTrees + g.snagCount * 2) / 12),
       prey: ['vole', 'toad'], preyPer: 8,
-      sprite: { scale: 0.8, kind: 'heron', stork: true, size: 27, color: '#eeeae0', breast: '#f4f0e8', head: '#f4f0e8', flight: '#1e1e1c', bill: '#c8402e', show: 0.9 },
+      sprite: { scale: 0.8, kind: 'heron', stork: true, size: 27, color: '#eeeae0', breast: '#f4f0e8', head: '#f4f0e8', flight: '#1e1e1c', bill: '#c8402e', show: 0.9,
+        under: { lining: '#f2eee6', flight: '#1e1e1c' } }, // (white with black flight feathers, above and below)
       desc: 'Gone from Britain since the Middle Ages. The birds released here nest on big old oaks, clattering their bills at each other, and stalk the wet grassland for worms, beetles, voles and frogs. They fly to Africa for the winter, and come back.',
       hint: 'Wet, insect-rich grassland and big old trees to nest in.' });
   }
@@ -332,7 +333,10 @@ export default function buildWealdAnimals(def) {
     def({ key: 'kite', soar: true, name: 'Red kite', sci: 'Milvus milvus', group: 'Birds', move: 'fly',
       speed: 3, hr: 300, max: 2, sources: ['N', 'W'], mig: 0.3, breed: [1], litter: [1, 2], life: 15,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 6, 0.5),
-      sprite: { kind: 'raptor', size: 26, color: '#a84a26', breast: '#b8603a', head: '#c8c8c0', tail: '#c8602a', forkTail: true, bill: '#3a3632' },
+      // Longer, slimmer wings than a buzzard's; rufous above with a pale bar across the inner wing and
+      // black primaries; below, rufous lining, white windows at the bases of the primaries, black tips.
+      sprite: { kind: 'raptor', size: 26, color: '#a84a26', breast: '#b8603a', head: '#c8c8c0', tail: '#c8602a', forkTail: true, bill: '#3a3632',
+        span: 1.1, chord: 0.27, flight: '#2c2420', covertBar: '#cfb48e', under: { lining: '#a5512e', flight: '#3c3430', window: '#e9e5da', tips: '#1a1614' } },
       desc: 'Nearly wiped out in Britain by 1990, brought back from Spain and Sweden, and now drifting over Sussex again on long, angled wings, twisting its forked tail. A scavenger of road kill and carcasses.',
       hint: 'Open country with tall trees by the woods to nest in.' });
   }
@@ -350,12 +354,18 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.7, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.7, MARSH: 0.5 });
-    def({ key: 'raven', name: 'Raven', sci: 'Corvus corax', group: 'Birds', move: 'fly',
+    // (it soars on long fingered wings, rolling and tumbling, rather than bounding like a small bird)
+    def({ key: 'raven', flightStyle: 'soar', flightBout: 'soar', tumbles: true, name: 'Raven', sci: 'Corvus corax', group: 'Birds', move: 'fly',
       speed: 3, hr: 400, max: 2, sources: ['N', 'W'], mig: 0.25, breed: [0, 1], litter: [2, 4], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]],
       // (scavengers: where the herds die out on the land, there are carcasses)
       req: g => Math.min(1, g.bigTrees / 15) * Math.min(1, 0.3 + stat(g, 'herd') / 15),
-      sprite: { kind: 'songbird', size: 20, color: '#141418', breast: '#18181c', head: '#141418', tail: '#141418', bill: '#141418', wingShape: 'fingered' },
+      // Bigger than a crow, buzzard-sized; glossy black all over; a big flat-crowned head, a heavy, deep
+      // bill arching down to the tip, a shaggy throat (hackles); long fingered wings with slow beats and
+      // a long wedge-shaped tail.
+      sprite: { kind: 'songbird', size: 25, color: '#121217', breast: '#16161b', head: '#121217', tail: '#121217', bill: '#141418', legs: '#141416', wingShape: 'fingered', glossy: true, hackles: true,
+        span: 0.9, chord: 0.27, flap: 0.8, headR: 0.165, headLong: 1.15, bodyR: [0.44, 0.24, 0.22], beak: 0.27, beakR: 0.068, billDroop: 0.2,
+        tailLength: 0.64, tailWidth: 0.17, tailFan: 0.3, tailGraduation: 0.6 },
       desc: 'The biggest crow, tumbling and croaking over the estate. Ravens were persecuted out of lowland England; The first pair in living memory on a Sussex rewilding nested in 2009, drawn by the carcasses of animals that die out on the land.',
       hint: 'Big old trees to nest in, and a herd on the land.' });
   }
