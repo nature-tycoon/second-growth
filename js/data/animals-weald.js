@@ -1,4 +1,4 @@
-// Low Weald wildlife (the Sussex Weald map). This rewilding works through animals: with no
+// Low Weald wildlife (the Sussex map). This rewilding works through animals: with no
 // wolves, lynx or bears left in England, free-roaming stand-ins for the great herbivores that once
 // lived here (aurochs, tarpan, wild boar, elk, bison) are let loose on the old farm, and the way they
 // graze, browse, trample, root and wallow makes the patchwork of grassland, thorny scrub and young

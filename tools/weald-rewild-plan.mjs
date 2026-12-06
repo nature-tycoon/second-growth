@@ -1,4 +1,4 @@
-// The scripted Sussex Weald rewilding that balance-sim runs in `rewild` mode (--map=weald): what the Sussex rewilding did,
+// The scripted Sussex rewilding that balance-sim runs in `rewild` mode (--map=weald): what the Sussex rewilding did,
 // in roughly its order. Year 1: the internal fences out, the balsam pulled, longhorns and ponies in,
 // a little meadow seed on the worst arable clay and a few patches of thorn. Year 2: Tamworths and
 // fallow deer. Year 3: red deer. Year 5: beavers on the stream. Then hands off: the animals do it.

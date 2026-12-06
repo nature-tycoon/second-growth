@@ -50,14 +50,14 @@ if(!selected){
   console.log('Same-save creek sequence prepared.',JSON.stringify(stages));
   sequence={seed:1987,difficulty:'standard',initialDay:20,elapsedDays:240,daysPerYear:120,actions:actionsLog,stages,sourceSaves:'dist/website-capture-source/ (local, excluded from website)'};
 }
-// The Sussex Weald's restored look is its open mosaic, not closed forest: grow it by playing the scripted
+// The Sussex's restored look is its open mosaic, not closed forest: grow it by playing the scripted
 // rewilding (tools/weald-rewild-plan.mjs) for 15 years, and capture it in midsummer.
 if(!moments&&(selected||mapNames).includes('weald')){
   const {wealdRewildPlan}=await import('./weald-rewild-plan.mjs');
   const g=new Game();g.newGame(1987,'free','standard','weald',7);const plan=wealdRewildPlan(g,ToolActions);
   for(let d=0;d<15*120+40;d++){plan.day(d);g.dailyTick();for(let k=0;k<10;k++)g.wildlife.update(.1);}
   await writeFile(sources+'weald-rewild.json',JSON.stringify(g.saveData(),(key,value)=>value instanceof Uint8Array?Buffer.from(value).toString('base64'):value));
-  console.log('Sussex Weald grown for 15 years: '+g.dateString());
+  console.log('Sussex grown for 15 years: '+g.dateString());
 }
 const browser=await openBrowser({label:'site-content',width:1800,height:1200});
 async function save(file,data,meta){const bytes=Buffer.from(data.split(',')[1],'base64');await writeFile(out+file,bytes);captures.push({file,width:1800,height:1200,sha256:hash(bytes),...meta});console.log('Captured '+file);}

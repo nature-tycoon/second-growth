@@ -1,4 +1,4 @@
-// Arrival years of the Sussex Weald's scrub birds and emperors over seeds (decision 0061).
+// Arrival years of the Sussex's scrub birds and emperors over seeds (decision 0061).
 //   node tools/weald-arrival-probe.mjs [years=15] [seeds=7,11,23,31,47]
 // Goal day / 120 = year (the calendar has 120 days a year). Also prints thicket, rooted and grass/scrub shares by year.
 const root = new URL('../js/', import.meta.url).href;

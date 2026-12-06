@@ -1,4 +1,4 @@
-// The Sussex Weald starts as one big ryegrass ley (weald-world.js), so groundcover has to go in over it:
+// The Sussex starts as one big ryegrass ley (weald-world.js), so groundcover has to go in over it:
 // sowing over an `exotic` farm ley harrows it in (plantTool in js/tools.js). Before that fix the meadow
 // brush, and the opening's guided meadow step, planted nothing anywhere on the map (2026-12-05).
 // This drives the real tools through ToolActions: the meadow mix over ley, the opening's meadow patch,

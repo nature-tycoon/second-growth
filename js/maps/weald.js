@@ -1,11 +1,11 @@
-// Map: Sussex Weald, an old dairy farm in the Low Weald of West Sussex, England, as it was in 2001.
+// Map: Sussex, an old dairy farm in the Low Weald of West Sussex, England, as it was in 2001.
 // Seventeen years of intensive farming on heavy Weald clay had lost money every year, so the dairy herd
 // and the machinery were sold. Following Frans Vera's ideas about how Europe's wild herds once shaped
 // its landscapes, the internal fences came out and free-roaming longhorn cattle, Exmoor ponies,
 // Tamworth pigs and fallow and red deer were let loose to do what aurochs, tarpan, wild boar and elk
 // once did. Thorny scrub came up through the old fields, oaks grew up inside it, and nightingales,
 // turtle doves, purple emperors, peregrines and white storks came back. The facts and numbers in the
-// map's texts are real results from rewilding in Sussex (decision 0061); the estate is left unnamed.
+// map's texts are real results from rewilding in Sussex (decision 0061); the estate is made up (Hollowhatch Farm), after no real one.
 //
 // What's this map's own: free-roaming herds you release from the Wildlife tab (and Tauros cattle and
 // bison, which the Sussex rewilding hasn't got), pigs that root the turf open for seed to land in
@@ -242,15 +242,15 @@ const MOMENTS = {
 
 export default {
   id: 'weald',
-  name: 'Sussex Weald',
-  farm: 'Sussex Weald',
+  name: 'Sussex',
+  farm: 'Hollowhatch Farm',
   income: ['meat', 'lets'], // (its own money rows: see the money panel)
   incomeNames: { meat: 'Free-range meat (the autumn cull)', lets: 'Rent from the old farm buildings' },
   region: 'West Sussex, England',
   blurb: 'A failing dairy farm on heavy Weald clay by the River Adur, where free-roaming longhorns, ponies, pigs and deer are let loose to do the rewilding. Bring back the nightingales, turtle doves, purple emperors and white storks.',
   image: 'assets/maps/weald.jpg',
   pinLabel: 'n',
-  lat: 50.97, lon: -0.36,
+  lat: 51.35, lon: -0.2, // (nudged north of the real site, 51.0N: at this scale the tip must land clearly on land)
   plants: buildWealdPlants,
   animals: buildWealdAnimals,
   goals: GOALS,
@@ -266,7 +266,7 @@ export default {
     ['mallard', 2, 96, 12, 3], ['heron', 1, 66, 72, 4], ['vole', 6, 60, 76, 10], ['jay', 2, 106, 6, 5], ['woodpecker', 1, 108, 8, 5],
     ['toad', 3, 22, 40, 3], ['roach', 4, 96, 10, 2], ['badger', 2, 104, 10, 4]],
   startText: 'Spring, 2001. The dairy herd has been sold and the machinery auctioned. The fields lie bare after the last ploughing, the hedges are flailed into boxes, and the stream runs straight and brown to the Adur. A buzzard mews over Big Field. There are no nightingales.',
-  story: `<p><b>The Sussex Weald, 2001.</b> For seventeen years this estate was farmed on heavy Weald clay, as hard as any: dairy, arable, the best machinery. It lost money every year. The clay sets like concrete in summer and turns to porridge in winter. So the owners sold the herd and stopped. Instead of planting a wood or tending a nature reserve, they will let nature lead, with free-roaming animals standing in for the great herds that shaped Europe before people: the aurochs, the wild horse, the wild boar, the elk and the bison. This is one corner of the estate, by the River Adur. No one knows yet what it will become.</p>`,
+  story: `<p><b>Hollowhatch Farm, 2001.</b> For seventeen years this estate was farmed on heavy Weald clay, as hard as any: dairy, arable, the best machinery. It lost money every year. The clay sets like concrete in summer and turns to porridge in winter. So the owners sold the herd and stopped. Instead of planting a wood or tending a nature reserve, they will let nature lead, with free-roaming animals standing in for the great herds that shaped Europe before people: the aurochs, the wild horse, the wild boar, the elk and the bison. This is one corner of the estate, by the River Adur. No one knows yet what it will become.</p>`,
   rules: [
     'This is rewilding, not restoration. You don\'t decide what grows where. <b>You release the animals, take out what holds nature back, and let the land find its own way.</b> Wildlife comes in from the rest of the estate and the countryside when there is room for it.',
     '<b>The herd does the work.</b> Release longhorn cattle, Exmoor ponies and Tamworth pigs, and fallow and red deer, from the Wildlife tab. Cattle and ponies graze; deer browse; pigs root the turf open. Grazing keeps glades open; browsing holds scrub back at its edges; rooting makes seedbeds.',

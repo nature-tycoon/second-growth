@@ -4,7 +4,7 @@
 // thistle, birch) and buried seed come up in it. Most rooting is in the soft months from autumn to
 // spring, little in a dry summer when the clay sets hard. Under trees, where the ground is the
 // woodland flora's, they root less (Sussex rewilders watch their bluebells).
-// A map turns it on by calling rootGround(game) from its daily hook (the Sussex Weald's Tamworths).
+// A map turns it on by calling rootGround(game) from its daily hook (the Sussex's Tamworths).
 
 import { T, isWater } from '../config.js';
 

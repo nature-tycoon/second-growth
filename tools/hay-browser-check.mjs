@@ -1,4 +1,4 @@
-// The Cut hay tool in the real game on the Sussex Weald (sim/hay.js, decision 0062): it shows in the
+// The Cut hay tool in the real game on the Sussex (sim/hay.js, decision 0062): it shows in the
 // Remove panel, a July stroke through the game's own tool actions cuts the meadow and charges for it,
 // and the cut tiles draw as stubble (shorter tufts, a straw-tinted ground) without errors.
 // Screenshot: tools/release-output/hay-stubble.png

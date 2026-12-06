@@ -10,7 +10,7 @@ try {
   let g;
   const stage=params.get('stage');
   // (source: a save the capture script grew by playing the map, for a map whose restored look isn't
-  // closed forest: the Sussex Weald's open mosaic of grassland, thorn scrub and young oak)
+  // closed forest: the Sussex's open mosaic of grassland, thorn scrub and young oak)
   const source=params.get('source');
   if(stage||source){
     g=new Game();

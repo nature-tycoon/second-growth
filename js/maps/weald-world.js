@@ -1,4 +1,4 @@
-// Sussex Weald: a corner of an old dairy estate in the Low Weald of West Sussex, by the River Adur,
+// Sussex: a corner of an old dairy estate in the Low Weald of West Sussex, by the River Adur,
 // as it was in 2001 when the dairy herd was sold and the farming stopped.
 // Heavy Weald clay that floods in winter and cracks in summer: arable fields of worn-out clay, a
 // ryegrass dairy ley, hedgerows with old oaks standing in them, a straightened stream through a

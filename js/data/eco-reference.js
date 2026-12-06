@@ -59,7 +59,7 @@ export const REFERENCE = {
     herbivores: [5, 20], // Southeast Asian rainforest elephants, tapir, deer and rhino
     stages: ['Oil palm estate', 'Recovering', 'Young secondary forest', 'Maturing forest', 'Rainforest-like'],
   },
-  // The Sussex Weald's reference isn't a closed forest: Vera's wood-pasture, a shifting mosaic of grassland, thorn
+  // The Sussex's reference isn't a closed forest: Vera's wood-pasture, a shifting mosaic of grassland, thorn
   // scrub and oak wood, kept open by large herbivores. Biomass and soil figures as for a cool-temperate
   // oceanic broadleaf forest; the cover shares are a Sussex rewilding's own aim, not a measurement.
   weald: {

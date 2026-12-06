@@ -42,7 +42,7 @@
 .loading-screen[data-map="atlanta"] { --land: #ff9d72; --sky-2: #172623; --sky-3: #3a4038; --dawn: #f1a88b; --sun: #ffd6b5; --far: #2d3a35; --mid: #212f2a; --back: #18241f; --near: #111b17; --front: #0a120f; }
 .loading-screen[data-map="chinandega"] { --land: #6fd6c2; --sky-2: #13262a; --sky-3: #33453c; --dawn: #f2b47a; --sun: #ffd9a2; --far: #2f3f39; --mid: #23332c; --back: #192820; --near: #121e18; --front: #0a130f; }
 .loading-screen[data-map="sumatra"] { --land: #b6dc5a; --sky-3: #33493a; --dawn: #d9c99b; --sun: #f2e6bc; --far: #2b463a; --mid: #1d372b; --back: #142a20; --near: #0f2119; --front: #08140e; }
-/* Sussex Weald: purple emperor violet over a soft, damp English dawn */
+/* Sussex: purple emperor violet over a soft, damp English dawn */
 .loading-screen[data-map="weald"] { --land: #b9a2f0; --sky-3: #3a4540; --dawn: #e6c8a8; --sun: #f6e8cc; --far: #2c3f36; --mid: #20322a; --back: #172720; --near: #101d17; --front: #08130e; }
 /* the reef is seen from under water: the light comes down from the surface instead of up from a horizon */
 .loading-screen[data-map="reef"] { --land: #63bdf6; --sky-1: #123e4c; --sky-2: #0d2f3a; --sky-3: #08202a; --dawn: #6fc3d6; --sun: #d8f2f2; --far: #0f3540; --mid: #0b2b35; --back: #08232c; --near: #061d24; --front: #04141a; }
@@ -898,7 +898,7 @@ body.quest-on #banner { top: 154px; }
 .wm-grid { stroke: rgba(255, 255, 255, 0.35); stroke-width: 0.6; fill: none; }
 .wm-eq { stroke: rgba(255, 255, 255, 0.6); stroke-width: 0.8; stroke-dasharray: 3 4; fill: none; }
 .wm-pin { position: absolute; transform: translate(-50%, -100%); padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink); display: flex; flex-direction: column; align-items: center; }
-.wm-pin i { width: 18px; height: 18px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--rust); border: 2px solid #fff8e6; box-shadow: 0 2px 5px rgba(20, 30, 10, 0.35); transition: transform 0.15s, background 0.15s; }
+.wm-pin i { margin-bottom: 4px; width: 18px; height: 18px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--rust); border: 2px solid #fff8e6; box-shadow: 0 2px 5px rgba(20, 30, 10, 0.35); transition: transform 0.15s, background 0.15s; }
 .wm-pin i::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #fff8e6; }
 .wm-pin span { position: absolute; display: flex; flex-direction: column; align-items: center; white-space: nowrap; background: rgba(250, 244, 226, 0.92); border-radius: 7px; padding: 1px 6px 2px; box-shadow: 0 1px 3px rgba(20, 30, 10, 0.18); pointer-events: none; }
 /* which side of the pin its name sits on (see worldmap.js) */
@@ -929,7 +929,7 @@ body.quest-on #banner { top: 154px; }
   .wm-pin span { padding: 1px 4px 2px; }
   .wm-pin b { font-size: 10px; }
   .wm-pin em, .wm-pin:hover em { display: none; }
-  .wm-pin i { width: 15px; height: 15px; }
+  .wm-pin i { margin-bottom: 3px; width: 15px; height: 15px; }
   .map-pick .map-card { flex-direction: column; }
   .map-pick .map-card img { width: 100%; }
 }
