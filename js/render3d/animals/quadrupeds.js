@@ -640,7 +640,7 @@ function horseFace(m, F, s, hd, er, zebraMane, crestAt) {
     // uneven tufts that lie on the neck, longest mid-neck, so its lower edge is ragged rather than a
     // smooth fin; dark brown with a few rusty ends. The crest tube is its root; each tuft is a flat
     // lock from the crest down the side of the neck, overlapping its neighbours into one curtain.
-    tube(m, crest, [[H * 0.075, H * 0.07], [H * 0.11, H * 0.085], [H * 0.085, H * 0.08], [H * 0.06, H * 0.06]], hair, { ...hd, sub: 8, seg: 10 });
+    tube(m, crest, [[H * 0.055, H * 0.06], [H * 0.085, H * 0.08], [H * 0.075, H * 0.075], [H * 0.06, H * 0.06]], hair, { ...hd, sub: 8, seg: 10 });
     const rust = col(shade(s.dark, 0.25)), lockHair = u => tmp.copy(dark).lerp(rust, smooth(0.2, 1, u.x) * 0.35).multiplyScalar(0.8 + 0.35 * Math.abs(Math.sin(u.z * 7 + u.x * 3)));
     const along = f => { // (a point on the crest's polyline, f 0 at the withers to 1 at the poll, and its direction)
       const seg = Math.min(2, Math.floor(f * 3)), k = f * 3 - seg, a = crest[seg], b = crest[seg + 1];
@@ -654,11 +654,11 @@ function horseFace(m, F, s, hd, er, zebraMane, crestAt) {
       const len = H * (0.13 + 0.17 * Math.sin(Math.PI * Math.min(1, f * 1.15)) + 0.09 * j) * (side > 0 ? 1 : 0.8);
       // (the neck's half-width under the crest; the hair falls straight down the side of the neck, never
       // back past its root, or the grazing bend (neck-dip) leaves the tips behind and they stand out as wings)
-      const nz = H * (0.19 - 0.07 * f), drop = [0.12 * (j2 - 0.5), -1];
-      const p0 = [c[0], c[1] - H * 0.02, side * H * 0.035];
-      const p1 = [p0[0] + drop[0] * len * 0.45, p0[1] + drop[1] * len * 0.45, side * nz * 0.85];
-      const p2 = [p0[0] + drop[0] * len, p0[1] + drop[1] * len, side * (nz * 0.9 + H * 0.01 * j)];
-      tube(m, [p0, p1, p2], [[H * 0.095, H * 0.03], [H * 0.08, H * 0.02], [H * 0.02, H * 0.007]], lockHair,
+      const nz = H * (0.185 - 0.065 * f), drop = [0.12 * (j2 - 0.5), -1];
+      const p0 = [c[0], c[1] - H * 0.015, side * H * 0.065]; // (rooted on the crest's side, so no neck shows between them)
+      const p1 = [p0[0] + drop[0] * len * 0.45, p0[1] + drop[1] * len * 0.45, side * (nz + H * 0.012)]; // (just outside the neck's side, or the neck shows through in blotches)
+      const p2 = [p0[0] + drop[0] * len, p0[1] + drop[1] * len, side * (nz * 0.97 + H * 0.012 + H * 0.01 * j)];
+      tube(m, [p0, p1, p2], [[H * 0.11, H * 0.03], [H * 0.085, H * 0.02], [H * 0.02, H * 0.007]], lockHair,
         { ...hd, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 });
     }
   }
@@ -1301,7 +1301,7 @@ const MAMMALS = {
     // (a horse's long head along its face line, horseHead in model-core, fitted to Commons photos of
     // Exmoors: poll, face carried about 50 degrees down, the eye a third of the way down; a plains
     // zebra's a little longer)
-    const F = horseFrame({ P: [L * 0.54, by + H * (plain ? 0.93 : 0.87)], /* (an Exmoor's head carried a little higher on its longer neck) */ ang: -0.9, Lh: H * (plain ? 0.78 : 0.82), muzzle: plain ? 0.84 : 1 }) /* (an Exmoor's muzzle short: Cole, 2026-12-05, "a little stubbier") */, eyeR = H * 0.045;
+    const F = horseFrame({ P: [L * (plain ? 0.62 : 0.54), by + H * (plain ? 0.9 : 0.87)], /* (an Exmoor's head carried forward and a little higher on a longer neck, as a horse's is: further back, the neck stood upright and stretched 40% to graze, Cole 2026-12-06 "unnatural and blobby") */ ang: -0.9, Lh: H * (plain ? 0.78 : 0.82), muzzle: plain ? 0.84 : 1 }) /* (an Exmoor's muzzle short: Cole, 2026-12-05, "a little stubbier") */, eyeR = H * 0.045;
     const eyeAt = F.at(0.36, 0.14, 0.172 - eyeR * 0.5 / F.Lh);
     const hR = [H * 0.24, H * 0.2, H * 0.17], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28];
     // (an Exmoor's head: bay, with a pale mealy ring round each eye and a mealy muzzle, the bridge of
@@ -1315,7 +1315,8 @@ const MAMMALS = {
     // (a zebra's face: thin stripes across it from the poll down the bridge, fading into a soft dark muzzle)
     // (the neck from the top of the chest, rising steeply to the back of the head; its crest from the withers)
     const nb = [L * 0.28, byb + Hb * 0.15, 0], nh = F.at(0.12, 0.2), nm = [L * 0.34, plain ? nb[1] + (nh[1] - nb[1]) * 0.42 : by + H * 0.44, 0], neck = [nb, nm, nh]; // (a zebra's as before)
-    const crestAt = [[L * 0.2, byb + Hb * 0.5, 0], [L * 0.33, nm[1] + H * 0.27, 0]];
+    const crestAt = plain ? [[L * 0.2, byb + Hb * 0.42, 0], [L * 0.33, nm[1] + H * 0.19, 0]] // (an Exmoor's crest lying on the neck: higher, it stood as a hump over the withers, Cole 2026-12-06)
+      : [[L * 0.2, byb + Hb * 0.5, 0], [L * 0.33, nm[1] + H * 0.27, 0]];
     const noseDark = col('#3a2e2a').clone(), zebraFace = () => bands(14, 0.17, 0.8, (u, p) => tmp.copy(light).lerp(noseDark, smooth(0.76, 0.9, F.local(p)[0])));
     return {
       H: Hb, leg, bodyLen: L, wide: plain ? 0.92 : 1, front: plain ? 0.41 : 0.45, /* (Cole: the chest "a little bulbous under its neck") */ detail: true, fine: 2, smoothLegs: true, legSeg: 14, legR0: H * (plain ? 0.155 : 0.14), legR1: H * (plain ? 0.074 : 0.065), shoulder: 0.08, chest: plain ? 0.93 : 0.97, // (plain: an Exmoor, deep-chested on short, stout legs)
