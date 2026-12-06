@@ -71,7 +71,7 @@ function civet(s) {
 //                  face, the tips turning in at or below the jaw; `finch`, the white stripe along the
 //                  spine and under the belly; `brindle`, dark streaks running down the flanks
 //   horns 'lyre'   Tauros (the aurochs' look): long-legged and lean, horns out, forward, then up and in;
-//                  `eel`, a pale stripe down the back; `muzzle`, a pale ring round the mouth, the nose dark
+//                  `eel`, a pale stripe down the back; `muzzle`, the muzzle's tip and a ring round the mouth pale
 //   horns 'short'  European bison: the back rising in one line to a tall hump over the forelegs and
 //                  falling steeply in front into a low neck, narrow low hindquarters, the head carried
 //                  low; short dark hooks, a shaggy dark front half and beard (`mane`)
@@ -93,19 +93,19 @@ function cattle(s, L, H0, leg0, by0) {
   };
   const horn = s.hornColor || (bison ? '#1e1a16' : '#e8dcc0'), tipC = bison ? '#0e0c0a' : '#3a3026';
   const head = bison ? [L * 0.54, by + H * 0.14] : [L * 0.55, by + H * (lyre ? 0.22 : 0.1)];
-  const headR = bison ? [H * 0.28, H * 0.31, H * 0.25] : [H * 0.3, H * 0.27, H * 0.21], snout = H * (bison ? 0.12 : 0.17);
-  // the muzzle: a Tauros' pale ring round the mouth and lips (the bridge of the nose stays dark); the others the coat's colour, a little paler
+  const headR = bison ? [H * 0.28, H * 0.31, H * 0.25] : [H * 0.3, H * 0.27, H * 0.21], snout = H * (bison ? 0.12 : 0.25); // (a cow's muzzle long and tapering toward the nose, as the Brahman's, a little fuller)
+  // the muzzle: a Tauros' white tip and a pale ring round the mouth (the bridge of the nose stays dark); the others the coat's colour, a little paler
   const tipX = head[0] + headR[0] * 0.78 + snout * 1.3, ring = s.muzzle && col(s.muzzle).clone(), mbase = col(bison ? '#1e1814' : shade(s.color, 0.08)).clone();
-  const muzzle = ring ? (u, p) => tmp.copy(mbase).lerp(ring, smooth(tipX - snout * 0.75, tipX - snout * 0.3, p.x) * smooth(0.5, 0.1, u.y) * 0.8) : mbase;
+  const muzzle = ring ? (u, p) => tmp.copy(mbase).lerp(ring, Math.max(smooth(tipX - snout * 0.75, tipX - snout * 0.3, p.x) * smooth(0.5, 0.1, u.y), smooth(tipX - snout * 0.55, tipX - snout * 0.25, p.x)) * 0.9) : mbase; // (the tip white all round)
   return {
     tuck: bison ? 0.1 : 0.2, keel: 0.12, sag: 0, flatBack: bison ? 0 : 0.45, coat, fine: true,
     H, leg, wide: bison ? 1.1 : lyre ? 0.95 : 1.02, hip: bison ? 0.14 : lyre ? 0.04 : 0.02, shoulder: bison ? 0.06 : 0.04,
-    chest: bison ? 1.15 : 1.02, haunch: bison ? 0.72 : 0.98, hump: bison ? 0.4 : lyre ? (s.withers ?? 0.06) : 0, rumpW: bison ? 0.78 : 1,
+    chest: bison ? 1.15 : 1.02, haunch: bison ? 0.72 : 0.98, hump: bison ? 0.32 : lyre ? (s.withers ?? 0.06) : 0, rumpW: bison ? 0.78 : 1,
     legR0: H * (bison ? 0.18 : 0.16), legR1: H * 0.07, thighBack: H * 0.1,
     legColor: bison ? s.dark : s.legs || shade(s.color, -0.12), neckR: H * (bison ? 0.42 : 0.31),
     foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.3, r * 0.78, foot[2]], [r * 1.3, r * 0.82, r * 1.05], '#141110', { part: o.part, pivot: o.pivot, lo: true, gloss: 1 }), // (a small blunt hoof, not a ball)
     // (a cow's face: a long deep skull, a broad blunt muzzle)
-    head, headR, snout, muzzle, muzzleDepth: 0.8, muzzleWidth: 0.8, nose: true, noseColor: '#2a211c', noseSize: 0.75,
+    head, headR, snout, muzzle, muzzleDepth: bison ? 0.8 : 0.62, muzzleWidth: bison ? 0.8 : 0.64, nose: true, noseColor: ring ? '#4a3e38' : '#2a211c', noseSize: ring ? 0.6 : 0.75,
     // ears held out sideways, under and behind the horns' roots
     ears: 'point', ear: H * 0.2, earRise: 0.18, earOut: 1.15, earBack: 0.18, earUp: 0.45, earSide: 0.8, earFwd: -0.35, earW: 0.42, earColor: bison ? s.dark : s.color,
     extra: bison ? (m, b) => {
