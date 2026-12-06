@@ -635,9 +635,41 @@ function horseFace(m, F, s, hd, er, zebraMane) {
   const poll = at(0.02, 0.1);
   const crest = [[L * 0.2, by + H * 0.5, 0], [L * 0.33, by + H * 0.71, 0], [poll[0] - H * 0.06, poll[1] + H * 0.02, 0], poll];
   if (zebra) tube(m, crest, [[H * 0.06, H * 0.023], [H * 0.095, H * 0.03], [H * 0.08, H * 0.027], [H * 0.04, H * 0.02]], zebraMane, { ...hd, sub: 8, seg: 8 }); // (a zebra's short mane standing upright, striped)
-  else tube(m, crest, [[H * 0.07, H * 0.05], [H * 0.115, H * 0.062], [H * 0.085, H * 0.05], [H * 0.06, H * 0.04]], hair, { ...hd, sub: 8, seg: 10 });
-  // (the forelock lies on the forehead, thick between the ears and thinning to its ends above the eyes)
-  if (!zebra) tube(m, [at(0.03, 0.01), at(0.12, -0.02), at(0.24, -0.018), at(0.33, -0.004)], [[H * 0.035, H * 0.07], [H * 0.03, H * 0.08], [H * 0.02, H * 0.065], [H * 0.008, H * 0.035]], hair, { ...hd, up: [F.n[0], F.n[1], 0], sub: 5, seg: 8 });
+  else {
+    // An Exmoor's mane (Commons photos): thick and coarse, falling to both sides of the crest in
+    // uneven tufts that lie on the neck, longest mid-neck, so its lower edge is ragged rather than a
+    // smooth fin; dark brown with a few rusty ends. The crest tube is its root; each tuft is a flat
+    // lock from the crest down the side of the neck, overlapping its neighbours into one curtain.
+    tube(m, crest, [[H * 0.075, H * 0.07], [H * 0.11, H * 0.085], [H * 0.085, H * 0.08], [H * 0.06, H * 0.06]], hair, { ...hd, sub: 8, seg: 10 });
+    const rust = col(shade(s.dark, 0.25)), lockHair = u => tmp.copy(dark).lerp(rust, smooth(0.2, 1, u.x) * 0.35).multiplyScalar(0.8 + 0.35 * Math.abs(Math.sin(u.z * 7 + u.x * 3)));
+    const along = f => { // (a point on the crest's polyline, f 0 at the withers to 1 at the poll, and its direction)
+      const seg = Math.min(2, Math.floor(f * 3)), k = f * 3 - seg, a = crest[seg], b = crest[seg + 1];
+      return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, 0], [b[0] - a[0], b[1] - a[1], 0]];
+    };
+    const N = 8;
+    for (const side of [1, -1]) for (let i = 0; i < N; i++) {
+      const j = hash3(i, side + 3, 5.3), j2 = hash3(side + 7, i, 2.9), f = 0.74 * (i + 0.25 + j2 * 0.5) / N; // (none near the poll: there they ran into the jowl, and the grazing tuck crumpled them)
+      const [c, d] = along(f), dl = Math.hypot(d[0], d[1]);
+      // (more of it falls to the off side, as a horse's mane usually does; shortest at the withers and poll)
+      const len = H * (0.13 + 0.17 * Math.sin(Math.PI * Math.min(1, f * 1.15)) + 0.09 * j) * (side > 0 ? 1 : 0.8);
+      // (the neck's half-width under the crest; the hair falls straight down the side of the neck, never
+      // back past its root, or the grazing bend (neck-dip) leaves the tips behind and they stand out as wings)
+      const nz = H * (0.19 - 0.07 * f), drop = [0.12 * (j2 - 0.5), -1];
+      const p0 = [c[0], c[1] - H * 0.02, side * H * 0.035];
+      const p1 = [p0[0] + drop[0] * len * 0.45, p0[1] + drop[1] * len * 0.45, side * nz * 0.85];
+      const p2 = [p0[0] + drop[0] * len, p0[1] + drop[1] * len, side * (nz * 0.9 + H * 0.01 * j)];
+      tube(m, [p0, p1, p2], [[H * 0.095, H * 0.03], [H * 0.08, H * 0.02], [H * 0.02, H * 0.007]], lockHair,
+        { ...hd, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 });
+    }
+  }
+  // (the forelock: thick and heavy over the brow, from between the ears down past the top of the
+  // eyes, its end split into a few uneven tufts, one swept a little to the side)
+  if (!zebra) {
+    tube(m, [at(0.03, 0.0), at(0.12, -0.03), at(0.22, -0.03), at(0.3, -0.015)], [[H * 0.045, H * 0.085], [H * 0.04, H * 0.095], [H * 0.03, H * 0.08], [H * 0.015, H * 0.05]], hair, { ...hd, up: [F.n[0], F.n[1], 0], sub: 5, seg: 8 });
+    for (const [z, end, lift] of [[-0.05, 0.39, 0.0], [0.02, 0.42, 0.0], [0.1, 0.36, 0.015]])
+      tube(m, [at(0.16, -0.03, z * 0.5), at(0.28, -0.012 + lift * 0.5, z * 0.85), at(end, 0.005 + lift, z)], [[H * 0.016, H * 0.034], [H * 0.012, H * 0.03], [H * 0.003, H * 0.007]], hair,
+        { ...hd, up: [F.n[0], F.n[1], 0], sub: 2, seg: 6, capRings: 1 });
+  }
   for (const side of [-1, 1]) { // (an Exmoor's ears small, thick and neat, pale hair inside, on the poll; a zebra's big and round-tipped)
     // (the hollow turned forward and a little out, as head-on photos show it)
     const r = zebra ? [H * 0.06, H * 0.15, H * 0.065] : [H * 0.05, H * 0.115, H * 0.055], root = at(0.07, 0.045, side * 0.085), rot = [side * 0.26, -side * 0.45, -0.08];
@@ -819,35 +851,41 @@ const MAMMALS = {
             continue;
           }
           if (s.antlers === 'palmate') {
-            // Palmate (fallow bucks, from photos): a thin round beam rising up, out and a little back,
-            // a brow tine low and a trez tine a third of the way up, both reaching forward; then the
-            // palm, a broad thin fan as long as the beam below it, its face turned forward and out
-            // (seen broad both side on and head on), widening behind the beam's line, with short
-            // points (spellers) along its back and top edge. The rack stands about a head and a half tall.
-            const fb = '#b49a72', ft = '#e6dac0', rb = H * 0.036; // (fallow antler: browner than the bone default, pale tips)
-            const cut = (a, b, thick, len = 1) => m.limb(a, [a[0] + (b[0] - a[0]) * len, a[1] + (b[1] - a[1]) * len, a[2] + (b[2] - a[2]) * len], rb * thick, rb * 0.15, ft, { ...hd, caps: false });
-            const b1 = point(-0.02, 0.18, 0.13), b2 = point(-0.08, 0.38, 0.26), palm0 = point(-0.16, 0.55, 0.36);
-            m.limb(base, b1, rb * 1.1, rb, fb, hd); m.limb(b1, b2, rb, rb * 0.9, fb, hd); m.limb(b2, palm0, rb * 0.9, rb * 0.85, fb, hd);
-            cut(point(0, 0.08, 0.07), point(0.17, 0.2, 0.09), 0.9);   // brow tine
-            cut(point(-0.05, 0.3, 0.19), point(0.12, 0.44, 0.23), 0.8); // trez tine
-            // the fan: a flat tube along the palm's midline, its width across the palm (w), its thickness
-            // along the palm's facing (n); the midline drifts back by most of the width, so the palm's
-            // front edge carries on the beam's line and the fan opens behind it
-            const line = [palm0, point(-0.32, 0.78, 0.48), point(-0.48, 0.98, 0.56), point(-0.6, 1.14, 0.6), point(-0.66, 1.2, 0.6)];
-            const wid = [rb * 0.9, H * 0.15, H * 0.2, H * 0.19, H * 0.08]; // (broadest high up, a fan, rounding off at the top)
-            const t = [line[3][0] - line[0][0], line[3][1] - line[0][1], line[3][2] - line[0][2]], tl = Math.hypot(...t);
-            const n = [0.55, 0.12, side * 0.83];
-            let w = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
-            const wl = Math.hypot(...w) * (w[0] > 0 ? -1 : 1); w = w.map(v => v / wl); // (pointing back)
-            const mid = line.map((p, i) => [p[0] + w[0] * wid[i] * 0.7, p[1] + w[1] * wid[i] * 0.7, p[2] + w[2] * wid[i] * 0.7]);
-            const thin = H * 0.016;
-            tube(m, mid, wid.map((x, i) => [x, i ? thin : rb * 0.85]), u => tmp.copy(col(fb)).lerp(col(ft), smooth(0.2, 1, u.x) * 0.45), { ...hd, up: w, sub: 4, seg: 10, capRings: 2 });
-            // spellers: short points off the back edge and round the top, leaning out of the fan's plane a little
-            for (const [i, f, len] of [[1, 0.6, 0.06], [2, 0.1, 0.08], [2, 0.6, 0.08], [3, 0.2, 0.08], [3, 0.75, 0.07], [4, 0.5, 0.06]]) {
-              const a = line[i], b = line[i - 1], c = [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f, b[2] + (a[2] - b[2]) * f];
-              const wi = wid[i - 1] + (wid[i] - wid[i - 1]) * f, e = [c[0] + w[0] * wi * 1.55, c[1] + w[1] * wi * 1.55, c[2] + w[2] * wi * 1.55];
-              const d = [w[0] * 0.6 + t[0] / tl * 0.55, w[1] * 0.6 + t[1] / tl * 0.55, w[2] * 0.6 + t[2] / tl * 0.55 + side * 0.15];
-              cut(e, [e[0] + d[0] * H * len * 1.9, e[1] + d[1] * H * len * 1.9, e[2] + d[2] * H * len * 1.9], 0.6);
+            // Palmate (fallow bucks, from Commons photos): an ordinary round antler below, a thick beam
+            // rising up, out and a little back with a brow tine low and a trez tine a third of the way up,
+            // both curving forward and up; only above the trez does the beam flatten, into a palm that
+            // fans out up and back like a spread hand: a front point (the guard) and longer flat fingers
+            // round its top, short spellers down its back edge. The palm's face turns forward and out,
+            // so it reads broad both side on and head on. The rack stands about a head and a half tall.
+            const fb = '#b49a72', ft = '#e6dac0', rb = H * 0.042; // (fallow antler: browner than the bone default, pale tips)
+            const paint = u => tmp.copy(col(fb)).lerp(col(ft), smooth(0.1, 1, u.x) * 0.5);
+            const b1 = point(-0.05, 0.2, 0.13), b2 = point(-0.12, 0.38, 0.26), p0 = point(-0.2, 0.53, 0.35);
+            tube(m, [base, b1, b2, p0], [rb * 1.12, rb, rb * 0.92, rb * 0.85], fb, { ...hd, sub: 3, seg: 9 });
+            const tine = (pts, r0) => tube(m, pts, [r0, r0 * 0.7, r0 * 0.18], paint, { ...hd, sub: 3, seg: 7, capRings: 2 });
+            tine([point(-0.01, 0.07, 0.08), point(0.11, 0.13, 0.1), point(0.2, 0.24, 0.1)], rb * 0.72);   // brow tine
+            tine([point(-0.1, 0.31, 0.21), point(0.01, 0.39, 0.25), point(0.08, 0.5, 0.26)], rb * 0.62); // trez tine
+            // the palm's plane: through its hub, facing forward and out; every point of it is laid on the plane
+            const hub = point(-0.31, 0.71, 0.43), nl = Math.hypot(0.55, 0.12, 0.83), n = [0.55 / nl, 0.12 / nl, side * 0.83 / nl];
+            const flat = q => { const d = (q[0] - hub[0]) * n[0] + (q[1] - hub[1]) * n[1] + (q[2] - hub[2]) * n[2]; return [q[0] - n[0] * d, q[1] - n[1] * d, q[2] - n[2] * d]; };
+            const across = (a, b) => { const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], l = Math.hypot(...w); return w.map(v => v / l); };
+            const thin = H * 0.015;
+            // Above the trez the beam carries on up and back, flattening only a little (Cole: not a solid
+            // paddle, branching like antlers), and branches: flattened tines spring off it one after
+            // another and fan up and back (the guard forward first, the last turning down the back),
+            // the gaps between them open; short spellers off its back edge lower down.
+            const crown = flat(point(-0.56, 0.96, 0.56)), mid = flat([(hub[0] + crown[0]) / 2, (hub[1] + crown[1]) / 2 + H * 0.02, (hub[2] + crown[2]) / 2]);
+            tube(m, [p0, hub, mid, crown], [[rb * 0.85, rb * 0.85], [H * 0.06, thin * 1.7], [H * 0.085, thin * 1.5], [H * 0.075, thin * 1.3]], paint, { ...hd, up: across(p0, crown), sub: 3, seg: 9, capRings: 2 });
+            const on = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+            // [root on the beam, tip, root half-width]: each tine bends a little toward the beam's run as it leaves it
+            for (const [root, x, y, sp, w] of [[on(hub, mid, 0.15), -0.2, 1.1, 0.52, 0.04], [on(mid, crown, 0.05), -0.37, 1.22, 0.58, 0.042],
+              [on(mid, crown, 0.75), -0.53, 1.24, 0.61, 0.042], [crown, -0.71, 1.14, 0.63, 0.04], [crown, -0.86, 0.98, 0.61, 0.036]]) {
+              const tip = flat(point(x, y, sp)), bend = flat(on(on(root, tip, 0.5), crown, -0.08));
+              tube(m, [root, bend, tip], [[H * w * 1.3, thin * 1.1], [H * w * 0.7, thin * 0.8], [H * 0.006, thin * 0.4]], paint, { ...hd, up: across(root, tip), sub: 3, seg: 7, capRings: 1 });
+            }
+            // spellers: short points off the beam's back edge below the branches, leaning back and up
+            for (const [f, dx, dy] of [[0.55, -0.08, 0.02], [0.95, -0.09, 0.04]]) {
+              const a = on(p0, hub, f), b = flat([a[0] + H * dx, a[1] + H * dy, a[2] + side * H * 0.02]);
+              tube(m, [flat(a), b], [[H * 0.022, thin], [H * 0.005, thin * 0.5]], paint, { ...hd, up: across(a, b), sub: 2, seg: 6, capRings: 1 });
             }
             continue;
           }
