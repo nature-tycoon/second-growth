@@ -1,5 +1,5 @@
 // Quadruped proportions and specialist big-mammal model builders.
-import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
+import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
 
 // Common palm civet: long, low and slim on short dark legs, grizzled grey-brown with faint rows of
 // dark spots and stripes down the back and flanks, a dark mask with white patches above and below
@@ -625,6 +625,46 @@ function plainFace(s, H, L, by) {
 
 // A deer's eye, painted on the eyeball (from the photos): almost all dark brown iris, a darker
 // wide pupil, a black rim, looking out to the side and a little forward (a prey animal's).
+// What sits on a horse's head (horseHead, model-core) beyond the eyes, for an Exmoor pony, from
+// Commons photos: a thick dark mane along the crest to the poll and a forelock over the forehead;
+// small, thick ears on the poll, pale inside; the "toad eye", a heavy brow laid over each eye; large
+// nostrils at the end of the muzzle, each under a soft fold; the lip line. F: the head's frame.
+function horseFace(m, F, s, hd, er, zebraMane) {
+  const H = s.h, L = s.len, by = s.leg + H * 0.5, dark = col(s.dark), at = F.at, zebra = !!zebraMane;
+  const hair = u => tmp.copy(dark).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(u.z * 9 + u.x * 4)));
+  const poll = at(0.02, 0.1);
+  const crest = [[L * 0.2, by + H * 0.5, 0], [L * 0.33, by + H * 0.71, 0], [poll[0] - H * 0.06, poll[1] + H * 0.02, 0], poll];
+  if (zebra) tube(m, crest, [[H * 0.06, H * 0.023], [H * 0.095, H * 0.03], [H * 0.08, H * 0.027], [H * 0.04, H * 0.02]], zebraMane, { ...hd, sub: 8, seg: 8 }); // (a zebra's short mane standing upright, striped)
+  else tube(m, crest, [[H * 0.07, H * 0.05], [H * 0.115, H * 0.062], [H * 0.085, H * 0.05], [H * 0.06, H * 0.04]], hair, { ...hd, sub: 8, seg: 10 });
+  // (the forelock lies on the forehead, thick between the ears and thinning to its ends above the eyes)
+  if (!zebra) tube(m, [at(0.03, 0.01), at(0.12, -0.02), at(0.24, -0.018), at(0.33, -0.004)], [[H * 0.035, H * 0.07], [H * 0.03, H * 0.08], [H * 0.02, H * 0.065], [H * 0.008, H * 0.035]], hair, { ...hd, up: [F.n[0], F.n[1], 0], sub: 5, seg: 8 });
+  for (const side of [-1, 1]) { // (an Exmoor's ears small, thick and neat, pale hair inside, on the poll; a zebra's big and round-tipped)
+    // (the hollow turned forward and a little out, as head-on photos show it)
+    const r = zebra ? [H * 0.06, H * 0.15, H * 0.065] : [H * 0.05, H * 0.115, H * 0.055], root = at(0.07, 0.045, side * 0.085), rot = [side * 0.26, -side * 0.45, -0.08];
+    const [cx, sx, cy, sy, cz, sz] = [Math.cos(rot[0]), Math.sin(rot[0]), Math.cos(rot[1]), Math.sin(rot[1]), Math.cos(rot[2]), Math.sin(rot[2])];
+    const Y = { x: -sz * cy, y: cz * cx - sz * sy * sx, z: cz * sx + sz * sy * cx }, mid = [root[0] + Y.x * r[1] * 0.85, root[1] + Y.y * r[1] * 0.85, root[2] + Y.z * r[1] * 0.85]; // (pinnaAt's up, turned by rot)
+    if (side > 0) m.earMarks = { base: [root[0] + r[0] * 0.9, root[1]], tip: [mid[0] + Y.x * r[1], mid[1] + Y.y * r[1]] }; // (review tools: the ear's front root and tip)
+    pinnaAt(m, mid, r, rot, s.color, { ...hd, shape: 'leaf', inner: zebra ? shade(s.color, -0.15) : s.mealy, tip: s.dark, tipAt: 0.85 });
+  }
+  const from = at(0.36, 0.22), mid = at(0.9, 0.14);
+  for (const side of [1, -1]) {
+    // the "toad eye": a heavy brow laid on the head over the eye, hooding it
+    const z = side * 0.19;
+    if (!zebra) surfaceStrip(m, [m.headGeo], from, [at(0.28, 0.09, z), at(0.33, 0.075, z), at(0.39, 0.08, z), at(0.44, 0.105, z * 0.95)],
+      { ...hd, width: [er * 1.0, er * 1.4, er * 1.4, er * 1.0], lift: [er * 0.25, er * 0.45, er * 0.45, er * 0.25], strength: [0.15, 0.25, 0.25, 0.15], color: s.mealy || s.belly });
+    // a nostril: a large dark opening slanting down the side of the muzzle's end, sunk so only its
+    // face shows, under a soft fold of the nostril's wing
+    const nz = side * 0.1, c = at(0.935, 0.085, nz * 0.92), slant = F.ang + 0.15;
+    m.ell([c[0], c[1], c[2]], [F.Lh * 0.042, F.Lh * 0.022, F.Lh * 0.03], zebra ? '#0e0b0a' : '#2a1c14', { ...hd, lo: true, rot: [0, side * 0.5, slant] });
+    surfaceStrip(m, [m.headGeo], mid, [at(0.89, 0.06, nz * 0.9), at(0.915, 0.045, nz), at(0.95, 0.05, nz * 1.05), at(0.975, 0.08, nz * 0.9)],
+      { ...hd, width: [er * 0.4, er * 0.6, er * 0.6, er * 0.4], lift: [er * 0.08, er * 0.18, er * 0.16, er * 0.06], strength: 0 });
+    // the lip line, from under the nose back to the corner of the mouth
+    surfaceStrip(m, [m.headGeo], mid, [at(1.0, 0.19, side * 0.02), at(0.97, 0.195, side * 0.08), at(0.92, 0.2, side * 0.11), at(0.86, 0.19, side * 0.11)],
+      { ...hd, width: er * 0.22, strength: [0.25, 0.4, 0.4, 0.15], color: zebra ? '#0e0b0a' : '#3a2a20' });
+  }
+  m.noseAt = at(1.0, 0.14).slice(0, 2); m.browAt = at(0.33, -0.02).slice(0, 2); // (review tools)
+}
+
 function deerEye() {
   const iris = col('#3a2418'), pupil = col('#0d0907'), rim = col('#0b0806'), o = col('#000').clone();
   const n = [0.45, 0.05, 0.89], nl = Math.hypot(...n);
@@ -1215,58 +1255,34 @@ const MAMMALS = {
       : () => pixelCoat('zebra', () => light, [-0.7], dark, belly);
     // (an Exmoor's legs: the coat's bay down to the knee, dark brown below it, no white)
     const legDark = col('#3a281b').clone(), legC = plain ? u => tmp.copy(light).lerp(legDark, smooth(0.55, 0.05, u.y)) : light; // (the body's stripes carry on down the legs, round each one)
-    // (an Exmoor's head: bay, with a pale mealy ring round each eye, soft-edged, from photos)
-    const eyeAt = [L * 0.55 + H * 0.24 * 0.42, by + H * 0.72 + H * 0.2 * 0.28, H * 0.17 * 0.8];
-    const ring = (u, p) => tmp.copy(light).lerp(mealy, smooth(H * 0.11, H * 0.055, Math.hypot(p.x - eyeAt[0], p.y - eyeAt[1], Math.abs(p.z) - eyeAt[2])) * 0.8);
-    const bands = plain ? () => solid(s.dark) : (n, w, end = 2) => pixelCoat('rings', () => light, [n, w, 0, 0, end, 2, -2, 0], dark); // (coatRings)
+    // (a horse's long head along its face line, horseHead in model-core, fitted to Commons photos of
+    // Exmoors: poll, face carried about 50 degrees down, the eye a third of the way down; a plains
+    // zebra's a little longer)
+    const F = horseFrame({ P: [L * 0.54, by + H * 0.87], ang: -0.9, Lh: H * (plain ? 0.78 : 0.82), muzzle: plain ? 0.84 : 1 }) /* (an Exmoor's muzzle short: Cole, 2026-12-05, "a little stubbier") */, eyeR = H * 0.045;
+    const eyeAt = F.at(0.36, 0.14, 0.172 - eyeR * 0.5 / F.Lh);
+    const hR = [H * 0.24, H * 0.2, H * 0.17], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28];
+    // (an Exmoor's head: bay, with a pale mealy ring round each eye and a mealy muzzle, the bridge of
+    // the nose bay nearly to the nostrils, the mealy reaching back under the chin, soft-edged, from photos)
+    const ring = (u, p) => {
+      tmp.copy(light).lerp(mealy, smooth(H * 0.09, H * 0.05, Math.hypot(p.x - eyeAt[0], p.y - eyeAt[1], Math.abs(p.z) - eyeAt[2])) * 0.7);
+      const [t, back] = F.local(p), edge = 0.8 + 0.07 * smooth(0.1, 0.0, back) - 0.07 * smooth(0.14, 0.24, back);
+      return tmp.lerp(mealy, smooth(edge - 0.05, edge + 0.04, t) * 0.92);
+    };
+    const bands = plain ? () => solid(s.dark) : (n, w, end = 2, base = () => light) => pixelCoat('rings', base, [n, w, 0, 0, end, 2, -2, 0], dark); // (coatRings)
+    // (a zebra's face: thin stripes across it from the poll down the bridge, fading into a soft dark muzzle)
+    const noseDark = col('#3a2e2a').clone(), zebraFace = () => bands(14, 0.17, 0.8, (u, p) => tmp.copy(light).lerp(noseDark, smooth(0.76, 0.9, F.local(p)[0])));
     return {
       H, leg, detail: true, fine: 2, smoothLegs: true, legSeg: 14, legR0: H * (plain ? 0.16 : 0.14), legR1: H * (plain ? 0.074 : 0.065), shoulder: 0.08, chest: plain ? 1.04 : 0.97, // (plain: an Exmoor, deep-chested on short, stout legs)
       legMotion: 0.36, bobMotion: 0.022,
-      neckPath: [[L * 0.28, by + H * 0.15, 0], [L * 0.4, by + H * 0.48, 0], [L * 0.52, by + H * 0.67, 0]], neckRadii: [[H * 0.28, H * 0.21], [H * 0.23, H * 0.17], [H * 0.17, H * 0.13]], neckSub: 8,
+      // (the neck rises steeply to the back of the head, between the poll and the throat latch, so the jowl stands out in front of it)
+      neckPath: [[L * 0.28, by + H * 0.15, 0], [L * 0.34, by + H * 0.44, 0], F.at(0.12, 0.2)],
+      neckRadii: [[H * 0.28, H * 0.21], [H * 0.19, H * 0.16], [H * 0.15, H * 0.125]], neckSub: 8,
       foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.25, r * 0.68, foot[2]], [r * 1.15, r * 0.68, r * 1.0], '#141414', o),
       coat: stripes, legColor: legC, headColor: null,
-      head: [L * 0.55, by + H * 0.72], headR: [H * 0.24, H * 0.2, H * 0.17], snout: H * 0.04, muzzle: light, nose: false,
-      ears: 'none', eyeR: H * (plain ? 0.04 : 0.035),
-      ...(plain ? { headPaint: ring, eyeColor: deerEye(), eyeFar: '#1c130d', eyeOut: 0.8 } : {}), // (a horse's dark eye with a wide, flat pupil, as a deer's)
-      face: (m, hp, hr, hd) => {
-        if (plain) {
-          // a thick dark mane standing along the crest from the withers to the poll, and a forelock
-          // falling over the forehead between the ears
-          const hair = u => tmp.copy(dark).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(u.z * 9 + u.x * 4)));
-          tube(m, [[L * 0.2, by + H * 0.5, 0], [L * 0.33, by + H * 0.71, 0], [hp[0] - hr[0] * 0.7, hp[1] + hr[1] * 0.85, 0]], [[H * 0.07, H * 0.05], [H * 0.115, H * 0.062], [H * 0.075, H * 0.045]], hair, { ...hd, sub: 10, seg: 10 });
-          tube(m, [[hp[0] - hr[0] * 0.45, hp[1] + hr[1] * 0.95, 0], [hp[0] + hr[0] * 0.15, hp[1] + hr[1] * 0.9, 0], [hp[0] + hr[0] * 0.6, hp[1] + hr[1] * 0.45, 0]], [[H * 0.05, H * 0.055], [H * 0.04, H * 0.06], [H * 0.012, H * 0.03]], hair, { ...hd, sub: 5, seg: 8 });
-          // the "toad eye": a heavy brow laid on the head over each eye, hooding it
-          const e = [hp[0] + hr[0] * 0.42, hp[1] + hr[1] * 0.28, hr[2] * 0.8], er = H * 0.04, from = [hp[0], hp[1], 0];
-          for (const side of [1, -1]) {
-            const z = side * e[2];
-            surfaceStrip(m, [m.headGeo], from, [[e[0] - er * 1.8, e[1] + er * 1.0, z * 1.1], [e[0] - er * 0.6, e[1] + er * 1.25, z * 1.08], [e[0] + er * 0.6, e[1] + er * 1.2, z * 1.0], [e[0] + er * 1.6, e[1] + er * 0.8, z * 0.88]],
-              { ...hd, width: [er * 1.0, er * 1.4, er * 1.4, er * 1.0], lift: [er * 0.3, er * 0.6, er * 0.6, er * 0.3], strength: [0.2, 0.3, 0.3, 0.2], color: s.mealy || s.belly });
-          }
-        } else tube(m, [[L * 0.25, by + H * 0.52, 0], [L * 0.34, by + H * 0.7, 0], [hp[0] - hr[0] * 0.6, hp[1] + hr[1] * 0.86, 0]], [[H * 0.06, H * 0.023], [H * 0.09, H * 0.03], [H * 0.04, H * 0.023]], bands(7, 0.25), { ...hd, sub: 10, seg: 8 });
-        for (const side of [-1, 1]) { // (an Exmoor's ears small, thick and neat, pale hair inside)
-          const ear = [hp[0] - H * 0.08, hp[1] + H * (plain ? 0.22 : 0.26), side * H * 0.14];
-          pinnaAt(m, ear, plain ? [H * 0.055, H * 0.115, H * 0.05] : [H * 0.065, H * 0.17, H * 0.05], [side * 0.28, 0, -0.1], s.color, { ...hd, shape: 'leaf', inner: plain ? s.mealy : shade(s.color, -0.15), tip: s.dark, tipAt: 0.85 });
-        }
-        // a long horse face angled down, thin stripes across the bridge, ending in a soft dark muzzle
-        const a = -0.62, c = Math.cos(a), sn = Math.sin(a), at = d => [hp[0] + c * d, hp[1] + sn * d, 0];
-        if (plain) {
-          // one face from the forehead down to the muzzle, slimming below the eyes and filling out a
-          // little at the soft muzzle, which fades to the pale mealy colour (no separate nose piece)
-          const up = [-sn, c, 0];
-          tube(m, [at(-H * 0.06), at(H * 0.16), at(H * 0.36), at(H * 0.5)], [[H * 0.185, H * 0.155], [H * 0.145, H * 0.12], [H * 0.12, H * 0.105], [H * 0.12, H * 0.112]],
-            u => tmp.copy(light).lerp(mealy, smooth(0.15, 0.7, u.x)), { ...hd, up, sub: 5, seg: 14, capRings: 3, capLen: 0.8 });
-        } else {
-          m.ell(at(H * 0.24), [H * 0.3, H * 0.15, H * 0.13], bands(4.1, 0.19, 0.775), { ...hd, rot: [0, 0, a] });
-          const nose = col('#3a2e2a'), soft = u => tmp.copy(light).lerp(nose, smooth(-0.6, 0.3, u.x)); // fading from white into the dark nose
-          m.ell(at(H * 0.45), [H * 0.13, H * 0.125, H * 0.115], soft, { ...hd, rot: [0, 0, a] });
-        }
-        const tip = at(H * (plain ? 0.58 : 0.55));
-        if (!plain) for (const side of [1, -1]) { // dark eyes set into the side of the head
-          m.ell([hp[0] + hr[0] * 0.35, hp[1] + hr[1] * 0.15, side * hr[2] * 0.92], [H * 0.04, H * 0.04, H * 0.025], '#15110e', { ...hd, lo: true, gloss: 2 });
-          m.ell([hp[0] + hr[0] * 0.42, hp[1] + hr[1] * 0.25, side * hr[2] * 1.02], [H * 0.012, H * 0.012, H * 0.008], '#f4f2ea', { ...hd, lo: true });
-        }
-        for (const side of [1, -1]) m.ell([tip[0] - H * (plain ? 0.012 : 0), tip[1] + H * 0.01, side * H * 0.045], plain ? [H * 0.01, H * 0.018, H * 0.014] : [H * 0.015, H * 0.022, H * 0.02], plain ? '#3a2a20' : '#141010', { ...hd, lo: true }); // (an Exmoor's: small, soft, dark brown in the mealy muzzle)
-      },
+      head: hP, headR: hR, snout: H * 0.04, muzzle: light, nose: false,
+      ears: 'none', eyeR, horse: F, headPaint: plain ? ring : zebraFace(), eyeOut: eyeAt[2] / hR[2],
+      eyeColor: deerEye(), eyeFar: plain ? '#1c130d' : '#15110e', // (a horse's dark eye with a wide, flat pupil, as a deer's)
+      face: (m, hp, hr, hd) => horseFace(m, F, s, hd, eyeR, plain ? null : bands(7, 0.25)),
       tail: plain ? (m, b) => {
         // an Exmoor's full dark tail, hanging to the hocks, with a fan of short thick hair at its root
         // (the "ice tail", shedding snow and rain), growing out of the rump below the topline

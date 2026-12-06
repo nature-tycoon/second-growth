@@ -181,7 +181,7 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - Shape options in `quadruped()` (`js/render3d/animals/model-core.js`), each defaulting to the old
   look so one species can use it without changing the rest: `legRoot`, `thighBack`, `stifle`, `paw`,
   `legSub`, `eyeFwd`, `eyeOut`, `eyeColor`, `noseColor`, `muzzleDepth`, `jawDepth`, `brow`, `earTurn`,
-  `earUp`, `earSide`, `earFwd`, `earTurn` (pointed ears too), `earWidth`, `browAt`, `bridge`, `pads`, `surfaceStrip` (marks and ridges on the head), `noseSize`, `headSeg`, `eyeFar`, `flatBack`, `thighZ`, `thighUp`, `thighTaper`, `hindX`, `hump` (a withers hump in the body's own topline), `disc` (a pig's straight snout ending in a flat disc), `rumpW`, `earRise`, ear shape `deer`, `neckPath`/`neckRadii`, plus the older `hip`, `shoulder`, `chest`, `haunch`,
+  `earUp`, `earSide`, `earFwd`, `earTurn` (pointed ears too), `earWidth`, `browAt`, `bridge`, `pads`, `surfaceStrip` (marks and ridges on the head), `noseSize`, `headSeg`, `eyeFar`, `flatBack`, `thighZ`, `thighUp`, `thighTaper`, `hindX`, `hump` (a withers hump in the body's own topline), `disc` (a pig's straight snout ending in a flat disc), `horse` (a horse's long head lofted along its face line, `horseFrame`/`horseHead`), `rumpW`, `earRise`, ear shape `deer`, `neckPath`/`neckRadii`, plus the older `hip`, `shoulder`, `chest`, `haunch`,
   `tuck`, `sag`, `wide`. Add a new option there rather than a per-species branch, defaulted off.
 - A species-specific look goes behind a trait or a sprite field (the cougar: the plain coat), never a
   species name (`node tools/species-name-count.mjs`).

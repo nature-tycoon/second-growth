@@ -659,6 +659,69 @@ function headLoft(m, hp, hr, snout, sn, paint, muzzlePaint, o, hd) {
   m.headGeo = m.parts[m.parts.length - 1]; // (the head as built and painted, for marks laid on it: surfaceStrip)
 }
 
+// A horse's head (horse: the zebra builder's equids), from Commons photos of Exmoor ponies and the
+// horse's skull: one loft built along the face's own line, from the poll (t 0) to the muzzle tip
+// (t 1), never a skull ball with a face joined on. Side on: a straight front line from the broad
+// forehead to the nose; under it a big, flat cheek over a deep, round jowl behind and below the eye,
+// the lower jaw running forward from it, slimming to the chin groove; a short, deep muzzle with the
+// lips and chin filling out its end. Head on: widest across the forehead at the eyes, the cheeks
+// flat, narrowing in a wedge to the muzzle. f: { P (the poll, model x and y), ang (the face line's
+// angle, below 0 down), Lh (the head's length) }; `back` is how far behind the front line, z out to
+// the side, both shares of Lh. Paint gets u as headLoft's (u.x -1 at the poll to 1 at the nose).
+function horseFrame(f) {
+  // (muzzle: the face from the middle on drawn shorter (below 1) or longer, so a stubbier muzzle keeps the eyes, ears and jowl where they are)
+  const { P, Lh } = f, d = [Math.cos(f.ang), Math.sin(f.ang)], n = [-d[1], d[0]], mk = f.muzzle ?? 1;
+  const along = t => t < 0.55 ? t : 0.55 + (t - 0.55) * mk, back = a => a < 0.55 ? a : 0.55 + (a - 0.55) / mk;
+  return {
+    ...f, d, n, along,
+    at: (t, b, z = 0) => { const a = along(t); return [P[0] + Lh * (d[0] * a - n[0] * b), P[1] + Lh * (d[1] * a - n[1] * b), Lh * z]; },
+    local: p => { const x = p.x - P[0], y = p.y - P[1]; return [back((x * d[0] + y * d[1]) / Lh), -(x * n[0] + y * n[1]) / Lh, p.z / Lh]; },
+  };
+}
+// [t, top (behind the front line), depth, half-width across the top, across the bottom], shares of Lh
+const HORSE_HEAD = [
+  [0.00, 0.06, 0.14, 0.08, 0.07], [0.07, 0.02, 0.29, 0.09, 0.12], [0.17, 0.0, 0.44, 0.12, 0.165], [0.28, 0.0, 0.53, 0.175, 0.17],
+  [0.38, 0.0, 0.51, 0.205, 0.145], [0.5, 0.008, 0.44, 0.17, 0.125], [0.62, 0.012, 0.39, 0.14, 0.11], [0.74, 0.008, 0.34, 0.12, 0.102],
+  [0.82, 0.004, 0.32, 0.117, 0.1], [0.9, 0.004, 0.335, 0.125, 0.11], [0.96, 0.015, 0.325, 0.118, 0.106], [1.0, 0.04, 0.29, 0.1, 0.095],
+];
+function horseHead(m, f, paint, o, hd) {
+  const F = f.at ? f : horseFrame(f), prof = f.profile || HORSE_HEAD, { Lh, d, n } = F;
+  const row = t => { // (smooth through the table: Catmull-Rom)
+    let k = 0; while (k < prof.length - 2 && t > prof[k + 1][0]) k++;
+    const a = prof[Math.max(0, k - 1)], b = prof[k], c = prof[k + 1], e = prof[Math.min(prof.length - 1, k + 2)], s = Math.min(1, Math.max(0, (t - b[0]) / (c[0] - b[0]))), s2 = s * s, s3 = s2 * s;
+    return [1, 2, 3, 4].map(i => 0.5 * (2 * b[i] + (c[i] - a[i]) * s + (2 * a[i] - 5 * b[i] + 4 * c[i] - e[i]) * s2 + (3 * b[i] - a[i] - 3 * c[i] + e[i]) * s3));
+  };
+  const R = m.seg(o.detail ? 34 : 22), A = m.seg(o.detail ? 24 : 16), pos = [], idx = [], u = [];
+  const sq = o.horseSquare ?? 2.7; // (how square the cross-section: flat cheeks and a flat forehead)
+  for (let i = 0; i <= R; i++) {
+    const s = i / R, t = (1 - Math.cos(Math.PI * s)) / 2; // (rings closer at the ends, where it rounds off)
+    let [top, depth, wt, wb] = row(t);
+    // rounded off at the poll (softly, into the neck) and the muzzle's tip, both closing on the middle of the ring
+    const k = Math.sqrt(Math.max(0, 1 - Math.max(0, (0.12 - t) / 0.12) ** 2)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.9) / 0.1) ** 2));
+    const mid = top + depth / 2, hh = depth / 2 * k; wt *= k; wb *= k;
+    const ux = 2 * t - 1, ur = Math.sqrt(Math.max(0, 1 - ux * ux));
+    for (let j = 0; j <= A; j++) {
+      const a = j / A * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), e = v => Math.sign(v) * Math.abs(v) ** (2 / sq);
+      const back = mid - e(c) * hh, w = wb + (wt - wb) * smooth(-0.9, 0.7, c), z = e(sn) * w;
+      // (the lips and chin reach on past the nostrils along the face: the muzzle's end slants back
+      // from the nose to the chin, as in profile photos, not square across the head's line)
+      const ts = t + (o.horseChin ?? 0.3) * smooth(0.72, 0.98, t) * (back - top);
+      const ta = F.along(ts), x = F.P[0] + Lh * (d[0] * ta - n[0] * back), y = F.P[1] + Lh * (d[1] * ta - n[1] * back);
+      pos.push(x, y, Lh * z);
+      u.push(ux, c * ur, sn * ur);
+    }
+  }
+  for (let i = 0; i < R; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const nm = g.attributes.normal, v = V(0, 0, 0); // (each ring's seam: one normal, or it shows)
+  for (let i = 0; i <= R; i++) { const a = i * (A + 1), b = a + A; v.set(nm.getX(a) + nm.getX(b), nm.getY(a) + nm.getY(b), nm.getZ(a) + nm.getZ(b)).normalize(); nm.setXYZ(a, v.x, v.y, v.z); nm.setXYZ(b, v.x, v.y, v.z); }
+  const unitG = new THREE.BufferGeometry(); unitG.setAttribute('position', new THREE.Float32BufferAttribute(u, 3));
+  m.add(g, new THREE.Matrix4(), typeof paint === 'function' ? paint : solid(paint), { ...hd, paintGeo: unitG });
+  m.headGeo = m.parts[m.parts.length - 1];
+  return F;
+}
+
 function quadruped(m, s, o) {
   const L = s.len, H = o.H, leg = o.leg, W = o.wide ?? 1;
   const by = leg + H * 0.5;
@@ -788,7 +851,8 @@ function quadruped(m, s, o) {
   if (o.roundHead) { // (a ball for the skull and another for the muzzle, for a species the shaped head doesn't suit)
     m.ell(hp, hr, hc, hd);
     if (!o.noMuzzle) m.ell([sn[0] + o.snout * 0.3, sn[1], 0], [o.snout, hr[1] * 0.55, hr[2] * 0.58], o.muzzle || hc, hd);
-  } else headLoft(m, hp, hr, o.noMuzzle ? 0 : o.snout, sn, hc, o.muzzle, o, hd);
+  } else if (o.horse) m.horse = horseHead(m, o.horse, hc, o, hd); // (horse: a horse's long head along its face line; the builder's face() places the rest on m.horse)
+  else headLoft(m, hp, hr, o.noMuzzle ? 0 : o.snout, sn, hc, o.muzzle, o, hd);
   m.noseAt = [o.nose !== false ? sn[0] + o.snout * 1.22 + hr[1] * 0.2 : sn[0] + o.snout * 1.3, sn[1] + hr[1] * 0.1]; m.browAt = [hp[0] + hr[0] * 0.2, hp[1] + hr[1]]; // (for review tools)
   if (o.nose !== false) m.ell([sn[0] + o.snout * 1.22, sn[1] + hr[1] * 0.1, 0], [hr[1] * 0.2 * (o.noseSize ?? 1), hr[1] * 0.17 * (o.noseSize ?? 1), hr[1] * 0.22 * (o.noseSize ?? 1)], o.noseColor ?? '#1c1714', { ...hd, lo: true, gloss: 1 });
   eyes(m, hp, hr[0] * (o.eyeFwd ?? 0.42), hr[1] * 0.28, hr[2] * (o.eyeOut ?? 0.78), o.eyeR ?? Math.max(0.55, H * 0.045), P.HEAD, neck, o.eyeFar && !m.close ? o.eyeFar : o.eyeColor); // (eyeFar: a plain colour on the usual model, where a painted eye is a pixel or two: a herd animal's)
@@ -852,4 +916,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SCALE, SPH, SPH_HI, SPH_XL, cells, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
