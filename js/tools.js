@@ -153,7 +153,7 @@ export function createTools(catalog) {
       // a sown farm ley (exotic groundcover: the Weald's ryegrass) is harrowed and overseeded: groundcover
       // sown over it takes the tile. Without this the meadow brush did nothing on a map that starts all ley.
       const ley = layer === 0 && w.ground[i] && PLANTS[w.ground[i]].exotic;
-      if (ids[i] && !ley) return null;
+      if (ids[i] && !ley) { if (stroke) stroke.occupied = (stroke.occupied || 0) + 1; return null; } // (counted, so a stroke that planted nothing can say why: tool-actions notifyOutcome)
       if (!inFence && rng() > density) return null;
       if (spaced && stroke?.count && (rng() > 0.78 || besidePlanted(w, i, stroke))) return null;
       // each seed ends up where it suits best: weight by suitability

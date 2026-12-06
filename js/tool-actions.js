@@ -146,7 +146,7 @@ export class ToolActions {
       g.flags.trailHint = true;
       g.notify('Visitors need a way in: build a Trailhead parking lot right beside a road, then connect your trail to it.', 'warn');
     }
-    if (stroke.locked != null && !stroke.count && map.lockedNote) g.notify(map.lockedNote(g, stroke.locked), 'info');
+    if (stroke.locked != null && !stroke.count) { const t = map.lockedNote ? map.lockedNote(g, stroke.locked) : tool.species ? 'That ground is outside your land, so nothing can be planted there.' : ''; if (t) g.notify(t, 'info'); }
     // (Fill & grade levels roads and gravel but leaves them: a road or gravel lot comes up with Demolish, a crust with Loosen soil)
     if ((stroke.laidGravel != null || stroke.road != null) && !g.flags.gravelGradeHint) { g.flags.gravelGradeHint = true; g.notify('Fill & grade levels roads and gravel but leaves them in place. To take up a road or a gravel lot people laid, use Remove → Demolish.', 'info'); }
     if (stroke.gravel != null && map.hardpan && !g.flags.crustGradeHint) { g.flags.crustGradeHint = true; g.notify('Fill & grade levels the crust but doesn\'t break it. To break it, use Loosen soil or Half-moon pits.', 'info'); }
@@ -156,6 +156,11 @@ export class ToolActions {
       g.notify('Fill & grade levels everything to the height where your stroke starts, and stops where the ground is more than a few metres higher or lower. Start a new stroke there to grade it at its own level.', 'info');
     }
     if (stroke.broke) g.notify(brokeLine(g), 'warn');
+    // (a planting stroke that put in nothing, or little, because the ground already holds a plant of its layer: said once, in plain words)
+    if (tool.species && !stroke.broke && stroke.occupied && !stroke.unsuitable) {
+      if (!stroke.count) g.notify('This ground is already planted. Pick bare ground, or clear the old plants first.', 'info');
+      else if (stroke.occupied >= 6 && stroke.occupied > 2 * stroke.count) g.notify('Most of this ground is already planted, so only a few tiles took.', 'info');
+    }
     if (!stroke.count && stroke.unsuitable && tool.species) {
       const { limits, better } = stroke.lastBad != null ? refusal(g, stroke.lastBad, tool) : { limits: [], better: null };
       // (the tool that suits comes before the reasons: a phone shows two lines of a warning)

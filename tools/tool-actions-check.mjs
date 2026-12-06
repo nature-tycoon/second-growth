@@ -313,4 +313,29 @@ check('pnw: Fill & grade beside a creek leaves the creek, and a filled pond tile
   assert.ok(Math.min(...w.corners(px, py)) > surface, 'a filled pond tile sits under the pond\'s water');
 });
 
+// A planting stroke that plants nothing says why, once (already planted), and says nothing when it plants
+for (const map of BIOME_LIST.map(b => b.id)) check(`${map}: a planting stroke over planted ground says so once`, () => {
+  g.newGame(1987, 'free', 'standard', map);
+  const w = g.world, canEdit = i => !g.mapDefinition.canEdit || g.mapDefinition.canEdit(g, i);
+  const tool = Object.values(g.catalog.tools).find(t => t.species?.length && g.catalog.plant[t.species[0]].layer === 0 && t.cost > 0);
+  if (!tool) return;
+  const open = [];
+  for (let i = 0; i < w.n && open.length < 12; i++) if (canEdit(i) && !w.ground[i] && w.struct[i] < 0 && !isWater(w.terrain[i])) open.push(i);
+  const filler = g.catalog.plants.find(p => p?.layer === 0 && !p.sod && !p.exotic && !p.invasive)?.key;
+  g.money = 1e6;
+  const said = [];
+  g.on('notify', n => said.push(n.text));
+  const actions = new ToolActions(g);
+  for (const i of open) w.setPlant(i, g.catalog.plant[filler], 0.5);
+  const s = actions.apply(tool.key, open);
+  assert.equal(s.count, 0);
+  assert.equal(s.occupied, open.length);
+  assert.equal(said.filter(t => /already planted/.test(t)).length, 1);
+  // bare ground: planted normally, no note
+  said.length = 0;
+  for (const i of open) { w.ground[i] = 0; w.groundG[i] = 0; }
+  const ok = actions.apply(tool.key, open);
+  if (ok.count) assert.equal(said.filter(t => /already planted/.test(t)).length, 0);
+});
+
 console.log(`${checks} shared player-action checks passed.`);
