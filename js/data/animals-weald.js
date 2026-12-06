@@ -155,7 +155,7 @@ export default function buildWealdAnimals(def) {
     def({ key: 'hare', kg: 3.5, name: 'Brown hare', sci: 'Lepus europaeus', group: 'Mammals', move: 'ground',
       speed: 2.1, hr: 30, max: 8, groupSize: [1, 2], sources: ['W', 'E', 'N'], mig: 0.35, breed: [0, 1, 2, 3, 4], litter: [1, 3], life: 4, mature: 0.4,
       suit: (W, i) => w[W.habitat[i]] * (W.distCover[i] >= 2 ? 1 : 0.5),
-      sprite: { kind: 'rabbit', len: 24, color: '#9a7a52', belly: '#e8e0d0', show: 1.3 },
+      sprite: { kind: 'rabbit', hare: true, len: 24, color: '#a87a4a', dark: '#6e5434', belly: '#efe8dc', show: 1.3 }, // (its own build: long legs, long black-tipped ears, amber eyes)
       desc: 'Long-legged and black-tipped ears. In March the hares "box" in the open fields; the leverets lie out in the grass with no burrow at all.',
       hint: 'Wide open grassland.' });
   }
@@ -314,11 +314,16 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'buzzard', soar: true, name: 'Common buzzard', sci: 'Buteo buteo', group: 'Birds', move: 'fly',
+    def({ key: 'buzzard', soar: true, hovers: true, name: 'Common buzzard', sci: 'Buteo buteo', group: 'Birds', move: 'fly',
       speed: 3, hr: 260, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [1], litter: [1, 3], life: 12,
       prey: ['rabbit', 'vole'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 4, 0.5),
-      sprite: { kind: 'raptor', size: 22, color: '#6a4a30', breast: '#e0d0b8', head: '#6a4a30', tail: '#8a6a4a', tailBars: '#3a2a1e', bill: '#3a3632' },
+      // Stockier than a red-tailed hawk: a rounder head, broad wings held in a shallow V when it soars,
+      // a short, broad, finely barred grey-brown tail; brown with a pale band across the breast, and
+      // under the wing pale flight feathers, a dark patch at the bend and a dark trailing edge.
+      sprite: { kind: 'raptor', size: 22, color: '#5e4330', breast: '#6e4e36', breastBand: '#e6d9c0', head: '#5e4330', tail: '#8a7864', tailBars: '#4a3b2e', bill: '#3a3632',
+        headR: 0.172, headLong: 0.97, bodyR: [0.47, 0.285, 0.255], chord: 0.36, wingV: 0.17,
+        tailLength: 0.34, tailWidth: 0.235, tailFan: 0.4, tailGraduation: 0, carpal: '#ebe3d4', wrist: '#2c1f16', lining: '#6a4a32' },
       desc: 'Mewing as it circles over the fields. Hunts rabbits and voles from a fence post or the air, and eats worms and carrion when it has to.',
       hint: 'Open grassland with trees to perch and nest in.' });
   }
@@ -372,7 +377,8 @@ export default function buildWealdAnimals(def) {
       prey: ['vole', 'dormouse'], preyPer: 10,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, (g.bigTrees * 0.2 + g.snagCount + g.nestboxCount * 2) / 5),
-      sprite: { kind: 'owl', size: 19, color: '#8a5a34', breast: '#c8a070', head: '#8a5a34' },
+      // (a round face with no ear tufts, big dark eyes, pale brows; rufous brown, mottled and streaked)
+      sprite: { kind: 'owl', size: 19, color: '#8a5634', breast: '#c4996a', head: '#8a5634', disc: '#b4875c', brows: '#c9a77e', mottled: true },
       desc: 'The "tu-whit tu-whoo" of the woods at night: the female\'s "ke-wick" and the male\'s hoot. Nests in hollow oaks.',
       hint: 'Woodland with old, hollow trees.' });
   }

@@ -79,6 +79,7 @@ function squirrel(m, s) {
 }
 
 function rabbit(m, s) {
+  if (s.hare) { hare(m, s); return; }
   const fur = grad(s.color, s.belly, -0.3, 0.45);
   // round, low body: a big rump behind a smaller chest
   m.ell([-0.6, 4.4, 0], [4.4, 3.6, 3.3], fur, { rot: [0, 0, 0.22] });
@@ -101,6 +102,46 @@ function rabbit(m, s) {
     const hip = [-2.2, 4.2, side * 1.6], hl = { part: side > 0 ? P.LEG_BL : P.LEG_BR, pivot: hip };
     m.ell([-2.4, 2.85, side * 1.85], [2.6, 2.4, 1.5], fur, hl);
     paw(m, [-1.0, 0.5, side * 1.9], [2.3, 0.55, 0.75], shade(s.belly, 0.05), hl);
+  }
+}
+
+// A hare (sprite hare): not a big rabbit. A rangy runner standing high on long, thin legs, its back
+// sloping down from a high rump to the shoulders; a longer face with big amber eyes set high on the
+// head; ears far longer than the head with black tips; a tail black on top and white beneath, held
+// down. Its coat grizzled: darker along the back, warm on the flanks, white below.
+function hare(m, s) {
+  const L = 1.7; // (how much higher it stands than a rabbit, in the builder's units)
+  const back = col(s.dark || shade(s.color, -0.2)), flank = col(s.color), belly = col(s.belly);
+  const fur = u => tmp.copy(belly).lerp(flank, smooth(-0.55, -0.1, u.y)).lerp(back, smooth(0.35, 0.85, u.y));
+  m.ell([-0.9, 4.3 + L, 0], [4.5, 3.0, 2.75], fur, { rot: [0, 0, 0.16] });  // the long body and high rump
+  m.ell([2.4, 4.75 + L, 0], [2.5, 2.45, 2.25], fur, { rot: [0, 0, -0.25] }); // a deep, narrow chest
+  const tp = { part: P.TAIL, pivot: [-4.6, 4.6 + L, 0] }; // (black on top, white beneath, held down)
+  m.ell([-5.0, 4.4 + L, 0], [0.75, 1.15, 0.85], u => u.x < 0.1 && u.y > -0.2 || u.y > 0.35 ? col('#1a1714') : col('#f2eee6'), { ...tp, rot: [0, 0, 0.5] });
+  const neck = [3.4, 6.0 + L, 0], hd = { part: P.HEAD, pivot: neck }, hp = [4.9, 7.2 + L, 0];
+  m.ell(hp, [2.35, 1.85, 1.7], fur, { ...hd, rot: [0, 0, -0.2] });
+  m.ell([6.6, 6.55 + L, 0], [1.3, 0.95, 1.0], u => tmp.copy(belly).lerp(flank, smooth(-0.2, 0.5, u.y)), hd); // the longer muzzle, paler beneath
+  m.ell([7.75, 6.75 + L, 0], [0.26, 0.22, 0.28], '#6e4a40', { ...hd, lo: true });
+  for (const side of [1, -1]) {
+    // big amber eyes high on the side of the head, a pale ring round them
+    m.ell([5.25, 7.85 + L, side * 1.38], [0.78, 0.74, 0.3], shade(s.belly, -0.05), { ...hd, lo: true });
+    m.ell([5.3, 7.88 + L, side * 1.5], [0.6, 0.58, 0.28], '#c08a32', { ...hd, lo: true, gloss: 2 });
+    m.ell([5.38, 7.9 + L, side * 1.64], [0.32, 0.36, 0.16], '#120e0c', { ...hd, lo: true, gloss: 2 });
+    // ears far longer than the head, held up and back, the tips black
+    // (pinnaAt takes the ear's middle: placed from its root on top of the skull, sunk a little into
+    // it, so the long ear can't reach down through the head)
+    const er = 3.6, tilt = 0.42, root = [3.7, 8.45 + L, side * 0.75], up = er * 0.85;
+    pinnaAt(m, [root[0] - Math.sin(tilt) * up, root[1] + Math.cos(tilt) * up, root[2]], [0.36, er, 0.8], [side * -0.12, 0, tilt], shade(s.color, 0.05), { ...hd, shape: 'leaf', cup: 0.45, tip: '#141210', tipAt: 0.84 });
+  }
+  for (const side of [1, -1]) {
+    // long, thin forelegs, straight under the chest
+    const sh = [3.0, 4.2 + L, side * 1.15], fl = { part: side > 0 ? P.LEG_FL : P.LEG_FR, pivot: sh };
+    m.limb(sh, [3.55, 0.45, side * 1.2], 0.62, 0.36, fur, fl);
+    paw(m, [3.85, 0.32, side * 1.2], [0.6, 0.3, 0.42], shade(s.belly, -0.05), fl);
+    // a long, lean thigh and the long hind foot under it
+    const hip = [-2.4, 4.4 + L, side * 1.45], hl = { part: side > 0 ? P.LEG_BL : P.LEG_BR, pivot: hip };
+    m.ell([-2.5, 3.2 + L * 0.75, side * 1.6], [2.5, 2.7, 1.25], fur, { ...hl, rot: [0, 0, 0.5] });
+    m.limb([-3.4, 2.3, side * 1.6], [-2.7, 0.7, side * 1.65], 0.55, 0.42, fur, hl);
+    paw(m, [-1.2, 0.45, side * 1.65], [2.6, 0.45, 0.6], shade(s.color, -0.1), hl);
   }
 }
 

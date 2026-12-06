@@ -223,7 +223,7 @@ export function perchLimb(A, c) {
 //    The cycles run on the simulation's phase, so they keep time with the wingbeats and pause with it.
 const SOAR_BANK = 0.35; // (a circling hawk leans into its turn)
 const BANK_MAX = { soar: 0.5, bound: 0.4, swoop: 0.85, steady: 0.25 }, BANK_GAIN = { soar: 0.35, bound: 0.35, swoop: 0.7, steady: 0.3 };
-const FLARE_H = 1.4, REACH_H = 0.5, FLARE_PITCH = 0.5, FLARE_BEAT = 1.2, CLIMB_PITCH = 0.15;
+const FLARE_H = 1.4, REACH_H = 0.5, FLARE_PITCH = 0.5, FLARE_BEAT = 1.2, CLIMB_PITCH = 0.15, HOVER_PITCH = 0.4;
 const BOUND = { beats: 5, flap: 0.5, dip: 0.35 }, GLIDE = { beats: 11, flap: 0.36 };
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
@@ -248,9 +248,11 @@ export function flightPose(c) {
   // Climbing away (taking off, or out over the crowns), it beats harder too.
   const powerTo = flying && !soaring && !a.passing && !landing ? clamp(((st.birdVy || 0) - 0.2) / 1.3, 0, 1) : 0;
   st.power += (powerTo - st.power) * Math.min(1, k * 2);
-  const effort = Math.max(st.flare, st.power * 0.6);
+  // Hovering over its prey before the drop (a buzzard, trait hovers): beating hard, body raised.
+  st.hover = (st.hover || 0) + ((a.hunt?.hover ? 1 : 0) - (st.hover || 0)) * Math.min(1, k * 3);
+  const effort = Math.max(st.flare, st.power * 0.6, st.hover * 0.7);
   // Its style, in cruising flight only.
-  const cruising = flying && st.fly > 0.9 && !soaring && !a.passing && !(a.stoop > 0) && !comingIn && a.fishing == null;
+  const cruising = flying && st.fly > 0.9 && !soaring && !a.passing && !(a.stoop > 0) && !comingIn && a.fishing == null && !a.hunt?.hover;
   const styled = style === 'bound' || style === 'soar' && !a.carry ? 1 : 0;
   st.styleW += ((cruising ? styled * (1 - effort) : 0) - st.styleW) * Math.min(1, k * 1.5);
   const cyc = style === 'bound' ? BOUND : GLIDE;
@@ -276,7 +278,7 @@ export function flightPose(c) {
     st.bank = (st.bank || 0) + (bankTo - (st.bank || 0)) * Math.min(1, k * (soaring ? 1 : 0.7));
   }
   // The flare: nose up, wings open and beating, legs forward in the last half tile (not while carrying a catch in its feet).
-  c.posePitch += (st.flarePitch = FLARE_PITCH * st.flare + CLIMB_PITCH * st.power);
+  c.posePitch += (st.flarePitch = FLARE_PITCH * st.flare + CLIMB_PITCH * st.power + HOVER_PITCH * st.hover);
   // (a duck coming down onto the water lands feet first, then tucks them: the flare wins over the
   // afloat tuck, dabblePose, until it is down)
   if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.flare > 0.002 || fold > 0.002)) {

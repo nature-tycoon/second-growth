@@ -10,7 +10,7 @@ const BIRDS = {
   woodpecker: s => ({ legH: 0.14, tilt: 0.75, span: 0.62, chord: 0.26, beak: 0.26, beakColor: '#2a2622', legColor: '#4a4440', tail: 0.5 }),
   heron: s => ({ flap: 0.9, wades: true, legH: 1.05, tilt: 0.3, span: 0.9, chord: 0.3, beak: s.stork ? 0.38 : 0.42, beakR: s.stork ? 0.05 : null, beakColor: s.bill || '#e0b030', legColor: s.stork ? '#c0543e' : '#b8a060', tail: 0.2, neck: true, head: 0.13 }), // (stork: a stouter, straight bill)
   duck: s => ({ legH: 0.08, tilt: 0.05, span: s.goose ? 0.95 : 0.6, chord: 0.24, head: s.goose ? 0.14 : s.woodduck || s.mallard ? 0.17 : 0.19, headLong: s.woodduck || s.mallard ? 1.18 : 1.05, beak: s.goose ? 0.14 : 0.2, beakColor: s.bill || '#d8a030', legColor: s.goose ? '#33322c' : '#e08a30', tail: -0.4, duck: true }),
-  raptor: s => ({ flap: 0.9, legH: 0.16, tilt: 0.52, span: 0.95, chord: 0.3, beak: 0.14, beakColor: s.bill || '#e0b030', legColor: '#e0b030', tail: 0.35, hook: true, head: 0.155, brow: true, cere: '#e8c040' }), // (brow: the bony ridge over a hawk's eye that gives it its glare)
+  raptor: s => ({ flap: 0.9, legH: 0.16, tilt: 0.52, span: 0.95, chord: s.chord ?? 0.3, beak: s.beak ?? 0.14, beakColor: s.bill || '#e0b030', legColor: '#e0b030', tail: 0.35, hook: true, head: s.headR ?? 0.155, headLong: s.headLong, body: s.bodyR, brow: true, cere: '#e8c040' }), // (brow: the bony ridge over a hawk's eye that gives it its glare; chord, headR, headLong, bodyR: a species' own build, a buzzard's broad wings, round head and stocky body)
   vulture: s => ({ flap: 0.9, legH: 0.2, tilt: 0.3, span: 0.95, chord: 0.34, beak: 0.13, beakColor: s.bill || '#2a2a2a', legColor: '#5a5650', tail: 0.2, hook: true, head: 0.12, vulture: true }),
   secretary: s => ({ flap: 0.9, legH: 1.05, tilt: 0.18, span: 1.0, chord: 0.3, beak: 0.09, beakColor: '#8a8a88', legColor: '#e2c49a', tail: 0.1, hook: true, neck: true, head: 0.13, secretary: true }),
   crane: s => ({ flap: 0.9, wades: true, legH: 0.95, tilt: 0.22, span: 1.0, chord: 0.32, beak: 0.15, beakColor: '#2a2a2a', legColor: '#3a3a3a', tail: 0.2, neck: true, head: 0.13 }),
@@ -137,6 +137,27 @@ function birdTail(m, s, o, base) {
     s.rump || s.tail || s.color, { rot: [0, 0, o.tilt] }); // (the rump coverts: a scarlet macaw's are pale blue)
 }
 
+// A buzzard's front: a brown throat and upper breast, a pale band curving across the lower breast
+// (higher at the sides, a U), and the belly below it brown again, mottled by the body's own shading.
+function breastBand(s, base) {
+  const band = col(s.breastBand);
+  return u => {
+    const x = u.x - 0.25 * Math.abs(u.z) - 0.2 * u.y, w = smooth(0.1, 0.24, x) * (1 - smooth(0.42, 0.56, x)) * (1 - smooth(-0.1, 0.2, u.y));
+    return w > 0.001 ? tmp.copy(base(u)).lerp(band, w) : base(u);
+  };
+}
+// A buzzard's underwing: dark brown lining by the body, a dark patch at the bend of the wing (the
+// carpal), pale flight feathers with a dark band along the trailing edge, the fingers dark-tipped.
+// (a: out along the span, 0-1; x: across the chord, +0.5 the leading edge)
+function buzzardUnder(s, a, x) {
+  const dark = s.wrist || shade(s.color, -0.35);
+  if (a > 0.6) return a > 0.82 || x < -0.2 && a > 0.7 ? col(dark) : col(s.carpal);    // fingers: pale at the base, dark tips
+  if (x < -0.36) return col(dark);                                                       // trailing edge
+  if (a > 0.42 && x > 0.02) return col(dark);                                            // the carpal patch at the bend
+  if (x < 0.02) return col(shade(s.carpal, a > 0.3 ? 0 : -0.06));                       // pale secondaries and primaries
+  return col(a > 0.3 ? shade(s.carpal, -0.12) : s.lining || s.color);                    // brown lining, paling toward the bend
+}
+
 function bird(m, s) {
   const S = s.size, o = BIRDS[s.kind](s), bodyBase = grad(s.color, s.breast || s.color, -0.15, 0.4);
   const detailedDuck = !!(s.woodduck || s.mallard);
@@ -152,7 +173,7 @@ function bird(m, s) {
     : s.mottled ? pixelCoat('mottled', bodyBase, [0], s.color)
     : s.fancy ? pixelCoat('duck', blocks(0.25, -9, '#794c3b'), [0.25, 24, 0.77, -9], '#efddbd', '#794c3b')
     : s.mallard ? pixelCoat('duck', blocks(0.5, -0.68, s.breast, black), [0.5, 1, 1, -0.68, black.r, black.g, black.b], s.breast, s.breast)
-    : s.bib ? u => (u.y > -0.1 || u.x > 0.62 ? col(s.color) : col(s.breast)) : grad(s.color, s.breast || s.color, -0.15, 0.4);
+    : s.bib ? u => (u.y > -0.1 || u.x > 0.62 ? col(s.color) : col(s.breast)) : s.breastBand ? breastBand(s, bodyBase) : grad(s.color, s.breast || s.color, -0.15, 0.4);
   const bodyR = (o.body || BIRD_BODY[s.kind]).map(r => r * S);
   // One streamlined body rather than a ball: a full, deep breast, a straight back, and a belly that
   // sweeps up to the vent so the rear narrows into the tail. The front half keeps the old ellipsoid,
@@ -252,9 +273,11 @@ function bird(m, s) {
       for (const side of [1, -1]) m.ell([hp[0] + hr * 0.68, hp[1] - hr * 0.08, side * hr * 0.36], [hr * 0.3, hr * 0.72, hr * 0.48], s.breast, hd);
       m.ell([hp[0] + hr * 0.95, hp[1] - hr * 0.1, 0], [hr * 0.16, hr * 0.5, hr * 0.12], shade(s.breast, -0.12), { ...hd, lo: true }); // the ridge down the middle
       eyes(m, hp, hr * 0.93, hr * 0.12, hr * 0.33, hr * 0.12, P.HEAD, neckBase, '#120c08');
-    } else if (s.barred) {
+    } else if (s.barred || s.disc) {
+      // a round face with no ear tufts and dark eyes (barred owl, tawny owl: disc, the face's own colour)
       m.ell([hp[0] + hr * 0.48, hp[1], 0], [hr * 0.56, hr * 0.9, hr * 1.02], shade(s.color, -0.2), hd);
-      for (const side of [-1, 1]) m.ell([hp[0] + hr * 0.65, hp[1], side * hr * 0.39], [hr * 0.4, hr * 0.75, hr * 0.52], s.breast, hd);
+      for (const side of [-1, 1]) m.ell([hp[0] + hr * 0.65, hp[1], side * hr * 0.39], [hr * 0.4, hr * 0.75, hr * 0.52], s.disc || s.breast, hd);
+      if (s.brows) for (const side of [-1, 1]) m.ell([hp[0] + hr * 0.96, hp[1] + hr * 0.3, side * hr * 0.24], [hr * 0.055, hr * 0.05, hr * 0.27], s.brows, { ...hd, lo: true, rot: [side * -0.5, side * -0.3, 0] }); // (a tawny owl's pale "eyebrows" meeting in a V over the bill)
       eyes(m, hp, hr * 0.97, hr * 0.1, hr * 0.4, hr * 0.13, P.HEAD, neckBase, '#17120f');
     } else {
       for (const side of [1, -1]) m.limb([hp[0] - hr * 0.1, hp[1] + hr * 0.75, side * hr * 0.45], [hp[0] - hr * 0.35, hp[1] + hr * 1.45, side * hr * 0.62], hr * 0.22, hr * 0.04, s.color, hd);
@@ -474,7 +497,7 @@ function bird(m, s) {
     // folded, a wing starts at the shoulder and reaches about to the tail tip, however long it is spread
     // (an owl's end at its tail, not below it)
     const L = Math.min(1.2 * o.span, o.owl ? 0.75 : s.kind === 'booby' ? 0.92 : o.long || 1.0), foldLen = L / (1.2 * o.span);
-    m.wing(side, [S * 0.1, by + S * 0.1, side * S * 0.14], S * o.span, S * o.chord * (shape === 'fingered' ? 1.15 : 1), S * 0.02, wc, [-S * 0.02, by, 0], shape, wrapR, o.tilt * 0.8, foldLen, S * Math.min(o.span * 0.5 * foldLen, 0.3), o.up ?? 0.55); // (resting, folded wings ride up over the back)
+    m.wing(side, [S * 0.1, by + S * 0.1, side * S * 0.14], S * o.span, S * o.chord * (shape === 'fingered' ? 1.15 : 1), S * 0.02, wc, [-S * 0.02, by, 0], shape, wrapR, o.tilt * 0.8, foldLen, S * Math.min(o.span * 0.5 * foldLen, 0.3), o.up ?? 0.55, s.wingV || 0, s.carpal ? u => buzzardUnder(s, Math.abs(u.z), u.x) : null); // (resting, folded wings ride up over the back; wingV: spread, held up in a shallow V, a buzzard's; carpal: its own underwing)
     if (detailedDuck) {
       // Shingled scapular feathers follow the folded flank and spread with the wing.
       const pivot = [S * 0.1, by + S * 0.1, side * S * 0.14], part = side > 0 ? P.WING_L : P.WING_R;

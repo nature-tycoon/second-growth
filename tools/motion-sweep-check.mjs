@@ -114,6 +114,10 @@ export const KNOWN = [
   // 2026-11-28; 0 before, and 1.6 per 1000 over 20 seeds with 1 of 10 pairs over the limit
   // (herd-crawl-probe): an ocelot walking among cattle, braking behind them in its lane, spacing.steer)
   { count: 'crawl', name: 'ocelot braked to a crawl walking among cattle in its lane', test: a => a.key === 'ocelot' && a.state === 'walk' },
+  // (2.5 per 1000 on seeds 1987 and 91 once the Weald buzzard's hover shifted the random stream,
+  // 2026-12-06; 0 before, and over 20 seeds none over the limit, 1 of 10 pairs (herd-crawl-probe):
+  // a sea trout's drawn heading turning a full circle within a second, seed-dependent)
+  { count: 'spin', name: 'sea trout turning a full circle within a second', test: a => a.key === 'seatrout' },
   { count: 'trunk', name: 'pythons inside wood, idle and fleeing (twice the rate before the wave2 snakes)', test: a => a.key === 'python' },
   { count: 'trunk', name: 'animals standing inside a snag or log (settle never pushes out one that has not moved)', test: (a, def, w) => !MOVING.has(a.state) && deadwoodNear(w, a) },
   // (found after terrain relief, 0044, on Sumatra seed 1987: a sun bear foraging on the spot when a

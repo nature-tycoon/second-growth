@@ -47,6 +47,9 @@
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
 //   crossesGround  a climber that comes down and walks over open ground to the next tree when its
 //                 canopy is only a lone tree or a few: primates (canopy-links.js groundCrossing)
+//   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
+//                 turned to it, for a moment before it drops: buzzards (animal-life.js circle phase;
+//                 drawn beating hard, body raised: actors-fly.js flightPose)
 //   jinks         a runner that escapes by cutting hard to one side as its hunter closes in, so the
 //                 faster hunter overshoots: hares, gazelles, impala, deer (animal-life.js, decision 0026)
 //   freezes      small prey that lives by cover: with a hunter in view but not yet close it freezes,
@@ -143,4 +146,4 @@ export const FLIGHT_BOUTS = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'w
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround';
