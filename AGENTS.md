@@ -73,7 +73,7 @@ Read the record for an area before changing it. Each record in [docs/decisions/]
 - [0040](docs/decisions/0040-depth-based-lens-hole.md) Tracking lens: the animal drawn faintly through cover, cover opens over its outline (at eye level only near the lens), trunks never cut, never through water, a held meal shows with it (`render3d/look-through.js`, `render3d/focus.js`)
 - [0041](docs/decisions/0041-primate-climbing-pace.md) Primate climbing pace and crown gaps (`drawnClimbPace`, `sim/canopy-links.js`, `crossGap`); among sparse trees primates climb down and walk to the next tree (`crossesGround`, `groundCrossing`, drawn by `walkerDown`; `primate-crossing-check`)
 - [0042](docs/decisions/0042-tree-impostors.md) Tree impostors: far crowns as baked cards (`render3d/tree-impostors.js`)
-- [0043](docs/decisions/0043-eating-styles.md) Eating styles, drawing only (`render3d/eating-pose.js`)
+- [0043](docs/decisions/0043-eating-styles.md) Eating styles, drawing only (`render3d/eating-pose.js`); grazers lower the whole neck so muzzles meet the grass or water (`render3d/animals/neck-dip.js`, `reachPose`; `muzzle-reach-check`)
 - [0044](docs/decisions/0044-terrain-relief.md) Terrain relief: per-map landforms, land drains downhill (`js/maps/landform.js`)
 - [0045](docs/decisions/0045-simulation-worker.md) Simulation in a Web Worker: proposed design and spike, no-go for now (`tools/sim-worker-spike.mjs`)
 - [0046](docs/decisions/0046-plant-growth-on-the-gpu.md) Plant redraw: deadwood age redraws its own tile; growth on the GPU measured and declined

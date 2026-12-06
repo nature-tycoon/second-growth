@@ -95,6 +95,8 @@
 //                 the rain; a stranded fish without it dies as its pool dries (fish-wriggle.js)
 //   fishDepth     how much water a river fish keeps to, in height levels (waterline.js fishDepth;
 //                 default FISH_DEPTH): at least its drawn body's height, so it never shows its back
+//   neckDip       false: a grazer that doesn't lower its neck to the grass (an elephant takes it with its
+//                 trunk); it keeps the old nod (render3d/animals/neck-dip.js)
 //   antlerYear    [cast, clean, spread]: an antlered male's year, in days of the game year (0 = 1 March,
 //                 ten a month): he casts on `cast`, regrows in velvet and is clean and hard on `clean`,
 //                 each animal up to `spread` days later (young ones later still). Drawing, and whether
@@ -109,7 +111,7 @@ export const KIND_TRAITS = {
   gazelle: { ...graze, jinks: true }, impala: { ...graze, jinks: true }, buffalo: graze, warthog: graze,
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true }, wildebeest: { ...graze, floats: true }, // (the migrating herds swim the river)
-  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm }, hippo: { ...graze, ...firm, floats: true },
+  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
   turtle: { ...nibble, ...firm, floats: true }, beaver: { ...nibble, floats: true }, ostrich: nibble,
   otter: { floats: true }, frog: { ...firm, floats: true }, newt: { ...firm, floats: true },
   caiman: { ...firm, floats: true }, snake: { ...firm, floats: true, scaresSmallBirds: true, swallowsWhole: true },

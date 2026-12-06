@@ -396,7 +396,10 @@ export function faunaMaterial(motion) {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
     uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uFlap: { value: motion.flap },
-    uHead: { value: motion.head ?? 0.9 }, uWave: { value: motion.wave }, uWaveK: { value: motion.waveK }, uWaveHead: { value: motion.waveHead }, uWaveLen: { value: motion.waveLen },
+    uHead: { value: motion.head ?? 0.9 },
+    uDipA: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.base, ...motion.dip.poll] : [0, 0, 0, 0])) },
+    uDipB: { value: new THREE.Vector4(...(motion.dip ? [motion.dip.turn, motion.dip.tuck, motion.dip.stretch, motion.dip.band] : [0, 0, 0, 0])) },
+    uDipC: { value: new THREE.Vector2(...(motion.dip ? motion.dip.split : [0, 0])) }, uWave: { value: motion.wave }, uWaveK: { value: motion.waveK }, uWaveHead: { value: motion.waveHead }, uWaveLen: { value: motion.waveLen },
     uVerticalWave: { value: motion.verticalWave ?? 0 }, uWaveMin: { value: motion.waveMin ?? 0.25 }, uWavePow: { value: motion.wavePow ?? 1 }, uWaveRest: { value: motion.waveRest ?? .35 }, uTongue: { value: motion.tongue ?? 0 }, uBend: { value: motion.bend ?? 0 },
     uSlither: { value: motion.slither?.amp ?? 0 }, uSlitherLen: { value: motion.slither?.len ?? 1 }, uSlitherNose: { value: motion.slither?.nose ?? 0 }, uSlitherBody: { value: motion.slither?.body ?? 1 },
     uFur: { value: motion.fur ?? 1 }, uSkyRim: skyRim,
@@ -432,6 +435,7 @@ export function faunaMaterial(motion) {
       ${motion.primate === 3 ? 'attribute vec3 aSwing; attribute vec3 aSwingN;' : ''}
       ${motion.canopyFeet ? 'attribute vec4 aGripA; attribute vec4 aGripB; attribute vec4 aGripC;' : ''}
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
+      uniform vec4 uDipA, uDipB; uniform vec2 uDipC; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll. neck-dip.js)
       uniform float uPrimate, uLength, uLeg, uBob, uTail, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
@@ -630,8 +634,23 @@ export function faunaMaterial(motion) {
           ${motion.billSweep ? 'float sweep = sin(ph * 1.6) * max(0.0, aAnim.w) * .45; p = rotY(p, aPivot, sweep); n = rotY(n, zero, sweep);' : ''}
           // (the turn fades out behind the pivot, so the neck's root, back in the shoulders, stays put
           // instead of rising through the back when the head dips: the cougar's stalk, Cole 2026-11-27)
-          float nod = -${motion.canopyFeet ? 'max(0.0, aAnim.w)' : 'aAnim.w'} * uHead * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);
-          p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
+          // (a grazer's dip, the slot over 1.5 carrying 3 + r: the neck swings down from its base, stretched a
+          // little where it must be, and the head turns back at the poll so the muzzle meets the grass:
+          // animals/neck-dip.js, whose dipPoint is this same bend. Head up, or any other slot, the old nod.)
+          float g = aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w;
+          if (aAnim.w > 1.5 && g > 0.0 && uDipB.w > 0.0) {
+            vec2 B = uDipA.xy, ax = uDipA.zw - B; float len = length(ax); ax /= len;
+            float t = dot(p.xy - B, ax) / len, wN = smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x), h = smoothstep(-0.15, 0.09, dot(p.xy - uDipA.zw, uDipC) / len);
+            vec3 b3 = vec3(B, 0.0);
+            p.xy += ax * (uDipB.z * len * g * wN * max(h, clamp(t, 0.0, 1.0))); // (behind the base, nothing moves)
+            float turn = -uDipB.x * g * wN, tuck = uDipB.y * g * h;
+            p = rotZ(p, b3, turn); n = rotZ(n, zero, turn);
+            vec3 poll = rotZ(vec3(uDipA.zw + ax * (uDipB.z * len * g), 0.0), b3, -uDipB.x * g);
+            p = rotZ(p, poll, tuck); n = rotZ(n, zero, tuck);
+          } else {
+            float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);
+            p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
+          }
         }
       }
     ` + shader.vertexShader

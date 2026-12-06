@@ -35,3 +35,4 @@ All real. Hay cutting: Low Weald meadows are cut after the flowers seed, usually
 | [x] 3 | Turtle doves and nightingales on time | 4 | sonnet | M |
 | [x] 4 | Seasonal antlers, fallow winter coat, sparring palms | 5, 6, 7 | opus | M |
 | [x] 5 | Exmoor horse head | 8 | opus | M |
+| [x] 6 | Grazing muzzles reach the ground (added after the batch) | s5 open q3 | opus | M |

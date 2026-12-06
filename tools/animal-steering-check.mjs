@@ -160,7 +160,7 @@ export function measure(map, { seed = 1987, rut = true } = {}) {
           if (antlers && Math.hypot(a.x + ux * (reach + half) - tr[0], a.y + uy * (reach + half) - tr[1]) < tr[2] + r * 0.3 - 0.003) inRack = true;
         }
         if (inBody) { c.trunk++; note(`trunk ${a.key}/${a.state}`); }
-        if (inCentre) c.trunkCentre++;
+        if (inCentre && !(a.squeeze > 0)) c.trunkCentre++; // (not one squeezing through, the way out 0023 allows after 0.5 tiles lost: a hazel dormouse at seed 1987, 2026-12-05; `trunk` still counts it)
         if (inRack) { c.antler++; note(`antler ${a.key}/${a.state}`); }
       }
       if (a.state === 'spar' && a.sparStyle !== 'necking') {
