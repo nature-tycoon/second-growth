@@ -31,7 +31,7 @@ All real. #7: blue wildebeest really has a long dark throat beard, so thin it ra
 
 | | Session | Ideas | Model | Size |
 |---|---|---|---|---|
-| [ ] 1 | Sussex map marker and estate name | 1, 2 | sonnet | S |
+| [x] 1 | Sussex map marker and estate name | 1, 2 | sonnet | S |
 | [ ] 2 | Purple emperor colours | 3 | opus | S |
 | [ ] 3 | Buzzard and model-sharing audit | 4 | opus | M |
 | [ ] 4 | Exmoor mane and muzzle, fallow antlers | 5, 6 | opus | M |

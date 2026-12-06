@@ -8,7 +8,8 @@ import { BEND as NECK_BEND, HEAD_IN } from './neck-dip.js';
 // the light wrap a little past the edge of the lit side and catch it as a soft rim where they turn
 // away from the eye (uFur: 1 for fur and feathers, less for scales and skin); creases see less
 // of the sky and a little less of the sun (vLight); eyes, and more faintly horns, hooves and noses,
-// catch a highlight of the sun and a glint of the sky above (vShine 2 and 1).
+// catch a highlight of the sun and a glint of the sky above (vShine 2 and 1); iridescent butterfly
+// wings a violet-blue sheen (vShine 3).
 const FAUNA_LIGHT = `
   varying vec3 vViewPosition;
   struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
@@ -28,7 +29,13 @@ const FAUNA_LIGHT = `
       float skyEdge = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 2.5 ) * ( 1.0 - saturate( dotNL + 0.35 ) ) * skyUp;
       reflectedLight.directDiffuse += skyEdge * uSkyRim * hemisphereLights[ 0 ].skyColor * BRDF_Lambert( mix( material.diffuseColor, vec3( 0.55 ), 0.5 ) );
     #endif
-    if ( vShine > 0.5 ) {
+    if ( vShine > 2.5 ) {
+      // Iridescent scales (vShine 3: a purple emperor's upperside): structural colour, so a broad
+      // violet-blue sheen near the mirror angle rather than a white glint; at other angles the wing
+      // shows its own dark ground.
+      vec3 halfway = normalize( directLight.direction + geometryViewDir );
+      reflectedLight.directDiffuse += light * vec3( 0.2, 0.11, 0.5 ) * pow( saturate( dot( geometryNormal, halfway ) ), 12.0 ) * saturate( dotNL * 3.0 );
+    } else if ( vShine > 0.5 ) {
       float eye = step( 1.5, vShine );
       vec3 halfway = normalize( directLight.direction + geometryViewDir );
       reflectedLight.directDiffuse += light * mix( 0.12, 0.7, eye ) * pow( saturate( dot( geometryNormal, halfway ) ), mix( 18.0, 70.0, eye ) ) * saturate( dotNL * 4.0 );
@@ -36,7 +43,7 @@ const FAUNA_LIGHT = `
   }
   void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
     reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor ) * vLight;
-    if ( vShine > 1.5 ) {
+    if ( vShine > 1.5 && vShine < 2.5 ) {
       vec3 up = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
       reflectedLight.indirectDiffuse += irradiance * 0.12 * smoothstep( 0.55, 0.9, dot( reflect( -geometryViewDir, geometryNormal ), up ) );
     }

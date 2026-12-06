@@ -9,7 +9,7 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}article
 @media(max-width:850px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){main{grid-template-columns:1fr}}
 </style>
 <h1>Animal close-ups</h1>
-<p>Each animal at the game's closest zoom, under the game's midday lights and shadows (sky and ground fill, the sun from the game's default direction, the same tone mapping) and seen from the game's camera angle. For before and after comparisons: the frames are fixed. <code>?species=map:key,…</code> picks the animals; the zoom framings show them at the game's own scale.</p>
+<p>Each animal at the game's closest zoom, under the game's midday lights and shadows (sky and ground fill, the sun from the game's default direction, the same tone mapping) and seen from the game's camera angle. For before and after comparisons: the frames are fixed. <code>?species=map:key,…</code> picks the animals (<code>map:pollinator0</code>: a map's own bees and butterflies); the zoom framings show them at the game's own scale.</p>
 <label>View <select id="view"><option value="game">Game camera</option><option value="side">Side</option><option value="front">Head on</option><option value="quarter">Three-quarter, head on</option><option value="rear">Three-quarter from behind</option></select></label>
 <label>Pose <select id="pose"><option value="rest">Standing</option><option value="walk">Walking</option><option value="graze">Head down</option><option value="crop">Eating: cropping</option><option value="browse">Eating: browsing a tree</option><option value="hand">Eating: hand to mouth</option><option value="snap">Eating: fish nose-down</option><option value="fly">Flying</option><option value="stalk">Stalking (crouched)</option><option value="spring">Pounce: springing</option><option value="air">Pounce: mid-air</option><option value="land">Pounce: landing</option></select></label>
 <label>Model <select id="model"><option value="detail">Detailed</option><option value="close">Close-up</option></select></label>
@@ -43,7 +43,9 @@ const byMap=new Map();for(const [map,key,sex]of wanted){if(!byMap.has(map))byMap
 for(const [map,keys]of byMap){
  loadAnimals((await import(`../js/data/animals-${map}.js?closeup=${revision}`)).default);
  for(const want of keys){
-  const [key,sex]=want.split(':'),found=ANIMALS.find(d=>d.key===key);let def=found&&sex==='male'?maleLook(found):found;if(!def)continue;
+  const [key,sex]=want.split(':');let found=ANIMALS.find(d=>d.key===key);
+  if(!found&&/^pollinator\d+$/.test(key)){const e=(await import(`../js/maps/${map}.js`)).default.look.ambience?.pollinators?.[+key.slice(10)];if(e?.sprite)found={key,name:`${map} pollinator ${key.slice(10)}`,sprite:e.sprite};} // (map:pollinator0: a map's unsimulated bees and butterflies, ambience.pollinators)
+  let def=found&&sex==='male'?maleLook(found):found;if(!def)continue;
   if(query.get('day')!=null){let id=1;while(isMale(found,{id})!==(sex==='male'))id++;def=drawDef(found,{id,age:1e9},null,+query.get('day'));} // (?day=: the look on that day of the game year, 0 = 1 March: antlers in velvet, a winter coat)
   const {geo,motion}=buildSpecies(def,{close});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
   const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();

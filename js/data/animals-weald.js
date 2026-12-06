@@ -387,7 +387,15 @@ export default function buildWealdAnimals(def) {
       season: [3, 4, 5],
       suit: (W, i) => w[W.habitat[i]] * (W.tree[i] || W.shrub[i] ? 1 : 0.4),
       req: g => Math.max(0, Math.min(1, (stat(g, 'sallow') - 80) / 250)) * Math.min(1, 0.2 + stat(g, 'oaks') / 40),
-      sprite: { kind: 'butterfly', size: 11, color: '#3e2c5c', vein: '#141018', spots: '#f2f0ea', show: 1.2 },
+      // (from above: dark brown-black, a broken white band across both wings, white spots by the
+      // forewing tip, an orange-ringed eyespot on the hindwing, the male's violet-blue flash at an
+      // angle; folded: a paler brown-grey underside with the band and a big blue-centred forewing eye)
+      sprite: { kind: 'butterfly', size: 11, show: 1.2, wings: 'eyed', sheen: true, color: '#2c231d', vein: '#16110e', edge: 0.03,
+        band: '#f2efe6', tipSpots: '#ece8dc',
+        eyes: [{ at: [-0.27, 0.52], r: 0.07, rings: ['#d4822e', '#141010'] }, { at: [0.15, 0.63], r: 0.045, rings: ['#8a5a32', '#141010'] }],
+        under: '#8e7e6c', underFore: '#a2785a', underBand: '#f0ece2', underVein: '#5e4e40',
+        underEyes: [{ at: [0.17, 0.63], r: 0.1, rings: ['#e2a456', '#141010', '#4a68c8'] }, { at: [-0.27, 0.52], r: 0.05, rings: ['#d4822e', '#2a1c14', '#e8e2d4'] }] },
+      flitsLow: false, // (up in the oak crowns, not low over the flowers)
       desc: 'Britain\'s "His Majesty": a big, wary butterfly that flashes iridescent purple. The caterpillars eat only sallow; the adults live up in the oaks and come down to drink from cowpats, puddles and dead animals. A Sussex rewilding went from none to the biggest colony in Britain, 283 counted in a day in 2025.',
       hint: 'Lots of sallow (goat willow), and tall oaks nearby.' });
   }

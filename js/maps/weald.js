@@ -5,7 +5,7 @@
 // Tamworth pigs and fallow and red deer were let loose to do what aurochs, tarpan, wild boar and elk
 // once did. Thorny scrub came up through the old fields, oaks grew up inside it, and nightingales,
 // turtle doves, purple emperors, peregrines and white storks came back. The facts and numbers in the
-// map's texts are real results from rewilding in Sussex (decision 0061); the estate is made up (Hollowhatch Farm), after no real one.
+// map's texts are real results from rewilding in Sussex (decision 0061); the estate is made up (Ashdell Estate), after no real one.
 //
 // What's this map's own: free-roaming herds you release from the Wildlife tab (and Tauros cattle and
 // bison, which the Sussex rewilding hasn't got), pigs that root the turf open for seed to land in
@@ -243,7 +243,7 @@ const MOMENTS = {
 export default {
   id: 'weald',
   name: 'Sussex',
-  farm: 'Hollowhatch Farm',
+  farm: 'Ashdell Estate',
   income: ['meat', 'lets'], // (its own money rows: see the money panel)
   incomeNames: { meat: 'Free-range meat (the autumn cull)', lets: 'Rent from the old farm buildings' },
   region: 'West Sussex, England',
@@ -266,7 +266,7 @@ export default {
     ['mallard', 2, 96, 12, 3], ['heron', 1, 66, 72, 4], ['vole', 6, 60, 76, 10], ['jay', 2, 106, 6, 5], ['woodpecker', 1, 108, 8, 5],
     ['toad', 3, 22, 40, 3], ['roach', 4, 96, 10, 2], ['badger', 2, 104, 10, 4]],
   startText: 'Spring, 2001. The dairy herd has been sold and the machinery auctioned. The fields lie bare after the last ploughing, the hedges are flailed into boxes, and the stream runs straight and brown to the Adur. A buzzard mews over Big Field. There are no nightingales.',
-  story: `<p><b>Hollowhatch Farm, 2001.</b> For seventeen years this estate was farmed on heavy Weald clay, as hard as any: dairy, arable, the best machinery. It lost money every year. The clay sets like concrete in summer and turns to porridge in winter. So the owners sold the herd and stopped. Instead of planting a wood or tending a nature reserve, they will let nature lead, with free-roaming animals standing in for the great herds that shaped Europe before people: the aurochs, the wild horse, the wild boar, the elk and the bison. This is one corner of the estate, by the River Adur. No one knows yet what it will become.</p>`,
+  story: `<p><b>Ashdell Estate, 2001.</b> For seventeen years this estate was farmed on heavy Weald clay, as hard as any: dairy, arable, the best machinery. It lost money every year. The clay sets like concrete in summer and turns to porridge in winter. So the owners sold the herd and stopped. Instead of planting a wood or tending a nature reserve, they will let nature lead, with free-roaming animals standing in for the great herds that shaped Europe before people: the aurochs, the wild horse, the wild boar, the elk and the bison. This is one corner of the estate, by the River Adur. No one knows yet what it will become.</p>`,
   rules: [
     'This is rewilding, not restoration. You don\'t decide what grows where. <b>You release the animals, take out what holds nature back, and let the land find its own way.</b> Wildlife comes in from the rest of the estate and the countryside when there is room for it.',
     '<b>The herd does the work.</b> Release longhorn cattle, Exmoor ponies and Tamworth pigs, and fallow and red deer, from the Wildlife tab. Cattle and ponies graze; deer browse; pigs root the turf open. Grazing keeps glades open; browsing holds scrub back at its edges; rooting makes seedbeds.',
@@ -361,7 +361,10 @@ export default {
     ],
     ambience: {
       // bees and butterflies at the flowers (pollinators.js): peacock, brimstone, buff-tailed bumblebee
-      pollinators: [{ sprite: { kind: 'butterfly', size: 9, color: '#a8302a', vein: '#2a1a1a', spots: '#3a5ad0', show: 1 }, w: 2 },
+      // (peacock: rusty red, a big eye on each wing, near-black underneath like a dead leaf)
+      pollinators: [{ sprite: { kind: 'butterfly', size: 9, show: 1, wings: 'eyed', color: '#a8302a', vein: '#3a2622', edge: 0.05,
+        eyes: [{ at: [0.41, 0.73], r: 0.15, rings: ['#e4d4a0', '#5a62b4', '#161212'] }, { at: [-0.15, 0.56], r: 0.17, rings: ['#b4aca2', '#161414', '#3a58c4'] }],
+        under: '#2a2320', underBand: null, underVein: '#161210' }, w: 2 },
         { sprite: { kind: 'butterfly', size: 9, show: 1, plain: true, color: '#f0e46a', vein: '#a8a040', edge: 0.03 }, w: 2 },
         { sprite: { kind: 'bee', size: 5, color: '#e8b82a', dark: '#1a1612', show: 1.32 }, w: 4 }],
       leaves: [0, 0.05, 1, 0.08], fluff: [0.6, 1, 0.3, 0], mist: [0.35, 0.05, 0.5, 0.6],
