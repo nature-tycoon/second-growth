@@ -51,17 +51,20 @@ for (const map of MAPS) {
     ok(Math.abs(close) < 2.5 * NEAR * L, `${id} close-up muzzle ${close.toFixed(2)} off the ground`);
     // the face about upright, the muzzle ahead of the forehooves
     const pos = geo.attributes.position, part = geo.attributes.aPart;
-    let nose = null, fx = -Infinity, moved = 0;
+    let nose = null, fx = -Infinity, moved = 0, over = -Infinity;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), p = part.getX(i);
       if (p === HEAD && Math.abs(pos.getZ(i)) < L * 0.03 && y < mo.eye[1] && (!nose || x > nose[0])) nose = [x, y];
       if ((p === 1 || p === 2) && y < L * 0.05) fx = Math.max(fx, x);
       if (p === HEAD && x < d.base[0] - d.band) { const o = dipPoint(d, x, y, r); moved = Math.max(moved, Math.hypot(o[0] - x, o[1] - y)); }
+      // (the topline ahead of the withers, dipped: the shoulders' top and the neck with its mane)
+      if ((p === HEAD || p === 0) && x > d.base[0] + d.band * 0.5) { const o = dipPoint(d, x, y, r, [0, 0], p === 0); if (o[0] > d.base[0] + d.band) over = Math.max(over, o[1] - d.top); }
     }
     const e = dipPoint(d, mo.eye[0], mo.eye[1], r), n = dipPoint(d, nose[0], nose[1], r), face = Math.atan2(n[1] - e[1], n[0] - e[0]) * 180 / Math.PI;
     ok(face > -115 && face < -45, `${id} face dipped at ${face.toFixed(0)}° (about upright: -115 to -45)`);
     let lowX = 0, lowY = Infinity; for (let k = 0; k < pts.length; k += 2) { const o = dipPoint(d, pts[k], pts[k + 1], r); if (o[1] < lowY) { lowY = o[1]; lowX = o[0]; } }
     ok(lowX > fx + 0.05 * L, `${id} muzzle ${((lowX - fx) / L).toFixed(2)} body lengths ahead of the forehooves (between the legs)`);
+    if (print) console.log(`${id} over ${(over / L).toFixed(3)}`);
     ok(moved < 1e-6, `${id} head part behind the neck base moves ${moved.toFixed(3)} (withers or mane lifting)`);
     // on a slope, nose down or up: the muzzle meets the ground there, never under it
     for (const pitch of [-0.3, 0.3]) {
@@ -81,11 +84,17 @@ for (const id of MUST) ok(seen.has(id), `${id} not measured`);
 // (the shader's bend must be dipPoint's: the same blend edges, weights and order. animal-material.js)
 {
   const glsl = (await import('node:fs')).readFileSync(new URL('../js/render3d/animals/animal-material.js', import.meta.url), 'utf8');
-  for (const bit of ['h = smoothstep(-0.15, 0.09, dot(p.xy - uDipA.zw, uDipC) / len)', 'wN = smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x)',
-    'uDipB.z * len * g * wN * max(h, clamp(t, 0.0, 1.0))', 'turn = -uDipB.x * g * wN, tuck = uDipB.y * g * h', 'rotZ(vec3(uDipA.zw + ax * (uDipB.z * len * g), 0.0), b3, -uDipB.x * g)'])
+  for (const bit of ["import { BEND as NECK_BEND, HEAD_IN } from './neck-dip.js'",
+    'smoothstep(${HEAD_IN[0].toFixed(3)}, ${HEAD_IN[1].toFixed(3)}, dot(p.xy - uDipA.zw, uDipC.xy) / len)',
+    'smoothstep(B.x - uDipB.w * 0.3, B.x + uDipB.w * 0.5, p.x) * smoothstep(B.y, B.y + (uDipC.z - B.y) * 0.6, p.y)', ': smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x)',
+    'if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len))', 'float lb = ${NECK_BEND.toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb',
+    'q = B + u * along - nn * down + t * (s - sb) + m * v', 'vec2 o = uDipA.zw; neckBend(o, g, 1.0)', 'float tuck = uDipB.y * g * h', 'p.xy = mix(p.xy, q, w)',
+    'if (aAnim.w > 1.5 && g > 0.0 && uDipB.w > 0.0) {\n            dipBend(p, n, g, false);\n          } else {'])
     ok(glsl.includes(bit), `shader dip no longer matches dipPoint (neck-dip.js): missing \`${bit}\``);
   const js = (await import('node:fs')).readFileSync(new URL('../js/render3d/animals/neck-dip.js', import.meta.url), 'utf8');
-  ok(/SPLIT = 0\.15;/.test(js) && js.includes('ss(-SPLIT, SPLIT * 0.6,'), 'dipPoint head blend edges changed: change the shader (-0.15, 0.09) with them');
+  for (const bit of ['ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y)', ': ss(bx - d.band, bx + d.band * 0.2, x)',
+    'if (s > 0) s += d.stretch * d.len * r * Math.max(h, Math.min(1, s / d.len))', 'out[0] = bx + ux * along - nx * down + tx * rest + mx * v'])
+    ok(js.includes(bit), `dipPoint changed (\`${bit}\`): change the shader (dipBend) with it`);
 }
 // (the kind traits a stray comment once swallowed: rabbits freeze and jink, rodents and pigs graze)
 ok(trait({ sprite: { kind: 'rabbit' } }, 'freezes') && trait({ sprite: { kind: 'peccary' } }, 'idleEat') === 'graze', 'rabbit/peccary kind traits missing (animal-kinds.js)');
