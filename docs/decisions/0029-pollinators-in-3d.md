@@ -7,6 +7,7 @@
 - Each map's species are data in `look.ambience.pollinators` (`js/maps/*.js`): `{ animal: key, w }` borrows a simulated species' model and pool, `{ sprite: {...}, w }` adds an unsimulated one. Reef has none.
 - They are scenery only: no pollination, food or field guide entry; the simulation still reads `World.nectar`.
 - The butterfly model's `plain` painter (`edge`, `tip`) makes generic species.
+- Every butterfly names its wing painter in its sprite: `wings: 'veined' | 'barred' | 'toothed' | 'eyed' | 'plain'` (`wingPattern` in `winged-animals.js`; the old flags `birdwing`, `plain`, `tails` still work). With none it's `plain` in its own colours, never another species' pattern (the purple emperor and peacock were drawn as monarchs until 2026-12-05). `eyed`: band, tip spots, ringed eyespots and its own underside (`under`, `underFore`, `underBand`, `underEyes`), shown when folded. `sheen: true` adds the upperside with gloss 3, a violet-blue lobe near the mirror angle in `FAUNA_LIGHT` (vShine 3). `pollinator-check` holds this. Shoot a map's unsimulated ones with `animal-closeup-review.html?species=weald:pollinator0`.
 - Checks: `node tools/pollinator-check.mjs`; cost `PLAY_VIEWS=play,close,closest node tools/play-profile.mjs serengeti high 1`.
 
 ## History
