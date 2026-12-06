@@ -5,6 +5,7 @@
 
 import { clamp, isWater, DAYS_PER_YEAR, lifeAge, F } from '../config.js';
 import { preyFor, isMale, isMaleVariant } from '../data/animals.js';
+import { hardAntlers } from '../data/antler-year.js';
 import { facePoint, animalRadius } from './animal-positioning.js';
 import { passable, canLand, overWater } from './animal-terrain.js';
 import { inRiver } from './animals.js';
@@ -928,7 +929,8 @@ const rutting = (wl, def, a) => antlered(def, a) && RUT.includes(wl.game.month);
 // The month either side of it (August, December), stags in hard antler push and test each
 // other in light sparring matches: short, gentle, and nobody runs off beaten.
 const SPAR_SEASON = [5, 9];
-const sparring = (wl, def, a) => antlered(def, a) && !young(a, def) && SPAR_SEASON.includes(wl.game.month);
+// (only once his antlers are clean: a stag still in velvet in August doesn't spar; data/antler-year.js)
+const sparring = (wl, def, a) => antlered(def, a) && !young(a, def) && SPAR_SEASON.includes(wl.game.month) && hardAntlers(def, a, wl.game.day);
 // Stags in the rut or the sparring months: they drink quickly and look up for a rival.
 export const restless = (wl, def, a) => rutting(wl, def, a) || sparring(wl, def, a);
 
@@ -988,7 +990,7 @@ export function greet(wl, a, def) {
   for (const b of wl.agents) {
     if (b === a || territorialRivals(def, a, b, wl.game.month) || b.sp !== a.sp || !free(b) || (!rut && b.state !== 'idle') ||
       young(b, def) || b.socialCooldown > b.age || (rut && (!antlered(def, b) || b.rutCooldown > b.age)) ||
-      (light && !antlered(def, b))) continue;
+      (light && !sparring(wl, def, b))) continue; // (a partner for a light match is in hard antler too)
     const d2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
     if (d2 < bd) { bd = d2; o = b; }
   }

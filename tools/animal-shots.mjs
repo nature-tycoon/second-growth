@@ -3,7 +3,8 @@
 // golden hour, from behind for the tail and rump, the game's closest zoom) and three of the usual one, from tools/animal-closeup-review.html,
 // saved as JPEGs named <key>-<model>-<view>-<tag>.jpg; then, unless --no-bench, times each model filling
 // a 1440x900 frame at 2x (?bench=1) three times, beside the comparison species.
-//   node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare=map:key,map:key] [--no-bench]
+//   node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare=map:key,map:key] [--no-bench] [--day=N]
+// (--day=N: the look on day N of the game year, 0 = 1 March: antlers through their year, winter coats)
 // e.g. node tools/animal-shots.mjs pnw:cougar docs/ideas/x/s6 before pnw:bobcat,amazon:jaguar
 // For true "before" pictures, run it in a detached worktree of the base commit (CLOSEUP_ROOT=<checkout>).
 import { execFileSync } from 'node:child_process';
@@ -12,6 +13,7 @@ import { join } from 'node:path';
 import { openBrowser, projectRoot } from './browser-session.mjs';
 
 const args = process.argv.slice(2), bench = !args.includes('--no-bench');
+const dayArg = args.find(a => a.startsWith('--day='))?.slice(6), dayQ = dayArg != null ? `&day=${dayArg}` : '';
 const [id, out, tag = 'now', compare = ''] = args.filter(a => !a.startsWith('--'));
 if (!id || !out) { console.log('usage: node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare] [--no-bench]'); process.exit(1); }
 const key = id.split(':')[1], species = [id, ...compare.split(',').filter(Boolean)].join(',');
@@ -25,7 +27,7 @@ const browser = await openBrowser({ label: 'animal-shots', ...(process.env.CLOSE
 try {
   for (const model of ['close', 'detail']) for (const [view, q] of SHOTS) {
     if (model === 'detail' && !['side', 'quarter', 'game'].includes(view)) continue;
-    await browser.navigate(`/tools/animal-closeup-review.html?species=${species}&model=${model}&${q}`);
+    await browser.navigate(`/tools/animal-closeup-review.html?species=${species}&model=${model}&${q}${dayQ}`);
     await browser.waitFor('document.body.dataset.ready === "1"', 'Review page did not draw');
     const [title, url] = await browser.evaluate(`(() => { const a = document.querySelector('article'); return [a.querySelector('h2').textContent, a.querySelector('canvas').toDataURL('image/png')]; })()`);
     const png = join(out, `${key}-${model}-${view}-${tag}.png`), jpg = png.replace(/\.png$/, '.jpg');
@@ -37,7 +39,7 @@ try {
   if (bench) for (const model of ['close', 'detail']) {
     const runs = [];
     for (let i = 0; i < 3; i++) {
-      await browser.navigate(`/tools/animal-closeup-review.html?species=${species}&model=${model}&bench=1`);
+      await browser.navigate(`/tools/animal-closeup-review.html?species=${species}&model=${model}&bench=1${dayQ}`);
       await browser.waitFor('!!document.body.dataset.bench', 'no bench result', 120000);
       runs.push(JSON.parse(await browser.evaluate('document.body.dataset.bench')));
     }

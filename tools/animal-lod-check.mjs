@@ -125,7 +125,7 @@ await check('The selected and followed animals stay detailed in the wide view', 
   g.selectedAgent = selected; actors.followAgent = followed;
   submitted(true, 0.3);
   for (const a of [selected, followed]) {
-    const p = actors.fauna.species.get(actors.fauna.modelKey(drawDef(g.catalog.animals[a.sp], a, g.month)));
+    const p = actors.fauna.species.get(actors.fauna.modelKey(drawDef(g.catalog.animals[a.sp], a, g.month, g.day)));
     const st = actors.pose.get(a.id), m = new THREE.Matrix4(), found = [];
     for (let k = 0; k < p.count; k++) { p.mesh.getMatrixAt(k, m); found.push(m.elements[12] === st.x && m.elements[14] === st.z); }
     assert.ok(found.includes(true), `${a.sp} drawn by the detailed pool`);

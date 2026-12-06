@@ -53,7 +53,7 @@ const CARRY_FORWARD = 0.18;
 function drawCatch(F, game, a, def, st, sc, mo, tracked) {
   const pdef0 = game.catalog.animals[a.prey.sp];
   if (!pdef0) return;
-  const pdef = drawDef(pdef0, a.prey, game.month);
+  const pdef = drawDef(pdef0, a.prey, game.month, game.day);
   const ageF = pdef.mature > 0 ? clamp(0.55 + 0.45 * (a.prey.age || 0) / (pdef.mature * 120), 0.55, 1) : 1;
   const len = s => s.sprite.len || s.sprite.size || 10;
   // (never drawn longer than the bird that holds it: the display boost that makes a vole readable
@@ -138,7 +138,7 @@ export function beginAnimal(A, fr, a) {
   const { game, w, F, k, frameDt, time, seen } = fr;
   // Dormant residents are sheltered inside dens/roosts, not walking models.
   if (a.state === 'dormant') return null;
-  let def = drawDef(animalDef(a, game.catalog), a, game.month); // Adult sex traits and seasonal plumage.
+  let def = drawDef(animalDef(a, game.catalog), a, game.month, game.day); // Adult sex traits and seasonal plumage.
   if (roostingNow(a, def, A.nightOut)) return null; // (a bat by day: in its roost until dusk)
   if (isCanopyWalker(def)) {
     let walker = A.walkerModels.get(def);

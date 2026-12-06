@@ -95,12 +95,16 @@
 //                 the rain; a stranded fish without it dies as its pool dries (fish-wriggle.js)
 //   fishDepth     how much water a river fish keeps to, in height levels (waterline.js fishDepth;
 //                 default FISH_DEPTH): at least its drawn body's height, so it never shows its back
+//   antlerYear    [cast, clean, spread]: an antlered male's year, in days of the game year (0 = 1 March,
+//                 ten a month): he casts on `cast`, regrows in velvet and is clean and hard on `clean`,
+//                 each animal up to `spread` days later (young ones later still). Drawing, and whether
+//                 he spars (data/antler-year.js). Must leave every rack hard through the rut.
 
 const graze = { idleEat: 'graze' }, nibble = { idleEat: 'nibble' }, firm = { firmSkin: true };
 const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
-  deer: { ...graze, jinks: true }, rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: graze, agouti: graze,
+  deer: { ...graze, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer) rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: graze, agouti: graze,
   gazelle: { ...graze, jinks: true }, impala: { ...graze, jinks: true }, buffalo: graze, warthog: graze,
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true }, wildebeest: { ...graze, floats: true }, // (the migrating herds swim the river)

@@ -137,6 +137,29 @@ function cattle(s, L, H0, leg0, by0) {
   };
 }
 
+// A rack in velvet (data/antler-year.js): the hard rack's parts drawn at `grow` of their size about
+// each side's root (root: [x, y, |z|]), then every surface pushed out along its normal, so beams
+// thicken and tips end in soft knobs, and coloured in the brown-grey skin, paler toward the tips,
+// that doesn't shine (matte). Only positions and colours change, so the model keeps its parts.
+function velvetRack(parts, root, grow, H, coat) {
+  const skin = col(shade(coat, -0.25)).lerp(col('#6a5a4c'), 0.6).clone(), pale = skin.clone().lerp(col('#a89484'), 0.55), c = tmp;
+  const fat = H * 0.012, reach = H * 1.1;
+  for (const g of parts) {
+    const pos = g.attributes.position, nor = g.attributes.normal, ext = g.attributes.aExt, color = g.attributes.color;
+    for (let i = 0; i < pos.count; i++) {
+      const z0 = root[2] * Math.sign(pos.getZ(i) || 1);
+      const x = root[0] + (pos.getX(i) - root[0]) * grow, y = root[1] + (pos.getY(i) - root[1]) * grow, z = z0 + (pos.getZ(i) - z0) * grow;
+      const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i), nl = Math.hypot(nx, ny, nz) || 1;
+      pos.setXYZ(i, x + nx / nl * fat, y + ny / nl * fat, z + nz / nl * fat);
+      if (ext) ext.setXYZ(i, pos.getX(i), pos.getY(i), pos.getZ(i));
+      const out = Math.hypot(x - root[0], y - root[1], z - z0) / (reach * grow);
+      c.copy(skin).lerp(pale, smooth(0.4, 1, out) * 0.7).multiplyScalar(0.92 + hash3(Math.round(x * 3), Math.round(y * 3), Math.round(z * 3)) * 0.14);
+      color.setXYZ(i, c.r, c.g, c.b);
+    }
+    g.userData = { ...g.userData, matte: true };
+  }
+}
+
 // A fallow deer's summer coat (`dapple`): small crisp white spots in loose rows over the back and
 // upper flanks, stopping above a white line along the lower flank, drawn per pixel over a coat
 // function (coatDots, the cheetah's spots with a higher lower edge and the flank line): painted on the
@@ -706,10 +729,22 @@ const MAMMALS = {
         m.ell([-L * 0.45, b.by + H * 0.28, 0], [H * 0.12, H * 0.2, H * 0.1], top, { part: P.TAIL, pivot: [-L * 0.42, b.by + H * 0.35, 0], rot: [0, 0, -0.5] });
       },
       antlers: s.antlers ? (m, hp, hr, hd) => {
+        const first = m.parts.length; // (a rack in velvet is reshaped once both sides are built: velvetRack)
         for (const side of [1, -1]) {
           const z = side * hr[2] * 0.5, base = [hp[0] + hr[0] * (fit ? 0.05 : -0.3), // (the slender deer's short skull: the roots over its cranium, between the eye and the ears)
             hp[1] + hr[1] * 0.7, z];
           const r = H * 0.05, bone = '#cdb994', tip = '#efe6d0';
+          // The antler year (data/antler-year.js): just cast, two short furred pedicles with a dark
+          // scab on top; in velvet, the rack drawn smaller about its root (antlerGrow), soft and
+          // rounded (every surface pushed out a little, so tips end in blunt knobs) under a brown-grey
+          // skin that doesn't shine; antlerGrow undefined is the hard rack.
+          if (s.antlerGrow === 0) {
+            const fur = col(shade(s.color, -0.15)), scab = col('#3a2a22');
+            const f0 = m.parts.length;
+            m.limb(base, [base[0] - H * 0.01, base[1] + H * 0.06, z + side * H * 0.02], r * 0.95, r * 0.85, u => tmp.copy(fur).lerp(scab, smooth(0.6, 0.95, u.y)), { ...hd, seg: 7 });
+            for (const g of m.parts.slice(f0)) g.userData = { ...g.userData, matte: true }; // (fur and scab don't shine)
+            continue;
+          }
           const point = (x, y, spread) => [base[0] + H * x, base[1] + H * y, z + side * H * spread];
           const branch = (a, b, thick = 0.7) => m.limb(a, b, r * thick, r * 0.16, tip, { ...hd, caps: false });
           if (s.antlers === 'mule') {
@@ -785,6 +820,7 @@ const MAMMALS = {
           const lean = s.antlers === 'elk' ? 0.2 : 0.08; // (an elk's tines reach forward off the swept-back beam)
           for (const n of [1, 2, ...(s.antlers === 'elk' ? [3] : [])]) m.limb(beam[n], [beam[n][0] + H * lean, beam[n][1] + H * 0.34, beam[n][2] + side * H * 0.04], r * 0.65, r * 0.18, tip, { ...hd, caps: false });
         }
+        if (s.velvet) velvetRack(m.parts.slice(first), [hp[0] + hr[0] * (fit ? 0.05 : -0.3), hp[1] + hr[1] * 0.7, hr[2] * 0.5], s.antlerGrow, H, s.color);
       } : null,
     };
   },

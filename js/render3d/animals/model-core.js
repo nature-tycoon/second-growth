@@ -252,7 +252,7 @@ class Model {
     for (const p of this.parts) {
       const n = p.attributes.position.count;
       if (p.userData.hard) g.userData.hard.push([offset, offset + n]);
-      if (p.userData.hard || p.userData.gloss) g.userData.gloss.push([offset, offset + n, p.userData.gloss || 1]);
+      if (p.userData.hard && !p.userData.matte || p.userData.gloss) g.userData.gloss.push([offset, offset + n, p.userData.gloss || 1]); // (matte: antlers in velvet)
       offset += n;
     }
     return g;

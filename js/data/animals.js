@@ -6,6 +6,7 @@
 import { behaviorFor } from './animal-behavior.js';
 import { assertAnimalSpec, assertAnimalMetadata, ContractError } from './contracts.js';
 import { H, DAYS_PER_YEAR } from '../config.js';
+import { antlerStage, coatStage, ANTLER_LOOKS } from './antler-year.js';
 
 export const habW = obj => {
   const a = new Float32Array(13);
@@ -94,11 +95,18 @@ export function maleLook(def) {
   if (!look) { look = { ...def, key: def.key + ':male', sprite: { ...def.sprite, ...def.sprite.male } }; variants.set(def, look); }
   return look;
 }
-export function drawDef(def, a, month = null) {
+// day (game.day): an antlered male's rack through its year and a winter coat by the day, each
+// animal on his own days (data/antler-year.js). Without a day (field guide, the sim's own measures)
+// the summer coat and hard antlers.
+export function drawDef(def, a, month = null, day = null) {
   let look = isMaleVariant(def, a) ? maleLook(def) : def;
   // Without a calendar (field-guide/model previews), show breeding plumage.
   // Winter only changes drawing; the animal's sex, identity and ecology stay fixed.
-  if (month != null && def.sprite.winter && !def.sprite.breedingPlumage.includes(month)) return winterLook(def, look);
+  if (month != null && def.sprite.winter && !def.sprite.breedingPlumage.includes(month)) look = winterLook(def, look);
+  if (day != null) {
+    if (def.sprite.winterCoat) { const c = coatStage(def, a, day); if (c !== 'summer') look = stageLook(look, c, coatOverrides(def.sprite.winterCoat, look.sprite, c)); }
+    if (look.sprite.antlers) { const st = antlerStage(def, a, day); if (st !== 'hard') look = stageLook(look, st, ANTLER_LOOKS[st]); }
+  }
   return look;
 }
 const winterVariants = new WeakMap();
@@ -107,12 +115,43 @@ function winterLook(def, look) {
   if (!winter) { winter = { ...look, key: look.key + ':winter', sprite: { ...look.sprite, ...def.sprite.winter } }; winterVariants.set(look, winter); }
   return winter;
 }
-// Every look drawDef can give this species (adult male, winter plumage), so the drawing can
-// prepare their models before the first one is needed.
-export function drawLooks(def) {
-  const looks = def.sprite.male ? [def, maleLook(def)] : [def];
-  return def.sprite.winter ? [...looks, ...looks.map(look => winterLook(def, look))] : looks;
+// A look with a stage's sprite overrides (a moulting coat, a rack in velvet), cached per look and stage.
+const stageVariants = new WeakMap();
+function stageLook(look, stage, overrides) {
+  let byStage = stageVariants.get(look);
+  if (!byStage) stageVariants.set(look, byStage = new Map());
+  let v = byStage.get(stage);
+  if (!v) { v = { ...look, key: look.key + ':' + stage, sprite: { ...look.sprite, ...overrides } }; byStage.set(stage, v); }
+  return v;
 }
+// The winter coat's colours, or halfway to them while moulting.
+const mixHex = (a, b, t) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, '0')).join('');
+function coatOverrides(coat, sprite, stage) {
+  const o = {};
+  for (const k in coat) if (!COAT_TIMING.has(k)) o[k] = stage === 'winter' || typeof coat[k] !== 'string' || typeof sprite[k] !== 'string' ? coat[k] : mixHex(sprite[k], coat[k], 0.5);
+  return o;
+}
+const COAT_TIMING = new Set(['on', 'off', 'spread']);
+// Every look drawDef can give this species (adult male, winter plumage; with day, the coats and
+// racks its animals can wear over the next few days), so the drawing can prepare their models
+// before the first one is needed.
+export function drawLooks(def, day = null) {
+  let looks = def.sprite.male ? [def, maleLook(def)] : [def];
+  if (def.sprite.winter) looks = [...looks, ...looks.map(look => winterLook(def, look))];
+  if (day == null || !(def.sprite.male?.antlers || def.sprite.winterCoat)) return looks;
+  // (sample animals' own offsets over the next ten days)
+  const out = new Set(looks);
+  for (let id = 1; id <= 24; id++) for (const d of [day, day + 5, day + 10]) {
+    out.add(drawDef(def, { id, age: 1e9, juvenile: false }, null, d));
+    if (def.sprite.male) for (const age of [1e9, ((def.mature ?? 1) + 1) * DAYS_PER_YEAR]) {
+      const male = { id: maleId(def, id), age };
+      if (male.id != null) out.add(drawDef(def, male, null, d));
+    }
+  }
+  return [...out];
+}
+// an id from id onward that this species draws as male
+function maleId(def, id) { for (let k = id; k < id + 400; k++) if (isMale(def, { id: k })) return k; return null; }
 
 export const one = def => def.nouns?.[0] ?? def.name;
 export const many = def => def.nouns?.[1] ?? def.name + 's';

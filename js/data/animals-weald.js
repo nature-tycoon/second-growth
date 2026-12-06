@@ -70,18 +70,21 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.75, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.65, RIPARIAN: 0.6, FARM: 0.35, MARSH: 0.2 });
     // (they came from an old deer park; fallow graze more than any other deer here)
-    def({ key: 'fallow', kg: 55, fixedMax: true, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 4000, minK: 2, browseShare: 0.3,
+    // antlerYear (cast late April into May, clean by late August)
+    def({ key: 'fallow', kg: 55, antlerYear: [18, 51, 6], fixedMax: true, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 4000, minK: 2, browseShare: 0.3,
       name: 'Fallow deer', sci: 'Dama dama', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 140, max: 10, groupSize: [4, 6], sources: [], mig: 0, breed: [3], litter: [1, 1], life: 14, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 6, 0.5),
       sprite: { kind: 'deer', slender: true, len: 33, h: 16, leg: 16, color: '#a8683a', belly: '#f0e6d4', dark: '#3a2416', tailTop: '#141010', rump: '#f4f0e8', dapple: '#f2ead8', tailLen: 1.4, earSize: 1.05,
+        winterCoat: { on: 70, off: 18, spread: 8, color: '#6b5a4c', dapple: '#75665a' }, // (October to April: grey-brown, the spots barely showing)
         male: { len: 36, h: 17, leg: 17, antlers: 'palmate', neckWidth: 0.22 }, maleName: 'buck' },
       desc: 'Brought to Britain by the Normans for their deer parks, and turned out on rewilded Sussex land from an old deer park in 2001. Spotted chestnut in summer, with a black-edged white rump; the bucks carry broad, flat antlers and groan in the autumn rut.',
       hint: 'Grassland near woodland cover.' });
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.7, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.7, RIPARIAN: 0.6, MARSH: 0.55, FARM: 0.3 });
-    def({ key: 'reddeer', fixedMax: true, jinks: false, wallow: { rut: true, size: 1 }, kg: 120, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 6000, minK: 2, browseShare: 0.35,
+    // antlerYear (cast late March into April, clean by early September)
+    def({ key: 'reddeer', antlerYear: [8, 50, 7], fixedMax: true, jinks: false, wallow: { rut: true, size: 1 }, kg: 120, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 6000, minK: 2, browseShare: 0.35,
       bachelorSize: 3, bachelorR: 4.5, bachelorJoin: 8, bachelorSoloAge: 6,
       name: 'Red deer', sci: 'Cervus elaphus', group: 'Mammals', move: 'ground',
       speed: 1.5, hr: 220, max: 6, groupSize: [3, 5], sources: [], mig: 0, breed: [3], litter: [1, 1], life: 16, mature: 2,
@@ -95,10 +98,12 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 1, MATURE_FOREST: 0.7, RIPARIAN: 0.8, MEADOW: 0.55, FARM: 0.25, MARSH: 0.3 });
-    def({ key: 'roedeer', kg: 22, name: 'Roe deer', sci: 'Capreolus capreolus', group: 'Mammals', move: 'ground',
+    // antlerYear (cast in December, grow in velvet over winter, clean in April)
+    def({ key: 'roedeer', antlerYear: [90, 12, 8], kg: 22, name: 'Roe deer', sci: 'Capreolus capreolus', group: 'Mammals', move: 'ground',
       speed: 1.7, hr: 90, max: 8, minK: 1, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.35, breed: [2, 3], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3) * (0.6 + 0.4 * Math.min(1, W.browse[i])),
       sprite: { kind: 'deer', slender: true, len: 26, h: 13, leg: 14, color: '#9a5a32', belly: '#c8b098', dark: '#2a2018', tailTop: '#f4f0e8', rump: '#f4f0e8', tailLen: 0.2, earSize: 1.15,
+        winterCoat: { on: 68, off: 22, spread: 6, color: '#6f6458', belly: '#aa9e8c' }, // (grey-brown from October, foxy red again in May)
         face: { brow: 0, bridge: 0, ring: 0.2, tear: 0.2, band: 0.8, chin: 0.9, spot: 0, throat: 0, grey: 0 },
         male: { antlers: 'roe', neckWidth: 0.2 }, maleName: 'buck' },
       desc: 'A small native deer, foxy red in summer and grey in winter, with a white rump and a black nose. Roe live alone or in pairs in scrub and woodland edge, and come back to rewilded land by themselves.',
