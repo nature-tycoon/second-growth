@@ -698,11 +698,13 @@ function horseHead(m, f, paint, o, hd) {
   };
   const R = m.seg(o.detail ? 34 : 22), A = m.seg(o.detail ? 24 : 16), pos = [], idx = [], u = [];
   const sq = o.horseSquare ?? 2.7; // (how square the cross-section: flat cheeks and a flat forehead)
+  const tipT = o.horseTip ?? 0.1;
   for (let i = 0; i <= R; i++) {
     const s = i / R, t = (1 - Math.cos(Math.PI * s)) / 2; // (rings closer at the ends, where it rounds off)
     let [top, depth, wt, wb] = row(t);
     // rounded off at the poll (softly, into the neck) and the muzzle's tip, both closing on the middle of the ring
-    const k = Math.sqrt(Math.max(0, 1 - Math.max(0, (0.12 - t) / 0.12) ** 2)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.9) / 0.1) ** 2));
+    // (horseTip: how much of the length the muzzle's end rounds off over; less gives a flatter, squarer end, a wildebeest's)
+    const k = Math.sqrt(Math.max(0, 1 - Math.max(0, (0.12 - t) / 0.12) ** 2)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 1 + tipT) / tipT) ** 2));
     const mid = top + depth / 2, hh = depth / 2 * k; wt *= k; wb *= k;
     const ux = 2 * t - 1, ur = Math.sqrt(Math.max(0, 1 - ux * ux));
     for (let j = 0; j <= A; j++) {

@@ -625,6 +625,15 @@ function plainFace(s, H, L, by) {
 
 // A deer's eye, painted on the eyeball (from the photos): almost all dark brown iris, a darker
 // wide pupil, a black rim, looking out to the side and a little forward (a prey animal's).
+// A blue wildebeest's head for horseHead (model-core), from Commons photos: rows [t, top (behind the
+// face's front line), depth, half-width across the top, across the bottom], shares of the head's
+// length. Broad and flat on top at the horn boss, the eyes high at a quarter of the way down, then
+// a long, even, boxy face with no deep jowl, widening again into a very broad, square muzzle.
+const WILDEBEEST_HEAD = [
+  [0.00, 0.05, 0.16, 0.11, 0.08], [0.07, 0.0, 0.31, 0.175, 0.12], [0.17, 0.0, 0.4, 0.19, 0.14], [0.27, 0.0, 0.43, 0.18, 0.135],
+  [0.38, 0.0, 0.41, 0.15, 0.12], [0.5, 0.0, 0.37, 0.128, 0.108], [0.62, 0.0, 0.34, 0.122, 0.104], [0.74, 0.0, 0.32, 0.138, 0.118],
+  [0.84, 0.0, 0.31, 0.172, 0.145], [0.92, 0.0, 0.31, 0.2, 0.165], [0.97, 0.008, 0.3, 0.2, 0.165], [1.0, 0.025, 0.27, 0.185, 0.15],
+];
 // What sits on a horse's head (horseHead, model-core) beyond the eyes, for an Exmoor pony, from
 // Commons photos: a thick dark mane along the crest to the poll and a forelock over the forehead;
 // small, thick ears on the poll, pale inside; the "toad eye", a heavy brow laid over each eye; large
@@ -1345,39 +1354,78 @@ const MAMMALS = {
   // silvery grey coat with dark bands over the shoulders.
   wildebeest: s => {
     const L = s.len, H = s.h, leg = s.leg, by = leg + H * 0.5;
-    const dark = col(s.dark);
+    const dark = col(s.dark), grey = col(s.color);
+    // (the head: the horse's one-piece loft along the face line (horseHead in model-core) with a
+    // wildebeest's profile, WILDEBEEST_HEAD, from Commons photos: a long, heavy, boxy face carried
+    // low and steep, broad across the horn boss, the eyes high and to the side, a very broad, square,
+    // flat-ended muzzle (horseTip, horseChin); no deep round jowl, a straight jaw line)
+    const F = horseFrame({ P: [L * 0.55, by + H * 0.46], ang: -1.12, Lh: H * 1.0, muzzle: 0.88, profile: WILDEBEEST_HEAD }) /* (the face from the middle on a little shorter: Cole, 2026-12-06, "stubbier slightly") */, eyeR = H * 0.036;
+    const eyeAt = F.at(0.25, 0.11, 0.168 - eyeR * 0.5 / F.Lh);
+    const hR = [H * 0.24, H * 0.2, H * 0.17], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28];
+    // (the face black down its front from the boss to the nose and over the whole muzzle, the cheeks
+    // the coat's grey, a little browner under the eyes; soft-edged)
+    const faceDark = grey.clone().lerp(dark, 0.85), cheek = col(shade(s.color, -0.06)).clone();
+    const headPaint = (u, p) => {
+      const t = F.local(p)[0], front = smooth(0.3, 0.75, u.y / (Math.hypot(u.y, u.z) || 1)) * smooth(0.0, 0.12, t); // (by the surface's facing: the front of the face)
+      return tmp.copy(cheek).lerp(faceDark, Math.max(front, smooth(0.7, 0.86, t)));
+    };
+    // (the neck from the top of the high shoulders, thick and deep, to the back of the head; its
+    // underside a clean line to the throat, no hanging skin: the beard below is hair)
+    const nb = [L * 0.3, by + H * 0.26, 0], nh = F.at(0.18, 0.25), nm = [(nb[0] + nh[0]) / 2 + H * 0.02, (nb[1] + nh[1]) / 2 + H * 0.06, 0];
     return {
-      H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 14, splitHoof: true, hip: -0.16, shoulder: 0.24, chest: 1.14, haunch: 0.8, legR0: H * 0.145, legR1: H * 0.055, hoof: '#141414', neckR: H * 0.26,
+      H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 14, splitHoof: true, hip: -0.16, shoulder: 0.24, chest: 1.14, haunch: 0.8, legR0: H * 0.145, legR1: H * 0.055, hoof: '#141414',
+      neckPath: [nb, nm, nh], neckRadii: [[H * 0.3, H * 0.22], [H * 0.22, H * 0.165], [H * 0.15, H * 0.12]], neckSub: 8,
       legMotion: 0.36, bobMotion: 0.022,
       legColor: u => tmp.copy(col(s.color)).lerp(dark, smooth(0.6, 0.1, u.y) * 0.6),
       coat: base => u => (u.x > -0.05 && u.y > -0.55 && Math.sin(u.x * 26 + u.y * 2) > 0.45 ? col(shade(s.color, -0.28)) : base(u)), // the brindled bands
-      head: [L * 0.57, by + H * 0.22], headR: [H * 0.24, H * 0.24, H * 0.19], snout: H * 0.04, muzzle: s.dark, nose: false,
-      ears: 'none', eyeR: H * 0.033,
+      head: hP, headR: hR, snout: H * 0.04, nose: false, horse: F, horseTip: 0.06, horseChin: 0.12, headPaint,
+      ears: 'none', eyeR, eyeOut: eyeAt[2] / hR[2], eyeColor: deerEye(), eyeFar: '#141110',
       antlers: (m, hp, hr, hd) => {
+        // cow-like horns from a broad boss on top of the head: out to the side and a little down, then
+        // up, the tips hooking in and back (from head-on photos)
         for (const side of [1, -1]) {
-          const b0 = [hp[0] - hr[0] * 0.2, hp[1] + hr[1] * 0.75, side * hr[2] * 0.5], b1 = [b0[0] - H * 0.02, b0[1] - H * 0.03, side * H * 0.42];
-          const b2 = [b1[0] + H * 0.03, b1[1] + H * 0.18, side * H * 0.44], b3 = [b2[0] - H * 0.03, b2[1] + H * 0.1, side * H * 0.32];
-          tube(m, [b0, b1, b2, b3], [H * 0.065, H * 0.046, H * 0.028, H * 0.002], u => tmp.copy(col('#4a4640')).lerp(col('#2a2826'), (u.x + 1) * 0.5), { ...hd, sub: 8, seg: 12 });
+          const b0 = F.at(0.06, 0.03, side * 0.1), b1 = [b0[0] - H * 0.02, b0[1] - H * 0.02, side * H * 0.4];
+          const b2 = [b1[0] + H * 0.02, b1[1] + H * 0.19, side * H * 0.44], b3 = [b2[0] - H * 0.04, b2[1] + H * 0.1, side * H * 0.33];
+          tube(m, [b0, b1, b2, b3], [H * 0.07, H * 0.046, H * 0.028, H * 0.002], u => tmp.copy(col('#4a4640')).lerp(col('#2a2826'), (u.x + 1) * 0.5), { ...hd, sub: 8, seg: 12 });
         }
       },
       face: (m, hp, hr, hd) => {
+        const at = F.at;
+        // ears: leaf-shaped, set below the horns and sticking out to the side, a little down
         for (const side of [-1, 1]) {
-          const ear = [hp[0] - H * 0.05, hp[1] + H * 0.1, side * H * 0.25];
-          pinnaAt(m, ear, [H * 0.065, H * 0.145, H * 0.055], [side * 1.05, 0, -0.12], s.color, { ...hd, shape: 'leaf', inner: s.dark });
+          const r = [H * 0.05, H * 0.14, H * 0.065], root = at(0.17, 0.2, side * 0.15), rot = [side * 1.75, 0, -0.25];
+          const [cx, sx, cz, sz] = [Math.cos(rot[0]), Math.sin(rot[0]), Math.cos(rot[2]), Math.sin(rot[2])];
+          const Y = { x: -sz, y: cz * cx, z: cz * sx }, mid = [root[0] + Y.x * r[1] * 0.85, root[1] + Y.y * r[1] * 0.85, root[2] + Y.z * r[1] * 0.85]; // (pinnaAt's up, turned by rot)
+          if (side > 0) m.earMarks = { base: [root[0] + r[0] * 0.9, root[1]], tip: [mid[0] + Y.x * r[1], mid[1] + Y.y * r[1]] }; // (review tools)
+          pinnaAt(m, mid, r, rot, s.color, { ...hd, shape: 'leaf', inner: s.dark });
         }
-        // the long, blunt face, angled down to a broad black nose
-        const f0 = [hp[0] + hr[0] * 0.3, hp[1] - hr[1] * 0.1, 0], f1 = [hp[0] + H * 0.46, hp[1] - H * 0.42, 0];
-        const a = Math.atan2(f1[1] - f0[1], f1[0] - f0[0]), len = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]);
-        const at = d => [f0[0] + Math.cos(a) * d, f0[1] + Math.sin(a) * d, 0], faceC = tmp.copy(col(s.color)).lerp(dark, 0.55).clone();
-        // one long, deep face overlapping the skull, darkening toward the front, with a slightly wider
-        // nose filling out its end (flush with it, not a knob on the tip)
-        m.ell(at(len * 0.4), [len * 0.7, H * 0.2, H * 0.165], u => tmp.copy(faceC).lerp(dark, smooth(0.3, 0.85, u.x)), { ...hd, rot: [0, 0, a] });
-        m.ell(at(len * 0.88), [H * 0.14, H * 0.165, H * 0.175], dark, { ...hd, rot: [0, 0, a] });
-        const tip = at(len * 0.88 + H * 0.13);
-        for (const side of [1, -1]) m.ell([tip[0], tip[1] + H * 0.01, side * H * 0.06], [H * 0.018, H * 0.026, H * 0.024], '#0a0a0a', { ...hd, lo: true }); // nostrils
-        // black beard hanging from the throat, and the upright mane along the neck
-        tube(m, [[hp[0] - H * 0.03, hp[1] - H * 0.18, 0], [hp[0] - H * 0.06, hp[1] - H * 0.42, 0], [hp[0] - H * 0.12, hp[1] - H * 0.66, 0]], [[H * 0.1, H * 0.08], [H * 0.09, H * 0.055], [H * 0.025, H * 0.02]], s.dark, { ...hd, sub: 7, seg: 10 });
-        tube(m, [[L * 0.2, by + H * 0.61, 0], [L * 0.37, by + H * 0.62, 0], [hp[0] - H * 0.12, hp[1] + H * 0.19, 0]], [[H * 0.065, H * 0.026], [H * 0.075, H * 0.034], [H * 0.045, H * 0.023]], s.dark, { ...hd, sub: 9, seg: 8 });
+        const mid = at(0.9, 0.14);
+        for (const side of [1, -1]) {
+          // wide nostrils at the front corners of the broad muzzle, sunk so only their face shows,
+          // each under a soft fold of its wing
+          const nz = side * 0.11, c = at(0.975, 0.07, nz);
+          m.ell(c, [F.Lh * 0.03, F.Lh * 0.05, F.Lh * 0.032], '#050505', { ...hd, lo: true, rot: [0, side * 0.6, F.ang + 0.3] });
+          surfaceStrip(m, [m.headGeo], mid, [at(0.93, 0.03, nz * 0.85), at(0.96, 0.03, nz * 1.05), at(0.99, 0.06, nz * 1.15), at(1.0, 0.11, nz * 1.05)],
+            { ...hd, width: [eyeR * 0.5, eyeR * 0.7, eyeR * 0.7, eyeR * 0.5], lift: [eyeR * 0.08, eyeR * 0.18, eyeR * 0.16, eyeR * 0.06], strength: 0 });
+          // the lip line, from under the nose back to the corner of the mouth
+          surfaceStrip(m, [m.headGeo], mid, [at(1.0, 0.2, side * 0.03), at(0.98, 0.21, side * 0.1), at(0.93, 0.22, side * 0.14), at(0.86, 0.21, side * 0.14)],
+            { ...hd, width: eyeR * 0.25, strength: [0.25, 0.4, 0.4, 0.15], color: '#050505' });
+        }
+        // the beard: long dark hair hanging from under the jaw and throat, thin flat locks side by side
+        // with ragged ends (a real wildebeest has no fleshy dewlap: the old one thick tube read as skin)
+        const hair = u => tmp.copy(dark).multiplyScalar(0.8 + 0.4 * Math.abs(Math.sin(u.z * 9 + u.x * 4)));
+        const j0 = at(0.5, 0.36), j1 = nh, N = 6;
+        for (let i = 0; i < N; i++) {
+          const f = (i + 0.5) / N, jit = hash3(i, 7, 3.1), z = (i % 2 ? 1 : -1) * H * 0.02;
+          const p0 = [j0[0] + (j1[0] - j0[0]) * f, j0[1] + (j1[1] - j0[1]) * f - H * (0.05 + 0.1 * Math.sin(Math.PI * f)), z];
+          const len = H * (0.16 + 0.18 * Math.sin(Math.PI * Math.min(1, f * 1.2)) + 0.08 * jit), dx = -H * 0.04;
+          const d = [j1[0] - j0[0], j1[1] - j0[1]], dl = Math.hypot(d[0], d[1]);
+          tube(m, [p0, [p0[0] + dx * 0.4, p0[1] - len * 0.5, z * 1.2], [p0[0] + dx, p0[1] - len, z * 1.3]], [[H * 0.075, H * 0.022], [H * 0.06, H * 0.016], [H * 0.014, H * 0.006]], hair,
+            { ...hd, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 });
+        }
+        // the upright black mane along the neck, from the withers to the poll
+        tube(m, [[L * 0.2, by + H * 0.64, 0], [L * 0.37, by + H * 0.66, 0], at(0.02, 0.06)], [[H * 0.065, H * 0.026], [H * 0.075, H * 0.034], [H * 0.04, H * 0.022]], hair, { ...hd, sub: 9, seg: 8 });
+        m.noseAt = at(1.0, 0.12).slice(0, 2); m.browAt = at(0.2, -0.02).slice(0, 2); // (review tools)
       },
       tail: (m, b) => {
         const base = [-L * 0.46, b.by + H * 0.08, 0];

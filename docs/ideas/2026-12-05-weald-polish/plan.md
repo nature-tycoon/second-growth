@@ -35,4 +35,4 @@ All real. #7: blue wildebeest really has a long dark throat beard, so thin it ra
 | [x] 2 | Purple emperor colours | 3 | opus | S |
 | [x] 3 | Buzzard and model-sharing audit | 4 | opus | M |
 | [x] 4 | Exmoor mane, fallow antlers | 5, 6 | opus | M |
-| [ ] 5 | Wildebeest head and dewlap | 7 | opus | S-M |
+| [x] 5 | Wildebeest head and dewlap | 7 | opus | S-M |
