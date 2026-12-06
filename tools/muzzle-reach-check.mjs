@@ -15,7 +15,7 @@ const { trait } = await import('../js/data/animal-kinds.js');
 const print = process.argv.includes('--print');
 const MAPS = ['pnw', 'serengeti', 'amazon', 'sumatra', 'chinandega', 'atlanta', 'weald'];
 const MUST = ['weald:pony', 'weald:longhorn', 'weald:tauros', 'weald:bison', 'weald:fallow', 'weald:reddeer', 'weald:roedeer', 'weald:tamworth',
-  'pnw:deer', 'pnw:elk', 'serengeti:zebra', 'serengeti:wildebeest', 'serengeti:buffalo', 'chinandega:cattle', 'sumatra:sambar'];
+  'pnw:deer', 'pnw:elk', 'serengeti:zebra', 'serengeti:wildebeest', 'serengeti:buffalo', 'serengeti:topi', 'serengeti:hartebeest', 'chinandega:cattle', 'sumatra:sambar'];
 const NEAR = 0.012; // (of the body length: how close to its target the muzzle must come)
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } };

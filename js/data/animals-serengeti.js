@@ -304,7 +304,8 @@ export default function buildSerengetiAnimals(def) {
       breed: [9, 10], litter: [1, 1], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * grazing(W, i) * near(W.distWater[i], 8, 0.25),
       req: g => Math.min(1, g.meadowTiles / 900),
-      sprite: { kind: 'antelope', len: 33, h: 16, leg: 17, color: '#985b3d', belly: '#b37b52', dark: '#3d393c' },
+      sprite: { kind: 'antelope', len: 33, h: 16, leg: 17, color: '#985b3d', belly: '#b37b52', dark: '#3d393c', legs: '#c08a52',
+        face: 'long', pedicel: 0.05, horns: 'lyre', hornLen: 1.1, blaze: true, patches: true, slope: 0.14 },
       desc: 'A chestnut antelope with dark shoulder and thigh patches. Small herds graze open plains, and sentinels watch from termite mounds.',
       hint: 'Wide stretches of restored grassland near water.' });
   }
@@ -316,7 +317,8 @@ export default function buildSerengetiAnimals(def) {
       breed: [9, 10], litter: [1, 1], life: 18, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * grazing(W, i),
       req: g => Math.min(1, g.meadowTiles / 1100),
-      sprite: { kind: 'antelope', hartebeest: true, len: 35, h: 17, leg: 18, color: '#b77b42', belly: '#c99963', dark: '#423024' },
+      sprite: { kind: 'antelope', hartebeest: true, len: 35, h: 17, leg: 18, color: '#b77b42', belly: '#c99963', dark: '#423024',
+        face: 'narrow', pedicel: 0.13, horns: 'bent', hornLen: 1.35, slope: 0.23 },
       desc: 'Kongoni: a long-faced grazer with high shoulders and sharply bent horns. Small herds need extensive open grassland.',
       hint: 'Large connected plains with established native grass.' });
   }
