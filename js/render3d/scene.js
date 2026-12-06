@@ -1875,7 +1875,7 @@ Renderer.prototype.drawNight = function (ctx, game, dt, bx0, bx1, bz0, bz1) {
       if (Math.sin(t * 0.7 + a.id * 2.3) < -0.2 || (t * 3 + a.id) % 7 < 0.15) continue; // looks away now and then, and blinks
       // each eye where the model has it, with the head dipped and bobbing as the shader moves it
       const [ex0, ey0, ez] = st.eye, [px, py] = st.eyePivot, dip = -st.graze * 0.9;
-      const ca = Math.cos(dip), sa = Math.sin(dip), qx = ex0 - px, qy = ey0 - py, bent = st.dipR > 0 ? dipPoint(st.dip, ex0, ey0, st.dipR) : null; // (a grazer's neck dip: neck-dip.js)
+      const ca = Math.cos(dip), sa = Math.sin(dip), qx = ex0 - px, qy = ey0 - py, bent = st.dipR > 0 ? dipPoint(st.dip, ex0, ey0, st.dipR, [0, 0], false, true) : null; // (a grazer's neck dip, the eye on its skull: neck-dip.js)
       const ex = bent ? bent[0] : px + qx * ca - qy * sa, ey = (bent ? bent[1] : py + qx * sa + qy * ca) + st.bob;
       const c = Math.cos(st.yaw), sn = Math.sin(st.yaw), s = st.sc;
       // only animals facing the camera shine, and only from the eye on the near side of the head

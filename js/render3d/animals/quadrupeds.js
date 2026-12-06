@@ -199,7 +199,7 @@ function beardedPig(s, L, H, leg, by) {
         m.limb([hp[0] + H * 0.46, hp[1] - H * 0.3, side * H * 0.11], [hp[0] + H * 0.5, hp[1] - H * 0.18, side * H * 0.16], H * 0.026, H * 0.007, '#ece4d0', { ...hd, caps: false, hard: true }); // tusks
       }
       // bristles carry on over the crown and nape
-      for (let k = 0; k < 4; k++) m.limb([hp[0] - hr[0] * (0.2 + k * 0.35), hp[1] + hr[1] * 0.7, 0], [hp[0] - hr[0] * (0.45 + k * 0.35), hp[1] + hr[1] * 0.7 + H * 0.16, 0], H * 0.06, H * 0.012, dk, { ...hd, caps: false, seg: 5 });
+      for (let k = 0; k < 4; k++) m.limb([hp[0] - hr[0] * (0.2 + k * 0.35), hp[1] + hr[1] * 0.7, 0], [hp[0] - hr[0] * (0.45 + k * 0.35), hp[1] + hr[1] * 0.7 + H * 0.16, 0], H * 0.06, H * 0.012, dk, { ...hd, neck: k >= 2, caps: false, seg: 5 }); // (the back two on the nape, bending with the neck)
     },
     tail: (m, b) => { const base = [-L * 0.45, b.by + H * 0.2, 0]; m.limb(base, [-L * 0.52, b.by - H * 0.3, 0], H * 0.035, H * 0.025, s.color, { part: P.TAIL, pivot: base }); m.ell([-L * 0.525, b.by - H * 0.4, 0], [H * 0.05, H * 0.12, H * 0.05], dk, { part: P.TAIL, pivot: base, lo: true }); },
   };
@@ -471,6 +471,7 @@ function sumatranRhino(m, s) {
   tube(m, [X(8.5, 16.6), X(14.5, 15.2)], [[5.9 * k, 5.2 * k], [4.6 * k, 4.0 * k]], skin, { ...hd, seg: 22, sub: 4, capRings: 2 });
   // a fold of skin round the neck
   for (const side of [1, -1]) { const pts = []; for (let j = 0; j <= 5; j++) { const th = 0.5 + j / 5 * 2.0; pts.push(X(11.6 + j * 0.15, 15.9 + Math.cos(th) * 5.1, side * Math.sin(th) * 4.45)); } tube(m, pts, pts.map(() => 0.38 * k), skin, { ...hd, seg: 6, sub: 3, capRings: 2 }); }
+  m.skull = true; // (from here the head part rides the skull: model-core Model.add)
   const head = (u, p) => tmp.copy(red).multiplyScalar(0.78 + hash3(Math.round(p.x / k * 2.6), Math.round(p.y / k * 2.6), Math.round(p.z / k * 2.6)) * 0.26).lerp(mud, smooth(10.5, 8, p.y / k) * 0.6);
   const ca = Math.cos(-0.33), sa = Math.sin(-0.33), HP = (lx, ly, lz) => X(17.6 + lx * ca - ly * sa, 14.4 + lx * sa + ly * ca, lz);
   sculpt(m, d => {
@@ -500,6 +501,7 @@ function sumatranRhino(m, s) {
       m.limb(X(...p0), X(p0[0] + f * 0.4 - 0.5, p0[1] + 0.2 + (t - 0.6) * 1.2, p0[2] + side * 1.3), 0.3 * k, 0.06 * k, hairC, { ...hd, caps: false, seg: 4 });
     }
   }
+  m.skull = false;
   // tail: short and thin, with a dark tuft
   const tb = X(-14.2, 19.5), to = { part: P.TAIL, pivot: tb };
   tube(m, [X(-14.6, 20.6), X(-16.6, 16.8), X(-17.0, 12.6)], [0.7, 0.5, 0.4].map(r => r * k), skin, { ...to, seg: 8, sub: 3, capRings: 2 });
@@ -658,13 +660,13 @@ function horseFace(m, F, s, hd, er, zebraMane, crestAt) {
   const hair = u => tmp.copy(dark).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(u.z * 9 + u.x * 4)));
   const poll = at(0.02, 0.1);
   const crest = [...crestAt, [poll[0] - H * 0.06, poll[1] + H * 0.02, 0], poll]; // (crestAt: the withers and mid-neck, from the builder)
-  if (zebra) tube(m, crest, [[H * 0.06, H * 0.023], [H * 0.095, H * 0.03], [H * 0.08, H * 0.027], [H * 0.04, H * 0.02]], zebraMane, { ...hd, sub: 8, seg: 8 }); // (a zebra's short mane standing upright, striped)
+  if (zebra) tube(m, crest, [[H * 0.06, H * 0.023], [H * 0.095, H * 0.03], [H * 0.08, H * 0.027], [H * 0.04, H * 0.02]], zebraMane, { ...hd, neck: true, sub: 8, seg: 8 }); // (a zebra's short mane standing upright, striped; neck: it bends with the neck, neck-dip.js)
   else {
     // An Exmoor's mane (Commons photos): thick and coarse, falling to both sides of the crest in
     // uneven tufts that lie on the neck, longest mid-neck, so its lower edge is ragged rather than a
     // smooth fin; dark brown with a few rusty ends. The crest tube is its root; each tuft is a flat
     // lock from the crest down the side of the neck, overlapping its neighbours into one curtain.
-    tube(m, crest, [[H * 0.055, H * 0.06], [H * 0.085, H * 0.08], [H * 0.075, H * 0.075], [H * 0.06, H * 0.06]], hair, { ...hd, sub: 8, seg: 10 });
+    tube(m, crest, [[H * 0.055, H * 0.06], [H * 0.085, H * 0.08], [H * 0.075, H * 0.075], [H * 0.06, H * 0.06]], hair, { ...hd, neck: true, sub: 8, seg: 10 });
     const rust = col(shade(s.dark, 0.25)), lockHair = u => tmp.copy(dark).lerp(rust, smooth(0.2, 1, u.x) * 0.35).multiplyScalar(0.8 + 0.35 * Math.abs(Math.sin(u.z * 7 + u.x * 3)));
     const along = f => { // (a point on the crest's polyline, f 0 at the withers to 1 at the poll, and its direction)
       const seg = Math.min(2, Math.floor(f * 3)), k = f * 3 - seg, a = crest[seg], b = crest[seg + 1];
@@ -683,7 +685,7 @@ function horseFace(m, F, s, hd, er, zebraMane, crestAt) {
       const p1 = [p0[0] + drop[0] * len * 0.45, p0[1] + drop[1] * len * 0.45, side * (nz + H * 0.012)]; // (just outside the neck's side, or the neck shows through in blotches)
       const p2 = [p0[0] + drop[0] * len, p0[1] + drop[1] * len, side * (nz * 0.97 + H * 0.012 + H * 0.01 * j)];
       tube(m, [p0, p1, p2], [[H * 0.11, H * 0.03], [H * 0.085, H * 0.02], [H * 0.02, H * 0.007]], lockHair,
-        { ...hd, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 });
+        { ...hd, neck: true, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 });
     }
   }
   // (the forelock: thick and heavy over the brow, from between the ears down past the top of the
@@ -1436,10 +1438,10 @@ const MAMMALS = {
           const len = H * (0.16 + 0.18 * Math.sin(Math.PI * Math.min(1, f * 1.2)) + 0.08 * jit), dx = -H * 0.04;
           const d = [j1[0] - j0[0], j1[1] - j0[1]], dl = Math.hypot(d[0], d[1]);
           tube(m, [p0, [p0[0] + dx * 0.4, p0[1] - len * 0.5, z * 1.2], [p0[0] + dx, p0[1] - len, z * 1.3]], [[H * 0.075, H * 0.022], [H * 0.06, H * 0.016], [H * 0.014, H * 0.006]], hair,
-            { ...hd, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 });
+            { ...hd, neck: true, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 }); // (neck: the throat bends with the neck, neck-dip.js)
         }
         // the upright black mane along the neck, from the withers to the poll
-        tube(m, [[L * 0.2, by + H * 0.64, 0], [L * 0.37, by + H * 0.66, 0], at(0.02, 0.06)], [[H * 0.065, H * 0.026], [H * 0.075, H * 0.034], [H * 0.04, H * 0.022]], hair, { ...hd, sub: 9, seg: 8 });
+        tube(m, [[L * 0.2, by + H * 0.64, 0], [L * 0.37, by + H * 0.66, 0], at(0.02, 0.06)], [[H * 0.065, H * 0.026], [H * 0.075, H * 0.034], [H * 0.04, H * 0.022]], hair, { ...hd, neck: true, sub: 9, seg: 8 });
         m.noseAt = at(1.0, 0.12).slice(0, 2); m.browAt = at(0.2, -0.02).slice(0, 2); // (review tools)
       },
       tail: (m, b) => {
@@ -1611,7 +1613,7 @@ const MAMMALS = {
           m.limb([sn[0] + H * 0.2, sn[1] - H * 0.04, side * H * 0.12], [sn[0] + H * 0.24, sn[1] + H * 0.26, side * H * 0.3], H * 0.04, H * 0.012, '#ece4d0', { ...hd, caps: false, hard: true }); // tusks
           m.ell([hp[0] + hr[0] * 0.45, hp[1] - hr[1] * 0.2, side * hr[2] * 0.95], [H * 0.07, H * 0.06, H * 0.05], shade(s.color, -0.15), { ...hd, lo: true }); // warts
         }
-        m.limb([hp[0] - hr[0] * 0.6, hp[1] + hr[1] * 0.8, 0], [-L * 0.25, by + H * 0.5, 0], H * 0.07, H * 0.04, s.dark, hd); // mane
+        m.limb([hp[0] - hr[0] * 0.6, hp[1] + hr[1] * 0.8, 0], [-L * 0.25, by + H * 0.5, 0], H * 0.07, H * 0.04, s.dark, { ...hd, neck: true }); // mane (along the neck: it bends with it)
       },
       tail: (m, b) => { const base = [-L * 0.46, b.by + H * 0.2, 0]; m.limb(base, [-L * 0.5, b.by + H * 0.9, 0], H * 0.03, H * 0.02, s.color, { part: P.TAIL, pivot: base }); m.ell([-L * 0.5, b.by + H * 0.98, 0], [H * 0.05, H * 0.1, H * 0.05], s.dark, { part: P.TAIL, pivot: base, lo: true }); },
     };

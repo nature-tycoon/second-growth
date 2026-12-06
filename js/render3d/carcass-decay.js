@@ -104,7 +104,7 @@ export function carcassAnatomy(geo, motion = null) {
     if (k === 0) body.push(v.x, v.y, v.z);
     else if (k >= 1 && k <= 4) { hips[k - 1] ||= new THREE.Vector3(piv.getX(i), piv.getY(i), piv.getZ(i)); legPts[k - 1].push(v); }
     else if (k === 5) { tailRoot ||= new THREE.Vector3(piv.getX(i), piv.getY(i), piv.getZ(i)); tailPts.push(v); }
-    else if (k === 8 && !isHard(i)) { neck ||= new THREE.Vector3(piv.getX(i), piv.getY(i), piv.getZ(i)); head.push(v); }
+    else if (k === 8 && !isHard(i)) { neck ||= new THREE.Vector3(piv.getX(i), piv.getY(i), 0); head.push(v); } // (z 0: a skull piece's pivot z is its tag, model-core SKULL_Z)
   }
   const xs = [];
   for (let i = 0; i < body.length; i += 3) xs.push(body[i]);

@@ -7,7 +7,7 @@ import { strideFollowsGround } from './stride.js';
 import { mealHead, nibbles, fruitHead } from './eating-pose.js';
 import { grazeWalking } from '../sim/graze-walk.js';
 import { waterSurfaceY } from './terrain.js';
-import { DIP_SLOT, DIP_ONE, dipRamp, reachFor } from './animals/neck-dip.js';
+import { DIP_SLOT, DIP_ONE, DIP_STRIDE, dipRamp, reachFor } from './animals/neck-dip.js';
 
 // A land animal wades while its head is clear of the water. Where the water is deeper than
 // that it swims, body under and head out, instead of walking along the bottom. (The drawn
@@ -33,7 +33,9 @@ export function gait(c) {
   const clock = returning ? 0 : a.phase - (st.legClock ?? a.phase);
   st.legClock = a.phase;
   const stride = walker && game.speed > 0 ? strideFollowsGround(st, def, Math.sqrt(dx * dx + dz * dz), clock, k) : null;
-  if (walker) st.legPhase = (st.legPhase ?? a.phase * Math.PI) + Math.max(0, Math.min(3, clock)) * Math.PI * (moving && stride ? stride.rate : 1);
+  // (head down grazing on the move the drawn stride is shorter, so the steps quicken to cover the same ground: last frame's dip, reachPose runs later)
+  const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;
+  if (walker) st.legPhase = (st.legPhase ?? a.phase * Math.PI) + Math.max(0, Math.min(3, clock)) * Math.PI * (moving && stride ? stride.rate : 1) * dipQuick;
   st.gait += ((moving ? Math.min(1.35, 0.55 + 0.45 * (a.run || 1)) * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
   const birdWings = bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;

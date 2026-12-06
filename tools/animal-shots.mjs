@@ -4,7 +4,7 @@
 // saved as JPEGs named <key>-<model>-<view>-<tag>.jpg; then, unless --no-bench, times each model filling
 // a 1440x900 frame at 2x (?bench=1) three times, beside the comparison species.
 //   node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare=map:key,map:key] [--no-bench] [--day=N]
-// (--day=N: the look on day N of the game year, 0 = 1 March: antlers through their year, winter coats)
+// (--pose=P: every view in review pose P, e.g. crop for a grazer's full dip; --day=N: the look on day N of the game year, 0 = 1 March: antlers through their year, winter coats)
 // e.g. node tools/animal-shots.mjs pnw:cougar docs/ideas/x/s6 before pnw:bobcat,amazon:jaguar
 // For true "before" pictures, run it in a detached worktree of the base commit (CLOSEUP_ROOT=<checkout>).
 import { execFileSync } from 'node:child_process';
@@ -13,11 +13,16 @@ import { join } from 'node:path';
 import { openBrowser, projectRoot } from './browser-session.mjs';
 
 const args = process.argv.slice(2), bench = !args.includes('--no-bench');
+const poseArg = args.find(a => a.startsWith('--pose='))?.slice(7); // (--pose=crop: every view grazing, head down; the walk view grazes on the move)
 const dayArg = args.find(a => a.startsWith('--day='))?.slice(6), dayQ = dayArg != null ? `&day=${dayArg}` : '';
-const [id, out, tag = 'now', compare = ''] = args.filter(a => !a.startsWith('--'));
+const [id, out, tag0 = 'now', compare = ''] = args.filter(a => !a.startsWith('--'));
 if (!id || !out) { console.log('usage: node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare] [--no-bench]'); process.exit(1); }
-const key = id.split(':')[1], species = [id, ...compare.split(',').filter(Boolean)].join(',');
-const SHOTS = [
+const tag = poseArg ? `${poseArg}-${tag0}` : tag0, key = id.split(':')[1], species = [id, ...compare.split(',').filter(Boolean)].join(',');
+const SHOTS = poseArg ? [
+  ['side', `view=side&framing=fit&pose=${poseArg}`], ['quarter', `view=quarter&framing=fit&pose=${poseArg}`], ['head', `view=quarter&framing=head&pose=${poseArg}`],
+  ['headside', `view=side&framing=head&pose=${poseArg}`], ['front', `view=front&framing=fit&pose=${poseArg}`], ['walk', 'view=side&pose=grazewalk&framing=fit'],
+  ['game', `view=game&framing=game&pose=${poseArg}`],
+] : [
   ['side', 'view=side&framing=fit'], ['quarter', 'view=quarter&framing=fit'], ['head', 'view=quarter&framing=head'],
   ['headside', 'view=side&framing=head'], ['front', 'view=front&framing=head'], ['walk', 'view=side&pose=walk&framing=fit'],
   ['golden', 'view=quarter&framing=fit&light=golden'], ['rear', 'view=rear&framing=fit'], ['game', 'view=game&framing=game'],

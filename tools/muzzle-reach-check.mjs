@@ -1,15 +1,18 @@
 // Grazing and drinking muzzles reach the ground (render3d/animals/neck-dip.js, decision 0043).
 // Every grazer with a neck dip, on every map: dipped as reachPose draws it on level ground, its
 // lowest head point is on the ground (usual and close-up model); the face hangs about upright and
-// the muzzle stays in front of the forehooves; nothing behind the neck base moves (the withers and
-// the mane); on a slope (the body pitched) and at a shore (water below the bank) the muzzle meets
-// its target, and a high bank is never passed. Elephants (neckDip false) and non-grazers keep the old nod.
+// the muzzle stays in front of the forehooves; behind the neck base nothing moves but the forehand's
+// turn (the withers and the mane); the skull, its antlers and horns stay rigid at every dip (males
+// too); no mane lies back along the neck on the skull; the forehand drops only a little; on a slope
+// (the body pitched) and at a shore (water below the bank) the muzzle meets its target, and a high
+// bank is never passed. Elephants (neckDip false) and non-grazers keep the old nod.
 // node tools/muzzle-reach-check.mjs [--print]
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 const { buildSpecies } = await import('../js/render3d/animals/animal-model.js');
-const { dipPoint, reachFor, dipRamp, DIP_MAX } = await import('../js/render3d/animals/neck-dip.js');
-const { createAnimals } = await import('../js/data/animals.js');
+const { dipPoint, reachFor, dipRamp, foreDrop, dipFold, DIP_MAX, MAX_STRETCH, PITCH_MAX } = await import('../js/render3d/animals/neck-dip.js');
+const { SKULL_Z } = await import('../js/render3d/animals/model-core.js');
+const { createAnimals, maleLook } = await import('../js/data/animals.js');
 const { trait } = await import('../js/data/animal-kinds.js');
 
 const print = process.argv.includes('--print');
@@ -21,15 +24,33 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } };
 
 const HEAD = 8;
+let oddZ = 0; // head points whose pivot z is neither 0 (neck) nor SKULL_Z: the shader (> 0.5) and this check would disagree
+// the head part's points: x, y, on the skull (1) or the neck (0)
 function headPoints(geo) {
-  const pos = geo.attributes.position, part = geo.attributes.aPart, pts = [];
-  for (let i = 0; i < pos.count; i++) if (part.getX(i) === HEAD) pts.push(pos.getX(i), pos.getY(i));
+  const pos = geo.attributes.position, part = geo.attributes.aPart, piv = geo.attributes.aPivot, pts = [];
+  for (let i = 0; i < pos.count; i++) if (part.getX(i) === HEAD) {
+    const z = piv.getZ(i); if (z !== 0 && z !== SKULL_Z) oddZ++;
+    pts.push(pos.getX(i), pos.getY(i), z === SKULL_Z ? 1 : 0);
+  }
   return pts;
+}
+// (the forehand's turn alone: about the hind hips, nose down by pitch * r)
+const forehand = (d, x, y, r) => { const a = -d.pitch * r, c = Math.cos(a), s = Math.sin(a), dx = x - d.hip[0], dy = y - d.hip[1]; return [d.hip[0] + dx * c - dy * s, d.hip[1] + dx * s + dy * c]; };
+// the skull rigid: every skull point keeps its distances to the others (here to a spread of 40 of them), at dip r
+function skullStretch(d, geo, r) {
+  const pos = geo.attributes.position, part = geo.attributes.aPart, piv = geo.attributes.aPivot, at = [], to = [];
+  for (let i = 0; i < pos.count; i++) if (part.getX(i) === HEAD && piv.getZ(i) === SKULL_Z) { at.push([pos.getX(i), pos.getY(i)]); to.push(dipPoint(d, pos.getX(i), pos.getY(i), r, [0, 0], false, true)); }
+  let worst = 0; const step = Math.max(1, Math.floor(at.length / 40));
+  for (let a = 0; a < at.length; a += step) for (let b = 0; b < at.length; b += 7) {
+    const d0 = Math.hypot(at[a][0] - at[b][0], at[a][1] - at[b][1]), d1 = Math.hypot(to[a][0] - to[b][0], to[a][1] - to[b][1]);
+    worst = Math.max(worst, Math.abs(d1 - d0));
+  }
+  return { worst, n: at.length };
 }
 // the lowest head point at r, drawn with the body pitched (nose up positive), over the model's ground
 function low(d, pts, r, pitch = 0) {
   let m = Infinity; const o = [0, 0], sp = Math.sin(pitch), cp = Math.cos(pitch);
-  for (let k = 0; k < pts.length; k += 2) { dipPoint(d, pts[k], pts[k + 1], r, o); m = Math.min(m, o[0] * sp + (o[1] - d.ground) * cp); }
+  for (let k = 0; k < pts.length; k += 3) { dipPoint(d, pts[k], pts[k + 1], r, o, false, pts[k + 2] > 0); m = Math.min(m, o[0] * sp + (o[1] - d.ground) * cp); }
   return m;
 }
 
@@ -50,22 +71,47 @@ for (const map of MAPS) {
     const close = low(d, headPoints(buildSpecies(def, { close: true }).geo), r);
     ok(Math.abs(close) < 2.5 * NEAR * L, `${id} close-up muzzle ${close.toFixed(2)} off the ground`);
     // the face about upright, the muzzle ahead of the forehooves
-    const pos = geo.attributes.position, part = geo.attributes.aPart;
-    let nose = null, fx = -Infinity, moved = 0, over = -Infinity;
+    const pos = geo.attributes.position, part = geo.attributes.aPart, piv = geo.attributes.aPivot;
+    const hard = new Uint8Array(pos.count); for (const [a, b] of geo.userData.hard) hard.fill(1, a, b);
+    let nose = null, fx = -Infinity, moved = 0, over = -Infinity, back = 0;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i), p = part.getX(i);
+      const x = pos.getX(i), y = pos.getY(i), p = part.getX(i), skull = p === HEAD && piv.getZ(i) === SKULL_Z;
       if (p === HEAD && Math.abs(pos.getZ(i)) < L * 0.03 && y < mo.eye[1] && (!nose || x > nose[0])) nose = [x, y];
       if ((p === 1 || p === 2) && y < L * 0.05) fx = Math.max(fx, x);
-      if (p === HEAD && x < d.base[0] - d.band) { const o = dipPoint(d, x, y, r); moved = Math.max(moved, Math.hypot(o[0] - x, o[1] - y)); }
+      if (p === HEAD && !skull && x < d.base[0] - d.band) { const o = dipPoint(d, x, y, r), f = forehand(d, x, y, r); moved = Math.max(moved, Math.hypot(o[0] - f[0], o[1] - f[1])); }
       // (the topline ahead of the withers, dipped: the shoulders' top and the neck with its mane)
-      if ((p === HEAD || p === 0) && x > d.base[0] + d.band * 0.5) { const o = dipPoint(d, x, y, r, [0, 0], p === 0); if (o[0] > d.base[0] + d.band) over = Math.max(over, o[1] - d.top); }
+      if ((p === HEAD || p === 0) && x > d.base[0] + d.band * 0.5) { const o = dipPoint(d, x, y, r, [0, 0], p === 0, skull); if (o[0] > d.base[0] + d.band) over = Math.max(over, o[1] - d.top); }
+      // (a skull point far back along the neck: a mane or beard left on the skull, which would stand out behind the poll)
+      if (skull && !hard[i] && ((x - d.poll[0]) * d.split[0] + (y - d.poll[1]) * d.split[1]) / L < -0.3) back++; // (ears and the back of the skull reach at most 0.22 of the body back; a mane runs on to the withers)
     }
-    const e = dipPoint(d, mo.eye[0], mo.eye[1], r), n = dipPoint(d, nose[0], nose[1], r), face = Math.atan2(n[1] - e[1], n[0] - e[0]) * 180 / Math.PI;
+    const e = dipPoint(d, mo.eye[0], mo.eye[1], r, [0, 0], false, true), n = dipPoint(d, nose[0], nose[1], r, [0, 0], false, true), face = Math.atan2(n[1] - e[1], n[0] - e[0]) * 180 / Math.PI;
     ok(face > -115 && face < -45, `${id} face dipped at ${face.toFixed(0)}° (about upright: -115 to -45)`);
-    let lowX = 0, lowY = Infinity; for (let k = 0; k < pts.length; k += 2) { const o = dipPoint(d, pts[k], pts[k + 1], r); if (o[1] < lowY) { lowY = o[1]; lowX = o[0]; } }
-    ok(lowX > fx + 0.05 * L, `${id} muzzle ${((lowX - fx) / L).toFixed(2)} body lengths ahead of the forehooves (between the legs)`);
+    let lowX = 0, lowY = Infinity; for (let k = 0; k < pts.length; k += 3) { const o = dipPoint(d, pts[k], pts[k + 1], r, [0, 0], false, pts[k + 2] > 0); if (o[1] < lowY) { lowY = o[1]; lowX = o[0]; } }
+    ok(lowX > fx + 0.03 * L, `${id} muzzle ${((lowX - fx) / L).toFixed(2)} body lengths ahead of the forehooves (between the legs)`);
     if (print) console.log(`${id} over ${(over / L).toFixed(3)}`);
-    ok(moved < 1e-6, `${id} head part behind the neck base moves ${moved.toFixed(3)} (withers or mane lifting)`);
+    ok(moved < 1e-6, `${id} neck behind its base moves ${moved.toFixed(3)} beyond the forehand's turn (withers or mane lifting)`);
+    ok(back === 0, `${id} ${back} skull points lie back along the neck (a mane or beard on the skull: pass neck: true, model-core Model.add)`);
+    // one neck: the stretch and the forehand within their limits, the forelegs' hip dropping only a little
+    ok(d.stretch <= MAX_STRETCH + 1e-9 && d.pitch <= PITCH_MAX + 1e-9, `${id} stretch ${d.stretch.toFixed(2)}, forehand ${d.pitch.toFixed(2)} past their limits`);
+    const fd = foreDrop(d, d.fore, r);
+    // the forehooves stay put: each foreleg's lowest point, flexed by what its hip drops and carried with it
+    for (const rr of [r * 0.5, r, DIP_MAX]) {
+      let slide = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const p = part.getX(i); if (p !== 1 && p !== 2 || pos.getY(i) > L * 0.02) continue;
+        const hip = [piv.getX(i), piv.getY(i)], f = foreDrop(d, hip, rr), o = dipFold(hip, pos.getX(i), pos.getY(i), -f[1]);
+        slide = Math.max(slide, Math.hypot(o[0] + f[0] - pos.getX(i), o[1] + f[1] - pos.getY(i)));
+      }
+      ok(slide < 0.02 * L, `${id} forehooves move ${(slide / L).toFixed(3)} of the body at r ${rr.toFixed(2)}`);
+    }
+    ok(-fd[1] < 0.12 * d.fore[1] && Math.abs(fd[0]) < 0.01 * L, `${id} forelegs' hip drops ${(-fd[1]).toFixed(2)} (of ${d.fore[1].toFixed(1)}), moves ${fd[0].toFixed(2)} back`);
+    // the skull rigid, antlers and horns with it (males too: a stag's rack is on maleLook)
+    for (const look of def.sprite.male ? [def, maleLook(def)] : [def]) {
+      const lg = look === def ? geo : buildSpecies(look).geo, lp = lg.attributes.aPart, lz = lg.attributes.aPivot;
+      let loose = 0; for (const [a0, b0] of lg.userData.hard) for (let i = a0; i < b0; i++) if (lp.getX(i) === HEAD && lz.getZ(i) !== SKULL_Z) loose++;
+      ok(loose === 0, `${id}${look === def ? '' : ' (male)'}: ${loose} antler or horn points not on the skull (they'd bend with the neck)`);
+      for (const rr of [r * 0.5, r, DIP_MAX]) { const { worst, n } = skullStretch(d, lg, rr); ok(n > 0 && worst < 1e-6 * L, `${id}${look === def ? '' : ' (male)'} skull ${n ? `stretches ${worst.toFixed(4)}` : 'has no tagged points'} at r ${rr.toFixed(2)}`); }
+    }
     // on a slope, nose down or up: the muzzle meets the ground there, never under it
     for (const pitch of [-0.3, 0.3]) {
       const target = 0, rr = reachFor(d, target, pitch), h = low(d, pts, rr, pitch);
@@ -77,14 +123,17 @@ for (const map of MAPS) {
     ok(Math.abs(hs - shore) < NEAR * L || rs >= DIP_MAX - 1e-9 && hs > shore, `${id} drinking: muzzle ${hs.toFixed(2)} for water at ${shore.toFixed(2)}`);
     const bank = 0.15 * L, rb = reachFor(d, bank, 0), hb = low(d, pts, rb);
     ok(hb > bank - NEAR * L && rb < r, `${id} high bank: muzzle ${hb.toFixed(2)} for a bank at ${bank.toFixed(2)}`);
-    if (print) console.log(`${id.padEnd(22)} turn ${d.turn.toFixed(2)} tuck ${d.tuck.toFixed(2)} stretch ${d.stretch.toFixed(2)}  flat ${flat.toFixed(2)} close ${close.toFixed(2)} face ${face.toFixed(0)}° ahead ${((lowX - fx) / L).toFixed(2)}`);
+    if (print) console.log(`${id.padEnd(22)} turn ${d.turn.toFixed(2)} tuck ${d.tuck.toFixed(2)} stretch ${d.stretch.toFixed(2)} forehand ${d.pitch.toFixed(2)}  flat ${flat.toFixed(2)} close ${close.toFixed(2)} face ${face.toFixed(0)}° ahead ${((lowX - fx) / L).toFixed(2)}`);
   }
 }
 for (const id of MUST) ok(seen.has(id), `${id} not measured`);
 // (the shader's bend must be dipPoint's: the same blend edges, weights and order. animal-material.js)
 {
   const glsl = (await import('node:fs')).readFileSync(new URL('../js/render3d/animals/animal-material.js', import.meta.url), 'utf8');
-  for (const bit of ["import { BEND as NECK_BEND, HEAD_IN } from './neck-dip.js'",
+  for (const bit of ["import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js'",
+    'if (!body && aPivot.z > 0.5) {', 'float a = (uDipB.y - uDipB.x) * g, c = cos(a), sn = sin(a); vec2 dq = p.xy - uDipA.zw;',
+    'float a = -uDipC.w * r; p = rotZ(p, vec3(uDipD.xy, 0.0), a)', 'hipTo = rotZ(vec3(aPivot.xy, 0.0), vec3(uDipD.xy, 0.0), -uDipC.w * dr).xy - aPivot.xy',
+    'if (-hipTo.y > 0.0) dipFold(p, n, -hipTo.y);', 'a = sqrt(max(0.0, drop / H) / 0.607), b = asin(clamp(1.4286 * sin(a), -1.0, 1.0))', 'motion.dip.top, motion.dip.pitch]', '[...motion.dip.hip, SPLAY, DIP_STRIDE]', 'uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR()))',
     'smoothstep(${HEAD_IN[0].toFixed(3)}, ${HEAD_IN[1].toFixed(3)}, dot(p.xy - uDipA.zw, uDipC.xy) / len)',
     'smoothstep(B.x - uDipB.w * 0.3, B.x + uDipB.w * 0.5, p.x) * smoothstep(B.y, B.y + (uDipC.z - B.y) * 0.6, p.y)', ': smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x)',
     'if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len))', 'float lb = ${NECK_BEND.toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb',
@@ -93,8 +142,15 @@ for (const id of MUST) ok(seen.has(id), `${id} not measured`);
     ok(glsl.includes(bit), `shader dip no longer matches dipPoint (neck-dip.js): missing \`${bit}\``);
   const js = (await import('node:fs')).readFileSync(new URL('../js/render3d/animals/neck-dip.js', import.meta.url), 'utf8');
   for (const bit of ['ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y)', ': ss(bx - d.band, bx + d.band * 0.2, x)',
+    'a = (d.tuck - d.turn) * r', 'const a = -d.pitch * r;',
     'if (s > 0) s += d.stretch * d.len * r * Math.max(h, Math.min(1, s / d.len))', 'out[0] = bx + ux * along - nx * down + tx * rest + mx * v'])
     ok(js.includes(bit), `dipPoint changed (\`${bit}\`): change the shader (dipBend) with it`);
+}
+ok(oddZ === 0, `${oddZ} head points have a pivot z other than 0 or SKULL_Z (model-core.js add): the shader and this check would read them differently`);
+{ // a shorter stride while dipped quickens the steps by the same factor, so hooves never skate (actors-ground.js gait)
+  const ag = (await import('node:fs')).readFileSync(new URL('../js/render3d/actors-ground.js', import.meta.url), 'utf8');
+  for (const bit of ['const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;', '(moving && stride ? stride.rate : 1) * dipQuick;'])
+    ok(ag.includes(bit), `graze-walk steps no longer quicken with the shorter stride (actors-ground.js): missing \`${bit}\``);
 }
 // (the kind traits a stray comment once swallowed: rabbits freeze and jink, rodents and pigs graze)
 ok(trait({ sprite: { kind: 'rabbit' } }, 'freezes') && trait({ sprite: { kind: 'peccary' } }, 'idleEat') === 'graze', 'rabbit/peccary kind traits missing (animal-kinds.js)');

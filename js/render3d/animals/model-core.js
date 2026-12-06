@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { weldVertices as mergeVertices } from '../geometry/weld.js';
 
 // Body parts the shader knows how to move.
+// (a head-part vertex on the skull carries this as its pivot's z: Model.add, neck-dip.js)
+const SKULL_Z = 1;
 const P = { BODY: 0, LEG_FL: 1, LEG_FR: 2, LEG_BL: 3, LEG_BR: 4, TAIL: 5, WING_L: 6, WING_R: 7, HEAD: 8, TONGUE: 9, FRUIT: 10, SPINE: 11 };
 // (SPINE: a snake's body, whose every vertex carries its ring's point on the spine as its pivot)
 
@@ -123,7 +125,7 @@ function wingShape(kind, side) {
 
 class Model {
   // close: build the close-up model, same shapes in finer segments (see FINER)
-  constructor(close = false) { this.parts = []; this.hard = false; this.coats = []; this.close = close; }
+  constructor(close = false) { this.parts = []; this.hard = false; this.skull = false; this.coats = []; this.close = close; }
   seg(n) { return this.close ? Math.round(n * CLOSE) : n; }
   finer(geo) { return this.close ? FINER.get(geo) ?? geo : geo; }
   // geo: a unit primitive; m: where it goes; paint(unitPos, worldPos) -> colour.
@@ -133,7 +135,11 @@ class Model {
   // hard: horn, antler or tusk, which a kill's skeleton keeps (also everything added while
   // this.hard is set; see build)
   // gloss: 1 a slight shine (a wet nose, hooves; horns, antlers and tusks have it anyway), 2 an eye
-  add(geo, m, paint, { part = P.BODY, pivot = null, ext = null, paintGeo = null, extSrc = null, hard = false, gloss = 0 } = {}) {
+  // skull / neck: of the head part, which piece rides the skull rigidly when a grazer dips its neck
+  // (neck-dip.js): skull pieces (and every hard one: antlers, horns) turn with the head as one, neck
+  // pieces (the default, and a mane laid along the neck: neck: true) bend with the neck. Carried in
+  // the head part's pivot z (SKULL_Z), which the head's nod about its pivot never reads.
+  add(geo, m, paint, { part = P.BODY, pivot = null, ext = null, paintGeo = null, extSrc = null, hard = false, gloss = 0, skull = null, neck = false } = {}) {
     if (!paintGeo && !extSrc) geo = this.finer(geo); // (a paint or pose geometry must keep its vertices)
     const unit = geo.clone();
     const paintPos = (paintGeo || unit).attributes.position;
@@ -157,8 +163,9 @@ class Model {
       g.setAttribute('aCoat', new THREE.BufferAttribute(coat, 4));
     }
     g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1));
-    const pv = pivot || [0, 0, 0], piv = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { piv[i * 3] = pv[0]; piv[i * 3 + 1] = pv[1]; piv[i * 3 + 2] = pv[2]; }
+    const onSkull = part === P.HEAD && !neck && (skull ?? (this.skull || hard || this.hard));
+    const pv = pivot || [0, 0, 0], piv = new Float32Array(n * 3), pz = onSkull ? SKULL_Z : pv[2];
+    for (let i = 0; i < n; i++) { piv[i * 3] = pv[0]; piv[i * 3 + 1] = pv[1]; piv[i * 3 + 2] = pz; }
     g.setAttribute('aPivot', new THREE.BufferAttribute(piv, 3));
     const e = ext ? (extSrc || unit).clone().applyMatrix4(ext) : g;
     g.setAttribute('aExt', e.attributes.position.clone());
@@ -856,6 +863,7 @@ function quadruped(m, s, o) {
     tube(m, [root, mid, end], [[r * 1.45, r * 1.12], [r * 1.05, r * 0.9], [r * 0.85, r * 0.78]], nc, { ...hd, seg: o.neckSeg ?? (o.detail ? 14 : 10), sub: 3, capRings: 2 });
   }
   const sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28, 0];
+  m.skull = true; // (from here to the face, the head part rides the skull: Model.add)
   if (o.roundHead) { // (a ball for the skull and another for the muzzle, for a species the shaped head doesn't suit)
     m.ell(hp, hr, hc, hd);
     if (!o.noMuzzle) m.ell([sn[0] + o.snout * 0.3, sn[1], 0], [o.snout, hr[1] * 0.55, hr[2] * 0.58], o.muzzle || hc, hd);
@@ -884,7 +892,8 @@ function quadruped(m, s, o) {
     }
   }
   if (o.antlers) { m.hard = true; o.antlers(m, hp, hr, hd); m.hard = false; } // (antlers, horns, ossicones)
-  if (o.face) o.face(m, hp, hr, hd, sn);
+  if (o.face) o.face(m, hp, hr, hd, sn); // (a mane or beard laid along the neck passes neck: true)
+  m.skull = false;
   if (o.tail) o.tail(m, { L, H, leg, by, W, coat, part: P.TAIL });
 }
 
@@ -924,4 +933,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

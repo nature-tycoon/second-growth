@@ -41,13 +41,13 @@ for (const map of maps) {
       if (!found || found.r <= 0) continue;
       let pts = heads.get(def);
       if (!pts) {
-        const pos = near.geo.attributes.position, part = near.geo.attributes.aPart; pts = [];
-        for (let i = 0; i < pos.count; i += 3) if (part.getX(i) === 8) pts.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+        const pos = near.geo.attributes.position, part = near.geo.attributes.aPart, piv = near.geo.attributes.aPivot; pts = [];
+        for (let i = 0; i < pos.count; i += 3) if (part.getX(i) === 8) pts.push(pos.getX(i), pos.getY(i), pos.getZ(i), piv.getZ(i) > 0.5 ? 1 : 0); // (x, y, z, on the skull: neck-dip.js)
         heads.set(def, pts);
       }
       let gap = Infinity;
-      for (let k = 0; k < pts.length; k += 3) {
-        dipPoint(st.dip, pts[k], pts[k + 1], found.r, o);
+      for (let k = 0; k < pts.length; k += 4) {
+        dipPoint(st.dip, pts[k], pts[k + 1], found.r, o, false, pts[k + 3] > 0);
         v.set(o[0], o[1], pts[k + 2]).applyMatrix4(found.m);
         let under = w.heightAt(Math.max(0, Math.min(w.w - 0.001, v.x)), Math.max(0, Math.min(w.h - 0.001, v.z))) * LEVEL;
         const water = waterSurfaceY(w, v.x, v.z), drawn = actors.terrain?.waterAt?.(v.x, v.z);
