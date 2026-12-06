@@ -629,11 +629,11 @@ function plainFace(s, H, L, by) {
 // Commons photos: a thick dark mane along the crest to the poll and a forelock over the forehead;
 // small, thick ears on the poll, pale inside; the "toad eye", a heavy brow laid over each eye; large
 // nostrils at the end of the muzzle, each under a soft fold; the lip line. F: the head's frame.
-function horseFace(m, F, s, hd, er, zebraMane, L = s.len) {
-  const H = s.h, by = s.leg + H * 0.5, dark = col(s.dark), at = F.at, zebra = !!zebraMane;
+function horseFace(m, F, s, hd, er, zebraMane, crestAt) {
+  const H = s.h, dark = col(s.dark), at = F.at, zebra = !!zebraMane;
   const hair = u => tmp.copy(dark).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(u.z * 9 + u.x * 4)));
   const poll = at(0.02, 0.1);
-  const crest = [[L * 0.2, by + H * 0.5, 0], [L * 0.33, by + H * 0.71, 0], [poll[0] - H * 0.06, poll[1] + H * 0.02, 0], poll];
+  const crest = [...crestAt, [poll[0] - H * 0.06, poll[1] + H * 0.02, 0], poll]; // (crestAt: the withers and mid-neck, from the builder)
   if (zebra) tube(m, crest, [[H * 0.06, H * 0.023], [H * 0.095, H * 0.03], [H * 0.08, H * 0.027], [H * 0.04, H * 0.02]], zebraMane, { ...hd, sub: 8, seg: 8 }); // (a zebra's short mane standing upright, striped)
   else {
     // An Exmoor's mane (Commons photos): thick and coarse, falling to both sides of the crest in
@@ -1285,6 +1285,10 @@ const MAMMALS = {
   zebra: s => {
     // (an Exmoor's drawn trunk a little longer than its sprite len, which the simulation reads: Cole, 2026-12-06, "slightly stubby")
     const L = s.len * (s.plain ? 1.1 : 1), H = s.h, leg = s.leg, by = leg + H * 0.5;
+    // (an Exmoor's drawn trunk shallower than its sprite h (Cole, 2026-12-06: "too chunky", "too tall
+    // ... eats up too much of the neck"): the body Hb deep about its own middle byb, on the same legs,
+    // while the head keeps its height, so the neck rises further from a lower withers)
+    const Hb = H * (s.plain ? 0.84 : 1), byb = leg + Hb * 0.5;
     const dark = col(s.dark), light = col(s.color), belly = col(s.belly);
     // (bands round the body, bending into chevrons over the rump; pale belly below: coatZebra)
     // (plain: a horse with no stripes, an Exmoor pony: bay above, paler below, dark legs, mane and
@@ -1297,7 +1301,7 @@ const MAMMALS = {
     // (a horse's long head along its face line, horseHead in model-core, fitted to Commons photos of
     // Exmoors: poll, face carried about 50 degrees down, the eye a third of the way down; a plains
     // zebra's a little longer)
-    const F = horseFrame({ P: [L * 0.54, by + H * 0.87], ang: -0.9, Lh: H * (plain ? 0.78 : 0.82), muzzle: plain ? 0.84 : 1 }) /* (an Exmoor's muzzle short: Cole, 2026-12-05, "a little stubbier") */, eyeR = H * 0.045;
+    const F = horseFrame({ P: [L * 0.54, by + H * (plain ? 0.93 : 0.87)], /* (an Exmoor's head carried a little higher on its longer neck) */ ang: -0.9, Lh: H * (plain ? 0.78 : 0.82), muzzle: plain ? 0.84 : 1 }) /* (an Exmoor's muzzle short: Cole, 2026-12-05, "a little stubbier") */, eyeR = H * 0.045;
     const eyeAt = F.at(0.36, 0.14, 0.172 - eyeR * 0.5 / F.Lh);
     const hR = [H * 0.24, H * 0.2, H * 0.17], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28];
     // (an Exmoor's head: bay, with a pale mealy ring round each eye and a mealy muzzle, the bridge of
@@ -1309,23 +1313,25 @@ const MAMMALS = {
     };
     const bands = plain ? () => solid(s.dark) : (n, w, end = 2, base = () => light) => pixelCoat('rings', base, [n, w, 0, 0, end, 2, -2, 0], dark); // (coatRings)
     // (a zebra's face: thin stripes across it from the poll down the bridge, fading into a soft dark muzzle)
+    // (the neck from the top of the chest, rising steeply to the back of the head; its crest from the withers)
+    const nb = [L * 0.28, byb + Hb * 0.15, 0], nh = F.at(0.12, 0.2), nm = [L * 0.34, plain ? nb[1] + (nh[1] - nb[1]) * 0.42 : by + H * 0.44, 0], neck = [nb, nm, nh]; // (a zebra's as before)
+    const crestAt = [[L * 0.2, byb + Hb * 0.5, 0], [L * 0.33, nm[1] + H * 0.27, 0]];
     const noseDark = col('#3a2e2a').clone(), zebraFace = () => bands(14, 0.17, 0.8, (u, p) => tmp.copy(light).lerp(noseDark, smooth(0.76, 0.9, F.local(p)[0])));
     return {
-      H, leg, bodyLen: L, detail: true, fine: 2, smoothLegs: true, legSeg: 14, legR0: H * (plain ? 0.16 : 0.14), legR1: H * (plain ? 0.074 : 0.065), shoulder: 0.08, chest: plain ? 1.04 : 0.97, // (plain: an Exmoor, deep-chested on short, stout legs)
+      H: Hb, leg, bodyLen: L, wide: plain ? 0.92 : 1, front: plain ? 0.41 : 0.45, /* (Cole: the chest "a little bulbous under its neck") */ detail: true, fine: 2, smoothLegs: true, legSeg: 14, legR0: H * (plain ? 0.155 : 0.14), legR1: H * (plain ? 0.074 : 0.065), shoulder: 0.08, chest: plain ? 0.93 : 0.97, // (plain: an Exmoor, deep-chested on short, stout legs)
       legMotion: 0.36, bobMotion: 0.022,
       // (the neck rises steeply to the back of the head, between the poll and the throat latch, so the jowl stands out in front of it)
-      neckPath: [[L * 0.28, by + H * 0.15, 0], [L * 0.34, by + H * 0.44, 0], F.at(0.12, 0.2)],
-      neckRadii: [[H * 0.28, H * 0.21], [H * 0.19, H * 0.16], [H * 0.15, H * 0.125]], neckSub: 8,
+      neckPath: neck, neckRadii: plain ? [[H * 0.26, H * 0.19], [H * 0.175, H * 0.145], [H * 0.145, H * 0.12]] : [[H * 0.28, H * 0.21], [H * 0.19, H * 0.16], [H * 0.15, H * 0.125]], neckSub: 8,
       foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.25, r * 0.68, foot[2]], [r * 1.15, r * 0.68, r * 1.0], '#141414', o),
       coat: stripes, legColor: legC, headColor: null,
       head: hP, headR: hR, snout: H * 0.04, muzzle: light, nose: false,
       ears: 'none', eyeR, horse: F, headPaint: plain ? ring : zebraFace(), eyeOut: eyeAt[2] / hR[2],
       eyeColor: deerEye(), eyeFar: plain ? '#1c130d' : '#15110e', // (a horse's dark eye with a wide, flat pupil, as a deer's)
-      face: (m, hp, hr, hd) => horseFace(m, F, s, hd, eyeR, plain ? null : bands(7, 0.25), L),
+      face: (m, hp, hr, hd) => horseFace(m, F, s, hd, eyeR, plain ? null : bands(7, 0.25), crestAt),
       tail: plain ? (m, b) => {
         // an Exmoor's full dark tail, hanging to the hocks, with a fan of short thick hair at its root
         // (the "ice tail", shedding snow and rain), growing out of the rump below the topline
-        const base = [-L * 0.45, b.by + H * 0.24, 0], o = { part: P.TAIL, pivot: base };
+        const base = [-L * 0.45, b.by + Hb * 0.24, 0], o = { part: P.TAIL, pivot: base };
         const hair = u => tmp.copy(dark).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(u.y * 7 + u.x * 3)));
         // (the fan is the tail's own top, broad side to side and bay fading into the dark hair: a ball there read as stuck on)
         const fan = u => u.x < -0.5 ? tmp.copy(light).lerp(dark, smooth(-0.85, -0.55, u.x)) : hair(u);
