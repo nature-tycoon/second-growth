@@ -8,6 +8,7 @@ import { plantAffinity } from '../plant-patterns.js';
 import { hash2 } from '../rng.js';
 import { tileWaterLevel, groundAt } from './waterline.js';
 import { trunkSpot } from './ground-obstacles.js';
+import { stormLeaned } from './tree-lean.js';
 import { GUARDED, GUARD_YEARS } from './tree-guard.js';
 import { acornDay, acornFall } from './acorns.js';
 
@@ -555,6 +556,7 @@ export function updatePlants(game) {
       const ageY = w.treeAge[i] / 120, r = rng() * 120;
       const haz = r < ageHazard(p, ageY, mort) + droughtCap + hazCap ? treeHazard(w, i, p, s, g, ageY, mort) : null;
       if (haz && r < haz.h) dies ||= r < haz.age ? 'age' : r < haz.age + haz.drought ? 'drought' : 'stress';
+      else if (r >= 120 - LEAN_HAZARD && stormLeaned(w, i)) dies ||= 'wind'; // (a storm-leaned tree, its roots torn: the top end of the same draw, so no other tree's odds move)
       else if (droughtKills(w, i, g, gf, rng)) { g = 0; lost = 'drought'; }
       else if (!caged && (grazedSeedlingLost(w, i, p, g, rng) || trampledSeedling(w, i, p, g, rng))) { g = 0; lost = 'browse'; }
       else if (elephantFelled(w, i, p, g, rng)) { if (g < 0.7) { g = 0; lost = 'browse'; } else dies = 'browse'; } // (pushed over or ring-barked: 0033)
@@ -582,6 +584,7 @@ export function updatePlants(game) {
 
     // ---- features age and rot
     const f = w.feature[i];
+    if (w.fall[i] && f !== F.SNAG && f !== F.LOG) w.fall[i] = 0; // (deadwood cleared some other way takes its storm mark with it: sim/tree-lean.js)
     if (f === F.SNAG || f === F.LOG) {
       // On the savanna, dead wood doesn't last: the yearly fires, termites and elephants bring a
       // standing dead tree down within a couple of years and clear the log away soon after.
@@ -617,6 +620,9 @@ export function updatePlants(game) {
 // 'flood', 'browse' (and trampling), 'beaver' or 'player'.
 // a fire kills trees standing; a storm throws them down; root rot leaves some standing, but most
 // tip over green, their rotted roots giving way
+// A tree a storm left leaning, its root plate half out of the ground, dies of it at this yearly rate
+// on top of everything else: half are gone within about seven years (sim/tree-lean.js).
+export const LEAN_HAZARD = 0.1;
 const SNAG_ODDS = { fire: 0.7, wind: 0.15, pathogen: 0.4 };
 // Deaths that take the understory sapling with the tree: fire burns it (thin bark, low down),
 // standing water drowns it, and the player removing a tree means to clear the tile.
@@ -634,7 +640,7 @@ export function removeTree(w, i, cause, rng, { snagOdds = SNAG_ODDS[cause] ?? 0.
   const all = w.treeDeaths, est = w.treeDeathsEst;
   all[cause] = (all[cause] || 0) + 1;
   if (g > ESTABLISHED_TREE) est[cause] = (est[cause] || 0) + 1;
-  w.tree[i] = 0; w.treeG[i] = 0; w.treeAge[i] = 0; w.guard[i] = 0; // (the guard goes with its tree: a sapling released below starts without one)
+  w.tree[i] = 0; w.treeG[i] = 0; w.treeAge[i] = 0; w.guard[i] = 0; w.lean[i] = 0; // (the guard and the lean go with their tree: a sapling released below starts without one, grown straight in the shade)
   // advance regeneration (0028 §3): a sapling waiting underneath takes the slot at its own size,
   // a head start no new seed can match
   const u = w.understory[i];
@@ -650,7 +656,7 @@ export function removeTree(w, i, cause, rng, { snagOdds = SNAG_ODDS[cause] ?? 0.
   if (w.catalog.definition.deadTree) { w.catalog.definition.deadTree(w, i); return; } // (the reef: dead coral breaks down into rubble, not snags and logs)
   if (g > minG && !w.feature[i]) {
     w.feature[i] = rng() < snagOdds ? F.SNAG : F.LOG;
-    w.featureAge[i] = 0; w.deadwoodId[i] = dead; // (what it was sets how fast it rots, §5)
+    w.featureAge[i] = 0; w.deadwoodId[i] = dead; w.fall[i] = 0; // (what it was sets how fast it rots, §5; a storm sets how it fell: sim/disturbance.js)
     w.marks[i] &= ~PLACED; // (nature's deadwood: Demolish leaves it)
   }
 }
@@ -702,10 +708,10 @@ export const rottenLog = (w, i) => w.feature[i] === F.LOG && w.featureAge[i] >= 
 
 // A snag comes down (its time, a storm, a fire burning through its base) as a sound log, and keeps
 // what species it was.
-export function fellSnag(w, i) { w.feature[i] = F.LOG; w.featureAge[i] = 0; }
+export function fellSnag(w, i) { w.feature[i] = F.LOG; w.featureAge[i] = 0; w.fall[i] = 0; } // (a stub that comes down lies any way: sim/tree-lean.js)
 
 // The last of a log rots away (or burns).
-export function clearDeadwood(w, i) { w.feature[i] = 0; w.featureAge[i] = 0; w.deadwoodId[i] = 0; }
+export function clearDeadwood(w, i) { w.feature[i] = 0; w.featureAge[i] = 0; w.deadwoodId[i] = 0; w.fall[i] = 0; }
 
 // The suitability bonus a nurse-log plant (p.nurse: hemlock, redcedar, huckleberry) gets on tile i.
 // Their seedlings take best on a rotten log: raised above the moss and litter, out of reach of the

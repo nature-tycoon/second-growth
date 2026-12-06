@@ -27,6 +27,7 @@ import { PlantShadows } from './plant-shadows.js';
 import { PlantPool, ChunkedPlantPool, floraVersion } from './plant-pools.js';
 import { trailMask } from '../sim/animal-trails.js';
 import { GUARDED } from '../sim/tree-guard.js';
+import { leanPose, leanShift } from '../sim/tree-lean.js';
 import { dryPoint, shrubSpot, SEA_SHAPES, trunkSpot, snagSpot, snagPose, logSpot } from '../sim/ground-obstacles.js';
 import { createPlantMaterials } from './plant-materials.js';
 const SPROUT_G = 0.3; // the smallest a groundcover seedling is drawn (see the groundcover tufts)
@@ -123,8 +124,9 @@ export function climberSpot(w, catalog, i, hAt, tg = w.treeG[i]) {
   const x = i % w.w, y = (i / w.w) | 0, tp = catalog.plants[w.tree[i]];
   if (!tp) { const sx = x + 0.5 + (hash2(x, y, 3) - 0.5) * 0.4, sz = y + 0.5 + (hash2(x, y, 4) - 0.5) * 0.4; return [sx, hAt(sx, sz), sz]; }
   const tsc = (0.2 + 0.8 * tg) * (0.78 + hash2(x, y, 9) * 0.42) * (tp.look.scale ?? 1);
-  const sx = x + 0.5 + (hash2(x, y, 3) - 0.5) * 0.45, sz = y + 0.5 + (hash2(x, y, 4) - 0.5) * 0.45;
-  return [sx, hAt(sx, sz) + treeHeight(tp, 0.4) * tsc * 0.85, sz];
+  const sx = x + 0.5 + (hash2(x, y, 3) - 0.5) * 0.45, sz = y + 0.5 + (hash2(x, y, 4) - 0.5) * 0.45, h = treeHeight(tp, 0.4) * tsc * 0.85;
+  const [lx, lz] = leanShift(w, i, h); // (up in a leaning tree, it leans with it: sim/tree-lean.js)
+  return [sx + lx, hAt(sx, sz) + h, sz + lz];
 }
 export const shrubShape = p => SHRUB_HABIT[p.key] || (SHRUB_SHAPES.includes(p.look.type) ? p.look.type : 'shrub');
 // Where a wallow's dish lies in its tile, and how big it is (sim/wallows.js): [x, z, scale].
@@ -686,17 +688,24 @@ export class Flora {
         if (inside && w.guard[i] === GUARDED) { const gs = 0.8 + 0.6 * g; this.pool('treeguard', () => G.treeGuard(), this.bark, { far: () => G.treeGuardFar() }, () => G.treeGuard(1), 'lo').add(tx, ty + 0.015, tz, gs, 0.9 + 0.2 * g, gs, hash2(x, y, 14) * 6.28, [dim, dim, dim]); }
         const grove = groveForm(x, y, g, shapeDef);
         const sx = sc * grove.width, sy = sc * grove.height, sz = sc * grove.width;
-        const rot = hash2(x, y, 10) * 6.28;
-        // Fruit and blossom follow the same stretched scaffold as the crown.
-        const onTree = (lx, ly, lz) => [tx + Math.cos(rot) * lx * sx + Math.sin(rot) * lz * sz,
-          ty + ly * sy, tz - Math.sin(rot) * lx * sx + Math.cos(rot) * lz * sz];
+        // its own turn, and a lean from the slope, an edge or a storm (sim/tree-lean.js): Euler XYZ, as the pools compose it
+        const [ex, rot, ez] = leanPose(w, i, hash2(x, y, 10) * 6.28);
+        const pose = [tx, ty, tz, sx, sy, sz, rot, ex, ez];
+        // Fruit and blossom follow the same stretched scaffold as the crown, leaning with it.
+        const ca = Math.cos(ex), sa = Math.sin(ex), cb = Math.cos(rot), sb = Math.sin(rot), cc = Math.cos(ez), sc3 = Math.sin(ez);
+        const onTree = (lx, ly, lz) => {
+          const px = lx * sx, py = ly * sy, pz = lz * sz;
+          const x1 = cc * px - sc3 * py, y1 = sc3 * px + cc * py; // (about z, then y, then x)
+          const x2 = cb * x1 + sb * pz, z2 = -sb * x1 + cb * pz;
+          return [tx + x2, ty + ca * y1 - sa * z2, tz + sa * y1 + ca * z2];
+        };
         const bark = rgb(p.look.bark).map(c => c * dim);
         const key = `${p.look.type}:${p.key}:${v}:${shapeDef.lift ?? 0}`;
         const build = (lod = 0) => G.treeParts(shapeDef, 500 + v * 13 + p.id, lod);
         if (!p.conifer && phase === 'winter') {
           const bare = this.pool(`bare:${key}`, () => G.bareTree(shapeDef, 700 + v), this.bark, { far: () => G.bareTree(shapeDef, 700 + v, 3) }, () => G.bareTree(shapeDef, 700 + v, 1));
-          bare.add(tx, ty, tz, sx, sy, sz, rot, bark);
-          if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(this.geos.get(`bare:${key}`), [tx, ty, tz, sx, sy, sz, rot], bark, canopyKey, p.id, [x, y]));
+          bare.add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);
+          if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(this.geos.get(`bare:${key}`), pose, bark, canopyKey, p.id, [x, y]));
         } else {
           let shape = this.geos.get(`treeparts:${key}`);
           if (!shape) {
@@ -717,9 +726,9 @@ export class Flora {
           if (phase === 'fall') leaf = mixc(leaf, rgb(p.look.leaf), hash2(x, y, 11) * 0.35);
           if (inside && w.bleach && w.bleach[i] > 0) leaf = mixc(leaf, BLEACHED, w.bleach[i]); // (a coral bleaching in a marine heatwave)
           const crownColor = crownVary(leaf.map(c => c * dim * grove.tint), x, y, crownLook, p.conifer, p.aquatic);
-          if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(shape.trunk, [tx, ty, tz, sx, sy, sz, rot], bark, canopyKey, p.id, [x, y], { geo: shape.crown, color: crownColor }));
-          this.pools.get(`crown:${key}`).add(tx, ty, tz, sx, sy, sz, rot, crownColor);
-          this.pools.get(`trunk:${key}`).add(tx, ty, tz, sx, sy, sz, rot, bark);
+          if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(shape.trunk, pose, bark, canopyKey, p.id, [x, y], { geo: shape.crown, color: crownColor }));
+          this.pools.get(`crown:${key}`).add(tx, ty, tz, sx, sy, sz, rot, crownColor, ex, ez);
+          this.pools.get(`trunk:${key}`).add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);
           if (!aquaticTile) this.contactShadow(hAt, tx, tz, (shapeDef.rx ?? shapeDef.radius ?? 0.35) * sx * 1.05);
           const blossom = phase === 'bloom' && shapeDef.rx && g > 0.45 ? treeBlossomForm(p) : null;
           if (blossom) {
@@ -744,7 +753,7 @@ export class Flora {
               const fp = new ChunkedPlantPool(() => new PlantPool(this.scene, shape.fruit, this.bark, { geoLo: shape.lo.fruit, geometryIndex: this.geometryIndex }), this);
               fp.setView(...this.view); this.pools.set(`fruit:${key}`, fp);
             }
-            this.pools.get(`fruit:${key}`).add(tx, ty, tz, sx, sy, sz, rot, vary(rgb(p.look.berry).map(c => c * dim), x, y, 14, 0.08));
+            this.pools.get(`fruit:${key}`).add(tx, ty, tz, sx, sy, sz, rot, vary(rgb(p.look.berry).map(c => c * dim), x, y, 14, 0.08), ex, ez);
           }
           // fruit trees (durian, rambutan, mangosteen...) hang their fruit round the outside of the crown in season
           const palmTops = p.look.hangFruit && shapeDef.kind === 'palm' && shape.trunk.userData.canopyTrunks?.filter(t => t.from[1] > 0.01).map(t => t.to);

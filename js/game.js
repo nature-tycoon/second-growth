@@ -10,6 +10,7 @@ import { useSimRandom, wildSeed } from './sim/sim-random.js';
 import { updateEnvironment, updateHydrology } from './sim/environment.js';
 import { HollisWater, waterModelOn } from './sim/hollis-water.js';
 import { meadowDay, migrateMarkedPools } from './sim/beaver-ponds.js';
+import { assignGrowthLeans } from './sim/tree-lean.js';
 import { wallowDay } from './sim/wallows.js';
 import { updatePlants, seedRain, rootsLoosen } from './sim/plants.js';
 import { Wildlife } from './sim/animals.js';
@@ -60,6 +61,7 @@ export class Game {
     this.saveEpoch = (this.saveEpoch || 0) + 1;
     this.saveStatus = { state: 'idle' };
     this.world = this.mapDefinition.generate(seed, this.catalog);
+    assignGrowthLeans(this.world); // (with every tree and the land laid out: sim/tree-lean.js)
     assertWorld(this.world, this.catalog, `${this.map}.world`);
     this.water = waterModelOn(this.map) ? new HollisWater(this.world) : null;
     this.border = new Border(this.world, this.mapDefinition.borderCell);
@@ -578,6 +580,8 @@ export class Game {
       }
     }
     for (let i = 0; i < w.n; i++) if (!w.tree[i]) w.guard[i] = 0; // (a guard only with its tree: a tree this version no longer has took it with it)
+    if (!data.world.arrays.lean?.b) assignGrowthLeans(w); // (a farm saved before leaning trees: growth leans from the land as it stands, no storm ones)
+    else for (let i = 0; i < w.n; i++) if (!w.tree[i]) w.lean[i] = 0;
     w.structures = data.world.structures;
     const savedWater = data.world.water || null;
     // (a farm saved while the water model was briefly live: put its ponds and wetlands back to
