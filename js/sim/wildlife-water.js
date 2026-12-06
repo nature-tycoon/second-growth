@@ -13,6 +13,7 @@ import { simRandom } from './sim-random.js';
 import { inCrossing } from './wildlife-shared.js';
 import { trait } from '../data/animal-kinds.js';
 import { isFall } from '../maps/landform.js';
+import { clearSpot } from './ground-obstacles.js';
 
 // A creek wader (fastWater) walks only in the creek and along its edge.
 const creekSide = (w, j) => w.terrain[j] === T.CREEK || w.distWater[j] <= 1 && !isWater(w.terrain[j]);
@@ -77,7 +78,11 @@ export class WildlifeWater {
     const bank = held || this.bankSpot(a, here);
     if (!held) a.bankGoal = null;
     if (bank && bank.crowd < 0.08 && a.thirst > every * 0.5) {
-      if (Math.hypot(a.x - bank.x, a.y - bank.y) > 0.09) {
+      // (arrived where its approach can reach: beside a trunk at the spot, stepToward's clearSpot,
+      // not the spot itself. Measured from the spot, a longhorn stood a quarter tile off it, flipping
+      // approach and idle each frame for the rest of the day without ever drinking, 2026-12-06)
+      const [sx, sy] = clearSpot(w, a, def, bank.x, bank.y);
+      if (Math.hypot(a.x - sx, a.y - sy) > 0.09) {
         a.localGoal = [bank.x, bank.y]; a.state = 'approach'; a.flying = false; a.bankGoal = bank; a.waterTrip = true;
         return true;
       }

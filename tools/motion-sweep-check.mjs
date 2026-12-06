@@ -65,6 +65,7 @@ import { travelSpeed } from '../js/sim/climb-pace.js';
 import { trait } from '../js/data/animal-kinds.js';
 import { landWalker } from '../js/sim/steering.js';
 import { animalRadius } from '../js/sim/animal-positioning.js';
+import { grazeWalking, GRAZE_PACE } from '../js/sim/graze-walk.js';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
 const { waterSurfaceY } = await import('../js/render3d/terrain.js');
@@ -210,9 +211,9 @@ export function sweep(map, { seed = SEEDS[0], days = DAYS, fps = FPS, onHit } = 
           const deep = Math.max(at(L), at(-L));
           if (deep > SINK) hit(r, 'sunk', a, ` ${deep.toFixed(3)}`);
         }
-        // (its pace this frame as walkStep sets it: trotting to keep up, wading slowly, a river crossing)
+        // (its pace this frame as walkStep sets it: grazing on a few slow steps (graze-walk.js), trotting to keep up, wading slowly, a river crossing)
         const tile = w.inb(Math.floor(a.x), Math.floor(a.y)) ? w.terrain[w.idx(Math.floor(a.x), Math.floor(a.y))] : null;
-        const walkPace = travelSpeed(def) * stepDays * (a.follow ? 1.3 : a.wade ? 0.3 : 1) * (a.pace || 1) * (def.crossing && tile === T.RIVER ? 0.55 : 1);
+        const walkPace = travelSpeed(def) * stepDays * (grazeWalking(a) ? GRAZE_PACE : a.follow ? 1.3 : a.wade ? 0.3 : 1) * (a.pace || 1) * (def.crossing && tile === T.RIVER ? 0.55 : 1);
         const waiting = a.waitFam?.on != null;
         now.crawl = a.state === 'walk' && p.state === 'walk' && !a.run && !waiting && sd < walkPace * CRAWL ? (p.crawl || 0) + 1 : 0;
         if (now.crawl > HOLD * fps) hit(r, 'crawl', a, ` follow=${!!a.follow} path=${a.path?.length ?? '-'}`);

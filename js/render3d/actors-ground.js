@@ -5,6 +5,7 @@ import { LEVEL, BORDER } from '../config.js';
 import { trait } from '../data/animal-kinds.js';
 import { strideFollowsGround } from './stride.js';
 import { mealHead, nibbles, fruitHead } from './eating-pose.js';
+import { grazeWalking } from '../sim/graze-walk.js';
 import { waterSurfaceY } from './terrain.js';
 import { DIP_SLOT, DIP_ONE, dipRamp, reachFor } from './animals/neck-dip.js';
 
@@ -55,8 +56,12 @@ export function headPose(A, c) {
   const birdHead = a.bird?.kind === 'fruit' ? fruitHead(def, a, time) : a.bird?.kind === 'forage' ? (Math.sin(a.phase * 1.8) > 0.25 ? 1 : -0.1)
     : bathing ? 0.5 + Math.sin(a.phase * 2.1) * 0.35 : preening ? 0.35 + Math.sin(a.phase * 0.8) * 0.3 : a.bird?.kind === 'nest' ? 0.45 : null;
   const meal = mealHead(a, w, time); // (the eating styles: eating-pose.js)
+  // (a herd grazing on a few slow steps crops as it goes, head down: sim/graze-walk.js. Any other
+  // walk keeps its head up while it pauses or pivots on the spot: the head dropped to graze and
+  // came up again each time a walker turned round, a bob, 2026-12-06)
+  const grazeWalk = grazeWalking(a), walking = a.state === 'walk' || a.state === 'approach';
   const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead
-    : !moving && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
+    : grazeWalk ? 0.9 + 0.06 * Math.sin(time * 2.5 + a.id * 1.3) : !moving && !walking && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
   // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
   // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)
   let aim = head;
