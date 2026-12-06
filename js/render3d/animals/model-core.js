@@ -609,6 +609,14 @@ function headLoft(m, hp, hr, snout, sn, paint, muzzlePaint, o, hd) {
       w = smax(w, mz[2], rz * (o.muzzleBlend ?? 0.35)); // (muzzleBlend: how softly the muzzle's sides run back into the cheeks)
       if (x > jaw[0] && x < chin[0]) bot = Math.min(bot, jaw[1] + (chin[1] - jaw[1]) * (x - jaw[0]) / (chin[0] - jaw[0]));
     }
+    // (disc: a pig's snout, a straight wedge from the forehead down to a flat round disc at the tip,
+    // [disc half-height, half-width] as shares of the skull's ry and rz; no bulb, no stop, no button)
+    if (snout && o.disc && x >= hx) {
+      const t = (x - hx) / (x1 - hx), dh = ry * o.disc[0], dw = rz * o.disc[1];
+      const tt = (my + dh) + (hy + ry * 0.94 - my - dh) * (1 - t), bt = (my - dh) + (hy - ry * 0.72 - my + dh) * (1 - t);
+      top = smax(top, tt, ry * 0.12); bot = Math.min(bot, bt);
+      w = Math.max(w, dw + (rz * 0.78 - dw) * (1 - t) ** 1.6);
+    }
     if (i === 0 || i === R) { top = bot = (top + bot) / 2; w = 0; }
     const cy = (top + bot) / 2, h = Math.max(0, (top - bot) / 2); w = Math.max(0, w);
     // a little squarer than an oval in the muzzle (its sides and the line of the lips)

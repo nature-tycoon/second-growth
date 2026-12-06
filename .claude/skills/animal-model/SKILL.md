@@ -77,6 +77,7 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - **Antlers and horns root on the cranium**, between the eyes and the ears, never behind or over the
   ears. Moving the head or ears means moving the roots with them: `carcass-decay-check` fails when the
   roots leave the skull (the deer's did after s7's shorter skull).
+- **A tail is the body running on, not a part pushed into it** (newt, weald-fixes s5): a separate tail tube's root is never wider or deeper than the body where it enters; for amphibians and lizards loft trunk and tail as one skin.
 - **Parts grow out of the body.** A tail leaves the rump below the topline, thick at the root, with no
   mound over it. A neck leaves the top of the chest; no long, drooping neck.
 - **Head carried as the animal carries it,** small moves only. A big move of the head made the neck
@@ -180,7 +181,7 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - Shape options in `quadruped()` (`js/render3d/animals/model-core.js`), each defaulting to the old
   look so one species can use it without changing the rest: `legRoot`, `thighBack`, `stifle`, `paw`,
   `legSub`, `eyeFwd`, `eyeOut`, `eyeColor`, `noseColor`, `muzzleDepth`, `jawDepth`, `brow`, `earTurn`,
-  `earUp`, `earSide`, `earFwd`, `earTurn` (pointed ears too), `earWidth`, `browAt`, `bridge`, `pads`, `surfaceStrip` (marks and ridges on the head), `noseSize`, `headSeg`, `eyeFar`, `flatBack`, `thighZ`, `thighUp`, `thighTaper`, `hindX`, `hump` (a withers hump in the body's own topline), `rumpW`, `earRise`, ear shape `deer`, `neckPath`/`neckRadii`, plus the older `hip`, `shoulder`, `chest`, `haunch`,
+  `earUp`, `earSide`, `earFwd`, `earTurn` (pointed ears too), `earWidth`, `browAt`, `bridge`, `pads`, `surfaceStrip` (marks and ridges on the head), `noseSize`, `headSeg`, `eyeFar`, `flatBack`, `thighZ`, `thighUp`, `thighTaper`, `hindX`, `hump` (a withers hump in the body's own topline), `disc` (a pig's straight snout ending in a flat disc), `rumpW`, `earRise`, ear shape `deer`, `neckPath`/`neckRadii`, plus the older `hip`, `shoulder`, `chest`, `haunch`,
   `tuck`, `sag`, `wide`. Add a new option there rather than a per-species branch, defaulted off.
 - A species-specific look goes behind a trait or a sprite field (the cougar: the plain coat), never a
   species name (`node tools/species-name-count.mjs`).

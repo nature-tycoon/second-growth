@@ -1094,9 +1094,20 @@ const MAMMALS = {
         const c = base(u); return tmp.copy(c).multiplyScalar(0.85 + hash3(Math.round(u.x * 24), Math.round(u.y * 10), Math.round(u.z * 10)) * 0.3);
       },
       // (snout: a longer snout, a Tamworth's; longEars: big upright ears)
-      head: [L * 0.5, by - H * 0.02], headR: [H * 0.34, H * 0.26, H * 0.23], snout: H * (s.snout ?? 0.26), muzzle: shade(s.color, -0.1), nose: false,
-      face: (m, hp, hr, hd, sn) => m.ell([sn[0] + H * ((s.snout ?? 0.26) + 0.08), sn[1], 0], [H * 0.035, H * 0.1, H * 0.1], s.snout ? '#c8908a' : '#5a4440', hd),
-      ears: 'point', ear: H * (s.longEars ? 0.3 : 0.22), earOut: s.longEars ? 0.2 : 0.35, earW: s.longEars ? 0.5 : 0.45,
+      head: [L * 0.5, by - H * 0.02], headR: [H * 0.34, H * 0.26, H * 0.23], snout: H * (s.snout ?? 0.26), nose: false,
+      // the snout runs straight from the forehead to a flat disc as wide as its end (a button
+      // stuck on the closed tip of an oval muzzle read as "weird", weald-fixes s5); the disc is
+      // painted on the snout's own end, the nostrils two small dark ovals sunk into it
+      disc: [0.4, 0.5],
+      muzzle: (() => {
+        const sides = col(shade(s.color, -0.1)), disc = col(s.snout ? '#c8968a' : '#4a3a36'), end = L * 0.5 + H * 0.34 * 0.78 + H * (s.snout ?? 0.26) * 1.3;
+        return (u, p) => tmp.copy(sides).lerp(disc, smooth(end - H * 0.03, end - H * 0.005, p.x));
+      })(),
+      face: (m, hp, hr, hd, sn) => {
+        const end = sn[0] + H * (s.snout ?? 0.26) * 1.3, dh = hr[1] * 0.4, dw = hr[2] * 0.5;
+        for (const side of [1, -1]) m.ell([end - H * 0.004, sn[1] - dh * 0.05, side * dw * 0.4], [H * 0.008, dh * 0.3, dw * 0.17], '#2a1a18', { ...hd, lo: true });
+      },
+      ears: 'point', ear: H * (s.longEars ? 0.3 : 0.22), earOut: s.longEars ? 0.2 : 0.35, earW: s.longEars ? 0.5 : 0.45, earBack: s.longEars ? -0.12 : 0.25, // (a Tamworth's big ears prick up and forward)
     };
   },
   // Agouti: a big-eyed rodent up on thin legs, rump high and rounded, no visible tail.
