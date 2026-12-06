@@ -225,7 +225,7 @@ export class Wildlife {
           // (hunger counts from the end of the meal: a long meal doesn't use up the time it lasts)
           if (a.feedT <= 0) { // then a rest
             if (a.carcass != null && a.move === 'fly') a.birdGround = false; // (up off the ground where it ate: feedAt)
-            a.state = 'idle'; a.wait = 1 + simRandom() * 2; a.feedAt = null; a.carcass = null; a.prey = null; a.hunger = 0;
+            a.state = 'idle'; a.wait = 1 + simRandom() * 2; a.feedAt = null; a.carcass = null; a.hunger = a.prey?.hungerRuns ? Math.max(0, a.hunger - 1) : 0; a.prey = null;
           }
           break;
         case 'leave':

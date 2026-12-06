@@ -594,6 +594,11 @@ export function faunaMaterial(motion) {
         float tuck = uBird * max(-fly, 0.0); fly = max(fly, -1.0 + uBird);
         // (above 1 on a bird: wings fully out and its legs reaching forward to land, by fly - 1:
         // actors-fly.js flightPose; nothing else puts a fly over 1)
+        // (from 2.5 up on a bird: in the air with its wings part shut, by fly - 3, and its legs still
+        // tucked: a bounding dip, a stoop, a plunge. actors-fly.js AIR. Before, folding the wings let
+        // the legs drop straight down, Cole 2026-12-06. From 4.5 up: standing on its legs with its
+        // wings part open by fly - 5, mantling over a catch, actors-fly.js STAND)
+        float stand = uBird * step(4.5, fly), air = uBird * step(2.5, fly) - stand; fly -= 3.0 * air + 5.0 * stand;
         float reach = uBird * clamp(fly - 1.0, 0.0, 1.0); fly = min(fly, 1.0);
         vec3 zero = vec3(0.0);
         bool wing = aPart > 5.5 && aPart < 7.5;
@@ -687,7 +692,7 @@ export function faunaMaterial(motion) {
           ` : `
           // (a negative fly is a leaping cat or fox, stretched out: forelegs reach forward, hind legs trail)
           // (head down grazing on the move, short steps: a full stride swung the forelegs up into the dipped face)
-          float fl = max(fly, 0.0), lp = max(-fly, 0.0);
+          float fl = max(max(fly, 0.0), air) * (1.0 - stand), lp = max(-fly, 0.0);
           float swing = sin(ph + off) * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
           p = rotZ(p, aPivot, swing); n = rotZ(n, zero, swing);
           `}

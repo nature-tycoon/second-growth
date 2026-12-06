@@ -251,7 +251,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.7, MEADOW: 0.6, FARM: 0.7, RIPARIAN: 0.6 });
-    def({ key: 'woodpigeon', groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', group: 'Birds', move: 'fly',
+    def({ key: 'woodpigeon', kg: 0.5, groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', group: 'Birds', move: 'fly',
       speed: 3, hr: 10, max: 24, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3, 4], litter: [1, 2], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.browse[i])),
       sprite: { kind: 'songbird', size: 15, color: '#8a8e98', breast: '#b8989a', head: '#7a8090', tail: '#5a5e68', collar: '#f4f4f0' },
@@ -305,7 +305,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.9, CREEK: 0.6, RIVER: 0.5, RIPARIAN: 0.3, MEADOW: 0.15 });
-    def({ key: 'mallard', name: 'Mallard', sci: 'Anas platyrhynchos', group: 'Birds', move: 'fly',
+    def({ key: 'mallard', kg: 1.1, name: 'Mallard', sci: 'Anas platyrhynchos', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 12, max: 12, groupSize: [2, 2], sources: ['S', 'W'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'duck', size: 15, mallard: true, color: '#917650', head: '#a08b65', breast: '#b79d70', mottled: true, faceStripe: true, bill: '#c08c4c', speculum: '#3a48b8',
@@ -315,7 +315,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'buzzard', soar: true, hovers: true, name: 'Common buzzard', sci: 'Buteo buteo', group: 'Birds', move: 'fly',
+    def({ key: 'buzzard', kg: 0.9, soar: true, hovers: true, name: 'Common buzzard', sci: 'Buteo buteo', group: 'Birds', move: 'fly',
       speed: 3, hr: 260, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [1], litter: [1, 3], life: 12,
       prey: ['rabbit', 'vole'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 4, 0.5),
@@ -342,7 +342,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.8, MARSH: 0.8, POND: 0.6, SHRUB: 0.6, RIPARIAN: 0.6 });
-    def({ key: 'peregrine', name: 'Peregrine falcon', sci: 'Falco peregrinus', group: 'Birds', move: 'fly',
+    def({ key: 'peregrine', kg: 0.9, name: 'Peregrine falcon', sci: 'Falco peregrinus', group: 'Birds', move: 'fly',
       speed: 4, hr: 500, max: 2, sources: ['N', 'S'], mig: 0.2, breed: [1], litter: [2, 3], life: 12, mature: 2,
       prey: ['woodpigeon', 'mallard'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
@@ -371,7 +371,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, MARSH: 0.6, RIPARIAN: 0.6, SHRUB: 0.4, FARM: 0.15 });
-    def({ key: 'barnowl', name: 'Barn owl', sci: 'Tyto alba', group: 'Birds', move: 'fly',
+    def({ key: 'barnowl', kg: 0.3, name: 'Barn owl', sci: 'Tyto alba', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 120, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 4,
       prey: ['vole'], preyPer: 10,
       suit: (W, i) => w[W.habitat[i]],
@@ -382,7 +382,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.6, SHRUB: 0.4, MEADOW: 0.4 });
-    def({ key: 'tawnyowl', name: 'Tawny owl', sci: 'Strix aluco', group: 'Birds', move: 'fly',
+    def({ key: 'tawnyowl', kg: 0.45, name: 'Tawny owl', sci: 'Strix aluco', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 100, max: 3, sources: ['N', 'E'], mig: 0.3, breed: [0, 1], litter: [2, 3], life: 6,
       prey: ['vole', 'dormouse'], preyPer: 10,
       suit: (W, i) => w[W.habitat[i]],

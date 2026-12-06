@@ -22,7 +22,7 @@ import { HeldAcorns } from './held-acorns.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
 import { wadeOrSwim, gait, headPose, huntPose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
-import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, perchLimb } from './actors-fly.js';
+import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
 
 const NONE = [];
@@ -195,6 +195,7 @@ export class Actors {
       anchorPose(c);
       dabblePose(c);
       flightPose(c);
+      mantlePose(c);
       munchPose(c);
       perchLimb(this, c);
       branchPose(this, c);

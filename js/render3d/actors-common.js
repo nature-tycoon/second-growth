@@ -14,6 +14,7 @@ import { canopyTile } from './canopy-support.js';
 import { isCanopyWalker } from './canopy-walker-profile.js';
 import { animalViewRadius } from './actor-view.js';
 import { carrying } from '../sim/acorn-caching.js';
+import { wingsOpen } from './actors-fly.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
 // Every drawn animal and visitor turns through turnToward, and only once a frame (0025): kinds
@@ -47,7 +48,7 @@ export function salmonLeap(a, time) {
 
 // A raptor's or owl's catch (sim/bird-behavior.js carryCatch): hanging limp below its feet in
 // flight (a fish carried level, back up) and lying under its feet while it eats.
-const CARRY_FORWARD = 0.18;
+const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4;
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
 function drawCatch(F, game, a, def, st, sc, mo, tracked) {
@@ -78,7 +79,9 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     held(st, pdef, st.x + fx * f, y, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, y, st.z + fz * f, st.yaw, psc, 0, 0, 0, 0.6, 0, a.prey.fish ? 0 : Math.PI / 2, null, tracked);
   } else {
-    const f = len(def) * sc * CARRY_FORWARD;
+    // (eaten: under its head, where it tears at it, clear of its mantled wings; mantling just after
+    // the strike, under its feet)
+    const f = len(def) * sc * (a.state === 'feed' ? MEAL_FORWARD : CARRY_FORWARD);
     held(st, pdef, st.x + fx * f, st.y + lie, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, st.y + lie, st.z + fz * f, st.yaw + 0.5, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
   }
@@ -302,7 +305,7 @@ export function finishAnimal(A, c) {
   if (!st.branch && def.move !== 'swim' && !swimming && c.fl == null && !(surf != null && trait(def, 'floats'))) {
     // (a shaped shadow fades and softens a little the higher the animal is above the ground)
     const shape = (def.reef || def.move === 'fly') && A.silhouettes.shape(F, def, def.reef ? 0.5 : 0);
-    if (shape) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), clamp(poseFly ?? st.fly, 0, 1), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
+    if (shape) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), wingsOpen(poseFly ?? st.fly), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
     else shadow(a.x, ground, a.y, (def.sprite.len || def.sprite.size || 10) * sc * (0.4 / 0.62) * (flying || def.reef ? 0.7 : 1));
   }
 }

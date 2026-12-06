@@ -27,6 +27,7 @@ export function dabbleTip(def, a, time) {
 // eating. `w` is the world (to tell a browsed shrub from a tree).
 export function mealHead(a, w, time) {
   const bite = Math.sin(time * 6 + a.id * 1.3);
+  if (a.prey && a.move === 'fly' && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle')) return pluckHead(a, time);
   if (a.state === 'feed') return 0.85 + 0.15 * bite - (Math.sin(time * 1.7 + a.id) > 0.85 ? 0.35 : 0);
   // cropping and browsing: the head stays down and chews, a slow small nod (about 0.4 Hz), not a bob
   // every second (Cole, 2026-11-22: deer and elk heads down)
@@ -39,6 +40,25 @@ export function mealHead(a, w, time) {
     return (shrub ? 0.25 : -0.45) + 0.08 * Math.max(0, chew);
   }
   return a.flying ? 1 : 0.94 + 0.06 * chew;
+}
+
+// A raptor or owl at a catch it holds in its feet (sim/bird-behavior.js carryCatch: on the ground
+// where it fell, or on its perch), mantled over it (actors-fly.js mantlePose): it grips and bends
+// down to it, then plucks a beakful away with a sharp upward tug (pluckTug: the moment a puff of
+// feathers or fur flies, scene.js) about every PLUCK seconds, and every so often lifts its head to
+// look round, as a hawk on a kill does. Mantling just after the strike it mostly watches.
+const PLUCK = 1.7, LOOK = 9;
+export function pluckTug(a, time) {
+  const t = time + a.id * 2.3;
+  if ((t % LOOK) < 1.3 || a.state !== 'feed') return false;
+  const u = (t / PLUCK) % 1;
+  return u > 0.55 && u < 0.7;
+}
+function pluckHead(a, time) {
+  const t = time + a.id * 2.3;
+  if ((t % LOOK) < 1.3 || a.state !== 'feed') return -0.15 + 0.1 * Math.sin(t * 2.2); // (looking round)
+  const u = (t / PLUCK) % 1;
+  return u < 0.55 ? 0.95 + 0.05 * Math.sin(t * 14) : u < 0.7 ? 0.25 : 0.25 + 0.7 * (u - 0.7) / 0.3;
 }
 
 // A jay or squirrel at an acorn (sim/acorn-caching.js, state 'stash'): picking one up, head down,

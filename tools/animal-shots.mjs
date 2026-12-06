@@ -14,7 +14,8 @@ import { openBrowser, projectRoot } from './browser-session.mjs';
 
 const args = process.argv.slice(2), bench = !args.includes('--no-bench');
 const poseArg = args.find(a => a.startsWith('--pose='))?.slice(7); // (--pose=crop: every view grazing, head down; the walk view grazes on the move)
-const dayArg = args.find(a => a.startsWith('--day='))?.slice(6), dayQ = dayArg != null ? `&day=${dayArg}` : '';
+const dayArg = args.find(a => a.startsWith('--day='))?.slice(6), extraQ = args.find(a => a.startsWith('--q='))?.slice(4); // (--q=fly=3.15&pitch=-0.4: raw review-page settings, e.g. a bird's fly slot and body pitch)
+const dayQ = (dayArg != null ? `&day=${dayArg}` : '') + (extraQ ? `&${extraQ}` : '');
 const [id, out, tag0 = 'now', compare = ''] = args.filter(a => !a.startsWith('--'));
 if (!id || !out) { console.log('usage: node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare] [--no-bench]'); process.exit(1); }
 const tag = poseArg ? `${poseArg}-${tag0}` : tag0, key = id.split(':')[1], species = [id, ...compare.split(',').filter(Boolean)].join(',');

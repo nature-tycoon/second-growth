@@ -40,7 +40,7 @@ Read the record for an area before changing it. Each record in [docs/decisions/]
 - [0009](docs/decisions/0009-seasonal-dormancy.md) Seasonal dormancy
 - [0010](docs/decisions/0010-game-trails.md) Game trails and curved journeys (`sim/animal-course.js`)
 - [0011](docs/decisions/0011-grazing-pressure.md) Grazing pressure (`sim/grazing.js`)
-- [0012](docs/decisions/0012-raptors-soar-and-carry.md) Raptors soar and carry (`sim/bird-behavior.js`; soarers steer `SOAR_LOOK` ahead so they never fly tail first)
+- [0012](docs/decisions/0012-raptors-soar-and-carry.md) Raptors soar and carry (`sim/bird-behavior.js`; soarers steer `SOAR_LOOK` ahead so they never fly tail first); talon birds without a `carries` list go by weight (`talons`, `preyWeight`), mantle and pluck at a held catch (`mantlePose`, `pluckHead`)
 - [0013](docs/decisions/0013-home-ranges-and-water.md) Home ranges and water (`sim/home-range.js`)
 - [0014](docs/decisions/0014-activity-budget.md) Hunters' activity budget
 - [0015](docs/decisions/0015-landscape-of-fear.md) Landscape of fear (`sim/predation-risk.js`)
@@ -69,7 +69,7 @@ Read the record for an area before changing it. Each record in [docs/decisions/]
 - [0036](docs/decisions/0036-savanna-grass-recovery.md) Savanna grass recovery
 - [0037](docs/decisions/0037-shared-prey-and-recolonisation.md) Shared prey and recolonisation (`sharePrey`)
 - [0038](docs/decisions/0038-smooth-first-minutes.md) Smooth first minutes and per-day cost (`Game.dayWork`)
-- [0039](docs/decisions/0039-steady-flight-level-fish-floating-ducks.md) Steady flight, level reef fish, floating ducks (tucked legs, dabbling, tint under the waterline), eased follow camera (`holdCruise`, `smoothSeabed`, `Actors.floatLevel`, `dabblePose`, `followHeight`); landing flare, banked turns, flight styles by trait `flightStyle` (`flightPose`, `st.wing`; `bird-flight-check`)
+- [0039](docs/decisions/0039-steady-flight-level-fish-floating-ducks.md) Steady flight, level reef fish, floating ducks (tucked legs, dabbling, tint under the waterline), eased follow camera (`holdCruise`, `smoothSeabed`, `Actors.floatLevel`, `dabblePose`, `followHeight`); landing flare, banked turns, flight styles by trait `flightStyle` (`flightPose`, `st.wing`; `bird-flight-check`); legs tucked in the air whatever the wings do, a stoop and its strike (fly slot bands `AIR`, `STAND`, read back with `wingsOpen`; `bird-legs-probe`)
 - [0040](docs/decisions/0040-depth-based-lens-hole.md) Tracking lens: the animal drawn faintly through cover, cover opens over its outline (at eye level only near the lens), trunks never cut, never through water, a held meal shows with it (`render3d/look-through.js`, `render3d/focus.js`)
 - [0041](docs/decisions/0041-primate-climbing-pace.md) Primate climbing pace and crown gaps (`drawnClimbPace`, `sim/canopy-links.js`, `crossGap`); among sparse trees primates climb down and walk to the next tree (`crossesGround`, `groundCrossing`, drawn by `walkerDown`; `primate-crossing-check`)
 - [0042](docs/decisions/0042-tree-impostors.md) Tree impostors: far crowns as baked cards (`render3d/tree-impostors.js`)

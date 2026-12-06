@@ -166,8 +166,17 @@ function circleDownStep(wl, a, def, b, dt) {
 // the ground, then off in their talons. Prey too heavy to lift is eaten where it fell, and a fish
 // too heavy to lift is dragged low across the water to the bank. The young of any prey are light
 // enough to carry. a.prey is what is drawn in the talons (render3d/actors.js).
-export const carrier = def => def.move === 'fly' && Array.isArray(def.carries);
-export const liftable = (def, preyDef, prey) => !!prey.juvenile || def.carries.includes(preyDef.key);
+// A species' own `carries` list decides where it has one; otherwise any bird with talons (trait
+// talons: raptors, owls) goes by weight: it lifts prey up to LIFT of its own weight (def.kg when
+// both have one, else the cube of their lengths), and eats anything heavier where it fell (a
+// peregrine with a mallard; a buzzard with a rabbit). Before 2026-12-06 a talon bird with no list ate
+// every catch in a moment with nothing drawn, and one taken over water on the wing.
+const LIFT = 0.6;
+export const carrier = def => def.move === 'fly' && (Array.isArray(def.carries) || !!trait(def, 'talons'));
+const bodyLen = d => d.sprite.len || d.sprite.size || 10;
+export const preyWeight = (def, preyDef) => def.kg && preyDef.kg ? preyDef.kg / def.kg : (bodyLen(preyDef) / bodyLen(def)) ** 3;
+export const liftable = (def, preyDef, prey) => !!prey.juvenile ||
+  (Array.isArray(def.carries) ? def.carries.includes(preyDef.key) : preyWeight(def, preyDef) <= LIFT);
 const OWLS = new Set(['owl']);
 function eatTime(def, preyDef) {
   // an owl swallows small prey whole; hawks, eagles and falcons pluck and tear it
@@ -177,6 +186,9 @@ function eatTime(def, preyDef) {
 }
 function eatHere(a, def, preyDef) {
   a.state = 'feed'; a.feedT = eatTime(def, preyDef); a.feedAt = [a.x, a.y]; a.carry = null;
+  // (a talon bird with no list of its own ate in about a day before it carried: its hunger runs on
+  // through the longer meal, so it kills no less often than the balance assumed, decision 0014)
+  if (a.prey && !Array.isArray(def.carries)) a.prey.hungerRuns = true;
   a.flying = false; a.path = null;
 }
 // Returns false when this catch is not one to carry (startFeed handles it as before).

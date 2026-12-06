@@ -58,6 +58,7 @@ export function headPose(A, c) {
   const birdHead = a.bird?.kind === 'fruit' ? fruitHead(def, a, time) : a.bird?.kind === 'forage' ? (Math.sin(a.phase * 1.8) > 0.25 ? 1 : -0.1)
     : bathing ? 0.5 + Math.sin(a.phase * 2.1) * 0.35 : preening ? 0.35 + Math.sin(a.phase * 0.8) * 0.3 : a.bird?.kind === 'nest' ? 0.45 : null;
   const meal = mealHead(a, w, time); // (the eating styles: eating-pose.js)
+  const plucking = meal != null && !!a.prey && a.move === 'fly';
   // (a herd grazing on a few slow steps crops as it goes, head down: sim/graze-walk.js. Any other
   // walk keeps its head up while it pauses or pivots on the spot: the head dropped to graze and
   // came up again each time a walker turned round, a bob, 2026-12-06)
@@ -72,7 +73,7 @@ export function headPose(A, c) {
     st.dipMode ??= want;
     if (st.dipMode !== want) { if (Math.abs(st.graze) < 0.05) st.dipMode = want; else aim = 0; }
   }
-  st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight ? 3 : 0.5);
+  st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight || plucking ? 3 : 0.5); // (a raptor's pluck is a sharp tug: eating-pose.js pluckHead)
   if (fight) st.gait += (fight.gait - st.gait) * k;
   // stalking cats sink low to the ground, and a frozen rabbit a little. A walker's legs fold under
   // it so its paws stay on the ground (it sank them by a third of a leg: f3.md question 2): the fly
