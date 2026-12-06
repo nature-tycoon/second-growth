@@ -135,16 +135,14 @@ function cattle(s, L, H0, leg0, by0) {
   };
 }
 
-// A fallow deer's summer coat (`dapple`): rows of white spots along the flanks, over a coat function.
-function dappled(s, make) {
+// A fallow deer's summer coat (`dapple`): small crisp white spots in loose rows over the back and
+// upper flanks, stopping above a white line along the lower flank, drawn per pixel over a coat
+// function (coatDots, the cheetah's spots with a higher lower edge and the flank line): painted on the
+// body's vertices they came out as a few soft blocks.
+function dappled(s, make, { L, H, by }) {
   if (!s.dapple) return make;
-  const spot = col(s.dapple);
-  return b => { const f = make(b); return (u, p) => {
-    const c = f(u, p);
-    if (u.y < 0.05 || u.y > 0.8 || u.x < -0.7 || u.x > 0.55) return c;
-    const q = u.x * 16 + (u.y > 0.45 ? 0.5 : 0), k = Math.floor(q), row = Math.abs(u.y - 0.45 - (hash3(k, 7, 1) - 0.5) * 0.25);
-    return Math.abs(q - k - 0.5) < 0.2 && (row < 0.07 || Math.abs(u.y - 0.22) < 0.05) && hash3(k, 3, Math.round(u.y * 8)) > 0.25 ? c.lerp(spot, 0.8) : c;
-  }; };
+  const cells = 8; // (cells along half the body: about sixteen spots in a row from shoulder to haunch)
+  return b => pixelCoat('dots', make(b), [by, H * 0.53, L * 0.46 / cells, cells * 0.3, 0.19, -0.05, -0.2, 0.035], s.dapple, s.dapple, { legs: false });
 }
 
 function beardedPig(s, L, H, leg, by) {
@@ -678,8 +676,9 @@ const MAMMALS = {
         legColor: s.legs || shade(s.color, -0.05), // (legs: a darker leg colour, an elk's)
         // (rump: a pale rump patch painted on the body's back end, soft-edged, not a ball stuck on)
         // (and a dark neck's cape running on over the front of the shoulders and chest with a soft edge, so there's no line where the neck meets the body)
+        coatFine: false, // (the dappled coat's spots are per pixel, so the body keeps its usual rings: a finer body doubled a herd animal's triangles)
         coat: s.rump ? dappled(s, b => { const pale = col(s.rump), cape = col(s.neck || s.dark), o = col('#000').clone(); return (u, p) => o.copy(b(u, p)).lerp(pale, smooth(-0.62, -0.8, u.x) * smooth(-0.55, -0.15, u.y) * smooth(0.95, 0.75, Math.abs(u.z) * (1 + u.x) * 4))
-          .lerp(cape, s.neck ? smooth(0.6, 0.82, u.x + 0.08 * u.y) : 0); }) : undefined,
+          .lerp(cape, s.neck ? smooth(0.6, 0.82, u.x + 0.08 * u.y) : 0); }, { L, H, by }) : undefined,
         neckPath: [[L * 0.32, by + H * 0.04, 0], [L * 0.44, by + H * 0.36, 0], [L * 0.53, by + H * 0.58, 0]],
         neckRadii: [[H * 0.3, H * 0.23], [H * 0.2 * nw / 0.17, H * 0.17 * nw / 0.17], [H * 0.16 * nw / 0.17, H * 0.15 * nw / 0.17]], neckSub: 4, neckSeg: 10,
       } : {}),

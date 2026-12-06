@@ -89,11 +89,17 @@ const COAT_GLSL = `
     float core = mix(0.1, coatIn(d, 0.2) * (1.0 - spot), detail) * body;
     return mix(mix(base, mid, core), dark, ring);
   }
-  // cheetah and leopard cat: solid round spots under the belly line (A as for rosettes; B.x: spot radius)
+  // cheetah and leopard cat: solid round spots under the belly line (A as for rosettes; B.x: spot radius;
+  // B.y: how low the spots reach, a share of the depth below the axis, 0 for the belly line; a fallow
+  // deer's stop higher. B.z, B.w: a line along the flank at that height, that half width, in the spots'
+  // colour along the middle of the body, the fallow's; B.w 0 for none)
   vec3 coatDots(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
     vec2 g = coatAround(p, A), cell;
-    float d = length(coatJitter(g, 0.55, cell)), body = smoothstep(-0.6, -0.5, (p.y - A.x) / A.y);
-    return mix(base, dark, mix(3.14 * B.x * B.x, coatIn(d, B.x * (0.85 + coatHash(vec3(cell, 3.0)) * 0.3)), coatDetail(g.x)) * body);
+    float y = (p.y - A.x) / A.y, lo = B.y == 0.0 ? -0.55 : B.y;
+    float d = length(coatJitter(g, 0.55, cell)), body = smoothstep(lo - 0.05, lo + 0.05, y);
+    float spot = mix(3.14 * B.x * B.x, coatIn(d, B.x * (0.85 + coatHash(vec3(cell, 3.0)) * 0.3)), coatDetail(g.x)) * body;
+    float line = B.w > 0.0 ? coatIn(abs(y - B.z), B.w) * smoothstep(0.55, 0.3, abs(u.x + 0.05)) * smoothstep(0.0, 0.3, abs(p.z) / A.y) : 0.0;
+    return mix(base, dark, max(spot, line));
   }
   // small solid spots scattered in 3D (heads and legs): the surface cuts spheres of varied depth (A: cell size)
   vec3 coatSpots(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
