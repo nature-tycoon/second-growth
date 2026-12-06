@@ -43,3 +43,11 @@ All five sessions landed on `claude/ideas-weald-fixes` (64a31c4, 07b5f28, f3df2b
 - Red deer winter coat and rut mane (one data entry); stags fray saplings when shedding velvet in late August.
 - Pony body pass (looks tall for its length); softer neck-to-chest join for every animal on that builder.
 - A tint under the brush on already-planted tiles.
+
+## Session 6: grazing reach (07ef28f, plus 690e3fe fixing a session-4 bug that dropped rabbit/rodent/peccary/agouti traits)
+
+- Judge `shots/s6/*-crop-side-after.jpg`, bison and wildebeest first (heads close in front of the forelegs).
+- Short necks stretch to reach (gazelle, bison ~45%, roe 42%, buffalo 40%, fallow 28%, pony 22%). Recommended: leave; lengthen a neck by model pass only if a stretch reads wrong.
+- Throat crease on deer when the head turns back. Recommended: accept; small `SPLIT` tweak if it bothers you.
+- Cats, dogs, bears drinking still don't reach water. Recommended: later session, a crouch to drink.
+- Intro film probe copies the old nod. Recommended: update at the next re-staging only.
