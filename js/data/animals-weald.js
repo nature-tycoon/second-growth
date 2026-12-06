@@ -26,7 +26,8 @@ export default function buildWealdAnimals(def) {
       name: 'English longhorn cattle', sci: 'Bos taurus', group: 'The herd', move: 'ground',
       herd: true, herdR: 3, herdMax: 10, speed: 0.9, hr: 260, max: 10, groupSize: [5, 6], sources: [], mig: 0, breed: [1, 2, 3], litter: [1, 1], life: 18, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.55 + 0.45 * Math.min(1, W.graze[i] * 1.5)),
-      sprite: { kind: 'buffalo', horns: 'sweep', len: 38, h: 20, leg: 15, color: '#7e4428', belly: '#8e5232', dark: '#3a2418', brindle: '#3a2016', finch: '#f2ece0', show: 1.1 },
+      sprite: { kind: 'buffalo', horns: 'sweep', len: 38, h: 20, leg: 15, color: '#7e4428', belly: '#8e5232', dark: '#3a2418', brindle: '#3a2016', finch: '#f2ece0', show: 1.1, hornDrop: 0.7,
+        male: { h: 21, hornLen: 0.72, hornDrop: 0.35, hornThick: 1.25 }, maleName: 'bull' }, // (the cows' horns long and sweeping, the bulls' short and heavy)
       desc: 'Stand-ins for the aurochs, the wild ox of prehistoric Britain. Hardy, calm, with huge curving horns and a white "finching" stripe down the back. They graze, browse bramble and sallow, push through scrub and open it up, and calve out on the estate with no help.',
       hint: 'Grassland with scrub to browse. Release them anywhere with grazing.' });
   }
@@ -46,7 +47,7 @@ export default function buildWealdAnimals(def) {
       name: 'Tamworth pig', sci: 'Sus scrofa domesticus', group: 'The herd', move: 'ground',
       speed: 1.1, hr: 260, max: 6, groupSize: [3, 4], sources: [], mig: 0, breed: [8, 9, 0, 1], litter: [3, 5], life: 12, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.insects[i])),
-      sprite: { kind: 'peccary', len: 32, h: 15, leg: 9, color: '#c8642a', belly: '#d07a3a', snout: 0.4, longEars: true, show: 1.15 },
+      sprite: { kind: 'peccary', len: 32, h: 15, leg: 9, color: '#c8642a', belly: '#d07a3a', snout: 0.3, bristle: 0.06, longEars: true, show: 1.15 },
       desc: 'Stand-ins for the wild boar: a ginger, long-snouted old English breed. They root the turf up like a rotavator, hunting worms and roots, and the bare soil they leave is where sallow, thistles and wildflowers seed in. They wallow in summer and swim the ponds.',
       hint: 'Woods, scrub and wet ground with roots and acorns to dig for.' });
   }

@@ -116,13 +116,15 @@ function cattle(s, L, H0, leg0, by0) {
       for (const side of [1, -1]) {
         const b0 = [hp[0] - hr[0] * 0.25, hp[1] + hr[1] * 0.75, side * hr[2] * 0.75];
         const at = (x, y, z) => [b0[0] + H * x, b0[1] + H * y, side * H * z];
-        // longhorn: out sideways from the poll, then down past the face and forward, the tips turning in below the jaw
-        const path = kind === 'sweep' ? [b0, at(-0.03, 0.03, 0.3), at(0, -0.06, 0.55), at(0.08, -0.3, 0.6), at(0.2, -0.5, 0.5), at(0.3, -0.56, 0.36)]
+        // longhorn: out sideways from the poll, then down past the face and forward, the tips turning in
+        // (hornDrop: how far down, 1 with the tips below the jaw; hornLen: how long; a bull's are short and heavy)
+        const hl = s.hornLen ?? 1, hdp = s.hornDrop ?? 1, sw = (x, y, z) => at(x * hl, y * hdp * hl, 0.3 + (z - 0.3) * hl);
+        const path = kind === 'sweep' ? [b0, sw(-0.03, 0.03, 0.3), sw(0, -0.06, 0.55), sw(0.08, -0.3, 0.6), sw(0.2, -0.5, 0.5), sw(0.3, -0.56, 0.36)]
           // lyre: out and a little back, forward, then up and in
           : lyre ? [b0, at(-0.01, 0.04, 0.28), at(0.08, 0.07, 0.38), at(0.2, 0.12, 0.46), at(0.32, 0.24, 0.46), at(0.38, 0.38, 0.38)]
           : [b0, at(-0.02, 0.02, 0.32), at(0.02, 0.12, 0.42), at(0.06, 0.24, 0.38)]; // a bison's short hook
         // one smooth horn, thick at the root and staying thick most of its length, pale fading to a dark tip
-        const r0 = H * (kind === 'sweep' ? 0.065 : lyre ? 0.065 : 0.07), n = path.length - 1, hc = col(horn), tc = col(tipC);
+        const r0 = H * (kind === 'sweep' ? 0.065 : lyre ? 0.065 : 0.07) * (s.hornThick ?? 1), n = path.length - 1, hc = col(horn), tc = col(tipC);
         tube(m, path, path.map((_, k) => r0 * (1 - 0.86 * Math.pow(k / n, 1.6))), u => tmp.copy(hc).lerp(tc, smooth(0.5, 0.98, u.x)), { ...hd, sub: 5, seg: 8, hard: true });
       }
     },
@@ -1091,7 +1093,7 @@ const MAMMALS = {
       coat: base => u => {
         const cx = u.x - 0.46 - u.y * 0.12; // a thin band slanting back from the throat over the shoulders
         if (s.collar && Math.abs(cx) < 0.045 && u.y > -0.55) return col(s.collar);
-        const c = base(u); return tmp.copy(c).multiplyScalar(0.85 + hash3(Math.round(u.x * 24), Math.round(u.y * 10), Math.round(u.z * 10)) * 0.3);
+        const c = base(u), k = s.bristle ?? 0.3; return tmp.copy(c).multiplyScalar(1 - k / 2 + hash3(Math.round(u.x * 24), Math.round(u.y * 10), Math.round(u.z * 10)) * k); // (bristle: how patchy the coat, a peccary's; a smooth-coated pig's light, or the bands read as lumps on the back)
       },
       // (snout: a longer snout, a Tamworth's; longEars: big upright ears)
       head: [L * 0.5, by - H * 0.02], headR: [H * 0.34, H * 0.26, H * 0.23], snout: H * (s.snout ?? 0.26), nose: false,
