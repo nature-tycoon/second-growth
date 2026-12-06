@@ -72,6 +72,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {number} [floodDays] wet-tolerant: days under deep water before it starts to drown (default 240)
  * @property {number} [leafOut] days later than its layer's usual spring leaf-out (drawing only)
  * @property {boolean} [nfix]
+ * @property {number} [weakensGrass] a hemiparasite (yellow rattle): the share of vigour grass on and beside it loses (sim/hay.js)
  * @property {boolean} [nurse]
  * @property {boolean} [conifer]
  * @property {boolean} [beaverFood]
@@ -312,7 +313,7 @@ const references = (values, lookup, path) => list(values, path, (key, p) => { te
 const layer = (v, path) => choice(v, path, [0, 1, 2]);
 
 const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverFood resprout gravelOK birdSpread floating swampTree weedy crustOK sod exotic caterpillars dune fencePost mangrove fragile cay thorny pods clonal cached masting';
-const PLANT_NUMBERS = 'compete soil spread radius life cost graze browse mast fuel fireSurvival matureAge soilK pioneer bleach seedSpacing smother fruitFood harvest heightM cndd windfirm decay farSeed grassFireKill floodDays leafOut';
+const PLANT_NUMBERS = 'compete soil spread radius life cost graze browse mast fuel fireSurvival matureAge soilK pioneer bleach seedSpacing smother fruitFood harvest heightM cndd windfirm decay farSeed grassFireKill floodDays leafOut weakensGrass';
 const PLANT_FIELDS = keys(`key name sci desc layer moist light grow look mapId id host disperser seedTravel kindName tab was nectar dormant ${PLANT_BOOLEANS} ${PLANT_NUMBERS}`);
 const LOOK_FIELDS = keys('type leaf bloom fruit deciduous evergreen tropical savanna dryForest scale flower berry fall dry bark head stem seed plume bloomTint fruitSize airy small crownBloom hangFruit fruitOnWood climbs morphs');
 

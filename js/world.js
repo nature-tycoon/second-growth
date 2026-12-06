@@ -92,6 +92,7 @@ export class World {
     this.seedbank = null; this.bankStrength = 0; // invasive seed bank (maps with definition.seedbank)
     this.acornCaches = []; // the newest acorn caches, for the drawing (sim/acorns.js cacheSpots; not saved)
     this.grazed = null; this.herbivory = null; this.browseDamage = null; this.mulchDays = null; // herbivory and mulch
+    this.hayDay = null; this.rattled = null; this.today = 0; // hay cuts and yellow rattle (sim/hay.js)
     this.trod = null; this.trailE = null; this.trailS = null; this.trailDensity = null; this.trailMax = null; // game trails
     this.waterLevel = null; this.waterDepth = null; this.waterManaged = null; this.waterOwner = null; this.waterWetDays = null; // HollisWater
     this.bleach = null; this._shore = null; // the reef

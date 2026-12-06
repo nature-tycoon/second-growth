@@ -19,6 +19,8 @@ import { PALETTES, paletteLeafColor, pastureColor } from './palettes.js';
 import { WATER_FILL } from '../sim/waterline.js';
 import { FALL_MIN } from '../maps/landform.js';
 import { buildWater as buildWaterMesh, flowCoords } from './water-build.js';
+import { stubble } from '../sim/hay.js';
+const STUBBLE = [0.88, 0.8, 0.54]; // (the colour of fresh hay stubble)
 
 // Does a water tile have a corner the shore pass lifted out of its water (0054): one above the tile's
 // fill line that no other water tile touches? (A steep creek's high side is shared with the creek above.)
@@ -465,6 +467,7 @@ export class Terrain {
         // (only the tiles touching water: a ground patch repaints one tile beyond what changed, so a
         // wider band could lag behind a dug pond until the next whole repaint)
         if (inside && bare > 0.3 && w.distWater[i] <= 1 && !game.catalog.definition.look.underwater) c = c.map(q => q * (1 - WET_SOIL * bare));
+        if (inside && w.hayDay && gid && gg > 0.12) { const f = stubble(w, i, game.day); if (f) c = mixRgb(c, STUBBLE, 0.7 * f); } // (cut for hay: pale stubble, sim/hay.js)
         if (inside && w.scorch[i] > 0) { const f = clamp(w.scorch[i] / 160, 0, 1) * 0.7; c = mixRgb(c, [0.22, 0.2, 0.18], f); bare = Math.max(bare, f); }
       }
       {

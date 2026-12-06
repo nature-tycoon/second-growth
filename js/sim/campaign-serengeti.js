@@ -80,7 +80,7 @@ export function serengetiChapters(h) {
       key: 'fire', title: 'Fire on the plains', reward: 5000, events: true,
       story: 'From now on the late dry season brings fire. On the savanna that is not a disaster: grass fires sweep through fast, clear old growth and let fresh green shoots come up for the grazers. The danger is to young trees, and to thick weeds that burn hot.',
       teach: 'A <b>controlled burn</b> early in the dry season refreshes grassland and stops fuel building up. <b>Clear vegetation</b> cuts firebreaks around young woodland, and a <b>fire crew</b> can save trees when a wildfire gets close. Red oat grass comes back strongly after fire.',
-      unlock: ['burn', 'firecrew', 'raise'],
+      unlock: ['burn', 'hay', 'firecrew', 'raise'],
       goals: [
         count('Do a controlled burn on 25 tiles', g => used(g, 'burn'), 25, ' tiles'),
         count('Grow 100 tiles of red oat grass', redoat, 100, ' tiles'),

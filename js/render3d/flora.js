@@ -27,6 +27,8 @@ import { PlantShadows } from './plant-shadows.js';
 import { PlantPool, ChunkedPlantPool, floraVersion } from './plant-pools.js';
 import { trailMask } from '../sim/animal-trails.js';
 import { GUARDED } from '../sim/tree-guard.js';
+import { stubble } from '../sim/hay.js';
+const STRAW = [0.82, 0.74, 0.48]; // (hay stubble, sim/hay.js)
 import { dryPoint, shrubSpot, SEA_SHAPES, trunkSpot, snagSpot, snagPose, logSpot } from '../sim/ground-obstacles.js';
 import { createPlantMaterials } from './plant-materials.js';
 const SPROUT_G = 0.3; // the smallest a groundcover seedling is drawn (see the groundcover tufts)
@@ -516,7 +518,11 @@ export class Flora {
         const mask = aquaticT || titan || lush ? 1 : clumpMask(x, y);
         const n = Math.max(1, Math.round((aquaticT ? n0 : n0 * (0.6 + pt.lush * 0.8) * mask) * (this.light ? 0.5 : 1)));
         const phase = phaseAt(p, x, y);
-        const col = aquaticT ? leafColor(p, phase) : patchColor(leafColor(p, phase), pt);
+        // (cut for hay a short while ago: short, pale stubble, no flowers or seed heads; sim/hay.js)
+        const stub = inside && !aquaticT ? stubble(w, i, game.day) : 0;
+        const col0 = aquaticT ? leafColor(p, phase) : patchColor(leafColor(p, phase), pt);
+        const col = stub ? col0.map((c, j) => c + (STRAW[j] - c) * 0.55 * stub) : col0;
+        const hy = stub ? 1 - 0.6 * stub : 1;
         // grasses grow in clumps: one or two centres per tile that the tufts gather round
         // (a beaver meadow's sedge stands on tussocks: hummocks of root and old leaf, one under each clump: 0034)
         const tussock = inside && type === 'sedge' && isMeadow(w, i);
@@ -568,11 +574,12 @@ export class Flora {
           if (bankTile && !aquaticT && !grassyWet(type) && underWater(w, px, pz)) continue; // (dry-land groundcover doesn't grow in the creek)
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
           const turn = hash2(x, y, 80 + k) * 6.28;
-          pool.add(px, py, pz, sc, sc, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
-          if (blossoms && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary([dim, dim, dim], x, y, k, 0.035));
-          if (seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
-          if (grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
+          pool.add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
+          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary([dim, dim, dim], x, y, k, 0.035));
+          if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
+          if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (acc) acc.add(px, py, pz, sc, sc, sc, turn, vary(accCol.map(c => c * dim), x, y, 70 + k));
+          if (stub) continue; // (stubble: no flowers or seed heads standing above the cut)
           // flowers, seed heads and spathes
           if (phase === 'bloom' && p.look.flower && !acc && !titan && !form) {
             const fc = rgb(p.look.flower);

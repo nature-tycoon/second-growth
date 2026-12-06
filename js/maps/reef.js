@@ -486,7 +486,7 @@ export default {
   ],
   tools: [SHADE_CLOTH],
   moments: MOMENTS,
-  hideTools: ['pond', 'marsh', 'creek', 'fill', 'mulch', 'raise', 'lower', 'snag', 'log', 'brush', 'nestbox', 'burn', 'clear', 'clearcut', 'firecrew',
+  hideTools: ['pond', 'marsh', 'creek', 'fill', 'mulch', 'raise', 'lower', 'snag', 'log', 'brush', 'nestbox', 'burn', 'hay', 'clear', 'clearcut', 'firecrew',
     'build_barn', 'build_shed', 'build_house', 'build_silo', 'build_road', 'build_parking', 'boardwalk', 'blind'],
   toolText: {
     rip: { name: 'Reef stars', icon: { svg: 'reefstar' }, desc: 'Lay reef stars: small steel frames, coated in sand, pegged down in a web over loose rubble so it stops rolling. Plant coral fragments on them; in a few years the coral grows over them and you can\'t see them.' },

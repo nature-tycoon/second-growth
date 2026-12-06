@@ -10,6 +10,7 @@ import { tileWaterLevel, groundAt } from './waterline.js';
 import { trunkSpot } from './ground-obstacles.js';
 import { GUARDED, GUARD_YEARS } from './tree-guard.js';
 import { acornDay, acornFall } from './acorns.js';
+import { markRattle, rattleDrain, swardOpened, grassHeldBack, seedCut, cutLately } from './hay.js';
 
 const rangeFit = (v, lo, hi, soft) => v < lo ? Math.max(0, 1 - (lo - v) / soft) : v > hi ? Math.max(0, 1 - (v - hi) / soft) : 1;
 
@@ -204,9 +205,11 @@ export function trySeed(w, p, i, rng) {
     const push = p.compete * (p.invasive && !cp.invasive ? 1 : 0.4);
     // On equally good ground a long-lived native slowly takes over from a short-lived one (annual
     // weeds and pioneer legumes give way to bunchgrasses and perennials): succession in the sward.
-    const outlives = !p.invasive && !cp.invasive && !cp.exotic && s >= cs && p.life >= cp.life * 2;
-    // (and where grazers keep the grass short, a wildflower gets in as if it were better suited: 0033)
-    if (!((cs < 0.3 && s > cs + 0.2) || ((s > cs + 0.1 || outlives || grazedForbEdge(w, i, p, cp)) && rng() < push * (cp.invasive ? 0.2 : 1) * (s > cs + 0.1 || !outlives ? 0.5 : OUTLIVE)))) return no(w, p, i, 'resident');
+    // (not a grass beside yellow rattle, which feeds on its roots: sim/hay.js)
+    const outlives = !p.invasive && !cp.invasive && !cp.exotic && s >= cs && p.life >= cp.life * 2 && !grassHeldBack(w, i, p);
+    // (and where grazers keep the grass short, or rattle weakens it, or it was cut for hay, a wildflower
+    // gets in as if it were better suited: 0033, sim/hay.js)
+    if (!((cs < 0.3 && s > cs + 0.2) || ((s > cs + 0.1 || outlives || grazedForbEdge(w, i, p, cp) || swardOpened(w, i, p, cp)) && rng() < push * (cp.invasive ? 0.2 : 1) * (s > cs + 0.1 || !outlives ? 0.5 : OUTLIVE)))) return no(w, p, i, 'resident');
   }
   // Managed gardens and grazing paddocks keep their native meadow gaps: trees and shrubs
   // grow where planted, or on bare and neglected ground. A map can limit this to its paddocks.
@@ -217,7 +220,7 @@ export function trySeed(w, p, i, rng) {
   // nurse-log seedling up on a rotten log is above it).
   let odds = s;
   const open = w.catalog.definition.savanna && w.distWater[i] > 3; // savanna, away from the riverine strip
-  if (p.layer > 0 && w.ground[i] && w.groundG[i] > 0.6 && !(p.nurse && rottenLog(w, i))) {
+  if (p.layer > 0 && w.ground[i] && (w.groundG[i] > 0.6 || (w.hayDay && cutLately(w, i))) && !(p.nurse && rottenLog(w, i))) { // (or cut for hay lately: sim/hay.js)
     const gp = w.catalog.plants[w.ground[i]];
     if (gp.look.type === 'grass' || gp.look.type === 'sedge' || gp.look.type === 'tallgrass') odds *= open ? 0.1 : 0.3;
     else if (gp.smother) odds *= gp.smother; // (a creeper that blankets the ground, like Sumatra's Chinese violet)
@@ -419,6 +422,7 @@ export function updatePlants(game) {
   const ecology = !!game.diff?.ecology;
   const gf = game.catalog.definition.climate.growth[m], sf = game.catalog.definition.climate.spread[m];
   const W = w.w;
+  markRattle(w, game.catalog, game.day); // (where grown yellow rattle weakens the grass round it: sim/hay.js)
   const frugivores = game.frugivoreCount || 0;
   // trees that depend on one animal to carry their seed (a Brazil nut needs agoutis to bury its nuts):
   // with it they spread like any tree, without it hardly at all. (It was 1.6 with the animal, which
@@ -467,8 +471,9 @@ export function updatePlants(game) {
       const s = plantSuit(w, i, p);
       let g = w.groundG[i];
       const resting = dormantNow(p, m);
+      const drain = rattleDrain(w, i, p); // (a grass beside grown yellow rattle grows and seeds more weakly)
       if (resting) { /* underground: no growth, no die-back, nothing for grazers */ }
-      else if (s >= 0.3) g += p.grow * gf * (s - 0.3) / 0.7 * 1.4;
+      else if (s >= 0.3) g += p.grow * gf * (s - 0.3) / 0.7 * 1.4 * (1 - drain);
       // (a shade plant left in full sun, like sword fern after a clearcut, scorches within a summer
       // however slowly it grows)
       else g -= (layerLight(w, i, 0) > p.light[1] + 0.15 ? Math.max(p.grow, SCORCH) : p.grow) * 0.5 * (0.3 - s) / 0.3 * (gf > 0.1 ? 1 : 0.3);
@@ -477,10 +482,15 @@ export function updatePlants(game) {
       // wildflowers get back in until the grasses outlive them again (see trySeed), so a meadow
       // stays a shifting mix instead of ending as one grass. Lawn and ornamentals are kept up.
       if (tussocks && p.life >= TUSSOCK_LIFE && g > 0.6 && !p.sod && !p.exotic && rng() < 1 / (p.life * 120)) g = 0;
+      // and grass that rattle feeds on thins into gaps, sooner the shorter-lived it is (sown ryegrass
+      // about one tile in eight a year, bent one in twenty), where the wildflowers seed in (sim/hay.js)
+      if (drain && g > 0.6 && rng() < drain / (p.life * DAYS_PER_YEAR)) g = 0;
       if (g <= 0) { w.ground[i] = 0; w.groundG[i] = 0; }
       else {
         g = Math.min(1, g); w.groundG[i] = g; cover += g;
-        if (g > 0.6 && !resting && rng() < p.spread * sf * (0.4 + s * 0.6)) disperse(w, p, x, y, rng, 0);
+        // (a wildflower cut for hay in spring has lost this year's seed: sim/hay.js)
+        // (multiplied in, not a test before the roll: the day's rolls stay the same where no hay is cut)
+        if (g > 0.6 && !resting && rng() < p.spread * sf * (0.4 + s * 0.6) * (1 - drain) * (w.hayDay && seedCut(w, i, p, game.day) ? 0 : 1)) disperse(w, p, x, y, rng, 0);
         if (p.nfix) w.soil[i] += 0.0005 * g;
         if (bank && !p.invasive && !p.weedy && g > 0.6) bank[i] = id;
         // an invasive on native seed bank, in a healthy ecosystem, is slowly shaded out by natives

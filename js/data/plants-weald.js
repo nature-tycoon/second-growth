@@ -47,6 +47,7 @@ export default function buildWealdPlants(def, mix, get) {
   // (an annual: short life, seeds hard each July)
   def({ key: 'rattle', name: 'Yellow rattle', sci: 'Rhinanthus minor', layer: 0, moist: [0.1, 0.8], light: [0.55, 1],
     grow: 0.03, spread: 0.03, radius: 2, life: 2, graze: 0.4, cost: 3,
+    weakensGrass: 0.5, // (a hemiparasite on grass roots: grass beside it grows and seeds at about half strength, sim/hay.js)
     look: { type: 'forb', leaf: '#7a9448', flower: '#f0d040', bloom: [2, 3] },
     desc: 'The meadow-maker. Its roots tap into the grasses around it and weaken them, so wildflowers get room in a sward that would otherwise smother them. The ripe seeds rattle in their pods in July, which told farmers it was time to cut hay.' });
   def({ key: 'fleabane', name: 'Common fleabane', sci: 'Pulicaria dysenterica', layer: 0, moist: [0.5, 0.95], light: [0.5, 1],

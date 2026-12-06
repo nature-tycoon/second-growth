@@ -12,6 +12,7 @@ import { hash2 } from './rng.js';
 import { digWater, shiftGround, gradeLevel, gradeTile, levelBuilding, GRADE_REACH } from './terrain-edit.js';
 import { assertCatalogTools } from './data/contracts.js';
 import { PLANTED, GUARDED, GUARD_COST, GUARD_YEARS, guarded } from './sim/tree-guard.js';
+import { cutHay, hayTimingNote } from './sim/hay.js';
 
 const land = t => !isWater(t);
 
@@ -295,6 +296,14 @@ export function createTools(catalog) {
       removeTree(w, i, 'player', null, { deadwood: false });
       if (big && !w.feature[i]) { w.feature[i] = F.STUMP; w.featureAge[i] = 0; }
       game.stats.treesCut = (game.stats.treesCut || 0) + 1;
+      return true;
+    } });
+  // (habitat management, as grazing is: a hay meadow cut once a year in July stays flowery; sim/hay.js, 0062)
+  tool({ key: 'hay', cat: 'remove', name: 'Cut hay', cost: 4, icon: { svg: 'scythe' }, size: 1,
+    desc: 'Mow a meadow for hay. Cut in July, after the wildflowers have seeded (yellow rattle\'s ripe pods rattle when they\'re ready): it knocks back the grass and the scrub seedlings, and leaves room for more flowers next year. Cut in spring and the flowers lose that year\'s seed. Grown bushes and trees are mowed around.',
+    apply: (game, i, random, stroke) => {
+      if (!cutHay(game, i, land)) return null;
+      if (stroke && !stroke.hayNoted) { stroke.hayNoted = true; const n = hayTimingNote(game); if (n) game.notify(n[0], n[1]); }
       return true;
     } });
   tool({ key: 'demolish', cat: 'remove', name: 'Demolish', cost: 0, icon: { svg: 'demolish' }, size: 0,
