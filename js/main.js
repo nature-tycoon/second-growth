@@ -6,7 +6,7 @@ import { music } from './audio/music.js';
 import { createFrameLoop } from './frame-loop.js';
 import { PerformanceOverlay, probeGpu, weakGpu } from './performance.js';
 import { settings, saveSettings } from './settings.js';
-import { initAnalytics, track, loadState, reportLoadingLeft, noteCrumb, clearCrumb, lastCrash } from './analytics.js';
+import { initAnalytics, track, loadState, reportLoadingLeft, noteCrumb, clearCrumb, lastCrash, maybeReplay } from './analytics.js';
 import { initLang } from './i18n.js';
 import { BIOMES } from './biome.js';
 import { sharedFarmAtBoot, startVisit, openError } from './ui/share.js';
@@ -254,6 +254,7 @@ async function boot() {
         stage('Ready', 100); loaded = true; loadState.loaded = true;
         // (page start to the first drawn frame, and each loading step's start, in ms)
         track('game_loaded', { load_ms: loadSteps.Ready, steps: loadSteps, map: game.map, quality: settings.quality, gpu: renderer.gpuName(), first_visit: !!loadState.firstVisit });
+        maybeReplay({ firstVisit: loadState.firstVisit, touch: touchScreen, weak }); // a small sample of first visits, never at a cost (analytics.js)
         requestAnimationFrame(() => {
           // (a first visit's film not playing yet: the loading screen stays up until it starts or is
           // dropped, so the farm never shows for a moment before the film covers it)
