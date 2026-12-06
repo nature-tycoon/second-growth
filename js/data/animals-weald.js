@@ -422,7 +422,7 @@ export default function buildWealdAnimals(def) {
       speed: 1.4, hr: 1.2, max: 30, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.9, breed: [1, 2, 3], litter: [2, 4], life: 0.5, mature: 0.08,
       season: [0, 1, 2, 3, 4, 5, 6],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.1 + W.nectar[i] * 1.8),
-      sprite: { kind: 'bee', size: 5, color: '#e8b82a', dark: '#1a1612', show: 1.32 },
+      sprite: { kind: 'bee', size: 5, color: '#e8b82a', band: '#c89a1c', tailTip: '#ece4cc', dark: '#1a1612', show: 1.32 },
       desc: 'The queens wake in March and need flowers every month until autumn: sallow and blackthorn first, then clover, bramble, knapweed and thistle.',
       hint: 'Flowers from spring to autumn: blossoming scrub, then a flowery sward.' });
   }

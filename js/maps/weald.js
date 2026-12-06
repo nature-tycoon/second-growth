@@ -366,7 +366,7 @@ export default {
         eyes: [{ at: [0.41, 0.73], r: 0.15, rings: ['#e4d4a0', '#5a62b4', '#161212'] }, { at: [-0.15, 0.56], r: 0.17, rings: ['#b4aca2', '#161414', '#3a58c4'] }],
         under: '#2a2320', underBand: null, underVein: '#161210' }, w: 2 },
         { sprite: { kind: 'butterfly', size: 9, show: 1, plain: true, color: '#f0e46a', vein: '#a8a040', edge: 0.03 }, w: 2 },
-        { sprite: { kind: 'bee', size: 5, color: '#e8b82a', dark: '#1a1612', show: 1.32 }, w: 4 }],
+        { sprite: { kind: 'bee', size: 5, color: '#e8b82a', band: '#c89a1c', tailTip: '#ece4cc', dark: '#1a1612', show: 1.32 }, w: 4 }],
       leaves: [0, 0.05, 1, 0.08], fluff: [0.6, 1, 0.3, 0], mist: [0.35, 0.05, 0.5, 0.6],
       leafColors: ['#c8a03a', '#b8782a', '#a8582a', '#d8c050', '#8a6a3a'],
       flocks: [['geese', 'songbirds'], ['swallows', 'songbirds', 'storks'], ['geese', 'songbirds', 'storks'], ['geese', 'songbirds']],

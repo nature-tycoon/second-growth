@@ -146,7 +146,7 @@ function lineDist(pts, x, y) {
 }
 function butterfly(m, s) {
   const S = s.size, by = S * 0.32, tiger = !!s.tails, pattern = wingPattern(s);
-  const black = col(s.vein || '#1a1410'), white = col('#f6f2e6');
+  const black = col(s.body || s.vein || '#1a1410'), white = col('#f6f2e6');
   m.ell([0, by, 0], [S * 0.3, S * 0.05, S * 0.05], u => (pattern === 'veined' && Math.sin(u.x * 30) > 0.7 && u.y > -0.2 ? white : black));   // body, dotted white on a monarch
   const neck = [S * 0.24, by, 0], hp = [S * 0.3, by + S * 0.01, 0], hd = { part: P.HEAD, pivot: neck };
   m.ell(hp, [S * 0.06, S * 0.055, S * 0.055], s.birdwing ? '#c8281e' : black, hd); // (a birdwing's head is red)
@@ -178,7 +178,7 @@ function butterfly(m, s) {
   } else if (pattern === 'plain') {
     // The rest (the ambient butterflies of each map, ambience.pollinators): one ground colour, a dark
     // margin (edge: its width) and faint veins, and a dark wingtip with pale spots if it has a tip
-    // colour (an African monarch, an orange-tip). Whites, sulphurs and a morpho's blue all come out of this.
+    // colour (an African monarch, an orange-tip). Whites and sulphurs come out of this.
     const ground = col(s.color), margin = col(s.vein || '#1a1410'), tipC = s.tip ? col(s.tip) : null, spots = col(s.spots || '#f4f0e6');
     const edgeW = s.edge ?? 0.06;
     paint = u => {
@@ -206,9 +206,13 @@ function butterfly(m, s) {
     const top = look(s.color, s.fore, s.band, s.eyes, s.vein || '#1a1410');
     const under = look(s.under || shade(s.color, 0.35), s.underFore || s.under, s.underBand ?? s.band, s.underEyes, s.underVein || shade(s.under || s.color, -0.3));
     const tipC = s.tipSpots ? col(s.tipSpots) : null, edgeW = s.edge ?? 0.04;
+    // rim: { color, at: distance from the margin, r, n: spots per unit of margin }, a row of spots just
+    // inside the border on the upperside (a mourning cloak's blue ones)
+    const rim = s.rim ? { c: col(s.rim.color), at: s.rim.at, r: s.rim.r, n: s.rim.n } : null;
     paint = u => {
-      const x = u.x, y = Math.abs(u.z), w = u.y >= 0 ? top : under, [d] = marginDist(edge, x, y);
+      const x = u.x, y = Math.abs(u.z), w = u.y >= 0 ? top : under, [d, t] = marginDist(edge, x, y);
       if (d < edgeW) return w.margin;
+      if (rim && w === top && y > 0.1 && Math.hypot(d - rim.at, (((t * rim.n) % 1) - 0.5) * rim.r * 2.4) < rim.r) return rim.c;
       for (const e of w.eyes) {
         const r = Math.hypot(x - e.x, y - e.y) / e.r;
         if (r < 1) return e.rings[Math.min(e.rings.length - 1, Math.floor((1 - r) * e.rings.length))];
@@ -277,8 +281,13 @@ function butterfly(m, s) {
 function bee(m, s) {
   const S = s.size * 1.2, by = S * 0.36;
   const yel = col(s.color), blk = col(s.dark || '#1a1612');
-  m.ell([S * 0.12, by, 0], [S * 0.2, S * 0.19, S * 0.19], u => (u.y > -0.2 ? yel : blk));            // thorax, yellow on top
-  m.ell([-S * 0.2, by - S * 0.02, 0], [S * 0.26, S * 0.2, S * 0.2], u => (u.x > 0.1 || (u.x < -0.3 && u.x > -0.65) ? blk : yel)); // striped abdomen
+  // band (a darker yellow) and tailTip (buff-white) make a buff-tailed bumblebee: black, with a yellow
+  // collar and a yellow band at the front of the abdomen, and a pale tail
+  const band = col(s.band || s.color), tail = s.tailTip ? col(s.tailTip) : null;
+  m.ell([S * 0.12, by, 0], [S * 0.2, S * 0.19, S * 0.19], u => (tail ? (u.x > 0.3 && u.y > -0.2 ? band : blk) : u.y > -0.2 ? yel : blk));            // thorax, yellow on top
+  m.ell([-S * 0.2, by - S * 0.02, 0], [S * 0.26, S * 0.2, S * 0.2], u => (tail
+    ? (u.x < -0.5 ? tail : u.x > 0.3 && u.x < 0.68 ? band : blk)
+    : u.x > 0.1 || (u.x < -0.3 && u.x > -0.65) ? blk : yel)); // striped abdomen
   const neck = [S * 0.28, by, 0], hd = { part: P.HEAD, pivot: neck };
   m.ell([S * 0.36, by - S * 0.02, 0], [S * 0.11, S * 0.12, S * 0.13], blk, hd);
   for (const side of [1, -1]) m.limb([S * 0.44, by + S * 0.04, side * S * 0.05], [S * 0.6, by + S * 0.18, side * S * 0.1], S * 0.012, S * 0.01, blk, { ...hd, caps: false });
