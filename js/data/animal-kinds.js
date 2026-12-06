@@ -104,7 +104,8 @@ const graze = { idleEat: 'graze' }, nibble = { idleEat: 'nibble' }, firm = { fir
 const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
-  deer: { ...graze, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer) rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: graze, agouti: graze,
+  deer: { ...graze, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
+  rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: graze, agouti: graze,
   gazelle: { ...graze, jinks: true }, impala: { ...graze, jinks: true }, buffalo: graze, warthog: graze,
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true }, wildebeest: { ...graze, floats: true }, // (the migrating herds swim the river)
