@@ -47,7 +47,7 @@ export default function buildWealdAnimals(def) {
       name: 'Tamworth pig', sci: 'Sus scrofa domesticus', group: 'The herd', move: 'ground',
       speed: 1.1, hr: 260, max: 6, groupSize: [3, 4], sources: [], mig: 0, breed: [8, 9, 0, 1], litter: [3, 5], life: 12, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.insects[i])),
-      sprite: { kind: 'peccary', len: 32, h: 15, leg: 9, color: '#c8642a', belly: '#d07a3a', snout: 0.3, bristle: 0.06, longEars: true, show: 1.15 },
+      sprite: { kind: 'peccary', len: 32, h: 15, leg: 9, color: '#c8642a', belly: '#d07a3a', snout: 0.24, bristle: 0.06, longBody: true, longEars: true, show: 1.15 },
       desc: 'Stand-ins for the wild boar: a ginger, long-snouted old English breed. They root the turf up like a rotavator, hunting worms and roots, and the bare soil they leave is where sallow, thistles and wildflowers seed in. They wallow in summer and swim the ponds.',
       hint: 'Woods, scrub and wet ground with roots and acorns to dig for.' });
   }

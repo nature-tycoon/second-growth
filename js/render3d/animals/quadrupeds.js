@@ -1089,7 +1089,13 @@ const MAMMALS = {
     if (s.beard) return beardedPig(s, L, H, leg, by);
     return {
       tuck: 0.12, // (a heavy body: little waist)
-      H, leg, hip: -0.02, shoulder: 0.12, chest: 1.08, haunch: 0.92, legR0: H * 0.14, legR1: H * 0.07, legColor: shade(s.color, -0.3), hoof: '#1a1614', neckR: H * 0.36,
+      H, leg, hip: -0.02, shoulder: 0.12, chest: 1.08, haunch: 0.92,
+      // (longBody: a Tamworth's long, narrow, deep-sided body with a level back from shoulder to rump;
+      // the peccary's wedge read as a short egg with its rump rounded high, Cole 2026-12-05)
+      ...(s.longBody ? { hip: 0.05, shoulder: 0.04, chest: 1.0, haunch: 1.0, flatBack: 0.55, sag: 0, wide: 0.86, keel: 0.18,
+        // (the neck leaves the top of the shoulders and slopes down into the head, so the back runs on into the face with no step)
+        neckPath: [[L * 0.2, by + H * 0.06, 0], [L * 0.36, by + H * 0.02, 0], [L * 0.46, by - H * 0.06, 0]], neckRadii: [[H * 0.4, H * 0.3], [H * 0.36, H * 0.28], [H * 0.24, H * 0.2]], neckSub: 4, neckSeg: 12 } : {}),
+      legR0: H * 0.14, legR1: H * 0.07, legColor: shade(s.color, -0.3), hoof: '#1a1614', neckR: H * 0.36,
       coat: base => u => {
         const cx = u.x - 0.46 - u.y * 0.12; // a thin band slanting back from the throat over the shoulders
         if (s.collar && Math.abs(cx) < 0.045 && u.y > -0.55) return col(s.collar);
