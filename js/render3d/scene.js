@@ -134,6 +134,11 @@ const NO_MOVE = { fwd: 0, side: 0, turn: 0, run: false };
 // one, and more while the frame's plant work stays under FLORA_FRAME_MS. Regions are 24 tiles across
 // (Flora's chunkSize), so a slow computer's one region a frame stays a short pause (decision 0038).
 const FLORA_REGIONS_PER_FRAME = 1, FLORA_FRAME_MS = 4;
+// At top speed (SPEEDS[3], 8 game days a second) the day's water and flood redraw at most every
+// TOP_WATER_MS rather than every game day (performance review 2026-11-26, item 6): a water rebuild
+// costs up to 35 ms on a wet map. Drawing only: the simulation still runs every day. A slower speed,
+// a pause or a player's edit catches up at once.
+const TOP_WATER_MS = 500;
 // a phone or tablet (no mouse)
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
 
@@ -1176,14 +1181,17 @@ export class Renderer {
     }
     if (this.waterHeld && !held) { this.waterHeld = false; rebuildWater(); }
     this.frameN = (this.frameN || 0) + 1;
-    if (game.day !== this.lastDay) { this.lastDay = game.day; this.dayDirty = this.frameN; flora = true; rebuildWater(); this.terrain.refreshFlood(); }
+    const pace = SPEEDS[game.speed] || 0, top = pace >= SPEEDS[3] && !swapped;
+    // (at top speed the day's water and flood wait TOP_WATER_MS since the last; the last day always lands)
+    if (game.day !== this.lastDay) { this.lastDay = game.day; this.dayDirty = this.frameN; flora = true; this.waterDay = true; }
     else if (game.dayRun && this.dayDirty) this.dayDirty = this.frameN; // (and wait while the day is still being worked through: Game.update)
+    if (this.waterDay && (!top || now - (this.waterAt || 0) >= TOP_WATER_MS)) { this.waterDay = false; this.waterAt = now; rebuildWater(); this.terrain.refreshFlood(); }
     // A new day repaints the ground and rebuilds the plants. They wait a frame or two so they don't
     // land in the same frame as the day's simulation and each other (a visible hitch), and at fast
     // speeds the ground repaints at most four times a second.
     // (on the Fast setting the ground and plants catch up at a gentler pace, since each rebuild
     // is a noticeable pause on a phone)
-    const light = this.light, pace = SPEEDS[game.speed] || 0;
+    const light = this.light;
     // Within a month the day's repaint goes a band of rows a frame (Terrain.dayBands), rather than
     // the whole map in one long frame.
     let patch = null, band = false, newDay = false;
@@ -1211,12 +1219,16 @@ export class Renderer {
     // stroke repaints ground every frame and used to prevent any plants from catching up.
     // Once a budgeted rebuild starts, finish its remaining regions on consecutive frames.
     const continuing = this.flora.waitingRegions?.size > 0;
-    const growthReady = !surface && this.frameN > (this.dayDirty || 0) && now - this.lastFlora > (light ? (pace >= SPEEDS[2] ? 1200 : 400) : pace >= SPEEDS[3] ? 400 : 150);
+    const growthReady = !surface && this.frameN > (this.dayDirty || 0) && now - this.lastFlora > (light ? (pace >= SPEEDS[2] ? 1200 : 400) : top ? 400 : 150);
     if (this.floraPending && (swapped || this.floraEditPending || continuing || growthReady)) {
       const at = performance.now();
       let more = this.flora.rebuild(game, false, swapped ? Infinity : FLORA_REGIONS_PER_FRAME);
       while (more && !swapped && this.flora.waitingRegions?.size && performance.now() - at < FLORA_FRAME_MS) more = this.flora.rebuild(game, false, FLORA_REGIONS_PER_FRAME);
       if (!more) { this.lastFlora = now; this.floraPending = false; this.floraEditPending = false; }
+      // (a pass's last region returns more, to compare again for the days that passed meanwhile: at top
+      // speed there always are, so the next pass began at once and the plants worked every frame.
+      // There the gap counts from the end of a pass.)
+      else if (top && !this.flora.waitingRegions?.size) this.lastFlora = now;
     }
     this.lap('plants');
   }

@@ -142,4 +142,35 @@ check('Daily growth still waits for its normal cooldown when the player is not e
   assert.notEqual(flora.lastRebuild, initial, 'plants then catch up');
 });
 
+check('At top speed the day\'s water waits a time gap, and catches up when the speed drops (perf review 2026-11-26, item 6)', () => {
+  const { game, renderer: r, paint } = fixture(false, 3);
+  let water = 0; r.terrain.refreshWater = () => { water++; };
+  game.day++; r.refreshWorld(game, false, 1033);
+  assert.equal(water, 1, 'the first new day redraws the water');
+  for (let k = 1; k <= 6; k++) { game.day++; r.refreshWorld(game, false, 1033 + k * 33); }
+  assert.equal(water, 1, 'later days within the gap wait');
+  r.refreshWorld(game, false, 1540);
+  assert.equal(water, 2, 'the last day lands once the gap has passed, with no new day');
+  game.day++; r.refreshWorld(game, false, 1573);
+  assert.equal(water, 2);
+  paint(80, 55); r.refreshWorld(game, false, 1606);
+  assert.equal(water, 3, 'a player edit redraws the water at once');
+  game.speed = 2; r.refreshWorld(game, false, 1639);
+  assert.equal(water, 4, 'a slower speed catches the waiting day up at once');
+  game.speed = 3; game.day++; r.refreshWorld(game, false, 2200); game.day++; r.refreshWorld(game, false, 2233);
+  game.speed = 0; r.refreshWorld(game, false, 2266);
+  assert.equal(water, 6, 'and so does a pause');
+});
+
+check('At top speed plant passes wait their gap after a pass ends, so the plants are not rebuilt every frame', () => {
+  const { game, renderer: r, flora } = fixture(false, 3);
+  let starts = 0; const rebuild = flora.rebuild;
+  flora.rebuild = function (...a) { if (!this.waitingRegions?.size) starts++; return rebuild.apply(this, a); };
+  // (8 game days a second at 60 frames a second, each day grown as the game does)
+  let t = 1000;
+  for (let f = 0; f < 120; f++) { if (f % 7 === 0) game.dailyTick(); r.refreshWorld(game, false, t += 1000 / 60); }
+  assert.ok(starts <= 6, `two seconds of top speed start at most 6 plant passes (${starts})`);
+  assert.ok(starts >= 2, `the plants still catch up (${starts})`);
+});
+
 console.log(`${checks} brush rendering checks passed.`);
