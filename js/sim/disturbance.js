@@ -6,7 +6,8 @@
 // Each map lists what fits it in its data (definition.disturbance), and this runs from
 // Events.daily after the campaign's disaster gate, scaled by the difficulty's `disasters`.
 
-import { F, DAYS_PER_MONTH, DAYS_PER_YEAR, clamp } from '../config.js';
+import { F, DAYS_PER_MONTH, DAYS_PER_YEAR, PLACED, isWater, clamp } from '../config.js';
+import { leanByte, stormLeaned, STORM_LEAN } from './tree-lean.js';
 import { removeTree, fellSnag, ESTABLISHED_TREE } from './plants.js';
 import { forestDamp } from './environment.js';
 
@@ -54,6 +55,41 @@ export function windKillChance(w, i, p, severity) {
   return Math.min(0.95, 2 * severity * size * exposure * rooting * (1 - windfirm(p)));
 }
 
+// What the wind does to a tree it catches (0..1 draw u): 'lean' (the root plate half lifts and the
+// tree lives on, leaning downwind), 'snap' (the trunk breaks partway up) or 'throw' (uprooted).
+// Windfirm, deep-rooted trees and those on firm dry ground break rather than tip; on wet ground the
+// root plate gives. Smaller trees bend and lean more often than big ones. Real windthrow in
+// westside conifers is about half uprooted, a quarter to a third snapped, the rest left leaning
+// (Ruel 1995; Harcombe et al. 2004). A grown Douglas-fir (windfirm 0.6) here: 0.15 lean, 0.41 snap,
+// 0.44 thrown; a redcedar on wet ground 0.15 / 0.17 / 0.68. A tree already leaning
+// from an earlier storm goes over.
+export function windOutcome(w, i, p, u) {
+  if (stormLeaned(w, i)) return 'throw';
+  const g = clamp((w.treeG[i] - 0.3) / 0.7, 0, 1);
+  const wet = clamp((w.moist[i] - forestDamp(w, i) - 0.45) / 0.4, 0, 1);
+  const lean = 0.15 + 0.15 * (1 - g * g), snap = Math.max(0.05, 0.2 + 0.35 * windfirm(p) - 0.15 * wet);
+  return u < lean ? 'lean' : u < lean + snap ? 'snap' : 'throw';
+}
+
+// A trunk snapped partway up: a short jagged stub stands (a snag, F.SNAG with w.fall marking it a
+// stub) and the top lies downwind as a log on the next tile that has room (no tree, no deadwood, dry
+// ground), or the one either side; in a packed stand it hangs up in its neighbours and isn't kept.
+function snapTree(w, i, wind, rng) {
+  const had = w.feature[i], dead = w.tree[i], g = w.treeG[i];
+  removeTree(w, i, 'wind', rng, { snagOdds: 1 });
+  if (had || w.catalog.definition.deadTree || w.feature[i] !== F.SNAG) return; // (the savanna's deadwood mostly falls; a tile with deadwood already keeps it)
+  w.fall[i] = wind + 1;
+  const x = i % w.w, y = (i / w.w) | 0;
+  for (const turn of [0, 1, -1]) {
+    const a = (wind + turn * 2) * Math.PI / 8, xx = x + Math.round(Math.cos(a)), yy = y + Math.round(Math.sin(a));
+    if (xx < 0 || yy < 0 || xx >= w.w || yy >= w.h) continue;
+    const j = yy * w.w + xx;
+    if (w.tree[j] || w.feature[j] || w.struct[j] >= 0 || isWater(w.terrain[j]) || g < 0.6) continue;
+    w.feature[j] = F.LOG; w.featureAge[j] = 0; w.deadwoodId[j] = dead; w.fall[j] = wind + 1; w.marks[j] &= ~PLACED;
+    return;
+  }
+}
+
 // A heavy-tailed patch size (tiles): mostly a few trees, now and then a blowdown of hundreds.
 // Truncated Pareto with exponent 1 between lo and hi.
 function patchSize(rng, lo, hi) { return Math.round(lo * Math.pow(hi / lo, rng())); }
@@ -70,8 +106,9 @@ export function windstorm(game, storm) {
     const i = Math.floor(rng() * w.n);
     if (w.tree[i] && w.treeG[i] > 0.5) start = i;
   }
-  const out = { killed: 0, established: 0, released: {}, at: start, area: 0 };
+  const out = { killed: 0, established: 0, released: {}, at: start, area: 0, thrown: 0, snapped: 0, leaned: 0 };
   if (start < 0) return out;
+  const wind = Math.floor(rng() * 16); // (the way the wind blows: trees lean, fall and snap downwind)
   const area = patchSize(rng, storm.patch[0], storm.patch[1]);
   const seen = new Uint8Array(w.n);
   const frontier = [start]; seen[start] = 1;
@@ -84,12 +121,23 @@ export function windstorm(game, storm) {
     frontier[k] = frontier[frontier.length - 1]; frontier.pop();
     out.area++;
     const ti = w.tree[i];
-    if (ti && rng() < windKillChance(w, i, plants[ti], severity)) {
-      if (w.treeG[i] > ESTABLISHED_TREE) { out.established++; sx += i % w.w; sy += (i / w.w) | 0; }
-      out.killed++;
-      removeTree(w, i, 'wind', rng);
+    const hit = ti && rng() < windKillChance(w, i, plants[ti], severity);
+    if (hit) {
+      const how = windOutcome(w, i, plants[ti], rng());
+      if (how === 'lean') { w.lean[i] = leanByte(wind + Math.floor(rng() * 3) - 1, STORM_LEAN + Math.floor(rng() * 8)); out.leaned++; }
+      else {
+        if (w.treeG[i] > ESTABLISHED_TREE) { out.established++; sx += i % w.w; sy += (i / w.w) | 0; }
+        out.killed++;
+        if (how === 'snap') { out.snapped++; snapTree(w, i, wind, rng); }
+        else {
+          out.thrown++;
+          const had = w.feature[i];
+          removeTree(w, i, 'wind', rng, { snagOdds: 0 }); // (thrown roots and all, it lies down)
+          if (!had && w.feature[i] === F.LOG) w.fall[i] = wind + 1;
+        }
+      }
     }
-    if (w.feature[i] === F.SNAG && rng() < severity) fellSnag(w, i); // (dead trees come down first)
+    if (w.feature[i] === F.SNAG && !hit && rng() < severity) fellSnag(w, i); // (dead trees come down first; not a stub this storm just left)
     const x = i % w.w, y = (i / w.w) | 0;
     for (const [dx, dy] of N8) {
       const xx = x + dx, yy = y + dy;
@@ -189,7 +237,7 @@ function stormNews(game, storm, r) {
   const w = game.world;
   const top = Object.entries(r.released).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
   const loc = { x: (r.at % w.w) + 0.5, y: ((r.at / w.w) | 0) + 0.5 };
-  game.notify(`${storm.name} has blown down ${r.established} trees, leaving a gap in the canopy and fallen logs. Windthrow is how old forest renews itself: light reaches the ground, and the logs feed fungi and insects and shelter small animals for decades.` +
+  game.notify(`${storm.name} has blown down ${r.established} trees${r.snapped ? `, snapping ${r.snapped > 1 ? 'some' : 'one'} partway up` : ''}${r.leaned ? ` and leaving ${r.leaned > 1 ? `${r.leaned} more` : 'one more'} leaning on half-lifted roots` : ''}, opening a gap in the canopy with fallen logs and broken stubs. Windthrow is how old forest renews itself: light reaches the ground, and the logs feed fungi and insects and shelter small animals for decades.` +
     (top.length ? ` Young ${list(names(game.catalog, top))} that ${top.length > 1 ? 'were' : 'was'} waiting under the canopy ${top.length > 1 ? 'are' : 'is'} taking over the gap.` : ' Seedlings will fill the gap within a few years.'), storm.warn ? 'warn' : 'info', loc);
 }
 
@@ -206,6 +254,7 @@ export function disturbanceDaily(game) {
     if (rng() >= storm.perYear * k / (storm.months.length * DAYS_PER_MONTH)) continue;
     const r = windstorm(game, storm);
     game.stats.storms = (game.stats.storms || 0) + 1;
+    game.stats.stormSnapped = (game.stats.stormSnapped || 0) + r.snapped; game.stats.stormLeaned = (game.stats.stormLeaned || 0) + r.leaned;
     if (r.established >= (storm.notice ?? 10)) stormNews(game, storm, r);
   }
   const rot = def.pathogen;

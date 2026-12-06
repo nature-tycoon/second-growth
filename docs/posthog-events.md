@@ -26,6 +26,7 @@ Dashboard: **Player drop-off**, https://us.posthog.com/project/630638/dashboard/
 | Panels | `panel_opened { panel }`, `panel_closed { panel, seconds }` | start / 2026-11-09 |
 | Leaving | `went_idle` (4 min untouched), `game_left { reason, active_minutes, session_minutes, ..., open_panel, last_panel, opening_stage, last_tool, first_visit, fps_band, quality, fps }` | where-fields 2026-11-27 |
 | Coming back | a later `game_start` from the same person (Retention tile) | start |
+| Session replay (sample) | `replay_started` and `replay_stopped { reason: time\|strain\|..., seconds }` for the one in five first visits on a computer picked to record (`replay_group: recorded\|control` registered on every such visit); recording stops at 3 minutes or any sign of strain (`maybeReplay`, js/analytics.js; `replay-sample-check`) | 2026-12-06 |
 
 "Active" time counts seconds with the tab visible and an input in the last two minutes.
 `fps_band`: `under_15`, `15_25`, `25_40`, `40_up` (the last sample's frame rate; read against the

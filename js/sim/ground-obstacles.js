@@ -3,7 +3,7 @@
 // is drawn at. Only ground: crowns and branches never block, so birds fly and perch through the
 // leaves, and climbers (monkeys, apes, sloths, squirrels in the canopy) are left alone.
 // Elephants walk through saplings and knock them back; only small animals go round logs.
-import { T, F, LEVEL, isWater, clamp } from '../config.js';
+import { T, F, LEVEL, PLACED, isWater, clamp } from '../config.js';
 import { hash2, valueNoise } from '../rng.js';
 import { groveForm } from '../render3d/groves.js';
 import { CONIFER_HABITS, TREE_SHAPES } from '../render3d/geometry/tree-shapes.js';
@@ -77,6 +77,8 @@ export function snagSpot(w, x, y, bankTile) { return trunkSpot(w, x, y, NOT_AQUA
 // A snag's lean (radians about x and z) and its drawn height: 0.8–1.15 of the model, shortening by
 // up to 40% as it rots toward its fall (tops break off first).
 export function snagPose(w, x, y, i) {
+  // a stub a storm snapped (sim/tree-lean.js): upright, a quarter of the model's height, its splintered top already broken
+  if (w.fall[i] && !(w.marks[i] & PLACED)) return [0, 0, 0.26 + hash2(x, y, 45) * 0.16];
   const lean = (hash2(x, y, 43) - 0.5) * 0.22, dir = hash2(x, y, 44) * 6.28;
   const rot = clamp(w.featureAge[i] / (snagLife(w, i) * 120 || 1), 0, 1);
   return [Math.cos(dir) * lean, Math.sin(dir) * lean, (0.8 + hash2(x, y, 45) * 0.35) * (1 - 0.4 * rot)];
@@ -98,7 +100,9 @@ export function logSpot(w, x, y, bankTile) {
   const field = valueNoise(x, y, 7, 47) * 12.57; // (two turns over the noise's range, so every heading occurs)
   let ax = Math.cos(field) * (1 - slope) - (slope ? hx / Math.hypot(hx, hz) * slope : 0);
   let az = Math.sin(field) * (1 - slope) - (slope ? hz / Math.hypot(hx, hz) * slope : 0);
-  const yaw = Math.atan2(-az, ax) + (hash2(x, y, 48) - 0.5) * 1.75;
+  // (a storm's log lies the way the wind threw it, give or take: sim/tree-lean.js)
+  const fell = w.fall[w.idx(x, y)] && !(w.marks[w.idx(x, y)] & PLACED);
+  const yaw = fell ? -(w.fall[w.idx(x, y)] - 1) * Math.PI / 8 + (hash2(x, y, 48) - 0.5) * 0.35 : Math.atan2(-az, ax) + (hash2(x, y, 48) - 0.5) * 1.75;
   const dx = Math.cos(yaw), dz = -Math.sin(yaw), out = 0.18 + hash2(x, y, 49) * 0.12; // (the root end at the stump)
   let cx = bx + dx * out, cz = bz + dz * out;
   cx = clamp(cx, x + 0.1, x + 0.9); cz = clamp(cz, y + 0.1, y + 0.9);
