@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "0f88a9ebac28c0666dde2d7fd846fe64cb4357f6",
-  "capturedAt": "2026-12-06T22:43:57.482Z",
+  "sourceRevision": "c01370bcf0b6e7ee72d5146fdff27d6b98ff2d6a",
+  "capturedAt": "2026-12-07T04:13:59.054Z",
   "method": "The game's field-guide portraits (js/render3d/portraits.js: renderPortrait for animals, renderPlants for one plant), at 8× under the map's own biome, cropped to the subject with a margin (1200×900, and a 480×360 card); the male look where a species has one.",
   "portraits": {
     "acai-palm": {
@@ -19,24 +19,24 @@
       "file": "african-catfish.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "cb4b8fb31bfa2b19081b072b18cc8b51f882b51992630f8022b068f843c535c6",
+      "sha256": "bd5533ce6dcc63cb92b027ec12ca6f9475c2cb14e05f9b91941a4ee390638f72",
       "card": {
         "file": "african-catfish-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "16ce0d36aa707585aad2bf336537f2b4ce42177d3063dacf7d7c29b715944e97"
+        "sha256": "ddc14f3ed36c9a325641d633092c74466b218de1adb5cd8cbef676da92977e84"
       }
     },
     "african-elephant": {
       "file": "african-elephant.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "845b2d9b38115ab363a46fa6c93056443cd0fbdd6fae40045b1c2fe22aa690f6",
+      "sha256": "19c5a89c2e3c3a92417deec79607af417987dadd05885740b50f3e85609325f9",
       "card": {
         "file": "african-elephant-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "87370f6bee954bb75aa4a156e9e14e468edcfca005acd9ab5e410216e6f8786c"
+        "sha256": "e147fa887d8db951d3dd280f2aeadedda9d61f47698c70c39d453d09bcb7c8d7"
       }
     },
     "alang-alang": {
@@ -55,36 +55,36 @@
       "file": "alder.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a0c59b1f44486f2ef6f13cc58a524dd29f9417b8ddafb55e402d996a2a8baa69",
+      "sha256": "ff9ddb77b671b92d77305e2b0ea952ffd793fb7293aad4f32e7eab315e9eaf8f",
       "card": {
         "file": "alder-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f3adaaefc07e41bd7a5296ef1c6aa1f6a26a50f95926c56d9a38df81e1b85b6b"
+        "sha256": "074a18affecd78e61103c9c7b161b897817184446933ab7f52baa648a1bb953a"
       }
     },
     "amazon-kingfisher": {
       "file": "amazon-kingfisher.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "f48561b4d81eabde0fc61945b558d0041725691b71529d3689aee97f727e709e",
+      "sha256": "56aab3f964dbe8d4554fd2eb6e59940cde34f1cb16e1d2e043a37aabeb3ef19f",
       "card": {
         "file": "amazon-kingfisher-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2227470eea5719c23ee93f6f1845d23a784ec8871eb61d8e77949fd08150a995"
+        "sha256": "02209e98c2c824fadec39793b010c7a2b7c406f5b1f8cf465618bf7c3b1715e0"
       }
     },
     "amazon-river-dolphin": {
       "file": "amazon-river-dolphin.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "0a1e6197185b4f99a805d9a0f583db5b56f0e8e9fbc1a07022e02fb215148257",
+      "sha256": "1c5249880b91bb3476d9f70e53f48a33aee15771d4d9de7f560c5cb29398808f",
       "card": {
         "file": "amazon-river-dolphin-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "7d06883f8e280b213cd8fcd928aed7980bb498e2e924ed7427f496b756b782de"
+        "sha256": "07bbc79f9e0b36f00d9b4b12842780066d0f33bb94d07d355a20444a61dcbe2d"
       }
     },
     "american-beautyberry": {
@@ -103,48 +103,48 @@
       "file": "american-black-bear.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "da5078d0413d0c53be71a8a7a7236490685e1d13f39d272766d28afc16115353",
+      "sha256": "16ca17c53205259d96697b60afa6e5047232e894d176d644b1735db5131b9c6b",
       "card": {
         "file": "american-black-bear-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6734df6953565729776088d67e61eb87d2f1385a3157af1c89e98c6553a3dff0"
+        "sha256": "2dae4e187c4e1f4ce69dd0e591c265a68364a4f9d5ee902b23e8cd51a923f8bf"
       }
     },
     "american-crocodile": {
       "file": "american-crocodile.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "3f9fe61b3035f8737d47c5c0872d5523aa9ac202051c45910239d9bf7c19dece",
+      "sha256": "fc49c51103df244293f42962ba8a8cd940b6359397e4ff1afa37fc97027212fe",
       "card": {
         "file": "american-crocodile-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "7e4398c1ae89f0fd3733ad02f93a74d7881b52e7a9869bff3cedac919daa4759"
+        "sha256": "b2b8c6f80db4f2194273a8d57505dcf4ebc7e662868b76e4da683ba236202cec"
       }
     },
     "american-crow": {
       "file": "american-crow.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "8445a3c48dd466f16fb921438c74ce61e7ff88fc85e6dd7848cb286bac49e433",
+      "sha256": "953a00540e0aad97899263b85a1f6145da22d3f45c77126ea819990e94c1347e",
       "card": {
         "file": "american-crow-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e8c7cc39c9f560afb59deecc0a2f413a65d2bb8df03b9851d6afd758ee017cf3"
+        "sha256": "2bf3b1513c87c328a3d43566e373ae68fdcdfafd1ef5e42b3cd955ac891951dc"
       }
     },
     "american-dipper": {
       "file": "american-dipper.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b565b313640d0952265c499dfc647c2393f36dd8312ec1e37ad3d28f19c651df",
+      "sha256": "30db3ff6efce4e63abfc50cf925a884589b2eaf57ae792977d01d716672c3d23",
       "card": {
         "file": "american-dipper-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b1a250cd03eae4a4211ac0f93a638b3707868a6879ea3f68fa753d0bbfd07129"
+        "sha256": "26d1fef24203189634ff4613d02989f4e1c2d8d6b581f7c62fb7cbfe92b2eacc"
       }
     },
     "american-elderberry": {
@@ -164,24 +164,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "f57c8460262dda7eb80520ff37d7fcffb084db9c0f7122feb29a5381b1db1597",
+      "sha256": "235ed1cc03e23b9887773bc5c07c2ee9eef23fe3ce3918c95fb81bcadcf8213a",
       "card": {
         "file": "american-goldfinch-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "105409e5fc977d78e5eb5469dff858742e781ccf9c061aadf36578c3a58c922c"
+        "sha256": "c526f4b6034b12302a4a3c3f07e882fb23085dadfb80cdea81d3e86f3ec6ff49"
       }
     },
     "american-robin": {
       "file": "american-robin.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "8373c7548c86915ff93c5b47b8caea9b46674b5613ce61a692ce25999047e82b",
+      "sha256": "de99fbc4bb81481a7688db453ba42bd7f7a783803b0dfc872b26a5b959db1a70",
       "card": {
         "file": "american-robin-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "983d80c580faec17e876a86f156d4535eaa3adef14b2e3c911d1013bf914983f"
+        "sha256": "4c3247474cf76011c70f114604f107aeff06243b2fab341b93cff60a2eed8ae3"
       }
     },
     "american-sycamore": {
@@ -200,24 +200,24 @@
       "file": "american-toad.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "74da23818c8e4ebbb52133905336b836b4d8a4c7b8f3bc25522e983b381819e5",
+      "sha256": "93a96194a2b0df024b9955f8e016cdd7aeb40a121984a0aa98483b76a4aa6e2e",
       "card": {
         "file": "american-toad-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "4330a0de30562f9252cdf8f269bf1f73ebe0471f3efb6ae36179e8bd58c7e28c"
+        "sha256": "a2acbdbb698bdc8c218dc7753e174d7c3a2e8fc5d1d427cbae710e5943837543"
       }
     },
     "arapaima-pirarucu": {
       "file": "arapaima-pirarucu.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9ed408dd61292e4c2f2e6b02ad38a3c9bd1c5ac49ac1ca7d1fc51f2543039fb8",
+      "sha256": "250572e10bec531536a1a26c516e28d7466fb8129aefd1e74abf06c77460bf39",
       "card": {
         "file": "arapaima-pirarucu-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2142219dba1d6267cd1cdac829ebf4abffd412c0982408b771d30d2934eaa61c"
+        "sha256": "cc5de9325d5d7bd257f276119818738e9e184c902f1d6fcc1c6b1cae842f270a"
       }
     },
     "aromatic-aster": {
@@ -236,48 +236,48 @@
       "file": "ash.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "3b2b3ccebb0dc109133aa152164872d40d102db7a0c4387a57f9edc6582fdcab",
+      "sha256": "3fc8277c884f45be5cf65e8160eae0caed3f18a3d199dad44354cda1a691fa35",
       "card": {
         "file": "ash-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "75ff12e2c6f5b6ae5edd326699a421cab53dcff4f04281a1c472670e055d2199"
+        "sha256": "ddf8f6b879b9c092cfa789845679fccd89926679eb4719d8ae7ea4aa95e79b42"
       }
     },
     "asian-arowana": {
       "file": "asian-arowana.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "024036f197f3b9384e691be1de672b60932dd98109f8b49c5a639b99c283e5de",
+      "sha256": "5c93de8e9ff21b2bb1892f94e6f13328065bed4c75bd6a904e9a3e3b2de2029f",
       "card": {
         "file": "asian-arowana-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "043f1e82eed4ba6adad5e29298a358fd05bf84b00768e419ef0d5f538b341725"
+        "sha256": "47da78dffd4f1986744bc3c395b9abce1da4e7d0c376bb75292e28113a5dc76b"
       }
     },
     "asian-water-monitor": {
       "file": "asian-water-monitor.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b64f9ad80d030a7fd56e1ff23e5e5ca023227d5ea0ca3285cfcbee2221f0f921",
+      "sha256": "32c6be9c3334af969a8f907541e728543794083f1a55eeffc7b0115e6089c559",
       "card": {
         "file": "asian-water-monitor-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f0b35eb3aead615c73d61e0d615c27cae96072df5e5992ff4c2d9430d7ddcd36"
+        "sha256": "f577440ee9ff91b5cd25253bcf9b007763903e1535981e056dddd6f1e8cc1bb6"
       }
     },
     "bald-eagle": {
       "file": "bald-eagle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9b473395396051b718834cf5b5ce6d80f7fb85ca8a392411f9c3675586bfed18",
+      "sha256": "41f62631c240f0f8a69b59d845c641522d93c7cd3e6c2c3f7a4b55eea5e060ac",
       "card": {
         "file": "bald-eagle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "5a05fda077c373c6452d27b6d4fe811c3ec7d9803e87ff33a4752c3dcba99276"
+        "sha256": "c1471d132e11126740939c79b00b34f48220a8a08c3a734950d71b5551dfb47b"
       }
     },
     "balsa": {
@@ -308,12 +308,12 @@
       "file": "banded-wild-boar.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "2b48274cf4219228fc9f8d0b2815640c96941155314d895e533acf93ea700ea4",
+      "sha256": "561890774aeb7e7badb21e0d855c49810410a53e2ca29a7f758faded5ad6495e",
       "card": {
         "file": "banded-wild-boar-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "598ef0ffb2f66fa3bff38823dc178506e3517f9866892f04e5368682685fb869"
+        "sha256": "b68187e2940032e913a00ff2348bab6f7b237679fed7c3d09d79e90544535ea7"
       }
     },
     "baobab": {
@@ -344,24 +344,24 @@
       "file": "barn-owl.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "43bb2d0de2651050fa9d74897638bbc940508906e0e4254904c7a9857bd1bdb1",
+      "sha256": "ea628b95536f1cd8c1a95b0b0b07250a32ec813fcb2f2ed602e03427f47110c7",
       "card": {
         "file": "barn-owl-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2d7fc3d54a0ed434900a357423d8cb656bff263b3d09c884fa2a500dc226488c"
+        "sha256": "4e8de78f61b73da7cc98ac0a68961ed90ee5ad19077506a0ddd5bcd7fea11e17"
       }
     },
     "barred-owl": {
       "file": "barred-owl.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "d47105e0dfca80ce0fd7d87be3d53cc1977dc05b00ab50b16e2df8dcab31f806",
+      "sha256": "bd762eeb69b3523c8805e12605ab7ab19e49cf18d3e49b2a3114e9511540d479",
       "card": {
         "file": "barred-owl-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a83d285a05209e8cf9696bac9ad4d69017e8f48993cdbcf2898da46e5d5347be"
+        "sha256": "e730e5b3eacfcfa27d417829e2083a170d7131b3a54f6633a17b085d6b7ee939"
       }
     },
     "barrel-sponge": {
@@ -404,12 +404,12 @@
       "file": "belted-kingfisher.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e739b82357cda542b8d2db4e4637c03be493ea18443a70205f906bcf8ca659cb",
+      "sha256": "79f088137196b1c929ed430c55b4e45f3fe60533f9c92885d0998b1fded25e08",
       "card": {
         "file": "belted-kingfisher-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c71daa3a86d7bae0834ae7f9c2d1e2b5ce40c263f392586c6b9482d729e4b452"
+        "sha256": "f0d7ab1cd0442d24d2dd89ab0274005e2bf98ef928b220d38d5268baff930278"
       }
     },
     "bermuda-grass-lawn": {
@@ -428,12 +428,12 @@
       "file": "big-brown-bat.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "577893f603b55f001104ba84460245fb6d03b9b2c2c436c6201b7757f0fbd95a",
+      "sha256": "f2cba4c52200f184f785fa316a2bcce1758a7a5b1be91510050601ac1f47e9cc",
       "card": {
         "file": "big-brown-bat-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2ffeb820e77591453f747d033953dedf779440ba3228d892a8133d8960ec8dbc"
+        "sha256": "fdb0b74c36ab104cd22bf73cf527ce8abb13b22f645947d4d8ebbb424b4590ac"
       }
     },
     "big-leaf-mahogany": {
@@ -476,12 +476,12 @@
       "file": "black-caiman.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "d5a29c0c1d96ea2317194dd34dd42d0f2b3249d98e19ded8bd55e0c2bb65d7ab",
+      "sha256": "d32b4ab75feea087e1077cd1d6931a6e1210ca790144ad94e9f9d9382c6912ee",
       "card": {
         "file": "black-caiman-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "89d78340cf6965bd0fffab6028e3990059e2c5e86232270919b8fd150605b482"
+        "sha256": "c3129309cfa682b38b02319d5a85b9bc37c8845c11fac93f9100fcc9f91dbfab"
       }
     },
     "black-cherry": {
@@ -536,48 +536,48 @@
       "file": "black-noddy.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b519125efb45891f555d12eb227a052cba5c291bf6edfaa881a9af2bab47856b",
+      "sha256": "5aa66ffb88c72d5b9413101bc4f89a70d7f71cf9759cf93052595666e54bf141",
       "card": {
         "file": "black-noddy-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "fa3cd45adfba39a0aa2e5db9dcdddb75b85caf7cb52269fc123003ad86f18c2d"
+        "sha256": "8fa8eda9c33720d95a0a942c227a88f1d82f4f454d9b42029beaafd622af41cf"
       }
     },
     "black-rhino": {
       "file": "black-rhino.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e2714b20c1528081e2856a317dcf942e542da972abdba8ee9bd93b5bf087b770",
+      "sha256": "87f410ef657eeb9f9f93d2c4d64e766daf3d9e893a3a038dda1de3b1965ff7d3",
       "card": {
         "file": "black-rhino-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "7f3a038670ecc24db0e2e32984f82b0c43ab3b4d7c97b8fe0c4cfa618f0bed4e"
+        "sha256": "cfeddddfcff66e2169c3183e8b36ab7a1873f08bcf9e2c8c7c07be44c84a5277"
       }
     },
     "black-sea-cucumber": {
       "file": "black-sea-cucumber.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "108f631e79e698ece5cc46c47ca6a05018e26426bc1294a41f496159c26ee0da",
+      "sha256": "f10702a28425ebf008135ab3f46549cf4e8334d0bb6f7cd8983bdc68809e6a26",
       "card": {
         "file": "black-sea-cucumber-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "85c2ab5bbc35d49585793a50ce6c116b35b688f10528c746941670759beb26df"
+        "sha256": "aecfb03c9740704dd413f278146f1d35f3a7b28f10ea76925954816c17839aae"
       }
     },
     "black-spiny-tailed-iguana": {
       "file": "black-spiny-tailed-iguana.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7a9fec32c14f9056200b81dd10ab7a0f9a3e7543fa1f9704738555727497311f",
+      "sha256": "1f8fa886ae80962248e2d6f51ea4879e2f2f82d22152b3366eafdf4e460177e9",
       "card": {
         "file": "black-spiny-tailed-iguana-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "0bf9dfb3be28c19f22336e1a9d1d4f84f95ed022d32249f0fd0f3e4da626c2f5"
+        "sha256": "4d5b721abd50b7b48da874cb44d3f81c9f5faeb05e47525ae128f878c6762c61"
       }
     },
     "black-tailed-deer": {
@@ -585,12 +585,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "c9210dc32410cca6bdc478776e2094b0be48f9e2de6eb6e7a074d23651805dc6",
+      "sha256": "ce2dd3c67bc46fd7d913bbfcc74a9c96047eaead4af32a69f835a4152611f5b8",
       "card": {
         "file": "black-tailed-deer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "7a917a692f456c1f618333c372a2e2d5d87cfda67703291915e6738bf8db3cf1"
+        "sha256": "e4788eae3ac149633d37f4161ffe752f409d7e7b758af346981323adb308d468"
       }
     },
     "blackthorn": {
@@ -609,24 +609,24 @@
       "file": "blacktip-reef-shark.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "4096f42d8962726f90f216301e6e6c6683fae6d423a90396bfbb81e57bbcffec",
+      "sha256": "b4ee925f32fb55d4ab4453b75dd6ed527a43eba1b509333b43dc5cbf9b53c5f6",
       "card": {
         "file": "blacktip-reef-shark-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b8308a350d0de0a2bff69ea069cbcf492ba2a1f83baabda7a6ceb252486b7d26"
+        "sha256": "4f86353527302a12a92b0a4f173171d26777b7678c053149168a0acba8e528fa"
       }
     },
     "blue-green-chromis": {
       "file": "blue-green-chromis.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "70153754c626fb7d1b9a4bf8819aa6b1f9d51f6c57254f933312a9101ace4131",
+      "sha256": "83d3546e60661c31a2b2ef698a8d2528a6feb327db49b45dc10ee493975c6d7d",
       "card": {
         "file": "blue-green-chromis-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e74bc50f0995bb01cf2fd4afe3a1376b685a6b9d0fb597db2bf5b1368cbdc402"
+        "sha256": "acb7ce7e29317c7bbb7bdffb619e6f9f269c72fa44f18233e081615eeba2dfcd"
       }
     },
     "blue-sea-star": {
@@ -645,12 +645,12 @@
       "file": "blue-tang.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "478d8b227e0b25c64080831089b04812238bd153be268d2fb050661e7634720c",
+      "sha256": "4de27a40f9dee71e9913729d517458ecffa1814ef3315079792ffb17c60e0708",
       "card": {
         "file": "blue-tang-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "79bb2bafe8b00d923e82c26bf7c16bc625fe897b67dca85d3e878380d63b51d4"
+        "sha256": "bb036525d203f9f5c76e5c89fbd94bb346253a49e04dd6a043b6a8391f5d7634"
       }
     },
     "blue-water-lily": {
@@ -693,48 +693,48 @@
       "file": "bluegill.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "20067b663f7712687689241f32f791f177bfc31be30db4c3c7f7907e8a5ce49a",
+      "sha256": "3fa35cf1de75b5d1d662f06ce4fbb496650c6dede2e00ebfe9dc5ea846a878e2",
       "card": {
         "file": "bluegill-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "aabb36f27911de5ce09243ed9d26222156e57a1c6c29d1e23b0be92a7137649d"
+        "sha256": "094848088f1ea6839e57816f5b4fb2370bd52440332d6dbd582b3b730de3865e"
       }
     },
     "bluestreak-cleaner-wrasse": {
       "file": "bluestreak-cleaner-wrasse.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "22e141c40419eb7851e6804d8132daac8dd27f621112e5d8fdb76e5a407a8fb0",
+      "sha256": "39a0ed804b6873e30adf8543cb11664bbad11e9dba4be7724c2c7f9771fafeed",
       "card": {
         "file": "bluestreak-cleaner-wrasse-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "64722f88461b19806ad2000aba9d23de7829c6f3896b64cec326afe07dc2681e"
+        "sha256": "07c5e2ece5a226c98530da8f875f7b6f28d28f62e41a4d192f7336e56e795616"
       }
     },
     "boa-constrictor": {
       "file": "boa-constrictor.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e8a8d817204713b18a244737a33b2339d9d960a0d1df34f45653fdd100401a96",
+      "sha256": "b16c25a9b01df692f34f163724d451ea0aa59c3fa6ef8c03cb0a980cdfe3d254",
       "card": {
         "file": "boa-constrictor-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "1f49d0011256ca984739b3ce552794314faee7f72b39d02ad77b533ac38d1d37"
+        "sha256": "452103bb1a51cec0fdf372d549cd93c54c05ca3ae8b3ff704b5e017d4ee64560"
       }
     },
     "bobcat": {
       "file": "bobcat.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "59cdd5e50c4c79ec4fe6d6000de3aec492c0c35563fa58720c2a473f61b35277",
+      "sha256": "de7fa1b44a784e9b600d3df8b1d05d714848e75280db5fc0796a11a2bd1a54eb",
       "card": {
         "file": "bobcat-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "273810abbec04b940c8c0ebb348be84cc1003cfd832935f0a573c0e2bf073bab"
+        "sha256": "9e646027e37f93d2bbfd8ca8f234ba464a380b468be30b8c6bb07a0213389039"
       }
     },
     "boulder-coral": {
@@ -789,12 +789,12 @@
       "file": "brahman-cattle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "64184bba0cd324aa720a7944746ed9b7101fe50b3a3dff0abfe3f5d2574cf690",
+      "sha256": "091d665ecd68909eda8f993338f9d846817ca5246a8b66d07c63242b81af61a0",
       "card": {
         "file": "brahman-cattle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "fc9643faea7bb22b07ff737dbf86bf9e016b9233cabf59117d611e78bbb820ee"
+        "sha256": "7f822796224cd1523275a2de8c458d004a0a05cb54c3003220ddc3c97947999c"
       }
     },
     "brain-coral": {
@@ -825,12 +825,12 @@
       "file": "brazil-nut-castanheira.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "acdc0a37318d53f9a8293cb5ece9a9bde5c77c408253ae2cf15f6e3c9e30778b",
+      "sha256": "63dabddebe144237dac78b4da3440dee89e7bd170170b6ac89e09b2cdd5f17ac",
       "card": {
         "file": "brazil-nut-castanheira-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "453072c6d9e82af30c96ca10343453985ae6a55a70103f5e306142d6252f2981"
+        "sha256": "127ec3372534f348bf7c1468366ede7802b8f8ed46b247d3511e4f5435b7385e"
       }
     },
     "broadleaf-cattail": {
@@ -861,24 +861,24 @@
       "file": "brown-booby.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "8879cba89b2a58bc32d71eb152709ad2a12debde030f4b7ad4ee668e4380253c",
+      "sha256": "73e8a889cad06e871aee45d39e622ffabba356aaf07a18ea1c100398163ff4a3",
       "card": {
         "file": "brown-booby-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "76d11821504b5898a31bdc4985cc071f0c5f2cb29ab68b3bcaea23d9a9f87adf"
+        "sha256": "1e7838368513a50f1f7775e111f2156a2303e1bc46e9d8f806cf4bde660b5009"
       }
     },
     "brown-hare": {
       "file": "brown-hare.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c043ded9dace99b1f1be167ca259a5bcf3c33a44253b10707605792002c618af",
+      "sha256": "1a148615c0f84a8bc40a086699dd3fa1a7526fe146909aefd61954c352cd2935",
       "card": {
         "file": "brown-hare-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e4ba5fb5b659b732d4b3d82ea6c8a4e3f3dc0b0038c47f633a5f96dbd8fcc0c8"
+        "sha256": "b30ff18aae597cc97874384a26371868c69a746b75d39f1ca9139ed2f96db138"
       }
     },
     "brown-salwood": {
@@ -897,36 +897,36 @@
       "file": "brown-throated-sloth.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "50c216bd2939b585408d8034f0e9e2525d2ecdaff400403e4f5a15f52b905eb1",
+      "sha256": "4ebc440e544660eb75a4f19a1d1b308630d7ac6b1f4e8e82f411e925a7d5f8c6",
       "card": {
         "file": "brown-throated-sloth-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "fa23df0e3c7667f345824eb810ff4639ec0269acd7fb33b34e23e5e981afffda"
+        "sha256": "a1e6234775850c817309c5730df59e4abef75d9e365dd9a386c430c6dde13713"
       }
     },
     "brush-rabbit": {
       "file": "brush-rabbit.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "923f934c87095f8dd1630053f1e3638631bd9f356618170879f0d7d6659b73c7",
+      "sha256": "f42d7dedac21ef84914946894ff8081fa3c383def33aeeac38fd20402deefca8",
       "card": {
         "file": "brush-rabbit-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "1a305a7b741aa7038222f5136711f7fa99a7811eda4208ab14261ef74325b65e"
+        "sha256": "e2f8e495bd055436bea5f7447f324d57fda1891e9b648814f6d30d1e9759777f"
       }
     },
     "buff-tailed-bumblebee": {
       "file": "buff-tailed-bumblebee.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c7d170b77df226aa010f141dfa9053fe4aa387fece51087ec135184df5529373",
+      "sha256": "6f5d3ed4cebbfcc48e619174f8bc8d7f44d0440844fa3211aa191d010ea30fd0",
       "card": {
         "file": "buff-tailed-bumblebee-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "420a3b6b5304f7292a8b4cc1ca0a54f1af646c848b6fd44ca24263a915c6ee50"
+        "sha256": "39f7b13f8486011019b96dbab6f5921dbd1916d9f815abbfe5f60be71f2cb0ee"
       }
     },
     "bullhorn-acacia": {
@@ -981,12 +981,12 @@
       "file": "cacao.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "74bbf2ec9c4383b42f2214c1c9ea938a440d334fd588946843e6a134c4162a2f",
+      "sha256": "df1a0b664d14ec62b1bf2aa6b84234aab3eb7c5b8c7443d46d7f90913edc55e4",
       "card": {
         "file": "cacao-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c3883e742ac50e3838314c55268b9c9f1a8a8173a77e2f97ce0b1b2040e58501"
+        "sha256": "bb925581dbcdbd2d8f98174ffa022c4a2974afc7db23c59d1d75e66acdaba86a"
       }
     },
     "calabash-tree": {
@@ -1017,24 +1017,24 @@
       "file": "cape-buffalo.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9057ad9c72288d4a104d6539ce0c362d9aef262cb9f7aa1424d5961d17d027ef",
+      "sha256": "6299db5190c640f2a6b2d871d89e2dd739d2c3c683fd93854f075fbb75ba73f3",
       "card": {
         "file": "cape-buffalo-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2e4d62c15c87263b746c31daadaa34c2d436a51837860cde0854c045a09901c5"
+        "sha256": "5192c59c7392f012269b26413a805d6258448eef90b3316a76d84eb61262dda0"
       }
     },
     "capybara": {
       "file": "capybara.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "8b40b89ee30f8bdb27cf132f93cf6c602891ff338d0d0edb5e88dff14c52c957",
+      "sha256": "ff3ed5b3c03f182b99b8a13f5e7889e7b4c09468df06587e540eec67592cc2d5",
       "card": {
         "file": "capybara-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "fe7be3043287e25ac5b5c4697ce14f5cdaa804cc58f0b737795d4e225239106c"
+        "sha256": "978bc574284b6cc4e3963e3245e43150e4fba64b6864caa97c15180e31d9381b"
       }
     },
     "cardinal-flower": {
@@ -1053,24 +1053,24 @@
       "file": "carolina-chickadee.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "d7d36ecd9b3a745a8a0380cd2f9bb99d0528c01387f9ac62feeeb0cd2dcffe2d",
+      "sha256": "b871ee0b42049516262a4d9110c20b530b44a222da85032a7db47a38c2292974",
       "card": {
         "file": "carolina-chickadee-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "898518b00b90d4602772087292657a91e25308c8340356913a5ad03289e94814"
+        "sha256": "8d4d49997cdf935af5bf01f7b615c73599e777a762d78d242c414982c9e169be"
       }
     },
     "carolina-wren": {
       "file": "carolina-wren.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "edceb74bee87c3f78f484f615a46a42d455780d5142ee875f025457927d69caa",
+      "sha256": "83e2375bfe5c72f94de3bfc10be278038c50c8a50eb903b8ab334320c5375bd4",
       "card": {
         "file": "carolina-wren-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "49f7e705e77846cbf4cca4b716ee47a1576394e8da2ae921647ed62b2e4c4684"
+        "sha256": "34287e77b598f5a766bb2d4ea416c0760911713e42367aea19929f1880b193f0"
       }
     },
     "castor-bean": {
@@ -1113,24 +1113,24 @@
       "file": "central-american-agouti.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e2ecb5aa592029ecdcde3729ae7d3a0cd63d88060653960bb20be11ba7e5ebea",
+      "sha256": "8ffc4804551aa45603f48dd3392fed1a7d82ee954a893cecb6a4a4269261135d",
       "card": {
         "file": "central-american-agouti-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "fbfb7ded2590bf1dcf23768414efa5458dfbaf40604c31ace8270ed10bf9b038"
+        "sha256": "3fb9b074b55967f88d90fc70794ea385b372ab9f67d3a6d6999cf2447ec15f07"
       }
     },
     "cheetah": {
       "file": "cheetah.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "1d206635bfe6154f3ed0abbeaf63d3ae91c845c4d73496a2084cc3a49e441d16",
+      "sha256": "f10d632af8666f386289d922a0de57425dde3cf9a4a5512d132fc28c8c5883a7",
       "card": {
         "file": "cheetah-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2a9f9d7fb96d87b2b3d4be8e0a7e3ddfa3ad6812d4f2ddda6beea94957bcc735"
+        "sha256": "33acb1851a2fdf4f88989eaf0c43ab3e9ec517044033f338c0b5dfc09d3a370f"
       }
     },
     "chinese-privet": {
@@ -1173,84 +1173,84 @@
       "file": "cinnamon-hummingbird.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "66cd8b5ab090f9d0b387b8115fd989eb9f0144685b9050e2cd7abc58b023b8d9",
+      "sha256": "a459d391beeb5842d63dd4d339860e1b5b92a7677172382238200c8adec5829b",
       "card": {
         "file": "cinnamon-hummingbird-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3d92b209cf6e301020f03885b64703ad5d2a46a4bf3b3f855135f7b235577a4b"
+        "sha256": "f5c51315b20b37c7c8d802a7477a7214e8b881ae20dd54bb4558430cac3d3cb4"
       }
     },
     "coastal-cutthroat-trout": {
       "file": "coastal-cutthroat-trout.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ad30b61271ca3a90616c736f0e7c821f6ae9ebf87e8925f8eae4d5dfbd17fc7a",
+      "sha256": "6a0b46a451aee7673144127c15af73ba993fbc16ac867045b99d7af50679b5bb",
       "card": {
         "file": "coastal-cutthroat-trout-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "090a87e2cbbb4b398dc2c88ebe78deadf8d94df1b4c604be3394c74215b9d459"
+        "sha256": "aeaf3fa682ad7a646f340ff00ebfa8ff3d4d682022332b4d70dc355e8f858367"
       }
     },
     "cocoi-heron": {
       "file": "cocoi-heron.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "f742cf215f747476fd03556bf8382db90323458e07d583adf98ae226e81e761a",
+      "sha256": "572f22facee9a5317ed363b52d41ad4170090a5118b6a384ff49bc0239383b60",
       "card": {
         "file": "cocoi-heron-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "d54b6aa5d3eded69d38330fce73b016d06f13f0cea6f1d9787c3ed68eb2441e1"
+        "sha256": "389c601811c561e63581fd59e9a6e49ff02439e76a97fd41252ae02d9e3a1036"
       }
     },
     "coho-salmon": {
       "file": "coho-salmon.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a94162f6da79b81be0088dd1bd52a5198c1b10c362de28df88f522aaa8eb2f4c",
+      "sha256": "3ac6a5a85a12c62a77da66b16b1e0bf423d6a5d346523b8df563733bb04a3c3c",
       "card": {
         "file": "coho-salmon-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a28f293fea406b0c7f89a743c22794677a7fc39c6e0aa1d09770b847a68a1ae1"
+        "sha256": "5e0af3c6dc16b8187a91459005f2a26b164222f34f14e3c894a4704bb7b0f13c"
       }
     },
     "cokes-hartebeest": {
       "file": "cokes-hartebeest.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "cc8db0eb5abb7bb9707503fb53a4a908d3ebc7de210cfaf24efc5849e778ef53",
+      "sha256": "8b171b1c80022a772ebb99a1c3b2d55d31c49001b5e3167cec4bd0a76feb0ceb",
       "card": {
         "file": "cokes-hartebeest-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "bdf07be1134385700b5ab62ae3f9dd0f773eca49a002523a3d14de067ae0011f"
+        "sha256": "e5515f0c62519321382116296e8d1b72163bfab64d8aceb88949da90d4a8218a"
       }
     },
     "collared-peccary": {
       "file": "collared-peccary.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b988dc23aa90f4252b7a1110aa8184e10c109ccc6f2d381a27fe8a65b8468456",
+      "sha256": "c769eec12752acafab04071d13dd4da8fb994672a5fdc970a8653f8c01824c7a",
       "card": {
         "file": "collared-peccary-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "7ca5d4f5681198f21e81cc8f92d4c2b6e964b3fb5f958da2e3986bbefeaf0447"
+        "sha256": "c2d2dcc04f8b2cbdec94f0e7d9c38d2bd7e6cc4b5d077ed12f9ef4cc4e050645"
       }
     },
     "collector-sea-urchin": {
       "file": "collector-sea-urchin.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "51e96782783708d703c4a862cacadc355b7cd50efd2b8daa88f2ad546e11b6e7",
+      "sha256": "70c0c5af56030da3a1395c53c8bad5675223a22e48c418c22379236b30f7747d",
       "card": {
         "file": "collector-sea-urchin-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2f528247df35f42bfbde67fc2b22b60d1763a2edcef979cfdf7bad29739719e1"
+        "sha256": "d1f8093b36bc2c12475f44b90b7cd21f14a562bcda8c958aa8a71e7be347c3e2"
       }
     },
     "common-bent": {
@@ -1269,12 +1269,12 @@
       "file": "common-buzzard.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7ce9295c7a4527175e211ae8c7ca4519d9fe263ff0c9dff9b5e0050763e3e3d6",
+      "sha256": "48da4df535719922874c5db350b9cdc5dc592a162b62c6f2b45543ee6070763c",
       "card": {
         "file": "common-buzzard-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "7ae94ca88f3de4c6c73719e0a4cbf2e1282b5939059448fad84d68f22079abcb"
+        "sha256": "c709e688cd816390b09a642c2a1efa23900cc8bdbf3f076293c274859dd24101"
       }
     },
     "common-camas": {
@@ -1305,12 +1305,12 @@
       "file": "common-eastern-bumblebee.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ac86069e995d4c95e055c1413c3ab2697f40ca59e3c4f1f19030122a541c1906",
+      "sha256": "17644ca0a662b7c0264b99d565fbc0c50ddd420e955406bee7dca058d97cf292",
       "card": {
         "file": "common-eastern-bumblebee-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "89541d26299f5204679938c36a5da232a51961a45588070d18ebe9691d4c4868"
+        "sha256": "d435fef8ebe3725922c9dae8479f5b78c3713833aa6b16a2d50fb9e5e108a6bc"
       }
     },
     "common-fleabane": {
@@ -1329,12 +1329,12 @@
       "file": "common-garter-snake.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "46e2bb11e22fdde3c53566f7c429249e0c0b9ff7ebc4344dd68458ccb6aab9ad",
+      "sha256": "4bf7d7354169b7b47968ad2e7af339cd469d551e5174484ad984adf95f83f08f",
       "card": {
         "file": "common-garter-snake-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c6d93c946c0e8a98dc8efc627bc3516139bf04f539968cacb29cabb9788a10da"
+        "sha256": "be0ad448fbeaae5243beb202ea26c38ae5bece32ca14067f4cf73502354cbe0a"
       }
     },
     "common-knapweed": {
@@ -1354,24 +1354,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "68b0e0052f2963e3950dfd02e1e9fc474a9580d22f3951defa96f16e4dc5e951",
+      "sha256": "f5c8ae7703b2110fe76f92525bfb0ae867a6953f13626d1738593e464f117155",
       "card": {
         "file": "common-ostrich-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "d8b162d326ccb31fda5a474981e75188a5b3855ce75c91fa5ff598a7c27ee204"
+        "sha256": "007e9806113ee7e330926c6dfd10b9a10d4d917a1e9493fca0c16b93375daf7b"
       }
     },
     "common-palm-civet": {
       "file": "common-palm-civet.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c8cf46cd3fcc4138bff6fe182c0112545c32778598001fbe23560e93ea9e9a92",
+      "sha256": "6c72d1c0d4d4db5071dd522c97ff337c43e0be7e340c43f81b6938a1d0a0cade",
       "card": {
         "file": "common-palm-civet-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3adaca5b5937787668a9d3359f1da19873d1375a50a3c23c0c975fb26b5a03e6"
+        "sha256": "3ee373a6deec4eebf7df64945ff03efce01eebc54662fa78b6e5eebf0b372542"
       }
     },
     "common-ragwort": {
@@ -1402,12 +1402,12 @@
       "file": "common-snook.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "73f402adb582d327a89c5339443aac902608e88defed3d2a5d6e8d0a3b3b3972",
+      "sha256": "7ec07b8c743ef6d1e7b00691243d5c0b72d770a70d85ef53369742b42e7ce586",
       "card": {
         "file": "common-snook-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "8d47ca0df6c793a77416495a8846a6e007395b0eb9dc7f182b1ced7182ea20fa"
+        "sha256": "6e3b477ed9f2b26a8cd61e792fd1ace58876d4ec1c79e6a7e66efc3e576fc391"
       }
     },
     "common-snowberry": {
@@ -1450,12 +1450,12 @@
       "file": "coral-trout.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "87813159c1c4759e9f5e177bff33cc4a6b8339ddd11c8dee603a67ab969cd339",
+      "sha256": "f4bb989bfa78453f86737ee2497354682046da009302add721065f8c9b7cf335",
       "card": {
         "file": "coral-trout-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "beece0d41c87ee691b31c16365b368697b57ae0e49594d1d50e0e1a816c34c25"
+        "sha256": "0a1be8ef7ac1a41361d127524746454115c7d4fd1481d0c1c2da63b5005ace4d"
       }
     },
     "coralline-algae": {
@@ -1510,60 +1510,60 @@
       "file": "cougar.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "f0df74c21eb50d4538d6a630a712ccf5f885b69c76a9a74373add770e75deefb",
+      "sha256": "0c1d64404249dd09662427cd1a9bb2897598d13a83017eb5e421789d952b4774",
       "card": {
         "file": "cougar-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "bad6c906b690a4599b09dd257f1c5a73950de6590e20ab651fadd4b0a91da322"
+        "sha256": "60f3ca8af1e8d4d0ee8ba4a44977adaf89c2787751fee17843807598dc7200c5"
       }
     },
     "coyote": {
       "file": "coyote.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "219104d81f41c09cf2022fbe41ed7ddae371ba67a234d2baaed0b55fe13e0c3f",
+      "sha256": "dcac7c13274d258769e0044dd9a0d639acef6fceab22b6ec39e32f7062be6a2e",
       "card": {
         "file": "coyote-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e4fcd0fef5cb4ec2e1d28c350ebb2e2097ca313c79dfd814adc9d2a50b3b02f2"
+        "sha256": "c405e782e0808f214af171dea3439dadf32ca3695d43a459100b258595c2e641"
       }
     },
     "crab-apple": {
       "file": "crab-apple.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "d77672e743d67b864fa98b810c8aa921a4a680f1d023a263c7e97deac6f2218a",
+      "sha256": "213801b966b00fe222d3e8d56de1d6bb56d980bf69a5b3011e9189ebdab101d3",
       "card": {
         "file": "crab-apple-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "49e2ebcba91eaefd5d7529504e6e09016080bd3108b34a5b7e6571d56b40b306"
+        "sha256": "85251990e4d9546e308fd27c6cc6803906448d764f529fca5d2733250b18c74e"
       }
     },
     "crab-eating-raccoon": {
       "file": "crab-eating-raccoon.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b68160a1a1b22608cfc8dfe20832956b8dbe0ea363ac8b07fda4e05058a86fef",
+      "sha256": "1f8a99497c351e3a369480dba4286ba170381bdc89fbcb006a483d99191f2998",
       "card": {
         "file": "crab-eating-raccoon-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ead12d50c9c69649a787c7097e7fa0cc6f7ec3c498d3ec4293e635907bdd26db"
+        "sha256": "80fe2b573deaf5553be9bbc88ed67a0017fb348ab47e8e706ad0fbf5038116fd"
       }
     },
     "crack-willow": {
       "file": "crack-willow.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b609a23ea279d2757f9a0575873fe64bb19ea2cca7d72c6f580cec9ea5862f6c",
+      "sha256": "89e59cb0ba05d2db0c1c3bba61bb783724e42644d4367ec083ca42aa8e162cd3",
       "card": {
         "file": "crack-willow-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b3a77568be6ae0d8d3dbb7c5e63b2f8ffbb440f629cfd0f524ad417a6e64e67b"
+        "sha256": "f793c4414f21dc2601019a82a842d0baf736933e2bd7075d744bd887f284a3f9"
       }
     },
     "creeping-thistle": {
@@ -1594,12 +1594,12 @@
       "file": "crested-serpent-eagle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "530db169fe91a6f88d9b5a1565f738cbd5c3728cf82e37e6f7f31e83b9b589d2",
+      "sha256": "389160a9d38a5225d3ed3ab6893246ee406554d6262c5fc6ea2efe65d9eefb96",
       "card": {
         "file": "crested-serpent-eagle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a370ed88e01d01fc2b8914ecd22b4aac0e37de216950e949123d9bffa87e0c7c"
+        "sha256": "66f82afbe1da63a25cfac277572240bebe906d517b7552eb1d09fa550b2d94a9"
       }
     },
     "crimson-sunbird": {
@@ -1607,24 +1607,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "4376b11535e3146d667531c5254ed46c2bcd89ce1a09d13fafb8571a1110bf46",
+      "sha256": "b8c6298ccedee003400bbb108e9caafaeea8d12cf1f3f0bb6adda732df4fc622",
       "card": {
         "file": "crimson-sunbird-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "824bbcefd19ab3cb698757dd0bbd0b8414e89d36c2b69afca4e546cea5a1a965"
+        "sha256": "6d4374d9226d4aeccdd319829f0f4f8f7bb11c98ffa0ff9d2c7715921d7f19a3"
       }
     },
     "crocodile-longtom": {
       "file": "crocodile-longtom.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "5ecb5aeb2121112d19ff0ea3a581af58762c4f782a7911246307800111dd5512",
+      "sha256": "da729d5df65841c6739ebf8415e2a37e792f6b9b5b7e4db3afe6895c6be8ac7d",
       "card": {
         "file": "crocodile-longtom-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e3985802641fd495d1830b375ae0c7d2863fef4402313cc1866ee7e3b5ec6aec"
+        "sha256": "c3162c09fb2e27092cd30471d918502855a0fbfb29ae3cf77f731b3eed31a78d"
       }
     },
     "croton": {
@@ -1715,36 +1715,36 @@
       "file": "douglas-squirrel.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "0de95adfbb9972af8b2dd1bf1fe1c5d663a0d8b401669f759cede95d1f1bd874",
+      "sha256": "b5f5b5cbf5b5e989254ad647af3031bf9f398232ff5b35a854d6b367f7b47205",
       "card": {
         "file": "douglas-squirrel-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "0d4fb75ac7b23117991e661c949ff7e4ff6f5f13dc31bccadde115e4057fa676"
+        "sha256": "43990f431d5b6b7b0772d301a6c53beff5fb4edc43d3b6d121da73054539996c"
       }
     },
     "dugong": {
       "file": "dugong.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e8594fe9e64545300c1cc99ef0f9c77b34ab9a178998e22d22b397900a75bb97",
+      "sha256": "5245e7ad9db1ae1ddeea020baed57de510d4712a0be83bb85f79427f311a2d7a",
       "card": {
         "file": "dugong-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a24d6d194289f39d1c32644069bbf63e9c2ba98a910ad7b143609bb555a6dcdb"
+        "sha256": "9128eefb8405a38e1ac27bccd8902f2c85c8a84ea83b3af1278688f13e0e4001"
       }
     },
     "dung-beetle": {
       "file": "dung-beetle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6ed07b17918237db118d842adc214f12bb7c424a570af5d9badfca095c1e6c64",
+      "sha256": "8435505fe279e1ec2c82429a906b7d275820175ebb6156bf4d4bfcc91b9b6b39",
       "card": {
         "file": "dung-beetle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c0d449b2e442e2da5ca63e23d53451e5b9e17e35c3a635d589b21d266e75a09c"
+        "sha256": "b4b154d225b854c3cf7ae9e0d8e1a56b739dedc160073f4b662ac2c2c44b02a1"
       }
     },
     "durian": {
@@ -1763,72 +1763,72 @@
       "file": "dyeing-poison-frog.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e10cd46a8c620b76e225e52788854ccfac8b753198cbd5aa2407bce29076fd9c",
+      "sha256": "769fa0c31a033fec2a5fe63a809ba41cff66df610dea8c9c4321fbf115e935a2",
       "card": {
         "file": "dyeing-poison-frog-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f349396c75aa12da85dc7b2cabfc537aec40dd2663979c66b08af6ff7cb0c2bc"
+        "sha256": "e6baafd00a350ccb54fc1dafa4d84e216fde6a4b92c3f1b4fd7fb0dae7202657"
       }
     },
     "eastern-bluebird": {
       "file": "eastern-bluebird.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9d5af14ca221ad5fe2a9a6688d94799822992f65f800924f80c44804ffeb9bfb",
+      "sha256": "7bec56a47bd2c4eb8882bf87b53bb0bfeafe23f102dbf02b92172ca43371445a",
       "card": {
         "file": "eastern-bluebird-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "46c59939035487cdc90da375bee3abbaccc86a820b0aaf316795e341e26ac003"
+        "sha256": "301d79877de18f897338c6ad25e3117d3469c7aade3d8d4f0a2f94116756f537"
       }
     },
     "eastern-box-turtle": {
       "file": "eastern-box-turtle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "70dfda80796bd9f1429e88137244aeb74599e747d1b42ce812f015dbbff1949a",
+      "sha256": "ee37c138971a1daaaf397f867e05196ac6cbb0cd6dc22b5b5327f52662b7ad7e",
       "card": {
         "file": "eastern-box-turtle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a9a91d2bd4bb72b81680729507af33f5b4773ab2f3d65d6de4e122833f504fcc"
+        "sha256": "6de546d8b412eb9cb1f42c773a282145e07d135ae58a0411ccab706482ee1941"
       }
     },
     "eastern-chipmunk": {
       "file": "eastern-chipmunk.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ec096d229b92a316afd9fb1173522fda075484736c9948c858a725c5f455a673",
+      "sha256": "8f3a3559fc3b87a59e9b5dc4e1e48ec031136270d5bfc866803308d7a72599f9",
       "card": {
         "file": "eastern-chipmunk-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "37f33c1e081c8c1d5c764b3f0cb8f03db6df6c6c9b0274fa0a4b97800c9a4bce"
+        "sha256": "5561e370553ae19b7e5354a1c2e75ceb3d1af61c95d1b7962c91b8c1f5e678ca"
       }
     },
     "eastern-cottontail": {
       "file": "eastern-cottontail.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "88bac5beb95487446c68232b3c7dff6c5bc1d3c4babcf2d2f18acbb840ac4f3d",
+      "sha256": "6df01db231a3221579bf0cf6a36c6a90393c59c74c20fd81b1de92300d98aed1",
       "card": {
         "file": "eastern-cottontail-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "0159b46d5d199b95955a68ccc56ce4e1196d1af7497ad76a1c9d638745b24ce3"
+        "sha256": "1f8cf7860a1cd3f3e955e8bacd006523f0ce785852416a3562dd7847096ae2cf"
       }
     },
     "eastern-gray-squirrel": {
       "file": "eastern-gray-squirrel.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "fdf9edc35b404c4db1f2b4b90db62b0fdac0e9e8d6c33d4d514e30bbc8373917",
+      "sha256": "6201286c7eb4d3cb372a6dd71538291d3ca010eeed6530d2ca3ea4f67f1975fe",
       "card": {
         "file": "eastern-gray-squirrel-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f0de0728b0dc69fb6074dc36f5b7894f8ba0d6a7ba0abfc87a73855d5faddd48"
+        "sha256": "6a78ed4afb37ddfb245aab884020f000187848e7f7daff89c4e668e6e03f5240"
       }
     },
     "eastern-redbud": {
@@ -1847,12 +1847,12 @@
       "file": "eastern-tiger-swallowtail.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "41c86dd0acb9f8675a791da820641c66a7667aa7fa742a9f4a98f77a734723f2",
+      "sha256": "d52607bf2c69d5ed6ef17a1927c3c75ef0626e292acf3dbd2ab9e2a2f5764c7b",
       "card": {
         "file": "eastern-tiger-swallowtail-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "02976f4a07b66ed48cb2de94cdc3ac8c26d7e036bc8c8f98257557a7bf640af6"
+        "sha256": "389d2ec534c5415f242af3aa4511cbe08450b801b4ea20ba927d52230f8ec037"
       }
     },
     "eelgrass": {
@@ -1907,12 +1907,13 @@
       "file": "english-longhorn-cattle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a3f7f54fcca0377a288869f5f5adadc0b4608ce85172601829a4d96960aaec42",
+      "look": "male",
+      "sha256": "3f3235a38d4c080be0fd89496edb5dbdf9d8eeb6113f9763bd6a0b8966d864fd",
       "card": {
         "file": "english-longhorn-cattle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f3190d43a0f25c6040d1c8002c15e75e63e1114c9339993671bc885a6ebc1a8b"
+        "sha256": "a2d86e9ecfbfff5c2b0e85505252b12ecdda26d09e7890cc4d49ad61ee2aa64e"
       }
     },
     "eurasian-beaver": {
@@ -1955,12 +1956,12 @@
       "file": "european-bison.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "adf56bd3e29603763afc2743c5d37bfa71103a23dbff43da344c805c843f88d9",
+      "sha256": "fcdd8d18432068d4501d6121686bcf232ff20bd2268525cbfc01139aff9da6dd",
       "card": {
         "file": "european-bison-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "62d5c9b79f64b9bf36b601ebdb4aecdb4e200cc42fdf0f07921cccc83c828cb4"
+        "sha256": "1e7ee006c64884b81049f5abef87d9e25de3190400abae0eac1ef952c8396299"
       }
     },
     "european-rabbit": {
@@ -1979,12 +1980,12 @@
       "file": "exmoor-pony.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "99cb8f01d76699eb37ef4b942bfbeaeb393f85dfa71b3788f1864ba1bf10ed1b",
+      "sha256": "b08ee10ca298472abf74b93928509f64782d938a5a7bb3244d48e07abdd8e135",
       "card": {
         "file": "exmoor-pony-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "24a7e5b79660518a0eca2007bf7baca5d3872f658d5a1b913662ae0735f89505"
+        "sha256": "23489330ea465f519494a8cb521dad3a78bf6f127982c7bd59b8bfa4c179b244"
       }
     },
     "fallow-deer": {
@@ -1992,24 +1993,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "3705ad240be55172ab5c60fb357a2f3b63e5fec9f399c67b94b70f63ba60dd22",
+      "sha256": "7fccb452aca77542db500caa1340fa72fc12f1361b899f11c0ea339ff1812705",
       "card": {
         "file": "fallow-deer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "733961e8aac808daa53760211fb56383bd22d593cdab3dacc00674448e6c43b1"
+        "sha256": "e4bc5f365992154d5e35c4adf52c90955e51fdf7a6406ef9e48ea077985e1979"
       }
     },
     "false-gharial": {
       "file": "false-gharial.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "56c746d602ba57c8de669eaa3254a1d4dad8c8ef4ae5bfbe1d664472c046b45b",
+      "sha256": "ca229c1bea4baa4f9e9a6f81b4600a03830b1cbe9624f717a29c8bbaf7cd2607",
       "card": {
         "file": "false-gharial-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f7eadad337529a713f40f7b6c6e32542048195d3ea8369172f2a263aa0a9c4a8"
+        "sha256": "cebd8852805cabd36d0d74e7d6790797879ab167103456f4dd015d4037156df4"
       }
     },
     "famine-weed": {
@@ -2040,12 +2041,12 @@
       "file": "field-maple.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "1c9b1de2c2a37e2eb52e5c6a6b4f813ec9d583ccc471e94559109a98f5aa5f5d",
+      "sha256": "118eb6100df5ca21f20734edef4aef711eccdb7b06cbdda516ca7efec0717859",
       "card": {
         "file": "field-maple-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b6095419d56ac61e3d80970cc19b241ecb3a696c640d029470fe65e631912818"
+        "sha256": "b8c389ef96b95dae83469e7fb8b2fbd10bfbf89c149755eab56eb616685f5a19"
       }
     },
     "field-vole": {
@@ -2136,12 +2137,12 @@
       "file": "giant-anteater.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6a9680292e8ce441a3d41c557c2f5399e293203968c3b2ce62cd063c26796acb",
+      "sha256": "5bc4fd7c7b3df8a3bac3213ec43e63d773a88c821f10036cc6d7ecaa81b15fdd",
       "card": {
         "file": "giant-anteater-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6338619c0e0d55e225c0dfd55de80bc1fa64a7d0ab606292b1a48cadac75218b"
+        "sha256": "61b258a96408f4ed69161ee038d4be006b5971c161232d2de4e6f6fc444fad94"
       }
     },
     "giant-bamboo": {
@@ -2172,12 +2173,12 @@
       "file": "giant-otter.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "93b5dd925c8c7191baa0056387f1a6c5407e79820412697c2becaf512de924ee",
+      "sha256": "e547a27122139bb52f311322c3a99f47313e6aa4bb2909799cf8717e2ff84158",
       "card": {
         "file": "giant-otter-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a296b464c293fe03e22c268fc0bd56031e2923c9f4bfc1a50a59ee46926de149"
+        "sha256": "56f773ec2ace1db5452b83e9f50508129bebf085a000b98e53d81d26b0744d1f"
       }
     },
     "giant-sedge": {
@@ -2196,24 +2197,24 @@
       "file": "giant-snakehead.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "17807eb32c2b354dfe9f11775607986459e7ecbd5359ddcdbfd417f9b39e6e84",
+      "sha256": "70275751150ac27b40f949df0b71700fc14b8d625860041026827e44e2339505",
       "card": {
         "file": "giant-snakehead-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "9a49253332f8ab7f1212b015ae2ac6f5932b9377eac0b2fd7919468149e5800c"
+        "sha256": "d1fdab8dd234bc925d58c0ccab10379d1aaa4b3ce980b826e14aa1ea32826cde"
       }
     },
     "giant-trevally": {
       "file": "giant-trevally.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c8642a93b723548fd32e99c85582393961b76fced5a5aa712db3d916408f6d49",
+      "sha256": "2626c9ffa8887f026e9cdca7a8310f1004447af23f7a47dbeb3e8b58d1cb0e98",
       "card": {
         "file": "giant-trevally-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "40b672a14b660d42b7358a920d9cf96428268b28412b00ce49de1e5f3575f388"
+        "sha256": "cf0637ef8ba21f292c020d3a7858ed92f46a6a9943800605c46072f76d5b34e0"
       }
     },
     "giant-water-lily": {
@@ -2256,72 +2257,72 @@
       "file": "gray-fox.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "056686c1de51399bfdcc190dfd6193be400356c843f70b75e0048b82519083da",
+      "sha256": "73b7ad27f817e150dd2a8855000c6f70a390ada1ef63a9662aa03d93959bda69",
       "card": {
         "file": "gray-fox-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "355b8681664013763f1126608a5441429001b34b8bf76b288053de8c8fe26343"
+        "sha256": "5f48221c2c9495e8f379b822a0ab828dcfceba41acfde3509520b86ebc760cec"
       }
     },
     "gray-rat-snake": {
       "file": "gray-rat-snake.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "0c6d90e89dc9d79778f262844d044c457515706c39c8fc42c48d114bacc0cc76",
+      "sha256": "2b8edc72d5689be8726a96aef3256ba8c3445550febd5ce6a5bedd8bf777caea",
       "card": {
         "file": "gray-rat-snake-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c7539d1731ec9d43956c00e85202dfe3f938ef476934f5db5d3e6a13a307c420"
+        "sha256": "9f9065f3de1f7f17c9a584acf7e8dd8d33eaaf71611a929383984d9cc0f6fbf3"
       }
     },
     "great-blue-heron": {
       "file": "great-blue-heron.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "fd76a07cc4e1a4ab5389e2117b97098621467ed3788e2868249f64605f0385a2",
+      "sha256": "25928c940ca773285b3396b87d0cb0ed2398bca423a21dc53784c27cf1d0e980",
       "card": {
         "file": "great-blue-heron-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "56c447d8943d17e6d7d6be20ac29e88f87d02bf7b303502d9ceb684118a08cfb"
+        "sha256": "7ab3a715d3581e17512722ba6ab304e2aab7c8e3ae4c8abe1a02891b76ed0e88"
       }
     },
     "great-crested-newt": {
       "file": "great-crested-newt.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9d3b713a90c0b077ca090c089f0053e352df2fd91cede2da314c76c66a97ed48",
+      "sha256": "e89cca058d6ca7c01bb4e4bc2fe9f4b6f38477f473a7793cfd60a416359d72a6",
       "card": {
         "file": "great-crested-newt-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b2da095f71156e2ae25aab9c3c8643981e5acd3154a6019eff814cf5bb0dea3c"
+        "sha256": "f8ff5969223b9805d609ce0d95343d5271b1ce0bb661093eb3c21ffb72e64b23"
       }
     },
     "great-egret": {
       "file": "great-egret.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "55ec7ed32a7749acc78422c8cf208ba16ce8d2e9dc2ef832d13492bdeb7abffe",
+      "sha256": "40a92db95f465fe16ed756cba2d772b7db078470555cbe8b0b6b056db2947170",
       "card": {
         "file": "great-egret-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "fc50bc42624ddf2fc422e5c2cbcd545f9694510e9039f299a0ca40d7930a2c02"
+        "sha256": "d54c26aa3b2029251759274f3e7725ecba972241ad82b341714de8e153cdb0f3"
       }
     },
     "great-horned-owl": {
       "file": "great-horned-owl.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "250ca92fa171c3588cabed03a63ea28eb802fec3fbbf8f469e104ed5b05405f4",
+      "sha256": "02195ec985fea46c9fc79195123360c049457812e227ecd5ecc90bb14b5c27e3",
       "card": {
         "file": "great-horned-owl-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ccb50a336f28709a4cfa28aef3926b0674505e65c0f5aa51fbae674328225fcc"
+        "sha256": "1f15aacad54a4cb712cdf72fdd153be31683fbaec2a9a536cb061c38f5611f0f"
       }
     },
     "great-spotted-woodpecker": {
@@ -2340,60 +2341,60 @@
       "file": "green-anaconda.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "fd1a0abb621ec24f85dd42d6571106a8fae60ea08f1397e9da6e36397513a557",
+      "sha256": "97c79e3ca55cb82db41cb4ccc28ce45b3844b9ce91950527aff6e166baf2114a",
       "card": {
         "file": "green-anaconda-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "47f1d5caf2ec8a0ab6664b3524d921ad1e09f701349578360470042b7902dcdd"
+        "sha256": "ac170154ae011cd6b805dea4d2cdea3e6aefe3eff8c4b882d1c21fe1e6eaf769"
       }
     },
     "green-anole": {
       "file": "green-anole.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7dd0ae1b3f5475ca722704f7b3f007393c61ded8a1771ff81349f8408d8c7e09",
+      "sha256": "cfe29bbbd4a78de415f584858bd3340048256df1d089b7ba0baa376e7510f57e",
       "card": {
         "file": "green-anole-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ada45e7c73431a43713f98a72a559da9dd51a00cd2789b072b809ab9ae8d071d"
+        "sha256": "3310aa93f8984b095694504b52d5a136bbb87ea78872efa0405a50e407c14a11"
       }
     },
     "green-iguana": {
       "file": "green-iguana.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b5da8a297485a71dd6b0d97839b4a573ee9c5e3d4a795f72a43d337648d9a140",
+      "sha256": "27faee722ff6428deb0256feec6edc378ab224b025a0b76f5b3ccf5aa255ba08",
       "card": {
         "file": "green-iguana-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "71b95616fa5f3625a0ed796e44f0d7353804e8b2aae7374718d2b2ad5a4fa520"
+        "sha256": "7b423c87aa7bdd8cc2670c911c04c2a8ee71014c50c9840d56533c8e4e7f7048"
       }
     },
     "green-sea-turtle": {
       "file": "green-sea-turtle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "0b2d18931c9eedfb044df2fa5751d2c937aa7ade380bb4c6499d2963355647d3",
+      "sha256": "f8183843aea97f9b3862ef130d6e945e6d67e66c8a1e682fb3b7ea2f4078dfe6",
       "card": {
         "file": "green-sea-turtle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ad82133584a1ff7bb0bb6be293c1c14db1cfbe4822df4680f15e70dfbec84259"
+        "sha256": "cf222f9408be127dffb9f260f9af8a7b0ab77178175bb4bb0c4c21442ef47ab2"
       }
     },
     "grey-crowned-crane": {
       "file": "grey-crowned-crane.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "3e27e6ab1967a20e7bab9e9438008d0f8c436cabc51ada450dd09490bf511e8b",
+      "sha256": "43037373477c8c4c2917b398a88ca4b40620f45c5c87ba7ee9ec064667df1e9d",
       "card": {
         "file": "grey-crowned-crane-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "89de482f2ffbf7a71d3cb406abe39143225b1f0aad68d30b455596da6c444f1a"
+        "sha256": "21ebc92cbccf96af63b411693caa3ce9a9cdfbac2d95a2efe30891b785fcc060"
       }
     },
     "grey-heron": {
@@ -2520,24 +2521,24 @@
       "file": "harpy-eagle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "552ce128ac3924dcba243958fcce14528c5d01277ba44472005f348b8334334d",
+      "sha256": "c6e3f0213a0fdd485384d7702f31b198b298fd8c30a4dc59094a7e3999c5704f",
       "card": {
         "file": "harpy-eagle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6002f7bb02e94c1e265a145cd638f3c03782ab5a9aee76db463393a54408de75"
+        "sha256": "50b88d7e99962d0a33683a8ff1b102b92cc10744b0a9e1fd4013e952f7b0c939"
       }
     },
     "hawksbill-turtle": {
       "file": "hawksbill-turtle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7b2696f544143d6ea75e7907fdb17824ecd34e4e3c4782877ab01e3b619174bf",
+      "sha256": "70f0aa083e3ab481967a4d0094495793332a73f6f666629101eb7aecf1208210",
       "card": {
         "file": "hawksbill-turtle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "af4ab37ea31d6d8bb11e76c7d2404f1a68981b3558fe8ee8f977d898e5162946"
+        "sha256": "497f43a8b9103515c5d7906314f7e2e1e8d756d2104f3d90162e26c65a21dc89"
       }
     },
     "hawthorn": {
@@ -2616,24 +2617,24 @@
       "file": "hippopotamus.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b11949ea1ee3cbb90cb63c671c98033bfd03bf78d5daa1f68dc75ce075bd08f1",
+      "sha256": "8884a15a34eaa69d9a79f344166cb85c97011c0ac3270120707b77702889d974",
       "card": {
         "file": "hippopotamus-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ed16adac4c973c7677334330d8c6560abd2df889f6c6c150507670224be28ba3"
+        "sha256": "4f41f9360683d4c2c26df019375bbb2d652909101e31851c4c629b446367c251"
       }
     },
     "hoatzin": {
       "file": "hoatzin.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "d14adf56aac818c2fd98220caff8a7c801a3deccae9c8c353e8fa65827e533ad",
+      "sha256": "191a7cde0fe1d736f6165c982d8f6e99c70b2112ce4b44014f0378f3077c31ff",
       "card": {
         "file": "hoatzin-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "70fa0ffb80599a0ecf3af4765a193e8926ff7c7f22c686a296e8c96f150e8e84"
+        "sha256": "3c9f74e1d32be9e4d0a47c6f84ece16dbbc31dc52250525c714589b21802e490"
       }
     },
     "holly": {
@@ -2652,36 +2653,36 @@
       "file": "hornbeam.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ff4f3fcb847fd59657c1d081a9bb4a94d86908e6f354d7736db8a61a150f7767",
+      "sha256": "de598c4a45551ab12c2e4a56a274860f5803bd5d772b86c3d1c2c0b4a0cd2f73",
       "card": {
         "file": "hornbeam-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "70c9615e8dbf91df9e41ee0e32c938e719b97c12fd0736aafcfc43734aae88ba"
+        "sha256": "1ee1f296f4df114f76c8210efad7ffcfb9fd01d0dbb39eabec305ea58c4d2e96"
       }
     },
     "hot-lips": {
       "file": "hot-lips.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "cbd92a46d974248e618e512cf23da10a0b9aecbe1b2056a4d04743faa8c78c09",
+      "sha256": "9bc444399f0a0690adf3d39ea16e30bbcdbc9c78e94b637eb4c6b6b24fea5b5b",
       "card": {
         "file": "hot-lips-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "00d84c020f0d62d61639099748509510a0717a78858e1b35f0ff744ef447b942"
+        "sha256": "0bd099ffb087da7897728db85746089adda205f26369d2e16a85ab496973e42e"
       }
     },
     "humphead-wrasse": {
       "file": "humphead-wrasse.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6c8c21f5e67857c5d699ce0fbcdc3d72dc4774a562b44d6a41073fcfd32d84d9",
+      "sha256": "ec2f9193e5513ca7ea0e056e582e489e3c2bc2d1d39303c8025c6d89be1c3cee",
       "card": {
         "file": "humphead-wrasse-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "34fd4855df0a43aeb76a1057050456a28f199d706fbfa225684f1773004dfd8c"
+        "sha256": "c08c9d1361e83d95384fd2308b9772d4f8272c81a8dcd9974327aa93f984f200"
       }
     },
     "ice-cream-bean-inga": {
@@ -2701,36 +2702,36 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "033ed42acafa2fb4dd877a96989bb663df5e54578bea07819a40b640252cc93f",
+      "sha256": "8705bd889b2c7f130d0c45fea3e4ba5f235d568a8ffd92bb64de25c520d50e9d",
       "card": {
         "file": "impala-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "969d5f3f55c5b3fe3810c32163798ef81f7d4ebda61047c2d0e176fd91712d28"
+        "sha256": "df431fd559c3d375d7aa171fedc3f2969fb169281401c79183399445f63f6e0b"
       }
     },
     "jaguar": {
       "file": "jaguar.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c6df460a98558f4f141b874e68d63ce1767716f2b92d13f89784d3578add4c55",
+      "sha256": "0a2c264d76ecbc01b882a7776d37886720086a5554c9be33ed0a0c24dfe0116f",
       "card": {
         "file": "jaguar-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "53f1f77086280367c7bc9d58fe2f3f1c6b561d432a67907fb05db9790482fbd7"
+        "sha256": "966cc8064dd965a3bd8057910b5d8ad5721d28e7867ef6f0736fd85e468d5516"
       }
     },
     "jamaican-fruit-bat": {
       "file": "jamaican-fruit-bat.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "4d6f7a703f9b006589fa6ae8214a5f1b6aac887ce804c1177925cef52a8ff0b7",
+      "sha256": "e15f6fec4d6043a02f3130a5be9f3b83bc77c4466ba2856fddf5d9f38771bf38",
       "card": {
         "file": "jamaican-fruit-bat-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "905787cdb79fc3e23cbcd16986c5ae16017db5b38239bdc5bf873a973cbeaeb4"
+        "sha256": "fcd977c61cb589c702161bd8dff77b4f19a156948fccf5164963f8edcc335146"
       }
     },
     "japanese-honeysuckle": {
@@ -2797,24 +2798,24 @@
       "file": "jungle-geranium.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "f58053cb0dc72e2408802eee08feb9fb875bb5d29722abaa2876121f089f512e",
+      "sha256": "3e929b38bb3149c731af6541fb6bdb21031fe2009bf28d1a07425bf0767d9c78",
       "card": {
         "file": "jungle-geranium-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f6b7b283f55fc6362cc900d5a505ce1ebf6f2d1bd5ebe067d47920109424a061"
+        "sha256": "91271895caa9e567c38359d195981df5d1865d671aa9eab6709548a6c2cd2661"
       }
     },
     "kapok-samauma": {
       "file": "kapok-samauma.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "714acf71f9ff87959a528759e8d0d423fc3a5acff2031270cf8684e1bee5b4be",
+      "sha256": "c37b5b7d50af1a34db8c0a2dc43bc06cf4bb2cfe659df36497e0944d4a971c39",
       "card": {
         "file": "kapok-samauma-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "aa17ca5608fa0cebd2bcdc30e10a05d2ebae7111e97984cf4369b60d087d2762"
+        "sha256": "501fa0b987fea10d40f377a44f58213eea7dee57a9762407e880036851ebb297"
       }
     },
     "kelakai-swamp-fern": {
@@ -2833,12 +2834,12 @@
       "file": "keruing.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b83df53858ae427008a927d1e96e336a99c6c86ba919735efe49f232917f9574",
+      "sha256": "a5b0ad06e33dd0abca795c62ffa75dcf31ae7f89cf2c8e82b1586d5d40e0b77e",
       "card": {
         "file": "keruing-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "5b04ff9b3fbb3e4b717eff8824cdb908b46d53440ee6cd749377a7e1590e384d"
+        "sha256": "c00b54010d0e9a2748bb98e598f974d174bcaf300faf947bd7b380502a9d6fcb"
       }
     },
     "kingfisher": {
@@ -2857,12 +2858,12 @@
       "file": "kosters-curse.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6f09f28641e91309cb0e3f5b48242e8cc89fef6b756ca6d2bdd909f650d6dc21",
+      "sha256": "bc1e26c2408bc755a0b6f33ec85be534b4303d4e32d8195fe37d7c25dcf4f63d",
       "card": {
         "file": "kosters-curse-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "968651cc74b8466af49362cbae567313481b7e2a128751bc303c6ec12fad8c7d"
+        "sha256": "7306e05d6eba7e4057a949dc30989ab44ae28558f9df70e2f6abbb7e58219d0e"
       }
     },
     "kudzu": {
@@ -2917,12 +2918,12 @@
       "file": "large-flying-fox.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "dbaaa270661058ded1052282282b79eb32b9002fb1c1a78bc14a9101bf7869cc",
+      "sha256": "bb09323dde89ee25d1db425b59070fc688a5e760f0f18b5883f093430a649be0",
       "card": {
         "file": "large-flying-fox-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "dc61316c18bdfc5d2b05ab8b5d1e328d18183ffda6440e54ea4767fd329a784d"
+        "sha256": "3d978bba4b9e6df9ef589078357adc818ebdf5f3a319170dc2bbaa3e5158fde4"
       }
     },
     "large-leaf-lupine": {
@@ -2941,24 +2942,24 @@
       "file": "largemouth-bass.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "616224b5df2bda60a7cf4777fbc9998468cc13993c104c2271c982e4737bee36",
+      "sha256": "8c5ca3ae1f643fcc446919b663ae282a461d1fb5f344b4deb6f4322e17bcfa9d",
       "card": {
         "file": "largemouth-bass-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b0d8743f3383ad964e1932941ae6209ce56ff3ed811c0ec7de98c6ef1935a56a"
+        "sha256": "0c39389a94b0e24f39d988730862b9d74fb2359407c1eed448db8483d4c9f3c9"
       }
     },
     "laughing-falcon": {
       "file": "laughing-falcon.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "fc3b6b2a84c2d79781a2e85dfca6bdde10debfaa71878b3c34862173d7d38725",
+      "sha256": "333cba82f7a1c2c35ceecb0b81d792e30db9d6b6868c803208bffac896236367",
       "card": {
         "file": "laughing-falcon-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "89b2682cde3fc50d2d57dadcff02e5f374ce776d187f277c6567e3b85d8e8698"
+        "sha256": "b85f67b9664a8e5ebebce5bf02ae60beb1fd8a1718c16940b41f4f1c4b595662"
       }
     },
     "leather-coral": {
@@ -2977,48 +2978,48 @@
       "file": "leopard.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7b1d926a2a5d8dc36c3a6952acbe5561be0790477dd5cbace63e12cb6e445fa4",
+      "sha256": "4ab3bc3a6cdbdf6b7b9c04ab4369f722152d085ce1c5770ae3f081849901862e",
       "card": {
         "file": "leopard-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "d1a5883ac6affa7004735e4f258e367ed8cc3264250277f40146ef3c7bc84969"
+        "sha256": "d75f9f16474900262dd76c977f02939ddbba7cc9d1c33a634cde635dd6011d3b"
       }
     },
     "leopard-cat": {
       "file": "leopard-cat.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "1dc7db8b3eaf9badd16ecc565d00e67a6320fd1f071d8408e4e379876ffad2b0",
+      "sha256": "87898f996b7bf8f8e78556cb8ca961b1478ab5c8d93c5a338859d4a8e6100130",
       "card": {
         "file": "leopard-cat-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "1bab15aedc196a8e284052f1970db144989833d46532657598e80a9bb795243c"
+        "sha256": "529617c5638f2c285ec6c4d6e0669c096337dc050d7ec7dbbf1361d96ec28499"
       }
     },
     "leopard-tortoise": {
       "file": "leopard-tortoise.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "256bee33f8cbe8ed253ff61912c85bc84f2f422b6d635efa3410495a1069deb0",
+      "sha256": "8f2aec13c5930c99a66e9498dbbccc4e53bc0ac2cde037097f77f6376ba54d0e",
       "card": {
         "file": "leopard-tortoise-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "cb40d56f355ce2cfdb0fd79356b6c293e88d0898407a8c182ef2fe0ae61225ef"
+        "sha256": "501f5b8a7c308e973d2e9ec1982e8adb4b1aff3f6147bca7e20d5189893ef083"
       }
     },
     "lesser-mouse-deer": {
       "file": "lesser-mouse-deer.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6d4516db3d3a93f5e84bdd0ed0ab8b317a29f1ab58abfd8ee6e7df97f9c9664f",
+      "sha256": "99590e0ea1a6f202e78d5719d83a46d47a744a68aae466e3a8f63d10c202e21c",
       "card": {
         "file": "lesser-mouse-deer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "8ff0d05678502042a31e8d0f7f5ddb53ba1292ad7dfe9518426d1a4819864ec2"
+        "sha256": "902a0b48ed90fdf08f202f50bdddf7eb8c2bda38d1a72022260593fce6b35235"
       }
     },
     "leucaena": {
@@ -3037,24 +3038,24 @@
       "file": "light-red-meranti.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e37292cae94f59d622879c9f372f0de44e76dd6f07811db03b9264fc79c3245c",
+      "sha256": "c7dedd4dfafcb4c99c8f70706988a50ba743c656d21951e68c5e05e533cd2b43",
       "card": {
         "file": "light-red-meranti-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3c4f4587ce13b3ca07a2beecb4e5f16a43e6738b7505baf909ad33bc0a629c47"
+        "sha256": "03f741e1ab318ccb2899a7f5b024ed15ff8d83ebfb9468b7b9d9ed61257a1e29"
       }
     },
     "lilac-breasted-roller": {
       "file": "lilac-breasted-roller.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "53d6577591b85c27cbd095b8b2c10aa3ed499d25808653c74a77caf938c0ea08",
+      "sha256": "89aded22004bb25f39c48f8c16f57a0f7536866ab81af62417e5a4ae43a1885a",
       "card": {
         "file": "lilac-breasted-roller-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "56b9ad70ccb2ec4a527c5d92ade6d2c04aa1c2efe0f07f591b17fbf9061e26e4"
+        "sha256": "eda51c95599347702ec070d347a82bd460e99b66f84357ab30442a55110d5b93"
       }
     },
     "lion": {
@@ -3062,12 +3063,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "895c41dded53e0d31c0c584f4b18aaa86891e9113f15f13dfca524e08406888e",
+      "sha256": "8c92f0b4e4104f0f31deb0b9f1f94a945b3d53e408925b13081122c14d15ad08",
       "card": {
         "file": "lion-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "967483333aa0af492a7723d34247a74ebc020a278d225d3c3058cf8ea1c9ad1c"
+        "sha256": "316d5aa1351efe003bc3f6edc7f5ca42f9b00504cbcf74881ad9055c1392e81a"
       }
     },
     "little-bluestem": {
@@ -3086,12 +3087,12 @@
       "file": "little-brown-bat.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6379e30b1e41259ab17585b6827dfc73c65299fe73ec3a0d2e4add0d0276d1ee",
+      "sha256": "de28691be6c2487f45699fc3a669f78b9b6d0959d6411efbbe90db745875ecea",
       "card": {
         "file": "little-brown-bat-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "633664da2c0bbba07b88689dc3aeae9a52e0105291bd8f4b27e9ba9ab7081507"
+        "sha256": "3613a312e63ad2a8a4b4255bca0d6a1515cb9f49467dbf85cda5730567465b58"
       }
     },
     "loblolly-pine": {
@@ -3122,48 +3123,48 @@
       "file": "long-tailed-hermit.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "030dd70e6e7c5a908dbb551868ac1513ee70a83f66055daca69dcd01e53e8c9f",
+      "sha256": "046a3c9bfa12a1431943439684f78f0173cd98f6b2e5401dba6fd2540f7dd09b",
       "card": {
         "file": "long-tailed-hermit-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e0bf3824aba224b2df73573d825b84126808510d5f45eda2afa993bb76a83025"
+        "sha256": "9fab6f47cf95e849c5aaf8ac043c71a8f884d4f31e9c63b6fc4d36fb871370d5"
       }
     },
     "longnose-hawkfish": {
       "file": "longnose-hawkfish.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9b426a0be29fee4b044ab0fa788fb1151b7f3ab6b0214341ffb237aabd070208",
+      "sha256": "dece9ced42e8206c3ef0b890f617ef442230e5aa2d0512ce45de9e063932c9b5",
       "card": {
         "file": "longnose-hawkfish-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ae45d914310b29438a45ed2cb5fbe8573042b805b568c2c7e813219ac3a4e50a"
+        "sha256": "3c2517bc91ccb909a07a349235dc45f4468b94d6c10bed041be979ba02d6ba64"
       }
     },
     "lowland-tapir": {
       "file": "lowland-tapir.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e0162a42d3389d9b92f01cab50d9e0ec8c7d5bc4af620c4475a78d7fdeb47a41",
+      "sha256": "29988b380090518d7a67def48cf790be539544cea91603e2f9f57f24803391b2",
       "card": {
         "file": "lowland-tapir-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "d39681f4167aab363bb26ea6cebf70c17df1120f72e24022cee1fb38a3792f33"
+        "sha256": "b050ce01843f75cdcd3f399b6ea774cf599de425259066067b8d216fe72a7430"
       }
     },
     "maasai-giraffe": {
       "file": "maasai-giraffe.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "5c3d917b436e3ef50b122391a83d838c316a0815bdd7d71da154ba8769370d54",
+      "sha256": "9f351f10014098e14419d6470df37e1586cb29875a4e088924219668fdcdd94f",
       "card": {
         "file": "maasai-giraffe-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "bf35d70db280daae4e4921886a693f06201bedd3994a2790b64a2b03e9512022"
+        "sha256": "221372a2b2bcd8ba31f989c603ee1fb6679d17c54ec280a5b531b0fa8f5401ec"
       }
     },
     "madrono": {
@@ -3218,36 +3219,36 @@
       "file": "malayan-mahseer.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "1687fa787a23bbc87407959010f8c0e06c043de20ee84e305f75e264deefab2a",
+      "sha256": "5e884a36f3cfd64d06de154fd4e06f68f2a38c537eaf25938e1393c82e469899",
       "card": {
         "file": "malayan-mahseer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a26f90237881a8f36ce813c31d2f0f7cb144733847a53aa7862e4424cd6e6bf5"
+        "sha256": "7fffcc2feefacd244166e4a9721f5af4ff5168ae540b1a7a0fbba25a8c8dd871"
       }
     },
     "malayan-tapir": {
       "file": "malayan-tapir.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6af89ab7965daf1c0ebf6b84b7310d5d8312b852d40b098a4b182deb08a9e683",
+      "sha256": "b289dd5548a74c00f4879b065681dee24d221cea017905e80838b5a440a3f7b9",
       "card": {
         "file": "malayan-tapir-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "800bedf4df04c0b1467676ddff45d32bcc9993d9218fc5db65b0f0b14e373304"
+        "sha256": "d9d6486d842377eae6afc23db2904ea2932443cbf71795eb397ae62c9d1f48eb"
       }
     },
     "malaysian-wood-rat": {
       "file": "malaysian-wood-rat.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "34584a14bde5b24ac300511079d8e0ed9fbde3e84b40385517d680e0f0cc9eb3",
+      "sha256": "7d37eb1df465ae6e4a689ed5cc1d83694e3dd292ae05da96b1488909226a30c6",
       "card": {
         "file": "malaysian-wood-rat-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3d3356abe4afdb1c0ab41e8513e1cb9dcd34e185b4cbb153c96d0fc1abb4f266"
+        "sha256": "33474f2019c57175ab1ff77ca953f7e640db7e31fce150908879a713f5603195"
       }
     },
     "mallard": {
@@ -3255,24 +3256,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "f2b45be4c9c7ff443abecc3d4ab95c6166db5d3cd0398e85a3470f8521f6f520",
+      "sha256": "df5d57b9cc02964f59e589713556db91ba35187003233d7f5a5a8128fc0a2bab",
       "card": {
         "file": "mallard-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a653c4888dc4cc087108779858909945c3ce9674cd90aad2e5ed38938ec03791"
+        "sha256": "0b7f8df6bf893b922f2f73d5fd0abc1ab2a4c40508ad9c5074d4bce6b8d2d312"
       }
     },
     "mangosteen": {
       "file": "mangosteen.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7f3a3388178ad85f8ac52c6f5ec6998fe0e9248a50492340d0eb87df002f86bd",
+      "sha256": "2ee19733e4436d149312f08a2d059f28fdeff8951d233f268dfcfb709c06d3c5",
       "card": {
         "file": "mangosteen-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "19820fa84d85ef0de6c2a0142388401e3d8262883acbabb6be7f8db3deb366d5"
+        "sha256": "f50ae4de9cdcc93ede12d389b86766b2fcd40e53bd1c5a28d8ee51c5a59befd1"
       }
     },
     "mangrove-fern": {
@@ -3291,36 +3292,36 @@
       "file": "mangrove-snapper.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "4b0bf0da49a816cfea3eadbb9fe03aab1d30f96c44f04a03a5090ac2350c9208",
+      "sha256": "e698cfa0e29806b63ac189d699797075c97e98a3073df32631c63d7752c8b76b",
       "card": {
         "file": "mangrove-snapper-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "746ee18c33f2a41eb70c1460987b0a35186ea313b24149d4f13fb37be2820e43"
+        "sha256": "60fcb5a463e0023478ef9c5dafe6d5cba0e8dd39a826749b0ab64ac6f756c8aa"
       }
     },
     "mantled-howler-monkey": {
       "file": "mantled-howler-monkey.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "74e6931f5b714742112961e40ba014a2bcc378ba4b762991b927e8a65bb73b33",
+      "sha256": "4355da398922d5f1fd8a3a30a8edca486b2f215cd7a62b9cb1d999c06a75da40",
       "card": {
         "file": "mantled-howler-monkey-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "0a1007bc8ded3db210e296b15989bd84c0e713def0d4f4718d37e5bc9ca6fe38"
+        "sha256": "554e6cf0d517278d63f594908805be39797eca46a7af2b69c3258b3bcd40a83a"
       }
     },
     "many-spotted-sweetlips": {
       "file": "many-spotted-sweetlips.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "253237d701f8cf1f189457eea1576fd6ae82f1ac874ea9d317320a2d23eaf91f",
+      "sha256": "7c4b20b44c47ee494a99890ac6d67ccd3a41f7dc147be8971804f828a3272c83",
       "card": {
         "file": "many-spotted-sweetlips-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f26910b80db38eb0e43b1f94af83a3f5076f0fb76ae68551865630d041ef5ce4"
+        "sha256": "8ec35a6716a79d4e45865f4deb6e33283a12ecbffcebbac668bb0600bb43f8e8"
       }
     },
     "meadow-buttercup": {
@@ -3387,24 +3388,24 @@
       "file": "monarch-butterfly.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "92ed6e9aa5fbd3ec94dddcbfebda13f79d0a165c8fd952dd231dc798e1b4e0d5",
+      "sha256": "10a289c8af8717900ec210d2c50b5ecaabf4a16d840cd847e64be05d2799853e",
       "card": {
         "file": "monarch-butterfly-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b2b5f9e9b6d9713683d7e392f52d80306fee7c0525680cfe8beb463bd396527f"
+        "sha256": "2c9dbf01cbefa8eb8b2d9c9fd352640c9768c6af5ae398843b861c453722a4e9"
       }
     },
     "moorish-idol": {
       "file": "moorish-idol.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "703b23fc3049cc520d49e9eb1e3cd63f49fbc6ba32c47141ced29847ae72dd44",
+      "sha256": "908510b07652ea84a5024748860b95170f581060a0c69b3ce4e2393c81aebd60",
       "card": {
         "file": "moorish-idol-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c9b84ca01dc44728de0e7ff05b9e1c8a379d53ef08bbbfadaf3605e44110bdd4"
+        "sha256": "48e8ca111bff93bcf1bb9e98f5b19d95501ee55cfa560dafd4e938356073e4bd"
       }
     },
     "mountain-mint": {
@@ -3495,36 +3496,36 @@
       "file": "nile-crocodile.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9d718ad24812a399714c2d35c2eeb510b821255baf7878c7d4f79d2b1729f2e2",
+      "sha256": "a158d0b6977303036308fe6f1e221bd7d28428485c9907cd97bcfbd7f96eefbf",
       "card": {
         "file": "nile-crocodile-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2708b6cb9116a3677de158a67c4bc0cf81033e618647bba1ffd2e6d4b9fc3df2"
+        "sha256": "e2d99be00c02f3f383e8b725b227d6f5ebb9adc71642a4c6139df70548b930bf"
       }
     },
     "nile-monitor": {
       "file": "nile-monitor.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "bf8b25d08ef54d60ae738a5922398131b982fd37822c5dfa265c3769756c9898",
+      "sha256": "0a9777b1f262f0ed1f9c62b3f374002ba6976996415364d40fdb619f6b9fa2a5",
       "card": {
         "file": "nile-monitor-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "525bf5f2b08d9270cb67a8843b05f3b806a3025b110af65ea0bd3afa93bc4a77"
+        "sha256": "766f11bf3eb1961d3760d218959eb23d995e21830036eb986e04ea7406a85e37"
       }
     },
     "nine-banded-armadillo": {
       "file": "nine-banded-armadillo.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "74e628d029bc40985229775b68289ae19f6530dc0eb43b6074254c3ab761148f",
+      "sha256": "fa6d67ef5a8d51f18a40350728f1c9c2f3228f73308ad433478b86e4aea3b6e5",
       "card": {
         "file": "nine-banded-armadillo-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "5fd8cbf360341e8aba9313e68a18c11f28596845fc1d9e7e278032ac2c72989b"
+        "sha256": "51f43d15b9a50cef7064a0f54f2930f0ae042399ea55f2b44a851e20c9eafd6a"
       }
     },
     "nootka-rose": {
@@ -3543,24 +3544,24 @@
       "file": "north-american-beaver.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a83e4d2f29ce35ed4493190099783645d3d514115ee1a337daad5e0542457edf",
+      "sha256": "e21d6d51723023416ca464cd96f8f229c046756d200a112c559723d9c7a3eab2",
       "card": {
         "file": "north-american-beaver-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a2076b7a159858b2e5c57c8c9f5dd70511961b15f212642b66a56b399126a111"
+        "sha256": "d7696f587e809823a3cad45fa353e9048af0f77133ee06f8b4b881f4ae25a1b5"
       }
     },
     "north-american-river-otter": {
       "file": "north-american-river-otter.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "2bc473874d1c114c59b5a7b662369156efe59a1488a348bbec55c6cbeec5c34a",
+      "sha256": "cc4c5ddd5bb56b0b9f97c5e2db784f4b993259b2c78f3af68bd8cfde9a4d30c5",
       "card": {
         "file": "north-american-river-otter-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "39c68cd78cfe6eee37340d905e3ed2433d3fb57177a7acc35aa382e5790d36b8"
+        "sha256": "03c769dd5b78adf8cf29bd3c887e735a91b0af7f9aa35d989b635bc375dfe4a2"
       }
     },
     "northern-cardinal": {
@@ -3568,24 +3569,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "4ef76a25d853339cebc53aed5558ca5ca0e6d74aac91ccc6d7d15395f487d88f",
+      "sha256": "f4198a43670b230717b6a246476e7f2aebd93000763712a15fec842a44581850",
       "card": {
         "file": "northern-cardinal-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "318b32fb041c322a78befab8a8d733bd4df526e4809aab3522a5b79f1ae920bf"
+        "sha256": "b43e54d073c3582fc3146702ace108e73f40aea5f9709fd20a4b26bf802b89f9"
       }
     },
     "northern-red-legged-frog": {
       "file": "northern-red-legged-frog.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "758b07195dd28449f705566f75cad4107e8e5da9df7e46b342e82f9603e48cc3",
+      "sha256": "0879c7491e3fa0b214fb3e0780106c79ef251f2276fbee14171273e0c818d2f5",
       "card": {
         "file": "northern-red-legged-frog-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "4e9676a47ef5eb6d1fc11474adf11429b281e7e29000d6247add8492c483158f"
+        "sha256": "5816a3b75de3f9d084c96a5279350c1923bbbe6244e70abab7cc96d84edc51ef"
       }
     },
     "oakleaf-hydrangea": {
@@ -3616,12 +3617,12 @@
       "file": "ocelot.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "90f6a1d9200c0673bb2eaaacdbf399c4f13862f9e3dc6ef5b70d0cb02da270ed",
+      "sha256": "96b2cd88fee59fa858721bcfe5d19761f3916a4867eaa96c55dc4f1987a20533",
       "card": {
         "file": "ocelot-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "03d992a507a793ff124c36f2053066efc25d7ccaac3ceea4d004f175336ee69e"
+        "sha256": "3b9b442589e99b5f4907aebc7ccd2e3300bd69b696b8d747255a3d142882486c"
       }
     },
     "octopus-bush": {
@@ -3652,36 +3653,36 @@
       "file": "olive-ridley-sea-turtle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ca50343df862c03fb7dcf2f1ab2b7170cd159f7ff712bf8fff90ea2f9a5f1e38",
+      "sha256": "e1ed95df5424cf8693ed8ba8635de496ee20c908239b49e43ac8a8dd4163a589",
       "card": {
         "file": "olive-ridley-sea-turtle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "fff5d4eb117905e303cc552b2a82fe2a8dbe5a74e79946fa81f55609d051ee16"
+        "sha256": "5f0904d1129eb0365b3105ba8ceaa11d13af86abeea70cb7ef09ca4d544c50ae"
       }
     },
     "orange-clownfish": {
       "file": "orange-clownfish.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "df85c753149d72cc335cb2c40e3f1db136e82c750189b7651d113e9c63920aca",
+      "sha256": "5d0b5b3404e9958f7f77a9dfc205d9bb08500a3ff99ddb592e195f1e022b2779",
       "card": {
         "file": "orange-clownfish-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "485d7648cbd412c711b9a2d33b355be23ca10e7a49f3ea736d88e033acfd44c4"
+        "sha256": "30d0c8eebd2912fe0b3504d7e2ec4e306c4b91b358bc6f4359fc982e9cae1c3a"
       }
     },
     "orange-fronted-parakeet": {
       "file": "orange-fronted-parakeet.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c9866b4c47b32a0910bf65254a4dffb0b733b3790c5c783c96b540fb78c74677",
+      "sha256": "31bbe529463f52caa421299bc63c4c85959250b02650ae71e74a9c93808b2007",
       "card": {
         "file": "orange-fronted-parakeet-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b96a1f944b3ddd11030ce1974ea2e3a96b2b8a640a13c6084ba46c1b08511892"
+        "sha256": "beb37c153017207b56979e715857d9f91db45dd5f6d5b003faeffa7b1f17e47d"
       }
     },
     "oregon-ash": {
@@ -3736,24 +3737,24 @@
       "file": "pacific-chorus-frog.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e3de0bd4f709c22abad60b0ba360b04b46c6c8999ff8f41571cf6b7238e65f18",
+      "sha256": "0c8f06e78a1f9ca998615b38d0126855174a2f9bfce3e598e97728381fa7a236",
       "card": {
         "file": "pacific-chorus-frog-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f1dbc50bbb7ec5518ac4abc80a66ad459c347ab661e80f31a7e2b30d928ad3a6"
+        "sha256": "1e40a06d507ede4afb489880c4e66d9b68847a2c26d3d90b798eb7c7571369eb"
       }
     },
     "pacific-wren": {
       "file": "pacific-wren.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "83c9b69c5c0a4d267d8b4088d104e64ac9a1956fcd6d7653c1642e3d0448d04c",
+      "sha256": "90c80c8eecb094df898298fb512d4c5e7bb5b291ae80db1a7559f89c023542f3",
       "card": {
         "file": "pacific-wren-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "9516ace99ef2cbafaca3a92eabbf213194219b0f96611ed0d5caf7342ae01493"
+        "sha256": "c61cb3e01db4e04f2601494551d77c75abbc5eb5ae1861fb83b643ec8d7b6524"
       }
     },
     "paper-birch": {
@@ -3796,12 +3797,12 @@
       "file": "pedunculate-oak.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c52d96b1160f8bc91193ff604ca0af3e442b09f9a42891c5c121573843940f39",
+      "sha256": "c2fab30b080da1893b7e00d99f7a73f0522ff0e007d90df5d4b362407f146473",
       "card": {
         "file": "pedunculate-oak-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "06f8f01632df743b02a1fdfe54ec40c4e89119b6645cc9f91eb5f30b16fdf3a5"
+        "sha256": "643027ea1af363a904d543b7a37cb69a31488e52fc1f4b5ebb592e586380ee9e"
       }
     },
     "peregrine-falcon": {
@@ -3856,12 +3857,12 @@
       "file": "pileated-woodpecker.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "0f922f4b81c5500588ffb548e36119ddd1575f4c98fdfea132b4915b8912ad1d",
+      "sha256": "50c3987482c487e450f6f03703f7cecdb19c7722f2fa15f6b0d91b565b9c527e",
       "card": {
         "file": "pileated-woodpecker-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "d632c2ca6c9c23cdc4e5272fc441feda9e8e5f97cbbd8d7c04020daa1775826c"
+        "sha256": "398cbd6c04350a4642b95377049ed4dd9a16bc5c901455e5ee94f7e86ebb069d"
       }
     },
     "pink-ipe": {
@@ -3916,12 +3917,12 @@
       "file": "plains-zebra.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "5d9b84f5ecda008294c89fa3b15df9759d7a9bc6768fcd063ffbb11675557889",
+      "sha256": "cf44b4dfd28110bd19839bfb32d454edf7e839e64a27a4f7a87867580d6e8ca8",
       "card": {
         "file": "plains-zebra-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "8e1a3d1872e33fcbb47a20d083bf2f9a48acdedc0032fe6499cc0930ed7d0140"
+        "sha256": "2e3b694978046c5b0e956b0f761b1b3c20833b011a441aa0a4bcddde41caf0d0"
       }
     },
     "plate-coral": {
@@ -3976,12 +3977,12 @@
       "file": "purple-emperor.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b9a013710df3a3f898a8634e496387de82bfb1cef815934ea6014ade168d4ea5",
+      "sha256": "325f2c8b7ce615fffc4199882e27ede61a851d171744c0698f32fb039e01c5c3",
       "card": {
         "file": "purple-emperor-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b77bd05ca1b3574b156e11077878ba65f6c9d4cd7310da70be8be36ff194269d"
+        "sha256": "b561d58ec32ea387ba2a49e6259ec3e74cf8f37e68d5dfeeb13186e0dca8e8e1"
       }
     },
     "purun-sedge": {
@@ -4012,12 +4013,12 @@
       "file": "raccoon.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "667af2d4d2d89684ce7870dcc17efc4a53f7021f4566315c12233115594ef10a",
+      "sha256": "bf1aefe446569d1785c4cd4ecdb4e367a53a5cb25bcc9f8190599efebe275bce",
       "card": {
         "file": "raccoon-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "220dc808243a414c37b270568ede7c3a0867ae39f5f0edff81c4da4efc26cb57"
+        "sha256": "7c63cc09af3daed62dc1ad2b75a12278351000e5ad7d889921c812423f14bb11"
       }
     },
     "rain-tree": {
@@ -4048,12 +4049,12 @@
       "file": "rajah-brookes-birdwing.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6158ebe21a0b117923a98318da51f2d199203894d42c93bdc63af5c8337ac102",
+      "sha256": "7104f81c4de370691ddf8d6e6089a39ab7dde0d30f5cd1da11775a18bde43d53",
       "card": {
         "file": "rajah-brookes-birdwing-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b483c618245ea28dedf8f341e402710f5e23fd9ab5b97bcd4eb931461e27e421"
+        "sha256": "441a58f782c35b1905516275261cc83f5bd0cf4283bd37c73f01320f0e47e1ad"
       }
     },
     "rambutan": {
@@ -4108,12 +4109,12 @@
       "file": "raven.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "3796d23503a537613d9ac4a78942fb002e98d692bd5923899eb137adde60f015",
+      "sha256": "c80c3121f27d98d3acf5fcaabe41a965e1bdc237f56664e5dc14e54f6660afff",
       "card": {
         "file": "raven-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "33e875776f0417675819c91ff70b08f7d80d3e6aaa560cd303301aefabbc8258"
+        "sha256": "f70e5f5c36d645c08254a41e0c1dfe1b9056b1983b4b24f60fa73b61d3994604"
       }
     },
     "red-alder": {
@@ -4132,12 +4133,12 @@
       "file": "red-bellied-piranha.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6fe2aaf279ddbd83b1fed2b8d0fc30bb5474641f916d62f37e75d8616b8d559b",
+      "sha256": "30642545c3f35f07bdf2fb48f563bb967cb5fb02f438e929c7d5c20a3a6c6969",
       "card": {
         "file": "red-bellied-piranha-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "5cbea50bcf3155dff52be71210651dc9590646ab6088eef659b061c0c416585b"
+        "sha256": "57d541a98ec2460622e9370c882c84b2106fdc4cbd627aaa270163cbc7a62feb"
       }
     },
     "red-deer": {
@@ -4145,12 +4146,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "aabae752a3f3c1ce536b10fe9edfbca1207f79c5e7fe7faf97c01b9226cee9a9",
+      "sha256": "bb9fe2f30bfd73d6cdf581f69733337c200df34d2408657a118f287e6217e069",
       "card": {
         "file": "red-deer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2c19fd6fafdff30c188fea3e8b662ef22fd2ab1164cd9b326155d05fef3e5a4f"
+        "sha256": "e63c50c1e0ca3c5d476eb15f46262c3e31cbf6ab3d31d53cb9f4e7fd3b4c9d11"
       }
     },
     "red-elderberry": {
@@ -4181,12 +4182,12 @@
       "file": "red-handed-howler-monkey.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6661d6aa1800af4416729d9fcb211de3c2719e4cfc9ef7a2bba6d5eb9bae9a5d",
+      "sha256": "bd127e81490c752a7cef71552f27ebfdaecc778fe8369d9f9bdbcc54a9be5d65",
       "card": {
         "file": "red-handed-howler-monkey-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "4a5328f56155277812eca0271c1d88cd73be7eb03cf072f94d8c3375aba6ffd8"
+        "sha256": "20f9971b584b7bb1e259012537bf8151346066bc92d39dc43d3875dd1b559376"
       }
     },
     "red-huckleberry": {
@@ -4205,12 +4206,12 @@
       "file": "red-kite.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ffa7191cd44967994d87dcf7a6714d7944c0aec8e39cddec8b1f27fd2a50ddee",
+      "sha256": "fbda55a4a7d43b791548c0a2258764af4ca7b77d08641b2c11c1c922848d6117",
       "card": {
         "file": "red-kite-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a9a910f74f691bed692f68f66087a57f63926fd013fcfd917797c382b42bfff8"
+        "sha256": "1b770ba4accb13bd9281547d202e7d2fcf0102d26d5cb02744396f51ae55809c"
       }
     },
     "red-mangrove": {
@@ -4265,36 +4266,36 @@
       "file": "red-rumped-agouti.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "34c0cbf1ca598ee1097dc978eea96a7517f6d19e39d9c217bb91dd3a9d9c0200",
+      "sha256": "bc13911cbf04fbd0f148a122d6fd45e11074183a46023f652e00fcabd86930cf",
       "card": {
         "file": "red-rumped-agouti-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "dae4a0d70350c0c0d2afdebae4da44fc908f7ab717b59340e0c98c771d32f5d0"
+        "sha256": "c5ac892242f6ad27b0b93b77d41a1551ed2741113642912a9b0c1f17f79d29c1"
       }
     },
     "red-shouldered-hawk": {
       "file": "red-shouldered-hawk.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b2d3502f9ad41dd8f43c3e285fac4fb0f8c2128a96ace7064a562406a746b3e3",
+      "sha256": "e47b8969cde8bf61a4bf20fc2a10f621135fe5630ed11758e9b6d2c7b4e43717",
       "card": {
         "file": "red-shouldered-hawk-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c5e959bcc1453b56eee953ffce0b1425408f8b87a009b25d87b56a198069e417"
+        "sha256": "82681411c8c8bfda26bdcafcda8be455596f93e9f7905cac42ad0fe799261c71"
       }
     },
     "red-tailed-hawk": {
       "file": "red-tailed-hawk.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a0b447858536c9f399de2c1823090f42cb1ca716135446742cd4a3924660c127",
+      "sha256": "acd2f3b5b53c943626ca4eea887012024c8063266f06afc95aededeb302ec107",
       "card": {
         "file": "red-tailed-hawk-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "5298622c09c0c37945c598ba1b4c69694790761f9d3b80548656c72fa342c09b"
+        "sha256": "102694052fbcb16b3e4f850e65e9cbfcd512d52935a4fffc3aab3ef7797851b4"
       }
     },
     "reed-canarygrass": {
@@ -4313,12 +4314,12 @@
       "file": "reef-manta-ray.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "560ef204483aa579533eb1931a1c67860ded49b893440f77d57f9d79cea407b8",
+      "sha256": "f8aae27e0b0a7a402bdc8ce3934a74a0b7986ea78618ebe213c2fffe526bc985",
       "card": {
         "file": "reef-manta-ray-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2563da257d6242ee5fc3707b30497eb1c8d125227953e3643d67b9999e201443"
+        "sha256": "3ff43a1754bbcd03033c6f5b157be97bd03d433eb8a4e21ae0bdeab28d836dd8"
       }
     },
     "resam-fern": {
@@ -4337,24 +4338,24 @@
       "file": "reticulated-python.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ba1aea837ed19965e64bc2778973387f16330c47d736e432e343178a8c5150aa",
+      "sha256": "f5f967a2e0c8f11725f55e521a8652b596d52ab5f37ea2b45bd7f08b1bce7665",
       "card": {
         "file": "reticulated-python-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6050546dfcf9c2a533bc7fedf409930f10704ea48d7c2b2169b0aac3536547a6"
+        "sha256": "d3a86a1de78a593ed75570194c232f2b85b90855b0daf24f6bac2650d17c78f9"
       }
     },
     "rhinoceros-hornbill": {
       "file": "rhinoceros-hornbill.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "74e9de984caa66dc3136051aef09be4ebd890da23eb734a8af94e9440cc957ba",
+      "sha256": "9073d8c29de955efa660a14d7bae7e069fab285a4e154876aec0470f0f3e05d6",
       "card": {
         "file": "rhinoceros-hornbill-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "aedad96bfc3ee96aefe138aebeb39d9de4b3346b873227e2adbdf1d025de3579"
+        "sha256": "1322fe8fdccfe9155b12dd22addb494da05fbd2f2208c23e829bacc26b99082b"
       }
     },
     "river-birch": {
@@ -4386,12 +4387,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "7a8441ff7a9be231e259a9ab6ad0875fe5dd9dc6ebe43c6af5cb07cd4bb67335",
+      "sha256": "d486058bd489bc22043cd3bd84674f11e9105c33aa9e9bae8a6a8b0c6277500a",
       "card": {
         "file": "roe-deer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "244c740f299ccaac0d4221b71e823e25c4e2e62bea1967d96a98715a4096a93e"
+        "sha256": "de826854576e619e8d92110a0b2f50a29abea6953333c5a17136420b3b5e6beb"
       }
     },
     "roemers-fescue": {
@@ -4411,36 +4412,36 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "5b660eacc4538253b15e2cb8c6a77ee78a9e05b04af98d614743fe18f53b5136",
+      "sha256": "85bb5a1e7a110f4631d237bd4fb2c6b907b7576b7c2a11f9f72ecfe55d23c460",
       "card": {
         "file": "roosevelt-elk-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f713d7bdccf6b228c5a2bcac87ec59165b5f2834100563df73832c914483c048"
+        "sha256": "4aa9bd3da8501d396fb454cb18d786df83c5b0fc21b3c34a5c6fdb5b7598b4c8"
       }
     },
     "roseate-spoonbill": {
       "file": "roseate-spoonbill.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "920071f4b97c54d3419c5fc2b0124d19b4740f6ff476d190d9c5c42e9a6a028d",
+      "sha256": "134ff57f964916034c97d1cb835d7ae207351b5588ebc51a45e515f79d46b0e7",
       "card": {
         "file": "roseate-spoonbill-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2de1b3b6754a59a75260dba70ede47f2a955fd07eb652486b9fdfc8d078ba4ca"
+        "sha256": "737853ee3d0e0e510f74e4588005ca3b472200690d1e625c87704433eacd7091"
       }
     },
     "rough-skinned-newt": {
       "file": "rough-skinned-newt.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a836b217c3a26a1989de32039bb8a8cd8aa1c6fd69bcd107ed75a693b881dcbe",
+      "sha256": "167ff5bac8830d8dc712bcff30b60559414bad6df9e4c17892f7b4514cb10f6b",
       "card": {
         "file": "rough-skinned-newt-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "93542cfd5659d17f0286849b4b9de69427bc2eee331261ee3a0a1e91b27c6b02"
+        "sha256": "034c46c2a2076a67a01737205972160c72b1b6083a43ffbf44a5fdd16fb90e3f"
       }
     },
     "ruby-throated-hummingbird": {
@@ -4448,12 +4449,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "244736fc957248bd401383b453a19fd7a1931994fe48702bd4fbcfa94ed87c7a",
+      "sha256": "e4887971abba9bd69885d21ec9bb1ed17ea9d0fdbe38adcf2dcfabe7906f2e74",
       "card": {
         "file": "ruby-throated-hummingbird-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c30b2fd0692d22117dc0bb6751fd7f4ca733aa39416679e00cb3e3be5d36514a"
+        "sha256": "b6582078b6dfcf1fe967dfab9c55fb01a602407ce5be032c046614fb77e4cd25"
       }
     },
     "rufous-hummingbird": {
@@ -4461,12 +4462,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "4f833025985ca1d4305255fc9778ae06aa1db04b37ddf69f0a54bc4db7dc21c5",
+      "sha256": "5aef19d3bb290a52efb376cdc4eff15e78c7ad59c9b6de6379d5cbcb4ed9080a",
       "card": {
         "file": "rufous-hummingbird-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "12ac16b551cbdf6a62df31918059e62efacd86a4042b420f5604c093a248b71b"
+        "sha256": "766d98eeeaa91af1bb910f08c8e44e04236b8625d007f40de2f78f39aa1f3eee"
       }
     },
     "salal": {
@@ -4498,12 +4499,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "c095a39a5aa98d36f7c4efbbc616a5062b0bfa57ce4cb3b9cc939fff7bb7463f",
+      "sha256": "6620f42494821df55853cf690fbd64128e363c5c207b49a2900d866f68d81077",
       "card": {
         "file": "sambar-deer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "83cc1c211b32b395d27895fdcec09ac3c843677b40341a8d771090f6b6a291b9"
+        "sha256": "7397a3ade83b079d7000ce88bae061d6298fab1a50f42d85ad55aa6dd2e8ed2d"
       }
     },
     "sausage-tree": {
@@ -4523,24 +4524,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "702515a67780a77dc072891e602a7f274c9e77de6d2b02ad7da257c1b4dfe460",
+      "sha256": "117c92bdb71c09c939054bcc289add87e61eed04078b566f7e94b4ed22adb9e8",
       "card": {
         "file": "scalefin-anthias-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "8c6ec4d621f2d0674ebde1fe37f4ee5b9cca36564743fd2bc16c928f9392f705"
+        "sha256": "8def78ee5d461b3fa1037cdb95ca25133884b9f52865d3abfd316fb8e224490f"
       }
     },
     "scarlet-macaw": {
       "file": "scarlet-macaw.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "efa0affbfe2cd2b2c3ddadec530461f6fd4f4e5c5554fed69a2b35027898d161",
+      "sha256": "09b6ecb12c89a776348c48ac300e01843d62fc6281bff9ecbd38341ea61788a4",
       "card": {
         "file": "scarlet-macaw-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "9ac5b06c10b750628b3462be9c67ebc134db5db9fc923796a372f26c0889ed81"
+        "sha256": "186f115557ffb1d188d738e44d68f5ecd9913b9dc84e30ecda31f2445ddde9bf"
       }
     },
     "scotch-broom": {
@@ -4595,12 +4596,12 @@
       "file": "secretary-bird.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9b67719346e307ea4a78293fdbb9f6cfb17bd53b102fc100dda9bec246f358d5",
+      "sha256": "b536de7e2b64d1a2adb87d34fc37c6e9a9788d7022738c5bc0fd4bc2dfbc8d7e",
       "card": {
         "file": "secretary-bird-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "568abcb054c80b47707e5bfc91cbe112d59148166c34cadcb99884b3ba33135c"
+        "sha256": "078e0d3beef14802dd84b5f69f17c1d49693761e21047eac072b123412cf322b"
       }
     },
     "senduduk": {
@@ -4655,12 +4656,12 @@
       "file": "siamang.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9e18349e841f5e1ab6ac959dd053985c3b2e75088ae91126438fc39486a86947",
+      "sha256": "87ed0ad5a509b423e5f378459dba404bcb7298478c36098870dcf01abe219556",
       "card": {
         "file": "siamang-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "32c2c47a2ea5aa1921326f976d1140144f41c36b6b0a5e469b8d1e725b9c0a15"
+        "sha256": "ae9f5d63a6b03eaf64e6f16b32566054a00e3c885619e1356f90e72fca89faf6"
       }
     },
     "signal-grass-braquiaria": {
@@ -4679,12 +4680,12 @@
       "file": "silver-birch.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "2b2454d7577c77866b3fcc2ee4e3b6b02fd74f7c6166ed68633eb000742e6ba9",
+      "sha256": "a2fdb3738048f1ea8d20223ef45744f8000b5407d359f4403d5885c5d7d4864e",
       "card": {
         "file": "silver-birch-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "9cd807faed0a88d1e239c9b300116bf08a333c96a7722f2e7b234dd6c1ec10fe"
+        "sha256": "e3f509c6f71db9ed61adf32cd1caa300f5cead991eef231d05a79c204a8e7f8f"
       }
     },
     "sitka-willow": {
@@ -4715,12 +4716,12 @@
       "file": "smooth-coated-otter.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "fe2ba1e89b4fe1fcd0088470ad9c74c0fef43961e5cd205bbfd911966b151a5c",
+      "sha256": "e7016dc2c9ea8346b35b9368ec3b1974a2a4b90dbf076ed3bb45fbd60091e5c8",
       "card": {
         "file": "smooth-coated-otter-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b89c2fc0cf5226e84d701f9125688d35be38d65df22b528083192aafa6f6c87d"
+        "sha256": "57fcdd9f9680ac493644660c7e61e623600fd466719ab9486825937ea0c3e46c"
       }
     },
     "sodom-apple": {
@@ -4751,36 +4752,36 @@
       "file": "sooty-headed-bulbul.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "646f45fde0044684a52806017e7f661f1939d3e01b0433d53617a4735713de5d",
+      "sha256": "cd9a45353ed0e9a4cf1868ebe4666c4741df7ce9f2d84140b64dddab9dc61bd0",
       "card": {
         "file": "sooty-headed-bulbul-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3242f8510a5d4c7818ce6b4314cf708ae38246eec926dd019a6b4da29348959c"
+        "sha256": "63a31bcfeccc8546ff8bfe66739e2b7ab86a1ed53613f18b5e554b931b636dd9"
       }
     },
     "southern-flying-squirrel": {
       "file": "southern-flying-squirrel.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9e578262cc8ce27c34d1b9fd85152b47db13d6daf7f83afd0415eff5ea082e18",
+      "sha256": "17f54e0182556eb4a5c326fe746a72cdba7cd0092d00f13569946d5c357d02a6",
       "card": {
         "file": "southern-flying-squirrel-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6729fd1d98506e53ac3ee4f6a7b37f40e9c6a8fab5236aee039d85467d91e7af"
+        "sha256": "7f680893d4f01e7c9fe221daa831dde9df39442411111e5bd6b6e3720ed30024"
       }
     },
     "southern-ground-hornbill": {
       "file": "southern-ground-hornbill.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "cdca15723384cfaac3effb13061bdf1ba258cec8f06777be29322fc9c8aef3a9",
+      "sha256": "1c87a5bf7c4364990ca9adff140f642a66cc7322ba207e7f999c5028d531c1b0",
       "card": {
         "file": "southern-ground-hornbill-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e67bff1ed9438f51108fd4829728f89ce0e536d4d87eb018577c19688d2b18f7"
+        "sha256": "d6e278737cd2914170067491db0f901a8e1312de11ff42f6a4d2d4f799421d33"
       }
     },
     "southern-magnolia": {
@@ -4799,24 +4800,24 @@
       "file": "southern-pig-tailed-macaque.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ce09034397a81a1a23cdd7f5baa4fae33f4edea984bef32926bd20e30d4fb6d4",
+      "sha256": "1d6ff418e51ac4b53fb718c462f226d89bb46fc83c2bad11e2955898de451271",
       "card": {
         "file": "southern-pig-tailed-macaque-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "854551c99b4f0dde3dae3c57716fab9c9849b2adc1db7da74d2d1dbfba21ecd5"
+        "sha256": "e6a0496b68592783a66c8cf503ba9b5b25f48b99b0817f1183712b9d15262279"
       }
     },
     "spekes-weaver": {
       "file": "spekes-weaver.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "cdbfd4b3edea4ee91649dfff5eb728aae884fef0630b47506182230fc87044a1",
+      "sha256": "eedf06a1495e8e7ecb811b58e4c319e62d55d4300c363bffff4469412ea7f820",
       "card": {
         "file": "spekes-weaver-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a6fa129134335c974971ee05ff78ee182da8c9270ade62fa8af1a9cb83b3ad17"
+        "sha256": "372dc51443696fa0ddebe369774d7577a9c0d4a4b959a349a6231c08a1a803fb"
       }
     },
     "spicebush": {
@@ -4835,12 +4836,12 @@
       "file": "spiked-pepper.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "86ab31ede108aebeb381f332132bef96e65ac25be49c837976afd75ddcf0f705",
+      "sha256": "a040a5700593cc32460debd514044f92abaa9eee457e35f93f1bd398fb2354f7",
       "card": {
         "file": "spiked-pepper-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3af6d92dc5da371a71273bc6184ce3bda1ec9a2cd618ee3f10725812eecbf26e"
+        "sha256": "35ca9d83bc39b76b0d5164dc29614fb6359d873c059c00b76783592c44f8ffe9"
       }
     },
     "spiral-ginger": {
@@ -4871,24 +4872,24 @@
       "file": "spotted-hyena.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "69beb91d22af916d1aa9b21558455c47c6a2582737fabe840b7353aeb200706d",
+      "sha256": "57be5657e156204a4baffed400bfe888c906840660fe3af5b8264511c7ccf61b",
       "card": {
         "file": "spotted-hyena-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2b308efeabed1f1b3b4293d47395ac0bfaa3640c5f28b1f67cf3bcd60a0215a8"
+        "sha256": "c9a63841552c0fa03a7ce5163eab6d7dfbe798c604f8d6e77275d32a785eee4d"
       }
     },
     "spring-peeper": {
       "file": "spring-peeper.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "ad73e0d3bf8634e1b8ab7b9974cbf5e3fbece131ef163910943fe4d34f8b3575",
+      "sha256": "8d0fe80dc51826410f7e3115f1e1172b85b797c94b150de2c2d65612bb425128",
       "card": {
         "file": "spring-peeper-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e80b4ca0ecb2d2881e9be2220a9baaf89118442990f3c359114c22e5d2e5d4bd"
+        "sha256": "e8870cdc3d7418f3ab926b30c3022b28774b45a4ed25bcef351a464d21d2f2b3"
       }
     },
     "staghorn-coral": {
@@ -4919,60 +4920,60 @@
       "file": "steephead-parrotfish.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "9b1815c5ee05ce72a935d45945935c89009e5b7d58a59a51ee365534aaef5e45",
+      "sha256": "7d82fd2d3fc4f94d1dc600cd14d6f496509442c66b3bd940548765a07ac9f4fb",
       "card": {
         "file": "steephead-parrotfish-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "876cc9a9d800c955df637befdc160beff1ca42e22f65f8a91f24969513cc5c25"
+        "sha256": "fec1ec4f9061d12bfff568a154ef8f4ab222f9a4252c509861590750f0b7cb3a"
       }
     },
     "stellers-jay": {
       "file": "stellers-jay.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a219faf8f49428db838f985f9935aa301713a6faa57feccbb0d86766739a21d6",
+      "sha256": "39143c39fb2b5773e372ef17723d4a4d31cc3480aa022ad5244b95bb6b81332d",
       "card": {
         "file": "stellers-jay-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6a62a51167af4197a5384085de63e8f1eb9cd7237e61a65f79890e91ec44575d"
+        "sha256": "026c8315651b39d6dec24d0da3db674a12b78289ad5ffdd9e31402753954818d"
       }
     },
     "stork-billed-kingfisher": {
       "file": "stork-billed-kingfisher.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7f81ff8a6e1563484b8cb04fabdffcd6f3215300299596eed628c03093e8fcf8",
+      "sha256": "98a4de29764deec244e9dfeae866b2ab39e618cd6070405fba143616007c3e89",
       "card": {
         "file": "stork-billed-kingfisher-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b990758f16e10ca5fd6dcd08d1818f615604ccf288f731a99c2fbaf62b549d9a"
+        "sha256": "e3e4f359ab8717d3e6d5353a34f0bfd52b51c3a3ad2bb4eec1d849dc989644dd"
       }
     },
     "storms-stork": {
       "file": "storms-stork.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6a2e88639542ac9732dfa8cd4e69a9c1aa8b1d0b0e876c1f8fb8664d4ca9305a",
+      "sha256": "da6b74235d1ddc56c51e5ab6a3d603421feefb84fe78e15976d0877b3a0e5eaf",
       "card": {
         "file": "storms-stork-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "15e0b0130663cdf0469d33267cf26316c03e70802ed379ed71f88597cc8169a6"
+        "sha256": "8a299a808c3836d91cdcc6cc6b402dcea8b405545c67e1f749df6b60f9739e67"
       }
     },
     "strangler-fig": {
       "file": "strangler-fig.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "04e6c60a4ddfa02554a32dea0ec54e659c51a750b8ecf2497ddcee1aeae8b073",
+      "sha256": "3cea806836ad8403c3e48cc18e1be02a1eeff78b1656326e557688af375aa115",
       "card": {
         "file": "strangler-fig-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ade8d0dd450750b8ecf1baabb2cbad804c50b4c9ab728f4ec30699fc1a791027"
+        "sha256": "7bcd4b2607c0195c449c6ef905bd5b28b733f3b61e6b2522ebfed5086502c1ce"
       }
     },
     "sumatran-elephant": {
@@ -4980,12 +4981,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "fe6c55de3cee07a892f3489c1c9467969e65073e4266eb36a46312a366cb27ad",
+      "sha256": "ae679b298f424e1745746e10bc1c06975dd0cdcf241de55a58c2d0e0bda3d615",
       "card": {
         "file": "sumatran-elephant-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b595dbb2ebccdd408335b618bc07064bf87041ab6fd5a64b3b5658a3e6cc3466"
+        "sha256": "e0203213d7af9755f91f25208f4ce5b92125e30d438c1a42685b70b99a5de0c7"
       }
     },
     "sumatran-orangutan": {
@@ -4993,84 +4994,84 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "f3e708ba0a51d0e2219386722dd928e9ec606259f11f5461b9e1e6bad549f616",
+      "sha256": "d26117b2e93663987637ac13696a27fd15bde80429b591b34f8ea28c19612bee",
       "card": {
         "file": "sumatran-orangutan-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "07ecbc2bd297d7a353485c2242bce465b66d0e56b9fd0eb4a08dd599fde15589"
+        "sha256": "babf1ff45a1824d47bd194b7d4b739286eb4a9fb2bc235db73ccf6f71378cb45"
       }
     },
     "sumatran-rhino": {
       "file": "sumatran-rhino.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "14d64c4efec38c6d032837b6fbb9b21887eb374527adc275b148f988ac8561db",
+      "sha256": "04d4adef4305e026970c64cf6eb04b95ce5f697525cf762202f9e0dd32d5bd68",
       "card": {
         "file": "sumatran-rhino-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "2753924b4b7da35cc315c7126e6c77f58ef569695d275cedff389da498136db1"
+        "sha256": "f526377b32cc3d6ab850399c044e8f94af773ac281a2196776911dbfa1d529ab"
       }
     },
     "sumatran-tiger": {
       "file": "sumatran-tiger.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "2d7269df3ffa4eb572021c5a97585f7c27f977351e8ee605aadfcb7ad46c729f",
+      "sha256": "81f18d9c78fb3170abe7e2d43ee10407ed6512b2bc85948f36a9019c08607edf",
       "card": {
         "file": "sumatran-tiger-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "146391d0bd7c759c1aa2a22e0d9165a267b68e0312e7562aaec37e036aa147d1"
+        "sha256": "55207bd10848bbb012cd546db273d19717f95ac2214b73efe17cd4a601158495"
       }
     },
     "sun-bear": {
       "file": "sun-bear.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "305b8847e15bc4ca68c9e6eaadfd66313b8b54ee13b7e3faa40e674195e85ba4",
+      "sha256": "ba60bdc7810e11c19561bec6c243564bb4a1439fc10d5710483b90c0afc0dd26",
       "card": {
         "file": "sun-bear-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "d53493b9a301e598e02faac5a9698bc098554817c534206ce627fe3fc7b7c27a"
+        "sha256": "101d0bbf4d29c2b9a3415bb80ca31d58f30449de7661dd804d09cbe5d8e9f0d3"
       }
     },
     "sunda-clouded-leopard": {
       "file": "sunda-clouded-leopard.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "3dd690a31ffb9b42873bd309fc4d23d2e8f5aed08918bed946e21212f5f0dc47",
+      "sha256": "a0121c9cb3d549eca62d0c9dc16187c46d2c11f29c6d23f623070803a70b0caa",
       "card": {
         "file": "sunda-clouded-leopard-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6f6a7ce8bd157ca20c72f9a1cb0ce5809bdf90a8157c4fae3c79f89e721a4d46"
+        "sha256": "16e125c119f3c4178a228e2bab4dbfa0033769466f46da316160700fae2c222e"
       }
     },
     "sunda-pangolin": {
       "file": "sunda-pangolin.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "217f7a79d2f4d03e8386d738099829dd6d43031688e8fed3328729f7d7ab4be6",
+      "sha256": "bfc4bd749e7581b4209f02aed502554a99345b38d1d4b3ba72f3277a865b865e",
       "card": {
         "file": "sunda-pangolin-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b923912d618a06d7ed0f0d0a1edd9000c3945dd35d3c8e543d82bda227b71f9f"
+        "sha256": "9c65bd14ca85fb6b402b48a4066bba4da2e36930ebb48e0075ee55f57c5e9ad6"
       }
     },
     "swainsons-thrush": {
       "file": "swainsons-thrush.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "6522a4139e58c31f6a41f675bb558014cae97d66e56d9703028a5955c4059e85",
+      "sha256": "c4506cd1e1d9036898d64532086ad11a3ecb89d36e455d186909610c530b89b1",
       "card": {
         "file": "swainsons-thrush-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "f82e45f24e12373e026063d1e0ec4d70ad55077ebdb59aec54cb0848d6cbcdca"
+        "sha256": "eaecce5b634107c930c4ce55129298503a7e8ad5a7459e62a1fd7ecac7d725b9"
       }
     },
     "swamp-milkweed": {
@@ -5161,12 +5162,12 @@
       "file": "tamworth-pig.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "c4468ff9a84dc33f7e8e277e553bb9b251ccd75bc93cdb0828989338f3bdf76a",
+      "sha256": "80df224284a923bac7ab6e9a5ccc4208c87f68eb9fb1c9b2730955e593638198",
       "card": {
         "file": "tamworth-pig-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ccf3b7a4685ab0cf43cc32725ae69c69171ffa21ad88c685e7d9f336b694d4a2"
+        "sha256": "20a3e4e74ac041896451b8b350bb413cacc82c576190707b2b28bf6fc7b9d168"
       }
     },
     "tauros-cattle": {
@@ -5174,24 +5175,24 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "18c7ebe66cec6f66d0d0e86129746362b01a45df9a566ad549b1e96b9ff1477a",
+      "sha256": "92c9f87b84729a9d8506a13d81c34558043404346befec6e395f3939255f692f",
       "card": {
         "file": "tauros-cattle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "141a9528d307315f458998691852f6399833d3d657d204cb701eedb3fe7d238e"
+        "sha256": "e6f6fbb677faa1f7b8061f1d2c1788771123bf564097c885f399416d2350ace5"
       }
     },
     "tawny-owl": {
       "file": "tawny-owl.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "4bdc732d40b8bdb8f921ff9d920fbe1c32a43eaf5f84a15801d5c6fd79fd49dd",
+      "sha256": "fe57f93c7f40622c144304868fbf79fa71d52dbb94f5424941dd6d9bbb6f1d3e",
       "card": {
         "file": "tawny-owl-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "565c97ac3adc2d6f2cc89395a1d64b9068714f2b4aae03ef4b0a91dbdac00aa3"
+        "sha256": "749ab3d2e4fbdf37111a0487cc9ee7fbe2f8143abeb42b991ef75ca64a8d89b8"
       }
     },
     "terap": {
@@ -5210,60 +5211,60 @@
       "file": "thomass-langur.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "dc6debf9824a802cb4eaf1a0e0b5d886784aacf90a22e44834c4c80198d19818",
+      "sha256": "a5ef98640e078a8db94f034a9f8a78682b457c90ed7d73245ab9c036b2d7d09f",
       "card": {
         "file": "thomass-langur-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ab083f621fd9e3d5c8aef58dcb3a7327cc88f258814c33d9e6e6120fb636799c"
+        "sha256": "9037eacec24eacb559ced0093eebaf43b444ca4b3e06356d45873fc4aad9f7ed"
       }
     },
     "thomsons-gazelle": {
       "file": "thomsons-gazelle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "92175b7352c509da813ecff62b7b3241e2902a0bcea9ca04bd4a3e7253abc422",
+      "sha256": "c095175d4299aef67c3c2b5a1e562baa501acd5e71f5944ee5dbd72694af6124",
       "card": {
         "file": "thomsons-gazelle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "790f9ea1001d527d80d64715d31098e2c868dad1f2fdff326eedc68c52a5f88f"
+        "sha256": "26ddc692643d97dec34427631b739a188847ccff5e539c93cfc45e4f2db69216"
       }
     },
     "threadfin-butterflyfish": {
       "file": "threadfin-butterflyfish.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "93ad72b722f0410a2e9dee596bcdb3bfbfdab5af22c2d4b9f9bbc427efb59096",
+      "sha256": "37e4d9feb1059fec13eb73d99f3d3a290363cc9fd5047f6432207fe999ffb457",
       "card": {
         "file": "threadfin-butterflyfish-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "0d7c04809bd556faa8972223cc8e45e55d8f77a72141605fcc151e9776b4ecf6"
+        "sha256": "1715b56fdc3a466d7bd0a57d9bea3d43445a983963b3d20f2d179dbb5b3e2bea"
       }
     },
     "toco-toucan": {
       "file": "toco-toucan.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "15af71a5ea3a75029cb903793407e4d838f51d99ae6f8fbeb0c80a6980fce138",
+      "sha256": "db49be4dfd0b66c9cf645a6494123bef9f0c9fcdf4b5801d50d0c4a8db29a17a",
       "card": {
         "file": "toco-toucan-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "bd1cfdc5ae1e5b6f397f8e16dd7a6a171350024ff09bb17301e4e0c07c6018c9"
+        "sha256": "f7a77897821298d6a71e6daf6dbe5a4e839a12d485073c3688116be53fb3c228"
       }
     },
     "topi": {
       "file": "topi.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "83e294c94356c4a8ee193181c2c1bf21392e9e13955f62d68c3cd1a0699171bb",
+      "sha256": "1a877bb5878fc300f4ab1ecf89ae1ebcb1d23c262b99ca428c737be0d5c150d6",
       "card": {
         "file": "topi-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "8330ca5cac96b8c2957184bf6f603d1d20285768553dca50411d66f26be9967f"
+        "sha256": "42853e36b59a0e592889e523f293f996656fba50016e1264bb5e1a571c6b891c"
       }
     },
     "torch-ginger": {
@@ -5282,12 +5283,12 @@
       "file": "townsends-vole.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "b9ee2e2f3ab600251d78e966c63d585f59497dad79089849aea0e8fb48b06cf2",
+      "sha256": "34679531960a9e663c48b113ecd39b4d00ec543301b9356757742b606e09e686",
       "card": {
         "file": "townsends-vole-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "1af9ed2721c2008c0ec0605073e26186e4b82d61f3db51960a70f2ac4074b685"
+        "sha256": "3de2899d315888c37627f9222f0f3ce78c79ffae63bf2a2bd5781c984e30f895"
       }
     },
     "tropical-sage": {
@@ -5306,12 +5307,12 @@
       "file": "tualang.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "3e53dc2534401827e2012e503fbf112592803dde58c9ec64bd52ab7ed60b83d6",
+      "sha256": "eaa0dbfb062a47bd8814b51749e81e7ba93b487f0f77e3f31ea55781471803d7",
       "card": {
         "file": "tualang-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "60e6d2895cdc483a0d5320599820c51d2cf129b6f7a5fa7a878eab15e55a4ff8"
+        "sha256": "d359eb7aef348a171f14b903223bea0e5302be5edeb22dbc239288a0303f3c2a"
       }
     },
     "tulip-poplar": {
@@ -5342,12 +5343,12 @@
       "file": "turquoise-browed-motmot.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "98a888b6170947725a6bd4c9c67d85d0d61b7362abb17465ff0a0fbffd267be4",
+      "sha256": "747fdac320dc83d5889ce74d82eab651f2d0fe3ca9c3563f1c01f874e184c42b",
       "card": {
         "file": "turquoise-browed-motmot-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "5b4966e86f4ce9355e961e0f78802233c35d2cddde90ccf16d59720c22b84167"
+        "sha256": "2b5037a202e630b156b512c1104e7f30caceb50941ab10a59c8c7e8cbd5d8074"
       }
     },
     "turtle-dove": {
@@ -5390,12 +5391,12 @@
       "file": "virginia-opossum.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "a799ccef62fe002cde66c69b3e239e067d4c929bb8e7f957d9c48b27077a14e5",
+      "sha256": "a596290a2c8810761a621b61084d9aa34a3e55d33ebe6e4b59da63b22fa4c2e8",
       "card": {
         "file": "virginia-opossum-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "74fcd55ed355443c5374e18dbd4f3879b88fc8c72ea63a396bd52f03dd95c91d"
+        "sha256": "6a5fe62ade9efd5ae20c5ced507ed86faa0bc0b6a6ea22b6441388cc0d45594c"
       }
     },
     "virginia-sweetspire": {
@@ -5414,24 +5415,24 @@
       "file": "wallaces-flying-frog.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e829f59d46fdfb8d44bf704737b169d1af520d7c6ea72dc28448b45d29822ed6",
+      "sha256": "66bfaff7572bca3110408a852e5a9f8782aaafc5b50f4271ca0db0670f44fa93",
       "card": {
         "file": "wallaces-flying-frog-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "1e64a7efe17f48b7e7aa132018ab046c8ba814dd294adef5a5931bd59385b9a0"
+        "sha256": "b02d0ac309664bce7a017edaa396463d38798a713be149c0e476c3de359d428c"
       }
     },
     "warthog": {
       "file": "warthog.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "de481fe558466c6c192b97fa8370198181ea16d058a83a3a7ff2277844205616",
+      "sha256": "cda96f2c7fdbf8ee1fab6c9f478026b4dc7ac074247bee8f85b46717eff1c045",
       "card": {
         "file": "warthog-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "b5ca49def6466995b1e74f4fa76650c39870a07c6e954f8ee8fdcdc9f44dcc48"
+        "sha256": "95a7b760cddcb68c4fe6662f66487a30e94750bc067636a67f54f45988384eb1"
       }
     },
     "water-hyacinth": {
@@ -5474,24 +5475,24 @@
       "file": "western-meadowlark.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "80eafc4c1197378f530a29ea29aac7172aafea7c9c18a5bd4ba01dd86575dee7",
+      "sha256": "2bfddddf2b354ed0c05a41f38c781c6766b64d3902d190706471d9a357ecb388",
       "card": {
         "file": "western-meadowlark-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e6a1d587583f13ae0f98bdfdd252894a92aca3a3e58a043e0bdc9054dc3c4af1"
+        "sha256": "6c03855444fc61dce9314e40f9907940b6e2fdcff15ae61d8dd2acc7407f23c7"
       }
     },
     "western-pond-turtle": {
       "file": "western-pond-turtle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e195f4be9bf98159b80427e8f372fdb7c39ca3f8bd0fdddcf1a8210bb7f35913",
+      "sha256": "17e36af326c8d3a31d2e6e8ff9ec33a0e8de1984eaf2c09fce084c1a2efb9058",
       "card": {
         "file": "western-pond-turtle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3846040ecbc28e952b4e2fcd88dc9cddfc7993eff9ace86428b9c619c03cdabc"
+        "sha256": "e9ca2a31759905784639cfe833b9048eebab234e53bb5132c4a5d8f5a70fdbee"
       }
     },
     "western-redcedar": {
@@ -5546,36 +5547,36 @@
       "file": "white-backed-vulture.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "e00f312a419f142ed49e4371b69ad4e7e477238136590bc7ade66ea85785eef6",
+      "sha256": "6acb1d0691f3b1ab198fb497e21911300a6ff1b1040de440286017cadff147e0",
       "card": {
         "file": "white-backed-vulture-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ffeec10915ede5f24fcd42d3036cd5f3e2c60d841d8bcd2097916ff23ab07df8"
+        "sha256": "805302edcfc288de66d5353445d0b3735164a6c04d546b7b2035e9f143f6455b"
       }
     },
     "white-cheeked-spider-monkey": {
       "file": "white-cheeked-spider-monkey.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7cfa745702d46ac50e7340f8f1509c7cd7a13b77ecbc67149c1e1b7074aaef6e",
+      "sha256": "828f724baf22199c9a2f2bf8517d472c62f57e8b2b80a94320b989ad583639df",
       "card": {
         "file": "white-cheeked-spider-monkey-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "4737e9ca95332b31f0b0c9dcfe3dad2ab89c1b78025cf7d6f69d8be18147605a"
+        "sha256": "f75bba5b7d760adf8746a2e7526f84b9b70b76c6f2a9cedd72e9172c80cff685"
       }
     },
     "white-faced-capuchin": {
       "file": "white-faced-capuchin.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "7960a68fa2fb300fafbe6be22c6d5e66db6de7e26fc3833c907b342976634128",
+      "sha256": "9ef9c0cce1fda750fbb0605a9b8a7b082dfa1142eb8deec1a7ad1be2ac33592e",
       "card": {
         "file": "white-faced-capuchin-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "c9cbaa60442ef585c961ce9c557b959aa3884f7030daa2fbe513981b62a19333"
+        "sha256": "7d454aec69e6cedee6cb7a2fd6b89aeafb750b89f53afc525295cdc2c3f5e36b"
       }
     },
     "white-mangrove": {
@@ -5594,12 +5595,12 @@
       "file": "white-nosed-coati.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "35f4b0023cc8160bf23b6c1bdbd9fe0689e21c2c806934dafc20c94d472d9efd",
+      "sha256": "79a80a849d4728192dc4fe860023fcbe10026b181012f8d770b7aa428ce75ab4",
       "card": {
         "file": "white-nosed-coati-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e495194af579407ba0ff9c472a79cd87c3f5d0631492efd904e637c7b28eb5a1"
+        "sha256": "921239884534fe9d4ed81663abcf5fc9ff689fb2ef3bd92f256866d95a24b866"
       }
     },
     "white-oak": {
@@ -5618,12 +5619,12 @@
       "file": "white-stork.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "620230d8b449e34dd082e68e50a59e962be00d76b2c25768b9ce0be397b29d84",
+      "sha256": "9f6c5a9f2aa02465de97929a12ea0a42d6959ade98cc79d2d281f5388d84ec24",
       "card": {
         "file": "white-stork-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "50ea7638b6e132e1a4a2fb8c2d5d5bb0cc548f39c6cb8e2de6fa20a731a27e54"
+        "sha256": "16d48663772fccffae78fdd8fbf4d00a2eb69266c8167671c76ce12b993b4310"
       }
     },
     "white-tailed-deer": {
@@ -5631,36 +5632,36 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "81d1d40b58c9acbb43c0bd7a44060206c0ec13f3910c39666c3fb7afdd410a2e",
+      "sha256": "d5a90d1816c7b20c89aba410cbb7af11f4ce34e63766b309c9c0a93acbabb340",
       "card": {
         "file": "white-tailed-deer-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "da962a88444c48a8076afe7b35528909bb87062b8d63c6e49c145f74261863be"
+        "sha256": "199f0db040e3c892adfc65b33d6288ed4d4bd999fcc6945620ae3dd3c7f794d9"
       }
     },
     "white-throated-magpie-jay": {
       "file": "white-throated-magpie-jay.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "79c13097b8bc1ff7f37e9ff6cdf4298150260942651b385d117209633e8af569",
+      "sha256": "a7b4ba4d7ce5a6b3e03f782bdd06ba739bd52b8dc5459720280825410305c8b1",
       "card": {
         "file": "white-throated-magpie-jay-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "ea1e9dc8319839c231357f659f543d6d86a4d4ff0a1d87cd146a3139949eef27"
+        "sha256": "ce8c3d6964426525402e0735d07ca96f9234a40673f5cf80ce0b8b8a1de5c537"
       }
     },
     "whitetip-reef-shark": {
       "file": "whitetip-reef-shark.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "db62b0d7763185e15a03f9f6f4da8a6bd11b4a0b2696b458cbeb42c74ae861ce",
+      "sha256": "fd7374b4290b9e8b8a4db0a15e79b10fdbee4cc3a0eed4a1737e89e5eabd15e6",
       "card": {
         "file": "whitetip-reef-shark-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "3c7b2959f39201fb1317e17ba7bee03fb01ce25ddef7f681c86622adb9fe4646"
+        "sha256": "b7c15cc9a335f22969eab0609641afc9b408ebf9ef84f366f747209904f9586e"
       }
     },
     "wild-bergamot": {
@@ -5703,24 +5704,24 @@
       "file": "wild-service-tree.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "409617aa2f3420505a235fd4668a153a2bca1c923999a4150cd4920a235a0789",
+      "sha256": "dea114e9850844a1d4cf09d669b7306a69ef7c5aa49af319c598af5330dddad6",
       "card": {
         "file": "wild-service-tree-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "832598e81450d85835d53cff62653e65bd792393fc228b5b9a7821c702729e77"
+        "sha256": "b293ed47a473b84998d85a2b2b981ab5aeebeef1e143ff332e8ede699ce2ca67"
       }
     },
     "wildebeest": {
       "file": "wildebeest.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "2a2fa4db04fd5102a628f0369c6828ac38a060972c85cd5f467aec6b34bd1a97",
+      "sha256": "12f7e0ff39738ab42964b92ab9f6af518f12f842d0e53fb6aeade675b6b8f541",
       "card": {
         "file": "wildebeest-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "6ffe59708a96d18436a8f0474da728da8f8549c505330a3e67d666f29ea257f2"
+        "sha256": "b5fabd7b45a6d54210efe381ee8160a186c693821b718b14ed1d38c1f2d2fb21"
       }
     },
     "willow-oak": {
@@ -5740,12 +5741,12 @@
       "width": 1200,
       "height": 900,
       "look": "male",
-      "sha256": "a651bb9bc24ffcc25d8f4f45baec6cf7ae01bd8aabc30ea1ce202ec0f1467333",
+      "sha256": "8aa87987f99a70ae446d12900a057c3d3355c55295a8b253ad0ec63d4c0eb408",
       "card": {
         "file": "wood-duck-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "a4c18f07bd0f84cd1689d0dcd6a72dacc52f9285dbd53403c3df63a47fca1129"
+        "sha256": "f3ebf8d9d820d7e7c878d43c31c11e64ca179fc4e24e2fd623d50648f7f33dc0"
       }
     },
     "woodland-phlox": {
@@ -5812,12 +5813,12 @@
       "file": "yellow-naped-parrot.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "57e150f080886359726af9935ab65a2b970aa2b1d40eefc958b578a437d0376d",
+      "sha256": "e8c5aa5d1276f0891c316bf7971b792570938dce02e1a5487c2da22c1098823c",
       "card": {
         "file": "yellow-naped-parrot-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "e9b2c9331f265824a216f81eb3325c76998762368d0161323d70244b73711c92"
+        "sha256": "abfdb262670ef796b9e44ec903f9a2817df6963d72ffe7db8ad101da3531bf93"
       }
     },
     "yellow-rattle": {
@@ -5836,12 +5837,12 @@
       "file": "yellow-spotted-river-turtle.webp",
       "width": 1200,
       "height": 900,
-      "sha256": "0d518757a3e9194c75494872cd6e0632d68226db544134f4fe2fbeac1cf8ba22",
+      "sha256": "9ef56abaf7775c9d07338430c3a39cbb20ba2d49b1e64e7a2052065cf53dd0e9",
       "card": {
         "file": "yellow-spotted-river-turtle-card.webp",
         "width": 480,
         "height": 360,
-        "sha256": "45b941e003ad416979258254d839030669f0166c3c318e8a81e137265e6a74b6"
+        "sha256": "07e9b6f6f7a713a4d9b2059bc2b92eb066aca021441a874a564322ccce9a3b99"
       }
     },
     "yorkshire-fog": {

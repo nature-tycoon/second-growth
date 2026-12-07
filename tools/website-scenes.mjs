@@ -40,14 +40,15 @@ try {
       for(const [key,x,y] of [['greenturtle',57,60],['parrotfish',53,61],['tang',55,62],['butterfly',54,59],['chromis',56,59],['chromis',57,59],['chromis',56,60]])pose(key,x,y,'reef');
     }
     if(map==='sumatra'){pose('orangutan',61,39,'tree');pose('siamang',64,37,'tree');}
-    if(map==='weald'){pose('longhorn',60,46,'land',-.6);pose('longhorn',62,47,'land',-.9);pose('longhorn',59,48,'land',-.4);pose('pony',66,43,'land',.3);pose('pony',67,44,'land',.1);pose('tamworth',57,44,'land',-1.2);pose('stork',63,50,'land',-.5);}
+    // (Sussex: a glade in the thorn scrub and young oak of the east side, well away from the farmyard and road)
+    if(map==='weald'){pose('longhorn',104,57,'land',-.6);pose('longhorn',105,58,'land',-.9);pose('longhorn',106,59,'land',-.4);pose('pony',101,56,'land',.3);pose('pony',100,55,'land',.1);pose('tamworth',103,57,'land',-1.2);pose('stork',104,60,'land',-.5);}
     g.wildlife.recount();
   }
   g.speed=0;
   const r=new Renderer(document.getElementById('view'),{preserveDrawingBuffer:true});
   r.applySettings({quality:'high',qualityChosen:true,shadows:true,wind:false,dayCycle:false,weather:false});r.autoRes=false;r.time=17;r.az=r.azTarget=Math.PI/4;
   r.drawFX=()=>r.ux.clearRect(0,0,r.ui.width,r.ui.height);
-  const frames={pnw:[57,58,1.75],amazon:[53,48,2.1],serengeti:[48,43,2],atlanta:[31,25,1.35],chinandega:[45,44,1.25],reef:[55,61,2.7],sumatra:[61,39,2.65,2],weald:[62,44,1.15]};
+  const frames={pnw:[57,58,1.75],amazon:[53,48,2.1],serengeti:[48,43,2],atlanta:[31,25,1.35],chinandega:[45,44,1.25],reef:[55,61,2.7],sumatra:[61,39,2.65,2],weald:[104,57,2.2]};
   // A supported, level branch and a front-facing camera make the ape's face
   // readable. This only chooses a study pose; production models are unchanged.
   let portraitReady=false;
