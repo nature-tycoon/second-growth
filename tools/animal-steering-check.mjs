@@ -94,7 +94,7 @@ export function measure(map, { seed = 1987, rut = true } = {}) {
   const cat = g.catalog, c = { steps: 0, ground: 0, overlap: 0, flee: 0, fleeOverlap: 0, walkers: 0, trunk: 0, trunkCentre: 0, squeeze: 0,
     antlered: 0, antler: 0, wade: 0, stand: 0, dryFooted: 0, sparSteps: 0, spar: 0, sparStuck: 0, drinkSteps: 0, drink: 0, fleeSteps: 0, fleeTurn: 0,
     grazeSteps: 0, backWater: 0, backGraze: 0 };
-  const gaps = [], waterBy = {}, why = {}, note = (k, n = 1) => { why[k] = (why[k] || 0) + n; }, last = new Map(), sparSince = new Map();
+  const gaps = [], waterBy = {}, why = {}, note = (k, n = 1) => { why[k] = (why[k] || 0) + n; }, last = new Map(), sparSince = new Map(), sparSettled = new Map();
   const trunks = new Map(); // (tile -> drawn trunk, per step: trees don't move)
   const trunkAt = (xx, yy) => { const i = w.idx(xx, yy); if (!trunks.has(i)) trunks.set(i, w.tree[i] && !isWater(w.terrain[i]) ? treeTrunk(w, xx, yy) : null); return trunks.get(i); };
   const total = Math.round((DAYS + WARM) / DT);
@@ -169,7 +169,11 @@ export function measure(map, { seed = 1987, rut = true } = {}) {
           Math.hypot(a.x - a.sparAt[0], a.y - a.sparAt[1]) < 0.02 && Math.hypot(o.x - o.sparAt[0], o.y - o.sparAt[1]) < 0.02;
         if (settled) {
           c.sparSteps++; sparSince.delete(a.id);
-          if (Math.abs(wrap(Math.atan2(o.y - a.y, o.x - a.x) - h)) > 0.52) c.spar++;
+          // (from its second frame in the stance: the frame its last step lands it still faces the way it
+          // walked in, and it squares up on its next update. Seed-level change to the walk-in, 2026-12-06: grazing
+          // herds' graze-walk moved two atlanta stances into that frame, 8.9 per 1000)
+          const was = sparSettled.get(a.id) === step - 1; sparSettled.set(a.id, step);
+          if (was && Math.abs(wrap(Math.atan2(o.y - a.y, o.x - a.x) - h)) > 0.52) c.spar++;
         } else if (!a.sparPath?.length && !o?.sparPath?.length) { // (both walked over: the last steps into the stance)
           // (stuck: no nearer for half a day. A stance across its own tile is over half a day's
           // walk at a sparring pace, and walking steadily in isn't stuck)
