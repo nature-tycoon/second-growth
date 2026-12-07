@@ -36,7 +36,7 @@ export class AnimalShadows {
         .replace('#include <alphatest_fragment>', 'diffuseColor.a *= vShade;\n#include <alphatest_fragment>');
     };
     this.mat.customProgramCacheKey = () => 'animal-silhouette';
-    withMistFade(this.mat); // (fading in the morning mist, as the blob shadows do: 0064)
+    withMistFade(this.mat); // (fading in the morning mist, as the blob shadows do: 0065)
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.o = new THREE.Vector3();
     this.yAxis = new THREE.Vector3(0, 1, 0);
     this.grow(64);

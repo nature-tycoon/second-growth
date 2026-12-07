@@ -68,7 +68,7 @@ export function createPlantMaterials(wind) {
   // soft contact shadows on the ground under trees and bushes, so they still sit on the land
   // when the sun's shadows are off (see Renderer.draw)
   materials.contact = withMistFade(new THREE.MeshBasicMaterial({ color: 0x0a1206, vertexColors: true, transparent: true, opacity: 0.48, depthWrite: false,
-    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); // (fading in the morning mist: 0064)
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); // (fading in the morning mist: 0065)
   materials.contact.visible = false; // (the renderer shows them only while the sun's shadows are off)
   return materials;
 }

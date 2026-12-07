@@ -1,4 +1,4 @@
-// Morning valley mist (0064): radiation fog. On a calm, clear night the ground cools, the air
+// Morning valley mist (0065): radiation fog. On a calm, clear night the ground cools, the air
 // against it cools with it and condenses, and the cold, heavy air drains downhill: by dawn a soft
 // white layer lies in the hollows and along the creeks and ponds, with the trees and the higher
 // ground standing out of it. The sun burns it off by mid-morning, the slopes first and the

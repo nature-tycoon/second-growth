@@ -167,7 +167,7 @@ export function withClouds(mat) {
 }
 
 // The blob and contact shadows on the ground are unlit (MeshBasicMaterial) and drawn over the
-// misted ground, so they fade with the mist there (valley-mist.js, 0064), or every deer and shrub
+// misted ground, so they fade with the mist there (valley-mist.js, 0065), or every deer and shrub
 // would sit on a crisp dark pool in a white bank.
 export function withMistFade(mat) {
   const prev = mat.onBeforeCompile;

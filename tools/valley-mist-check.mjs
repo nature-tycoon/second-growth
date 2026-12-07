@@ -1,4 +1,4 @@
-// Morning valley mist (0064, js/render3d/valley-mist.js): drawing only, so this checks its rules
+// Morning valley mist (0065, js/render3d/valley-mist.js): drawing only, so this checks its rules
 // headless, without a GPU.
 //   1. the mornings: none in the day or evening, gathering through the night, thickest at dawn,
 //      gone by mid-morning (the drawn clock, scene.js timeOfDay)

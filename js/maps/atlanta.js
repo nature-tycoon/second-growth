@@ -457,7 +457,7 @@ export default {
     crownOut: 'Standing dead trees will host woodpeckers and owls.',
   },
   look: {
-    // morning valley mist: the chance a morning has it, by season (0064, valley-mist.js): the creek bottoms on cool, still mornings; rarely in the humid summer
+    // morning valley mist: the chance a morning has it, by season (0065, valley-mist.js): the creek bottoms on cool, still mornings; rarely in the humid summer
     morningMist: [0.25, 0.05, 0.3, 0.3],
     skyHaze: 0.45, // the clear-day sky at eye level: Southern summer humidity (0..1, see SKY_DEEP in scene.js)
     // humid Southern light: soft, green, a little hazy in summer

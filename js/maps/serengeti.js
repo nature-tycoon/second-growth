@@ -190,7 +190,7 @@ export default {
     crownOut: 'Even the acacias burned. Standing dead trunks will host vultures and hornbills while grass takes the ground.',
   },
   look: {
-    // morning valley mist: the chance a morning has it, by season (0064, valley-mist.js): rare: a thin mist in the drainage lines on the coolest dry-season mornings
+    // morning valley mist: the chance a morning has it, by season (0065, valley-mist.js): rare: a thin mist in the drainage lines on the coolest dry-season mornings
     morningMist: [0.04, 0.06, 0.03, 0.04],
     skyHaze: 0.1, // the clear-day sky at eye level: dry savanna air, the clearest and deepest blue (0..1, see SKY_DEEP in scene.js)
     // colour grade: sunlit and clear, only a touch warm

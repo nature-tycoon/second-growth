@@ -19,7 +19,7 @@ try {
   assert.ok(LATE_START > 0, 'LATE_START is where this check expects it (scene.js)');
   if (!start.intro) assert.ok(Math.abs(start.u - LATE_START) < 0.02, `no intro film: the day opens at LATE_START (${start.u.toFixed(3)})`);
 
-  // (a misty dawn too: the valley mist (0064) is mixed in under the melt, so the far edge still meets the backdrop)
+  // (a misty dawn too: the valley mist (0065) is mixed in under the melt, so the far edge still meets the backdrop)
   for (const [name, u, mist = null] of [['midday', 0.4], ['golden hour', 0.8], ['night', 0.91], ['misty dawn', 0.005, 1]]) {
     const r = await b.evaluate(`(async () => {
       const { game: g, ui, renderer: r } = window.secondGrowth;

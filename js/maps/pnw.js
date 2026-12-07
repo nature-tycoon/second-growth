@@ -120,7 +120,7 @@ export default {
     crownOut: 'Fireweed, lupine and grasses will turn the burn into meadow for years before trees return, and woodpeckers love the snags.',
   },
   look: {
-    // morning valley mist: the chance a morning has it, by season (0064, valley-mist.js): often, thickest in autumn and winter: the valleys of western Washington and Oregon
+    // morning valley mist: the chance a morning has it, by season (0065, valley-mist.js): often, thickest in autumn and winter: the valleys of western Washington and Oregon
     morningMist: [0.35, 0.15, 0.5, 0.4],
     skyHaze: 0.15, // the clear-day sky at eye level: clean, cool air (0..1, see SKY_DEEP in scene.js)
     // colour grade: fresh and a touch cool, crisp rather than misty

@@ -269,7 +269,7 @@ export class Renderer {
     document.body.insertBefore(this.ui, canvas.nextSibling);
     this.ux = this.ui.getContext('2d');
     this.pollinators = new Pollinators(); this.weatherParticles = [];
-    this.valleyMist = new ValleyMist(); // (morning mist in the hollows on calm, clear mornings: 0064)
+    this.valleyMist = new ValleyMist(); // (morning mist in the hollows on calm, clear mornings: 0065)
     this.ambience = new Ambience();
     this.backdrop = new Backdrop(); this.backStops = [[0, 0, 0], [0, 0, 0]];
     this.lightTarget = { sun: new THREE.Color(), sky: new THREE.Color(), ground: new THREE.Color() };
