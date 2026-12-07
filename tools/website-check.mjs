@@ -12,6 +12,7 @@ import { GUIDE_CSP, guidePaths } from './build-field-guide.mjs';
 import { fieldGuide } from './field-guide-data.mjs';
 import { helpPaths } from './build-help.mjs';
 import { changedUrls } from './indexnow.mjs';
+import { BIOMES } from '../js/biome.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 async function files(directory) {
@@ -31,9 +32,9 @@ for (const name of ['header-provenance.json', 'content-provenance.json']) {
   else {
     assert.equal(provenance.captures.length, 14, 'Three creek stages, eight regional views and three details');
     const regions = provenance.captures.filter(capture => capture.file.startsWith('landscape-'));
-    assert.equal(regions.length, 8, 'One fresh image per landscape');
-    // The Sussex still is captured but not yet on the homepage (its listing and keystone moment are a follow-up), so it alone may lack a moment.
-    assert.ok(regions.every(capture => capture.moment?.key || capture.map === 'weald'), 'Regional images must use recorded keystone moments');
+    assert.equal(regions.length, Object.keys(BIOMES).length, 'One fresh image per landscape');
+    // (Sussex's open mosaic only shows after years of play: its still is a played run, tools/weald-rewild-plan.mjs)
+    assert.ok(regions.every(capture => capture.moment?.key || capture.kind.startsWith('played ')), 'Regional images must use recorded keystone moments or a played run');
     assert.equal(provenance.sequence.stages.before.fishAccess, 0);
     assert.equal(provenance.sequence.stages.planted.fishAccess, 1);
     assert.equal(provenance.sequence.stages.later.day - provenance.sequence.stages.before.day, 240);
@@ -154,7 +155,7 @@ const gallery = await readFile(join(output, 'visuals.html'), 'utf8');
 await checkArtSlots('visuals.html', gallery);
 const privacy = await readFile(join(output, 'privacy/index.html'), 'utf8');
 const facts = websiteFacts(homepage);
-assert.equal(facts.maps.length, 7);
+assert.equal(facts.maps.length, Object.keys(BIOMES).length, 'Every game map is a landscape on the homepage');
 assert.ok(facts.questions.length >= 6, 'Keep clear player questions in crawlable HTML');
 for (const map of facts.maps) assert.ok(websiteText(gallery).includes(map.copy), `${map.name} must have a readable description without JavaScript`);
 for (const [path, page] of [['/', publishedHome], ['/visuals.html', gallery], ['/privacy/', privacy]]) {
@@ -226,7 +227,7 @@ assert.equal(game.description, facts.description);
 assert.equal(game.url, websiteOrigin + '/play/');
 assert.equal(game.isAccessibleForFree, true);
 assert.equal(game.offers.price, '0');
-assert.equal(game.featureList.length, 7);
+assert.equal(game.featureList.length, Object.keys(BIOMES).length);
 assert.ok(!graph.some(node => node.aggregateRating || node.review), 'Never invent reviews or ratings for search markup');
 assert.deepEqual(graph.find(node => node['@type'] === 'FAQPage').mainEntity.map(node => ({question: node.name, answer: node.acceptedAnswer.text})), facts.questions, 'Structured answers must match visible answers exactly');
 for (const [attribute, property] of [['property', 'og:image'], ['name', 'twitter:image']]) {
@@ -236,7 +237,7 @@ assert.deepEqual([...homepage.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => m
 assert.ok(!(await readFile(join(output, 'play/index.html'), 'utf8')).includes('googletagmanager'), 'Tag Manager stays off the game');
 assert.equal((homepage.match(/href="play\/"/g) || []).length, 3, 'All three play buttons use the hosted game');
 // Each landscape's "Play" link opens the game's start screen on that map (main.js reads ?map=).
-const { BIOMES } = await import('../js/biome.js');
+// (BIOMES imported at the top)
 for (const map of facts.maps) {
   assert.ok(Object.hasOwn(BIOMES, map.map), `${map.name}: unknown game map ${map.map}`);
   assert.equal(map.play, `play/?map=${map.map}`, `${map.name} needs its own play link`);

@@ -69,7 +69,7 @@ try{
   }
   for(const map of creekOnly?[]:selected||mapNames){
     await ready('/tools/website-scenes.html?map='+map+(moments?'&moments=1':map==='weald'?'&source=weald-rewild':''));
-    const meta={map,kind:moments?'staged keystone moment study':'staged restored habitat study',day:await browser.evaluate('websiteScene.game.day'),date:await browser.evaluate('websiteScene.game.dateString()'),seed:1987,frame:await browser.evaluate('websiteScene.frame'),posedSpecies:await browser.evaluate('websiteScene.placed'),moment:await browser.evaluate('websiteScene.moment')};
+    const meta={map,kind:moments?'staged keystone moment study':map==='weald'?'played rewilding run (tools/weald-rewild-plan.mjs, 15 years), herd posed':'staged restored habitat study',day:await browser.evaluate('websiteScene.game.day'),date:await browser.evaluate('websiteScene.game.dateString()'),seed:1987,frame:await browser.evaluate('websiteScene.frame'),posedSpecies:await browser.evaluate('websiteScene.placed'),moment:await browser.evaluate('websiteScene.moment')};
     await save('landscape-'+map+'.jpg',await browser.evaluate('websiteScene.capture()'),meta);
     if(map==='pnw'&&!moments){
       await save('detail-woodland.jpg',await browser.evaluate('websiteScene.capture([79,24,3.8])'),{map,kind:'staged vegetation study',frame:[79,24,3.8]});
