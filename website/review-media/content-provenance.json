@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "0b13737d6c2c8462a525cc642f394a2cb16d1c1c",
-  "capturedAt": "2026-11-12T06:26:06.632Z",
+  "sourceRevision": "7b783bcd129dd90ea8b7c5e4f70447644aeab332",
+  "capturedAt": "2026-12-05T18:27:17.302Z",
   "method": "Production renderer and models; captures with moment metadata are staged encounters using production keystone triggers and behavior poses, tightly framed with selected-animal canopy reveal. Regional/detail images are seeded restored fixtures with posed wildlife; PNW foreground bank thinned for visibility. Creek images use one evolving game save and ToolActions, followed by 240 daily ticks with wildlife movement, without editing plant maturity or habitat rules.",
   "sequence": {
     "seed": 1987,
@@ -624,7 +624,7 @@
         "key": "monarchs",
         "title": "The monarchs stop over",
         "stage": "monarchs",
-        "description": "A monarch stopover above a staged native flower garden. The map\u2019s actual monarch moment adds the passing migration butterflies.",
+        "description": "A monarch stopover above a staged native flower garden. The map’s actual monarch moment adds the passing migration butterflies.",
         "day": 60,
         "date": "September, Year 1"
       }
@@ -722,7 +722,7 @@
         "key": "hatchlings",
         "title": "The hatchlings run for the sea",
         "stage": "hatchlings",
-        "description": "Olive ridley hatchlings at the beach edge. The map\u2019s production nest-hatching event creates the juveniles and their route toward the sea; nest positions and age are staged.",
+        "description": "Olive ridley hatchlings at the beach edge. The map’s production nest-hatching event creates the juveniles and their route toward the sea; nest positions and age are staged.",
         "day": 50,
         "date": "August, Year 1"
       }
@@ -814,7 +814,7 @@
         "key": "orangutans",
         "title": "A meal above the old plantation",
         "stage": "meal",
-        "description": "A feeding pause on a mature seasonal fruit tree. Production primate feeding and the live canopy moment supply the pose; the selected-animal canopy reveal keeps the subject visible. The review portrait uses a level supporting branch and a camera aligned with the animal\u2019s face.",
+        "description": "A feeding pause on a mature seasonal fruit tree. Production primate feeding and the live canopy moment supply the pose; the selected-animal canopy reveal keeps the subject visible. The review portrait uses a level supporting branch and a camera aligned with the animal’s face.",
         "day": 120,
         "date": "March, Year 2",
         "camera": {
@@ -833,6 +833,67 @@
       },
       "sourceRevision": "9991ac78ecf7c9e241d05b20beb9bdd1d22c4ead",
       "capturedAt": "2026-11-12T06:42:56.320Z"
+    },
+    {
+      "file": "landscape-weald.jpg",
+      "width": 1800,
+      "height": 1200,
+      "sha256": "12f6ea4d1911a9568825d7c766fa4d7164e545028d35a5807529e11ceea2ec91",
+      "map": "weald",
+      "kind": "played rewilding run (tools/weald-rewild-plan.mjs, 15 years), herd posed",
+      "day": 1840,
+      "date": "July, Year 16",
+      "seed": 1987,
+      "frame": [
+        62,
+        44,
+        1.15
+      ],
+      "posedSpecies": [
+        {
+          "key": "longhorn",
+          "tile": 5580,
+          "x": 60.5,
+          "y": 46.5
+        },
+        {
+          "key": "longhorn",
+          "tile": 5702,
+          "x": 62.5,
+          "y": 47.5
+        },
+        {
+          "key": "longhorn",
+          "tile": 5819,
+          "x": 59.5,
+          "y": 48.5
+        },
+        {
+          "key": "pony",
+          "tile": 5226,
+          "x": 66.5,
+          "y": 43.5
+        },
+        {
+          "key": "pony",
+          "tile": 5347,
+          "x": 67.5,
+          "y": 44.5
+        },
+        {
+          "key": "tamworth",
+          "tile": 5337,
+          "x": 57.5,
+          "y": 44.5
+        },
+        {
+          "key": "stork",
+          "tile": 6063,
+          "x": 63.5,
+          "y": 50.5
+        }
+      ],
+      "moment": null
     }
   ]
 }

@@ -20,7 +20,7 @@ export default function buildAtlantaAnimals(def) {
       season: [1, 2, 3, 4, 5, 6, 7],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.15 + W.nectar[i] * 1.6),
       req: g => Math.min(1, 0.2 + stat(g, 'milkweed') / 10), // a few milkweeds in one garden bring the first monarchs
-      sprite: { kind: 'butterfly', size: 8, color: '#e8781a', vein: '#1a1210', spots: '#f4f2ea', show: 1.2 },
+      sprite: { kind: 'butterfly', size: 8, wings: 'veined', color: '#e8781a', vein: '#1a1210', spots: '#f4f2ea', show: 1.2 },
       desc: 'Every fall, monarchs fly 2,000 miles to the mountains of Mexico. Their caterpillars eat nothing but milkweed, so they can only breed where it grows.',
       hint: 'Milkweed for the caterpillars (butterfly weed, swamp milkweed) and flowers for nectar from spring to fall.' });
   }
@@ -231,12 +231,13 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.8, SHRUB: 1, RIPARIAN: 0.9, MEADOW: 0.7, FARM: 0.1, INVASIVE: 0.3 });
-    def({ key: 'deer', kg: 60, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'White-tailed deer', sci: 'Odocoileus virginianus', group: 'Mammals', move: 'ground',
+    // antlerYear (cast in January and February, clean by early September)
+    def({ key: 'deer', antlerYear: [102, 49, 8], kg: 60, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'White-tailed deer', sci: 'Odocoileus virginianus', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 50, max: 10, minK: 1.5, groupSize: [1, 3], sources: ['N', 'S'], mig: 0.35, breed: [2, 3], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 4, 0.3) * (0.6 + 0.4 * Math.min(1, W.browse[i])),
       sprite: { kind: 'deer', slender: true, len: 34, h: 16, leg: 16, color: '#9a7250', belly: '#e8dcc4', dark: '#3a2c20',
         earSize: 0.88, tailLen: 1.3, tailW: 1.4, tailFringe: 1, face: { brow: 0.12, bridge: 0.2, ring: 0.6, tear: 0.3, band: 0.65, spot: 0.45, grey: 0.3 }, // (white-tailed: smaller ears than a black-tail's, a long broad tail, white eye ring and nose band, no dark forehead)
-        male: { len: 37, h: 18, leg: 17, antlers: 'whitetail', neckWidth: 0.23 }, maleName: 'adult buck' },
+        male: { len: 37, h: 18, leg: 17, antlers: 'whitetail' }, maleName: 'adult buck' },
       desc: 'Moves through the neighborhood at dawn along the wooded edges, and eats the hostas. Backyard fences stop it.',
       hint: 'Wooded edges and shrubs. Fences keep deer out.' });
   }

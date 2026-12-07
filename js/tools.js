@@ -12,6 +12,7 @@ import { hash2 } from './rng.js';
 import { digWater, shiftGround, gradeLevel, gradeTile, levelBuilding, GRADE_REACH } from './terrain-edit.js';
 import { assertCatalogTools } from './data/contracts.js';
 import { PLANTED, GUARDED, GUARD_COST, GUARD_YEARS, guarded } from './sim/tree-guard.js';
+import { cutHay, hayTimingNote } from './sim/hay.js';
 
 const land = t => !isWater(t);
 
@@ -150,7 +151,10 @@ export function createTools(catalog) {
         if (!game.flags.sodHint) { game.flags.sodHint = true; game.notify('Nothing can be planted into lawn. Lift the sod first with Remove → Pull invasives, then plant.', 'info'); }
         return 'unsuitable';
       }
-      if (ids[i]) return null;
+      // a sown farm ley (exotic groundcover: the Weald's ryegrass) is harrowed and overseeded: groundcover
+      // sown over it takes the tile. Without this the meadow brush did nothing on a map that starts all ley.
+      const ley = layer === 0 && w.ground[i] && PLANTS[w.ground[i]].exotic;
+      if (ids[i] && !ley) { if (stroke) stroke.occupied = (stroke.occupied || 0) + 1; return null; } // (counted, so a stroke that planted nothing can say why: tool-actions notifyOutcome)
       if (!inFence && rng() > density) return null;
       if (spaced && stroke?.count && (rng() > 0.78 || besidePlanted(w, i, stroke))) return null;
       // each seed ends up where it suits best: weight by suitability
@@ -163,6 +167,7 @@ export function createTools(catalog) {
       if (total <= 0) return 'unsuitable';
       let r = rng() * total, pick = species[0];
       for (let k = 0; k < species.length; k++) { r -= s[k]; if (r <= 0) { pick = species[k]; break; } }
+      if (ley && !game.flags.leyHint) { game.flags.leyHint = true; game.notify('Sown into the old ley: the ryegrass is harrowed out where the seed goes in. Yellow rattle in the mix keeps the grass from closing back over.', 'info'); }
       w.setPlant(i, pick, inFence ? 0.3 : 0.1);
       game.stats.planted++;
       // a native groundcover sown where invasives were pulled out: the ground is taken back for good
@@ -291,6 +296,14 @@ export function createTools(catalog) {
       removeTree(w, i, 'player', null, { deadwood: false });
       if (big && !w.feature[i]) { w.feature[i] = F.STUMP; w.featureAge[i] = 0; }
       game.stats.treesCut = (game.stats.treesCut || 0) + 1;
+      return true;
+    } });
+  // (habitat management, as grazing is: a hay meadow cut once a year in July stays flowery; sim/hay.js, 0062)
+  tool({ key: 'hay', cat: 'remove', name: 'Cut hay', cost: 4, icon: { svg: 'scythe' }, size: 1,
+    desc: 'Mow a meadow for hay. Cut in July, after the wildflowers have seeded (yellow rattle\'s ripe pods rattle when they\'re ready): it knocks back the grass and the scrub seedlings, and leaves room for more flowers next year. Cut in spring and the flowers lose that year\'s seed. Grown bushes and trees are mowed around.',
+    apply: (game, i, random, stroke) => {
+      if (!cutHay(game, i, land)) return null;
+      if (stroke && !stroke.hayNoted) { stroke.hayNoted = true; const n = hayTimingNote(game); if (n) game.notify(n[0], n[1]); }
       return true;
     } });
   tool({ key: 'demolish', cat: 'remove', name: 'Demolish', cost: 0, icon: { svg: 'demolish' }, size: 0,

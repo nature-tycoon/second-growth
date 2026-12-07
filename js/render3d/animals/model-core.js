@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { weldVertices as mergeVertices } from '../geometry/weld.js';
 
 // Body parts the shader knows how to move.
+// (a head-part vertex on the skull carries this as its pivot's z: Model.add, neck-dip.js)
+const SKULL_Z = 1;
 const P = { BODY: 0, LEG_FL: 1, LEG_FR: 2, LEG_BL: 3, LEG_BR: 4, TAIL: 5, WING_L: 6, WING_R: 7, HEAD: 8, TONGUE: 9, FRUIT: 10, SPINE: 11 };
 // (SPINE: a snake's body, whose every vertex carries its ring's point on the spine as its pivot)
 
@@ -123,7 +125,7 @@ function wingShape(kind, side) {
 
 class Model {
   // close: build the close-up model, same shapes in finer segments (see FINER)
-  constructor(close = false) { this.parts = []; this.hard = false; this.coats = []; this.close = close; }
+  constructor(close = false) { this.parts = []; this.hard = false; this.skull = false; this.coats = []; this.close = close; }
   seg(n) { return this.close ? Math.round(n * CLOSE) : n; }
   finer(geo) { return this.close ? FINER.get(geo) ?? geo : geo; }
   // geo: a unit primitive; m: where it goes; paint(unitPos, worldPos) -> colour.
@@ -133,7 +135,11 @@ class Model {
   // hard: horn, antler or tusk, which a kill's skeleton keeps (also everything added while
   // this.hard is set; see build)
   // gloss: 1 a slight shine (a wet nose, hooves; horns, antlers and tusks have it anyway), 2 an eye
-  add(geo, m, paint, { part = P.BODY, pivot = null, ext = null, paintGeo = null, extSrc = null, hard = false, gloss = 0 } = {}) {
+  // skull / neck: of the head part, which piece rides the skull rigidly when a grazer dips its neck
+  // (neck-dip.js): skull pieces (and every hard one: antlers, horns) turn with the head as one, neck
+  // pieces (the default, and a mane laid along the neck: neck: true) bend with the neck. Carried in
+  // the head part's pivot z (SKULL_Z), which the head's nod about its pivot never reads.
+  add(geo, m, paint, { part = P.BODY, pivot = null, ext = null, paintGeo = null, extSrc = null, hard = false, gloss = 0, skull = null, neck = false } = {}) {
     if (!paintGeo && !extSrc) geo = this.finer(geo); // (a paint or pose geometry must keep its vertices)
     const unit = geo.clone();
     const paintPos = (paintGeo || unit).attributes.position;
@@ -157,13 +163,15 @@ class Model {
       g.setAttribute('aCoat', new THREE.BufferAttribute(coat, 4));
     }
     g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1));
-    const pv = pivot || [0, 0, 0], piv = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { piv[i * 3] = pv[0]; piv[i * 3 + 1] = pv[1]; piv[i * 3 + 2] = pv[2]; }
+    const onSkull = part === P.HEAD && !neck && (skull ?? (this.skull || hard || this.hard));
+    const pv = pivot || [0, 0, 0], piv = new Float32Array(n * 3), pz = onSkull ? SKULL_Z : pv[2];
+    for (let i = 0; i < n; i++) { piv[i * 3] = pv[0]; piv[i * 3 + 1] = pv[1]; piv[i * 3 + 2] = pz; }
     g.setAttribute('aPivot', new THREE.BufferAttribute(piv, 3));
     const e = ext ? (extSrc || unit).clone().applyMatrix4(ext) : g;
     g.setAttribute('aExt', e.attributes.position.clone());
     g.setAttribute('aExtN', e.attributes.normal.clone());
     if (hard || this.hard) g.userData = { ...g.userData, hard: true }; // (a clone shares its source's userData)
+    gloss ||= this.sheen || 0; // (sheen: every part of the model shines that little, a raven's glossy plumage)
     if (gloss) g.userData = { ...g.userData, gloss };
     this.parts.push(g);
   }
@@ -185,10 +193,15 @@ class Model {
   // up: how high round the body the folded wing sits (radians up from the flank's midline)
   // R may be a function of the distance forward of the fold point, giving the body's radius there,
   // so a folded wing hugs a body that narrows toward the tail instead of standing off it.
-  wing(side, pivot, span, chord, thick, paint, fold, kind = 'round', R = chord, tilt = 0, foldLen = 1, front = span * 0.5 * foldLen, up = 0.3) {
+  // vee: the spread wing raised from the shoulder by that angle (a buzzard soaring in a shallow V).
+  // under: a painter for the underside of the spread wing, a sheet of its own just below the flight
+  // feathers (a spread wing shows its sheet's lower face from above, and a folded one its upper face
+  // outward, so one sheet can't be coloured differently above and below); folded, it lies inside the body.
+  wing(side, pivot, span, chord, thick, paint, fold, kind = 'round', R = chord, tilt = 0, foldLen = 1, front = span * 0.5 * foldLen, up = 0.3, vee = 0, under = null) {
     // A thin flight-feather layer, with a shorter, softly raised covert layer over its shoulder.
     // Both stay in the same animated part, preserving the species' spread-wing silhouette.
-    for (const coverts of [false, true]) {
+    for (const layer of under ? [0, 1, 2] : [0, 1]) {
+      const coverts = layer === 1, below = layer === 2;
       const shape = coverts ? 'round' : kind, source = wingShape(shape, side);
       const unit = source.clone(), paintGeo = source.clone(), paintPos = paintGeo.attributes.position;
       const spreadPos = unit.attributes.position;
@@ -201,7 +214,7 @@ class Model {
         }
       }
       unit.computeVertexNormals();
-      const ext = place([pivot[0] - chord * 0.25, pivot[1], pivot[2]], [0, 0, 0], [chord * 1.9, thick, span * 1.7]);
+      const ext = place([pivot[0] - chord * 0.25, pivot[1] - (below ? thick * 0.9 : 0), pivot[2]], [-side * vee, 0, 0], [chord * 1.9, below ? thick * 0.5 : thick, span * 1.7]);
       const g = source.clone(), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i), t0 = Math.abs(p.getZ(i));
@@ -222,13 +235,13 @@ class Model {
         const wrap = width * (coverts ? 0.2 + across * 0.72 * edge : across);
         const lift = coverts ? thick * (0.9 + Math.sin(Math.PI * t0) * (1 - 4 * across * across) * 0.6) : 0;
         const along = span * 1.2 * foldLen * t, lx = front - along, Rx = typeof R === 'function' ? R(lx) : R * (1 - 0.3 * t * t), th = up + wrap / Rx;
-        const r = Rx + y * thick * (coverts ? 0.8 : 1.2) + chord * 0.01 + lift;
+        const r = (Rx + y * thick * (coverts ? 0.8 : 1.2) + chord * 0.01 + lift) * (below ? 0.55 : 1);
         // Retain the body wrap and upright-body tilt, so the new layers don't stand off the flank.
         const ly = r * Math.sin(th) - along * 0.06, c = Math.cos(tilt), sn = Math.sin(tilt);
         p.setXYZ(i, fold[0] + lx * c - ly * sn, fold[1] + lx * sn + ly * c, side * r * Math.cos(th));
       }
       g.computeVertexNormals();
-      this.add(g, new THREE.Matrix4(), paint, { part: side > 0 ? P.WING_L : P.WING_R, pivot, ext, extSrc: unit, paintGeo });
+      this.add(g, new THREE.Matrix4(), below ? under : paint, { part: side > 0 ? P.WING_L : P.WING_R, pivot, ext, extSrc: unit, paintGeo });
       g.dispose(); unit.dispose(); paintGeo.dispose();
     }
   }
@@ -252,7 +265,7 @@ class Model {
     for (const p of this.parts) {
       const n = p.attributes.position.count;
       if (p.userData.hard) g.userData.hard.push([offset, offset + n]);
-      if (p.userData.hard || p.userData.gloss) g.userData.gloss.push([offset, offset + n, p.userData.gloss || 1]);
+      if (p.userData.hard && !p.userData.matte || p.userData.gloss) g.userData.gloss.push([offset, offset + n, p.userData.gloss || 1]); // (matte: antlers in velvet)
       offset += n;
     }
     return g;
@@ -348,7 +361,9 @@ function pinnaAt(m, at, r, rot, color, o = {}) {
 // than a sausage); keel: how far the chest drops between the forelegs. Both shape only the
 // underside, so the back keeps its line.
 // flatBack (0..1): the back stays level further toward the ends before rounding off (a deer's straight back), the underside as before.
-function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBulk = 0, fine = false, tuck = 0, keel = 0, flatBack = 0, haunchBulk = 0, arch = 0 }, paint, o = {}) {
+// hump (a share of the chest's depth): the topline alone raised to a peak over the forelegs and falling in one
+// straight line to the rump, dropping steeply in front into the neck (a bison's withers), the underside as before.
+function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBulk = 0, fine = false, tuck = 0, keel = 0, flatBack = 0, haunchBulk = 0, arch = 0, hump = 0 }, paint, o = {}) {
   const R = m.seg(fine === 3 ? 128 : fine === 2 ? 84 : fine ? 56 : 22), A = m.seg(fine === 3 ? 88 : fine === 2 ? 60 : fine ? 36 : 14), pos = [], idx = [], u = [];
   for (let i = 0; i <= R; i++) {
     const t = i / R, x = x0 + (x1 - x0) * t;
@@ -359,9 +374,10 @@ function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBu
     const wTop = flatBack ? Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 2.6 + flatBack * 5))) : w;
     const ry = (ry0 + (ry1 - ry0) * e) * w * (1 + bulk + hb * 0.4), ryTop = ry * (w ? wTop / w : 1), rz = (rz0 + (rz1 - rz0) * e) * w * (1 + bulk * 0.5 + hb), cy = cy0 + (cy1 - cy0) * e - sag * Math.sin(t * Math.PI);
     const waist = tuck * Math.exp(-(((t - 0.36) / 0.17) ** 2)), under = 1 - waist + keel * Math.exp(-(((t - 0.7) / 0.14) ** 2));
+    const hu = hump ? hump * ry1 * Math.min(1, Math.max(0, (t - 0.05) / 0.73)) ** 1.15 * smooth(1, 0.8, t) : 0;
     for (let j = 0; j <= A; j++) {
       const a = j / A * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), k = smooth(0.15, -0.55, c); // (0 on the back, 1 under the belly)
-      pos.push(x, cy + c * (flatBack && c > 0 ? ry + (ryTop - ry) * smooth(0, 0.7, c) : ry) * (1 + (under - 1) * k) + ar * smooth(-0.3, 0.7, c), sn * rz * (1 - waist * 0.3 * k));
+      pos.push(x, cy + c * (flatBack && c > 0 ? ry + (ryTop - ry) * smooth(0, 0.7, c) : ry) * (1 + (under - 1) * k) + (ar + hu) * smooth(-0.3, 0.7, c), sn * rz * (1 - waist * 0.3 * k));
       u.push(2 * t - 1, c, sn);
     }
   }
@@ -606,6 +622,14 @@ function headLoft(m, hp, hr, snout, sn, paint, muzzlePaint, o, hd) {
       w = smax(w, mz[2], rz * (o.muzzleBlend ?? 0.35)); // (muzzleBlend: how softly the muzzle's sides run back into the cheeks)
       if (x > jaw[0] && x < chin[0]) bot = Math.min(bot, jaw[1] + (chin[1] - jaw[1]) * (x - jaw[0]) / (chin[0] - jaw[0]));
     }
+    // (disc: a pig's snout, a straight wedge from the forehead down to a flat round disc at the tip,
+    // [disc half-height, half-width] as shares of the skull's ry and rz; no bulb, no stop, no button)
+    if (snout && o.disc && x >= hx) {
+      const t = (x - hx) / (x1 - hx), dh = ry * o.disc[0], dw = rz * o.disc[1];
+      const tt = (my + dh) + (hy + ry * 0.94 - my - dh) * (1 - t), bt = (my - dh) + (hy - ry * 0.72 - my + dh) * (1 - t);
+      top = smax(top, tt, ry * 0.12); bot = Math.min(bot, bt);
+      w = Math.max(w, dw + (rz * 0.78 - dw) * (1 - t) ** 1.6);
+    }
     if (i === 0 || i === R) { top = bot = (top + bot) / 2; w = 0; }
     const cy = (top + bot) / 2, h = Math.max(0, (top - bot) / 2); w = Math.max(0, w);
     // a little squarer than an oval in the muzzle (its sides and the line of the lips)
@@ -648,19 +672,84 @@ function headLoft(m, hp, hr, snout, sn, paint, muzzlePaint, o, hd) {
   m.headGeo = m.parts[m.parts.length - 1]; // (the head as built and painted, for marks laid on it: surfaceStrip)
 }
 
+// A horse's head (horse: the zebra builder's equids), from Commons photos of Exmoor ponies and the
+// horse's skull: one loft built along the face's own line, from the poll (t 0) to the muzzle tip
+// (t 1), never a skull ball with a face joined on. Side on: a straight front line from the broad
+// forehead to the nose; under it a big, flat cheek over a deep, round jowl behind and below the eye,
+// the lower jaw running forward from it, slimming to the chin groove; a short, deep muzzle with the
+// lips and chin filling out its end. Head on: widest across the forehead at the eyes, the cheeks
+// flat, narrowing in a wedge to the muzzle. f: { P (the poll, model x and y), ang (the face line's
+// angle, below 0 down), Lh (the head's length) }; `back` is how far behind the front line, z out to
+// the side, both shares of Lh. Paint gets u as headLoft's (u.x -1 at the poll to 1 at the nose).
+function horseFrame(f) {
+  // (muzzle: the face from the middle on drawn shorter (below 1) or longer, so a stubbier muzzle keeps the eyes, ears and jowl where they are)
+  const { P, Lh } = f, d = [Math.cos(f.ang), Math.sin(f.ang)], n = [-d[1], d[0]], mk = f.muzzle ?? 1;
+  const along = t => t < 0.55 ? t : 0.55 + (t - 0.55) * mk, back = a => a < 0.55 ? a : 0.55 + (a - 0.55) / mk;
+  return {
+    ...f, d, n, along,
+    at: (t, b, z = 0) => { const a = along(t); return [P[0] + Lh * (d[0] * a - n[0] * b), P[1] + Lh * (d[1] * a - n[1] * b), Lh * z]; },
+    local: p => { const x = p.x - P[0], y = p.y - P[1]; return [back((x * d[0] + y * d[1]) / Lh), -(x * n[0] + y * n[1]) / Lh, p.z / Lh]; },
+  };
+}
+// [t, top (behind the front line), depth, half-width across the top, across the bottom], shares of Lh
+const HORSE_HEAD = [
+  [0.00, 0.06, 0.14, 0.08, 0.07], [0.07, 0.02, 0.29, 0.09, 0.12], [0.17, 0.0, 0.44, 0.12, 0.165], [0.28, 0.0, 0.53, 0.175, 0.17],
+  [0.38, 0.0, 0.51, 0.205, 0.145], [0.5, 0.008, 0.44, 0.17, 0.125], [0.62, 0.012, 0.39, 0.14, 0.11], [0.74, 0.008, 0.34, 0.12, 0.102],
+  [0.82, 0.004, 0.32, 0.117, 0.1], [0.9, 0.004, 0.335, 0.125, 0.11], [0.96, 0.015, 0.325, 0.118, 0.106], [1.0, 0.04, 0.29, 0.1, 0.095],
+];
+function horseHead(m, f, paint, o, hd) {
+  const F = f.at ? f : horseFrame(f), prof = f.profile || HORSE_HEAD, { Lh, d, n } = F;
+  const row = t => { // (smooth through the table: Catmull-Rom)
+    let k = 0; while (k < prof.length - 2 && t > prof[k + 1][0]) k++;
+    const a = prof[Math.max(0, k - 1)], b = prof[k], c = prof[k + 1], e = prof[Math.min(prof.length - 1, k + 2)], s = Math.min(1, Math.max(0, (t - b[0]) / (c[0] - b[0]))), s2 = s * s, s3 = s2 * s;
+    return [1, 2, 3, 4].map(i => 0.5 * (2 * b[i] + (c[i] - a[i]) * s + (2 * a[i] - 5 * b[i] + 4 * c[i] - e[i]) * s2 + (3 * b[i] - a[i] - 3 * c[i] + e[i]) * s3));
+  };
+  const R = m.seg(o.detail ? 34 : 22), A = m.seg(o.detail ? 24 : 16), pos = [], idx = [], u = [];
+  const sq = o.horseSquare ?? 2.7; // (how square the cross-section: flat cheeks and a flat forehead)
+  const tipT = o.horseTip ?? 0.1;
+  for (let i = 0; i <= R; i++) {
+    const s = i / R, t = (1 - Math.cos(Math.PI * s)) / 2; // (rings closer at the ends, where it rounds off)
+    let [top, depth, wt, wb] = row(t);
+    // rounded off at the poll (softly, into the neck) and the muzzle's tip, both closing on the middle of the ring
+    // (horseTip: how much of the length the muzzle's end rounds off over; less gives a flatter, squarer end, a wildebeest's)
+    const k = Math.sqrt(Math.max(0, 1 - Math.max(0, (0.12 - t) / 0.12) ** 2)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 1 + tipT) / tipT) ** 2));
+    const mid = top + depth / 2, hh = depth / 2 * k; wt *= k; wb *= k;
+    const ux = 2 * t - 1, ur = Math.sqrt(Math.max(0, 1 - ux * ux));
+    for (let j = 0; j <= A; j++) {
+      const a = j / A * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), e = v => Math.sign(v) * Math.abs(v) ** (2 / sq);
+      const back = mid - e(c) * hh, w = wb + (wt - wb) * smooth(-0.9, 0.7, c), z = e(sn) * w;
+      // (the lips and chin reach on past the nostrils along the face: the muzzle's end slants back
+      // from the nose to the chin, as in profile photos, not square across the head's line)
+      const ts = t + (o.horseChin ?? 0.3) * smooth(0.72, 0.98, t) * (back - top);
+      const ta = F.along(ts), x = F.P[0] + Lh * (d[0] * ta - n[0] * back), y = F.P[1] + Lh * (d[1] * ta - n[1] * back);
+      pos.push(x, y, Lh * z);
+      u.push(ux, c * ur, sn * ur);
+    }
+  }
+  for (let i = 0; i < R; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const nm = g.attributes.normal, v = V(0, 0, 0); // (each ring's seam: one normal, or it shows)
+  for (let i = 0; i <= R; i++) { const a = i * (A + 1), b = a + A; v.set(nm.getX(a) + nm.getX(b), nm.getY(a) + nm.getY(b), nm.getZ(a) + nm.getZ(b)).normalize(); nm.setXYZ(a, v.x, v.y, v.z); nm.setXYZ(b, v.x, v.y, v.z); }
+  const unitG = new THREE.BufferGeometry(); unitG.setAttribute('position', new THREE.Float32BufferAttribute(u, 3));
+  m.add(g, new THREE.Matrix4(), typeof paint === 'function' ? paint : solid(paint), { ...hd, paintGeo: unitG });
+  m.headGeo = m.parts[m.parts.length - 1];
+  return F;
+}
+
 function quadruped(m, s, o) {
-  const L = s.len, H = o.H, leg = o.leg, W = o.wide ?? 1;
+  const L = o.bodyLen ?? s.len, H = o.H, leg = o.leg, W = o.wide ?? 1; // (bodyLen: a drawn length other than the sprite's len, which the simulation reads)
   const by = leg + H * 0.5;
   const base = grad(s.color, s.belly || s.color, -0.3, 0.5);
   // spotted coats (bobcat): small dark rosettes on the back and flanks
   const coat = o.coat ? o.coat(base) : o.dots ? dots(base, o.dots[0], o.dots[1], o.dots[2], { L, H, by }) : o.rosettes ? rosettes(s.color, s.dark, s.belly, s.chains, { L, H, by })
     : o.spots ? (u => (u.y > -0.35 && hash3(Math.round(u.x * 16), Math.round(u.y * 8), Math.round(u.z * 8)) > 0.7 ? col(o.spots) : base(u))) : base;
   loftBody(m, {
-    x0: -L * 0.47, x1: L * 0.45,
+    x0: -L * 0.47, x1: L * (o.front ?? 0.45), // (front: where the chest ends, as a share of the length; less pulls a bulging chest back under the neck)
     cy0: by + H * (o.hip ?? 0.02), cy1: by + H * (o.shoulder ?? 0.04),
     ry0: H * 0.52 * (o.haunch ?? 1), ry1: H * 0.54 * (o.chest ?? 1),
-    rz0: H * 0.42 * W, rz1: H * 0.41 * W, sag: H * (o.sag ?? 0.04), shoulderBulk: o.shoulderBulk ?? 0, fine: coat.coat ? o.coatFine ?? 1 : o.fine && !o.detail ? 2 : o.fine || false, // (a per-pixel coat needs only a smooth outline; coatFine: false keeps a small animal's plain one)
-    tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0,
+    rz0: H * 0.42 * W * (o.rumpW ?? 1), rz1: H * 0.41 * W, sag: H * (o.sag ?? 0.04), shoulderBulk: o.shoulderBulk ?? 0, fine: coat.coat ? o.coatFine ?? 1 : o.fine && !o.detail ? 2 : o.fine || false, // (a per-pixel coat needs only a smooth outline; coatFine: false keeps a small animal's plain one)
+    tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0, hump: o.hump ?? 0, // (rumpW: the hindquarters that much narrower side to side, a bison's)
   }, coat);
   if (o.extra) o.extra(m, { L, H, leg, by, W, coat });
   // legs: upper and lower segment, swinging from the hip
@@ -774,10 +863,12 @@ function quadruped(m, s, o) {
     tube(m, [root, mid, end], [[r * 1.45, r * 1.12], [r * 1.05, r * 0.9], [r * 0.85, r * 0.78]], nc, { ...hd, seg: o.neckSeg ?? (o.detail ? 14 : 10), sub: 3, capRings: 2 });
   }
   const sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28, 0];
+  m.skull = true; // (from here to the face, the head part rides the skull: Model.add)
   if (o.roundHead) { // (a ball for the skull and another for the muzzle, for a species the shaped head doesn't suit)
     m.ell(hp, hr, hc, hd);
     if (!o.noMuzzle) m.ell([sn[0] + o.snout * 0.3, sn[1], 0], [o.snout, hr[1] * 0.55, hr[2] * 0.58], o.muzzle || hc, hd);
-  } else headLoft(m, hp, hr, o.noMuzzle ? 0 : o.snout, sn, hc, o.muzzle, o, hd);
+  } else if (o.horse) m.horse = horseHead(m, o.horse, hc, o, hd); // (horse: a horse's long head along its face line; the builder's face() places the rest on m.horse)
+  else headLoft(m, hp, hr, o.noMuzzle ? 0 : o.snout, sn, hc, o.muzzle, o, hd);
   m.noseAt = [o.nose !== false ? sn[0] + o.snout * 1.22 + hr[1] * 0.2 : sn[0] + o.snout * 1.3, sn[1] + hr[1] * 0.1]; m.browAt = [hp[0] + hr[0] * 0.2, hp[1] + hr[1]]; // (for review tools)
   if (o.nose !== false) m.ell([sn[0] + o.snout * 1.22, sn[1] + hr[1] * 0.1, 0], [hr[1] * 0.2 * (o.noseSize ?? 1), hr[1] * 0.17 * (o.noseSize ?? 1), hr[1] * 0.22 * (o.noseSize ?? 1)], o.noseColor ?? '#1c1714', { ...hd, lo: true, gloss: 1 });
   eyes(m, hp, hr[0] * (o.eyeFwd ?? 0.42), hr[1] * 0.28, hr[2] * (o.eyeOut ?? 0.78), o.eyeR ?? Math.max(0.55, H * 0.045), P.HEAD, neck, o.eyeFar && !m.close ? o.eyeFar : o.eyeColor); // (eyeFar: a plain colour on the usual model, where a painted eye is a pixel or two: a herd animal's)
@@ -794,14 +885,15 @@ function quadruped(m, s, o) {
       if (side > 0) m.earMarks = { base: [base[0] + o.ear * (o.earWidth ?? 0.95) * 0.45, base[1]], tip: [tip[0], tip[1]] }; // (for review tools: the ear's front root and tip, side on)
       pinna(m, base, tip, o.ear * (o.earWidth ?? 0.95), ec, { ...look, shape: o.earShape ?? 'round', cup: o.earCup ?? 0.4, out: o.earTurn ?? 0.35 }); // (earTurn: how far the opening turns out to the side)
     } else {
-      const tip = [base[0] - o.ear * (o.earBack ?? 0.25), base[1] + o.ear, base[2] + side * o.ear * (o.earOut ?? 0.35)];
+      const tip = [base[0] - o.ear * (o.earBack ?? 0.25), base[1] + o.ear * (o.earRise ?? 1), base[2] + side * o.ear * (o.earOut ?? 0.35)]; // (earRise: how far the tip stands up; low for a cow's ears held out sideways)
       if (side > 0) m.earMarks = { base: [base[0] + o.ear * (o.earW ?? 0.32) * 2.2 * 0.45, base[1]], tip: [tip[0], tip[1]] }; // (for review tools, as for round ears)
       pinna(m, base, tip, o.ear * (o.earW ?? 0.32) * 2.2, ec, { ...look, shape: o.earShape ?? 'point', out: o.earTurn }); // (earTurn: the hollow turned out to the side, a deer's)
       if (o.tufts) m.limb(tip, [tip[0], tip[1] + o.ear * 0.35, tip[2]], o.ear * 0.05, o.ear * 0.01, s.dark, { ...hd, caps: false }); // (a lynx's tuft of hair)
     }
   }
   if (o.antlers) { m.hard = true; o.antlers(m, hp, hr, hd); m.hard = false; } // (antlers, horns, ossicones)
-  if (o.face) o.face(m, hp, hr, hd, sn);
+  if (o.face) o.face(m, hp, hr, hd, sn); // (a mane or beard laid along the neck passes neck: true)
+  m.skull = false;
   if (o.tail) o.tail(m, { L, H, leg, by, W, coat, part: P.TAIL });
 }
 
@@ -841,4 +933,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SCALE, SPH, SPH_HI, SPH_XL, cells, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

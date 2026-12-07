@@ -20,9 +20,9 @@ import { ActorView, animalViewRadius, pixelsPerUnit, perspectiveScale } from './
 import { carcassDecay, fitCarcass, Remains } from './carcass-decay.js';
 import { HeldAcorns } from './held-acorns.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
-import { wadeOrSwim, gait, headPose, huntPose, sprawlSwim, stumblePose, slopePose } from './actors-ground.js';
+import { wadeOrSwim, gait, headPose, huntPose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
-import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, perchLimb } from './actors-fly.js';
+import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
 
 const NONE = [];
@@ -31,7 +31,10 @@ import { reefHeight, munchTarget, munchPose } from './actors-reef.js';
 export { salmonLeap } from './actors-common.js';
 export { escapeSkip } from './actors-reef.js';
 
-const SPAR_FIT = { elk: 0.97, sambar: 0.86 }; // per antler type, as a share of the two heads' full reach
+// per antler type, as a share of the two heads' full reach. Measured (2026-12-05, s4.md): at the
+// 0.8 default fallow, red and roe stood face into face; at these their racks interlock (fallow palms
+// about half their points within reach of the other's) with the faces a clear gap apart.
+export const SPAR_FIT = { elk: 0.97, sambar: 0.86, palmate: 0.9, red: 0.85, roe: 0.95 };
 
 // Where an animal is drawn up and down, by mode: the first that applies (actors-*.js).
 function drawnHeight(A, c) {
@@ -187,10 +190,12 @@ export class Actors {
       snapPose(c);
       stumblePose(c);
       slopePose(c);
+      reachPose(this, c);
       plungePose(c);
       anchorPose(c);
       dabblePose(c);
       flightPose(c);
+      mantlePose(c);
       munchPose(c);
       perchLimb(this, c);
       branchPose(this, c);
@@ -213,7 +218,7 @@ export class Actors {
     for (const c of hide ? NONE : game.wildlife.carcasses || []) {
       const cdef = game.catalog.animals[c.sp];
       if (!cdef) continue;
-      const def = drawDef(cdef, c, game.month);
+      const def = drawDef(cdef, c, game.month); // (no day: a kill keeps hard antlers rather than regrowing them as it rots)
       const ageF = def.mature > 0 ? clamp(0.55 + 0.45 * c.age / (def.mature * 120), 0.55, 1) : 1;
       const sc = adultAnimalScale(def.sprite) * ageF, ground = w.heightAt(clamp(c.x, -BORDER, w.w + BORDER - 0.001), clamp(c.y, -BORDER, w.h + BORDER - 0.001)) * LEVEL; // (a kill out in the border lies on the border land)
       const yaw = -c.yaw, roll = c.side * Math.PI / 2;
@@ -327,14 +332,23 @@ export class Actors {
   warmAnimals(game, gl = null, camera = null, scene = null) {
     const F = this.fauna, state = game.wildlife.state, kinds = game.catalog.animals.map((def, k) => [def, k]).filter(([def]) => def);
     kinds.sort((a, b) => (state[b[1]]?.pop > 0) - (state[a[1]]?.pop > 0));
-    const waiting = kinds.flatMap(([def]) => drawLooks(def)), catalog = game.catalog;
+    const waiting = kinds.flatMap(([def]) => drawLooks(def, game.day)), catalog = game.catalog;
+    // (antlers through their year and winter coats change look by the day: every few game days the
+    // looks of the coming days join the queue, so a first cast or moult doesn't build mid-frame)
+    const seasonal = kinds.filter(([def]) => def.sprite.male?.antlers || def.sprite.winterCoat);
+    let lookedOn = game.day;
     const idle = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(() => f({ timeRemaining: () => 6 }), 50));
     // (one model per idle moment: the finest take tens of milliseconds)
     const step = () => {
       if (game.catalog !== catalog) return; // (another map was loaded)
       while (waiting.length && F.species.get(F.modelKey(waiting[0]))?.far) waiting.shift();
       const def = waiting[0];
-      if (!def) return;
+      if (!def) {
+        if (!seasonal.length) return;
+        if (game.day - lookedOn >= 4) { lookedOn = game.day; for (const [d] of seasonal) waiting.push(...drawLooks(d, game.day)); }
+        setTimeout(() => idle(step), 3000);
+        return;
+      }
       if (F.species.has(F.modelKey(def))) F.pool(def).distant();
       else {
         const p = F.pool(def);

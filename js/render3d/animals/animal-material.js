@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
+import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
 // the light wrap a little past the edge of the lit side and catch it as a soft rim where they turn
 // away from the eye (uFur: 1 for fur and feathers, less for scales and skin); creases see less
 // of the sky and a little less of the sun (vLight); eyes, and more faintly horns, hooves and noses,
-// catch a highlight of the sun and a glint of the sky above (vShine 2 and 1).
+// catch a highlight of the sun and a glint of the sky above (vShine 2 and 1); iridescent butterfly
+// wings a violet-blue sheen (vShine 3).
 const FAUNA_LIGHT = `
   varying vec3 vViewPosition;
   struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
@@ -27,7 +29,13 @@ const FAUNA_LIGHT = `
       float skyEdge = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 2.5 ) * ( 1.0 - saturate( dotNL + 0.35 ) ) * skyUp;
       reflectedLight.directDiffuse += skyEdge * uSkyRim * hemisphereLights[ 0 ].skyColor * BRDF_Lambert( mix( material.diffuseColor, vec3( 0.55 ), 0.5 ) );
     #endif
-    if ( vShine > 0.5 ) {
+    if ( vShine > 2.5 ) {
+      // Iridescent scales (vShine 3: a purple emperor's upperside): structural colour, so a broad
+      // violet-blue sheen near the mirror angle rather than a white glint; at other angles the wing
+      // shows its own dark ground.
+      vec3 halfway = normalize( directLight.direction + geometryViewDir );
+      reflectedLight.directDiffuse += light * vec3( 0.2, 0.11, 0.5 ) * pow( saturate( dot( geometryNormal, halfway ) ), 12.0 ) * saturate( dotNL * 3.0 );
+    } else if ( vShine > 0.5 ) {
       float eye = step( 1.5, vShine );
       vec3 halfway = normalize( directLight.direction + geometryViewDir );
       reflectedLight.directDiffuse += light * mix( 0.12, 0.7, eye ) * pow( saturate( dot( geometryNormal, halfway ) ), mix( 18.0, 70.0, eye ) ) * saturate( dotNL * 4.0 );
@@ -35,7 +43,7 @@ const FAUNA_LIGHT = `
   }
   void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
     reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor ) * vLight;
-    if ( vShine > 1.5 ) {
+    if ( vShine > 1.5 && vShine < 2.5 ) {
       vec3 up = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
       reflectedLight.indirectDiffuse += irradiance * 0.12 * smoothstep( 0.55, 0.9, dot( reflect( -geometryViewDir, geometryNormal ), up ) );
     }
@@ -89,11 +97,17 @@ const COAT_GLSL = `
     float core = mix(0.1, coatIn(d, 0.2) * (1.0 - spot), detail) * body;
     return mix(mix(base, mid, core), dark, ring);
   }
-  // cheetah and leopard cat: solid round spots under the belly line (A as for rosettes; B.x: spot radius)
+  // cheetah and leopard cat: solid round spots under the belly line (A as for rosettes; B.x: spot radius;
+  // B.y: how low the spots reach, a share of the depth below the axis, 0 for the belly line; a fallow
+  // deer's stop higher. B.z, B.w: a line along the flank at that height, that half width, in the spots'
+  // colour along the middle of the body, the fallow's; B.w 0 for none)
   vec3 coatDots(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
     vec2 g = coatAround(p, A), cell;
-    float d = length(coatJitter(g, 0.55, cell)), body = smoothstep(-0.6, -0.5, (p.y - A.x) / A.y);
-    return mix(base, dark, mix(3.14 * B.x * B.x, coatIn(d, B.x * (0.85 + coatHash(vec3(cell, 3.0)) * 0.3)), coatDetail(g.x)) * body);
+    float y = (p.y - A.x) / A.y, lo = B.y == 0.0 ? -0.55 : B.y;
+    float d = length(coatJitter(g, 0.55, cell)), body = smoothstep(lo - 0.05, lo + 0.05, y);
+    float spot = mix(3.14 * B.x * B.x, coatIn(d, B.x * (0.85 + coatHash(vec3(cell, 3.0)) * 0.3)), coatDetail(g.x)) * body;
+    float line = B.w > 0.0 ? coatIn(abs(y - B.z), B.w) * smoothstep(0.55, 0.3, abs(u.x + 0.05)) * smoothstep(0.0, 0.3, abs(p.z) / A.y) : 0.0;
+    return mix(base, dark, max(spot, line));
   }
   // small solid spots scattered in 3D (heads and legs): the surface cuts spheres of varied depth (A: cell size)
   vec3 coatSpots(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
@@ -390,7 +404,11 @@ export function faunaMaterial(motion) {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
     uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uFlap: { value: motion.flap },
-    uHead: { value: motion.head ?? 0.9 }, uWave: { value: motion.wave }, uWaveK: { value: motion.waveK }, uWaveHead: { value: motion.waveHead }, uWaveLen: { value: motion.waveLen },
+    uHead: { value: motion.head ?? 0.9 },
+    uDipA: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.base, ...motion.dip.poll] : [0, 0, 0, 0])) },
+    uDipB: { value: new THREE.Vector4(...(motion.dip ? [motion.dip.turn, motion.dip.tuck, motion.dip.stretch, motion.dip.band] : [0, 0, 0, 0])) },
+    uDipC: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.split, motion.dip.top, motion.dip.pitch] : [0, 0, 0, 0])) },
+    uDipD: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.hip, SPLAY, DIP_STRIDE] : [0, 0, 0, 0])) }, uWave: { value: motion.wave }, uWaveK: { value: motion.waveK }, uWaveHead: { value: motion.waveHead }, uWaveLen: { value: motion.waveLen },
     uVerticalWave: { value: motion.verticalWave ?? 0 }, uWaveMin: { value: motion.waveMin ?? 0.25 }, uWavePow: { value: motion.wavePow ?? 1 }, uWaveRest: { value: motion.waveRest ?? .35 }, uTongue: { value: motion.tongue ?? 0 }, uBend: { value: motion.bend ?? 0 },
     uSlither: { value: motion.slither?.amp ?? 0 }, uSlitherLen: { value: motion.slither?.len ?? 1 }, uSlitherNose: { value: motion.slither?.nose ?? 0 }, uSlitherBody: { value: motion.slither?.body ?? 1 },
     uFur: { value: motion.fur ?? 1 }, uSkyRim: skyRim,
@@ -426,6 +444,7 @@ export function faunaMaterial(motion) {
       ${motion.primate === 3 ? 'attribute vec3 aSwing; attribute vec3 aSwingN;' : ''}
       ${motion.canopyFeet ? 'attribute vec4 aGripA; attribute vec4 aGripB; attribute vec4 aGripC;' : ''}
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
+      uniform vec4 uDipA, uDipB, uDipC, uDipD; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll, the withers' height, the forehand's pitch; the hind hips, the forelegs' splay. neck-dip.js)
       uniform float uPrimate, uLength, uLeg, uBob, uTail, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
@@ -499,10 +518,75 @@ export function faunaMaterial(motion) {
         p = rotZ(p, ankle, s * wp); p.y += wp * H * 0.15 * (1.0 - cos(s));
         n = rotZ(n, vec3(0.0), t * top - (t + s) * w + s * wp);
       }
+      // A grazer's foreleg flexed in its dip (neck-dip.js, dipFold mirrors it): the knee forward, the cannon
+      // back, the hoof turned level again, its sole kept straight under the hip and raised by drop (the
+      // stalking fold above plants a paw forward, which here crept the hooves on every chew). Upper leg a,
+      // cannon b from 0.5 H x sin a = 0.35 H x sin b; a from the small-angle drop (within 4%).
+      void dipFold(inout vec3 p, inout vec3 n, float drop) {
+        float H = max(aPivot.y, 1e-3), a = sqrt(max(0.0, drop / H) / 0.607), b = asin(clamp(1.4286 * sin(a), -1.0, 1.0));
+        float top = 1.0 - smoothstep(H * 0.8, H * 1.1, p.y); // (none of the turn up inside the body)
+        float w = 1.0 - smoothstep(H * 0.4, H * 0.6, p.y), wp = 1.0 - smoothstep(H * 0.1, H * 0.2, p.y); // (the cannon; the hoof)
+        vec3 knee = rotZ(vec3(aPivot.x, H * 0.5, aPivot.z), aPivot, a);
+        vec3 ankle = rotZ(rotZ(vec3(aPivot.x, H * 0.15, aPivot.z), aPivot, a), knee, -(a + b));
+        p = rotZ(rotZ(p, aPivot, a * top), knee, -(a + b) * w);
+        p = rotZ(p, ankle, b * wp);
+        n = rotZ(n, vec3(0.0), a * top - (a + b) * w + b * wp);
+      }
       // Rotate lighting normals alongside each rigid part. Birds also flex the outer wing and
       // interpolate a compact resting tail into a modest flight fan; other fauna keep their poses.
+      // A grazer's neck dip (animals/neck-dip.js, dipPoint is this same bend: change both together).
+      // The neck curves down along an arc from its base (a bend, not a hinge: the mane stays on the
+      // outside of the curve), the body's front-top over the base goes down with it, and the head turns
+      // back at the carried poll, blended in over the neck's upper part so the whole jaw turns with it.
+      // the neck's bend alone (neck-dip.js bendAt): s along the neck from the base, stretched, v off its
+      // line; the line curves down by turn * g over BEND of the neck, then runs straight. Returns the angle.
+      float neckBend(inout vec2 q, float g, float h) {
+        vec2 B = uDipA.xy, u = uDipA.zw - B; float len = length(u); u /= len; vec2 nn = vec2(-u.y, u.x);
+        float s = dot(q - B, u), v = dot(q - B, nn);
+        if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len));
+        float lb = ${NECK_BEND.toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb;
+        float along = abs(k) > 1e-6 ? sin(a) / k : sb, down = abs(k) > 1e-6 ? (1.0 - cos(a)) / k : 0.0;
+        vec2 t = u * cos(a) - nn * sin(a), m = nn * cos(a) + u * sin(a);
+        q = B + u * along - nn * down + t * (s - sb) + m * v;
+        return a;
+      }
+      // A grazer's neck dip (neck-dip.js dipPoint, the same bend): uDipA base and poll; uDipB turn, tuck,
+      // stretch, band; uDipC the head's side of the poll and the withers' height.
+      void dipBend(inout vec3 p, inout vec3 n, float g, bool body) {
+        vec2 B = uDipA.xy, u = uDipA.zw - B; float len = length(u);
+        if (!body && aPivot.z > 0.5) { // (on the skull, model-core SKULL_Z: rigid, carried by the poll and turned with the head as one)
+          vec2 o = uDipA.zw; neckBend(o, g, 1.0);
+          float a = (uDipB.y - uDipB.x) * g, c = cos(a), sn = sin(a); vec2 dq = p.xy - uDipA.zw;
+          p.xy = o + vec2(dq.x * c - dq.y * sn, dq.x * sn + dq.y * c); n = rotZ(n, vec3(0.0), a);
+          return;
+        }
+        float h = body ? 0.0 : smoothstep(${HEAD_IN[0].toFixed(3)}, ${HEAD_IN[1].toFixed(3)}, dot(p.xy - uDipA.zw, uDipC.xy) / len);
+        float w = body ? smoothstep(B.x - uDipB.w * 0.3, B.x + uDipB.w * 0.5, p.x) * smoothstep(B.y, B.y + (uDipC.z - B.y) * 0.6, p.y)
+          : smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x);
+        if (w <= 0.0) return;
+        vec2 q = p.xy; float a = neckBend(q, g, h);
+        if (h > 0.0) {
+          vec2 o = uDipA.zw; neckBend(o, g, 1.0);
+          float tuck = uDipB.y * g * h, c = cos(tuck), sn = sin(tuck); vec2 dq = q - o;
+          q = o + vec2(dq.x * c - dq.y * sn, dq.x * sn + dq.y * c); a -= tuck;
+        }
+        p.xy = mix(p.xy, q, w); n = rotZ(n, vec3(0.0), -a * w);
+      }
+      // How far this instance dips its neck (the head slot over 1.5 carries 3 + r: neck-dip.js), 0 when it doesn't.
+      float dipR() { return aAnim.w > 1.5 && uDipB.w > 0.0 ? max(0.0, aAnim.w - 3.0) : 0.0; }
+      void animateRest(inout vec3 p, inout vec3 n);
+      // In a grazer's dip the forehand goes down (neck-dip.js forehand): the body, neck, head and tail
+      // turn nose down about the hind hips, and the forelegs fold so their hooves stay put (dipFold).
       void animatePart(inout vec3 p, inout vec3 n) {
+        animateRest(p, n);
+        float r = dipR();
+        if (r > 0.0 && uDipC.w > 0.0 && (aPart < 0.5 || (aPart > 4.5 && aPart < 5.5) || (aPart > 7.5 && aPart < 9.5))) {
+          float a = -uDipC.w * r; p = rotZ(p, vec3(uDipD.xy, 0.0), a); n = rotZ(n, vec3(0.0), a);
+        }
+      }
+      void animateRest(inout vec3 p, inout vec3 n) {
         if (aPart > 10.5) return; // (a snake's spine: see slither)
+        if (aPart < 0.5 && aAnim.w > 1.5 && aAnim.w - 3.0 > 0.0 && uDipB.w > 0.0) dipBend(p, n, aAnim.w - 3.0, true); // (the body: a grazer's shoulders, in its dip)
         float ph = animPhase(), gait = aAnim.y, fly = aAnim.z;
         // (below -1.5 the fly slot carries a crouching walker's drop instead, + 2: actors-ground.js headPose)
         float crouch = fly < -1.5 ? -fly - 2.0 : 0.0; if (crouch > 0.0) fly = 0.0;
@@ -510,6 +594,11 @@ export function faunaMaterial(motion) {
         float tuck = uBird * max(-fly, 0.0); fly = max(fly, -1.0 + uBird);
         // (above 1 on a bird: wings fully out and its legs reaching forward to land, by fly - 1:
         // actors-fly.js flightPose; nothing else puts a fly over 1)
+        // (from 2.5 up on a bird: in the air with its wings part shut, by fly - 3, and its legs still
+        // tucked: a bounding dip, a stoop, a plunge. actors-fly.js AIR. Before, folding the wings let
+        // the legs drop straight down, Cole 2026-12-06. From 4.5 up: standing on its legs with its
+        // wings part open by fly - 5, mantling over a catch, actors-fly.js STAND)
+        float stand = uBird * step(4.5, fly), air = uBird * step(2.5, fly) - stand; fly -= 3.0 * air + 5.0 * stand;
         float reach = uBird * clamp(fly - 1.0, 0.0, 1.0); fly = min(fly, 1.0);
         vec3 zero = vec3(0.0);
         bool wing = aPart > 5.5 && aPart < 7.5;
@@ -582,7 +671,12 @@ export function faunaMaterial(motion) {
             n.y -= derivative * dot(grip, n) / max(.2, 1.0 + grip.y * derivative);
             n = normalize(n);
           } else` : ''} {
+          // (a grazer's foreleg in its dip, neck-dip.js: its hip goes down with the forehand by hipTo, so
+          // the leg flexes by that much, keeping the hoof put, splays a touch, and is carried along)
+          float dr = aPart < 2.5 ? dipR() : 0.0; vec2 hipTo = vec2(0.0);
+          if (dr > 0.0) hipTo = rotZ(vec3(aPivot.xy, 0.0), vec3(uDipD.xy, 0.0), -uDipC.w * dr).xy - aPivot.xy;
           if (crouch > 0.0) foldLeg(p, n, crouch);
+          if (-hipTo.y > 0.0) dipFold(p, n, -hipTo.y);
           float off = (aPart < 1.5 || aPart > 3.5) ? 0.0 : 3.14159;
           ${motion.sprawl ? `
           // A sprawler (caiman, monitor): the upper leg runs out sideways, so the stride turns it fore
@@ -597,10 +691,12 @@ export function faunaMaterial(motion) {
           p = rotY(p, aPivot, yaw); n = rotY(n, zero, yaw);
           ` : `
           // (a negative fly is a leaping cat or fox, stretched out: forelegs reach forward, hind legs trail)
-          float fl = max(fly, 0.0), lp = max(-fly, 0.0);
-          float swing = sin(ph + off) * uLeg * gait * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
+          // (head down grazing on the move, short steps: a full stride swung the forelegs up into the dipped face)
+          float fl = max(max(fly, 0.0), air) * (1.0 - stand), lp = max(-fly, 0.0);
+          float swing = sin(ph + off) * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
           p = rotZ(p, aPivot, swing); n = rotZ(n, zero, swing);
           `}
+          if (dr > 0.0) { float sp = -sign(aPivot.z) * uDipD.z * dr; p = rotX(p, aPivot, sp); n = rotX(n, zero, sp); p.xy += hipTo; }
           }
           }
         } else if (tail) {
@@ -624,8 +720,16 @@ export function faunaMaterial(motion) {
           ${motion.billSweep ? 'float sweep = sin(ph * 1.6) * max(0.0, aAnim.w) * .45; p = rotY(p, aPivot, sweep); n = rotY(n, zero, sweep);' : ''}
           // (the turn fades out behind the pivot, so the neck's root, back in the shoulders, stays put
           // instead of rising through the back when the head dips: the cougar's stalk, Cole 2026-11-27)
-          float nod = -${motion.canopyFeet ? 'max(0.0, aAnim.w)' : 'aAnim.w'} * uHead * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);
-          p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
+          // (a grazer's dip, the slot over 1.5 carrying 3 + r: the neck swings down from its base, stretched a
+          // little where it must be, and the head turns back at the poll so the muzzle meets the grass:
+          // animals/neck-dip.js, whose dipPoint is this same bend. Head up, or any other slot, the old nod.)
+          float g = aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w;
+          if (aAnim.w > 1.5 && g > 0.0 && uDipB.w > 0.0) {
+            dipBend(p, n, g, false);
+          } else { // (head up, alert or bugling: the dip slot below 0 nods up too)
+            float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);
+            p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
+          }
         }
       }
     ` + shader.vertexShader

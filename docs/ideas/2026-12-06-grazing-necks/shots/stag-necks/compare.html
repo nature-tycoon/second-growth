@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset=utf-8><title>Stag necks: before and after</title><style>body{font:14px system-ui;background:#1d1f1b;color:#ddd;margin:16px}h2{margin:28px 0 6px}nav button{margin:2px;padding:4px 10px;background:#333;color:#ddd;border:1px solid #555;border-radius:4px;cursor:pointer}nav button.on{background:#6a7f3a}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row img{width:100%;border-radius:4px}.lbl{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#999;font-size:12px}</style>
+<h1>Stag necks: before and after</h1><p>Stags now have their doe's neck proportion.</p><nav>
+<button data-v="side" class=on>Side</button>
+<button data-v="headside">Head, side</button>
+<button data-v="quarter">Three-quarter</button>
+<button data-v="walk">Grazing on the move</button>
+</nav>
+<h2>Fallow buck</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="fallow-buck" data-t=before src="fallow-buck-side-before.jpg"><img data-k="fallow-buck" data-t=after src="fallow-buck-side-after.jpg"></div>
+<h2>Red deer stag</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="reddeer-stag" data-t=before src="reddeer-stag-side-before.jpg"><img data-k="reddeer-stag" data-t=after src="reddeer-stag-side-after.jpg"></div>
+<h2>Roe buck</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="roe-buck" data-t=before src="roe-buck-side-before.jpg"><img data-k="roe-buck" data-t=after src="roe-buck-side-after.jpg"></div>
+<h2>Black-tailed buck (PNW)</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="blacktail-buck" data-t=before src="blacktail-buck-side-before.jpg"><img data-k="blacktail-buck" data-t=after src="blacktail-buck-side-after.jpg"></div>
+<h2>Elk bull (PNW)</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="elk-bull" data-t=before src="elk-bull-side-before.jpg"><img data-k="elk-bull" data-t=after src="elk-bull-side-after.jpg"></div>
+<h2>Sambar stag (Sumatra)</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="sambar-stag" data-t=before src="sambar-stag-side-before.jpg"><img data-k="sambar-stag" data-t=after src="sambar-stag-side-after.jpg"></div>
+<h2>White-tailed buck (Atlanta, Chinandega)</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="whitetail-buck" data-t=before src="whitetail-buck-side-before.jpg"><img data-k="whitetail-buck" data-t=after src="whitetail-buck-side-after.jpg"></div>
+<script>document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("img[data-k]").forEach(i=>i.src=`${i.dataset.k}-${b.dataset.v}-${i.dataset.t}.jpg`)})</script>

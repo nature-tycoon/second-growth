@@ -29,12 +29,35 @@ function frog(m, s) {
 }
 
 function newt(m, s) {
-  const S = s.size, skin = grad(s.color, s.belly, -0.1, 0.3);
-  m.ell([0, S * 0.12, 0], [S * 0.3, S * 0.1, S * 0.12], skin);
-  m.ell([S * 0.35, S * 0.13, 0], [S * 0.13, S * 0.08, S * 0.1], skin, { part: P.HEAD, pivot: [S * 0.25, S * 0.12, 0] });
-  eyes(m, [S * 0.35, S * 0.13, 0], S * 0.06, S * 0.05, S * 0.07, S * 0.025, P.HEAD, [S * 0.25, S * 0.12, 0]);
-  m.limb([-S * 0.25, S * 0.12, 0], [-S * 0.85, S * 0.08, 0], S * 0.09, S * 0.02, skin, { part: P.TAIL, pivot: [-S * 0.25, S * 0.12, 0] });
-  const legs = [[S * 0.18, 1, P.LEG_FL], [S * 0.18, -1, P.LEG_FR], [-S * 0.18, 1, P.LEG_BL], [-S * 0.18, -1, P.LEG_BR]];
+  const S = s.size, skin = grad(s.color, s.belly, -0.62, 0.2), cy = S * 0.12; // (dark above and on the flanks, the orange only underneath)
+  // Trunk and tail are one skin: a little wider than deep through the body, narrowing through the hips
+  // while it stays as deep, into a tall, thin tail (flattened side to side, the swimming fin) that
+  // tapers to a point. (A round tube for a tail, fatter than the body's end, stood out of the hips as
+  // a cone, weald-fixes s5.) [x/S, half-height, half-width] from the tail tip to the neck, inside the head.
+  const K = [[-0.85, 0.004, 0.003], [-0.74, 0.03, 0.01], [-0.58, 0.055, 0.017], [-0.42, 0.068, 0.026], [-0.3, 0.072, 0.042],
+    [-0.2, 0.076, 0.068], [-0.06, 0.082, 0.098], [0.08, 0.082, 0.1], [0.2, 0.075, 0.086], [0.28, 0.064, 0.075], [0.34, 0.05, 0.06]];
+  const cr = (t, c) => {
+    const f = t * (K.length - 1), i = Math.min(K.length - 2, Math.floor(f)), u = f - i;
+    const p0 = K[Math.max(0, i - 1)][c], p1 = K[i][c], p2 = K[i + 1][c], p3 = K[Math.min(K.length - 1, i + 2)][c];
+    return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
+  };
+  {
+    const R = m.seg(26), A = m.seg(10), pos = [], uv = [], idx = [];
+    for (let i = 0; i <= R; i++) {
+      const t = i / R, x = cr(t, 0) * S, ry = i === 0 || i === R ? 0 : Math.max(0, cr(t, 1)) * S, rz = i === 0 || i === R ? 0 : Math.max(0, cr(t, 2)) * S;
+      const c0 = cy - S * 0.03 * smooth(-0.3, -0.85, x / S); // (the tail droops a little toward its tip)
+      for (let j = 0; j <= A; j++) { const a = j / A * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); pos.push(x, c0 + ca * ry, sa * rz); uv.push(2 * t - 1, ca, sa); }
+    }
+    for (let i = 0; i < R; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const unitG = new THREE.BufferGeometry(); unitG.setAttribute('position', new THREE.Float32BufferAttribute(uv, 3));
+    m.add(g, new THREE.Matrix4(), skin, { paintGeo: unitG }); // (the swim wave bends trunk and tail together)
+  }
+  // a broad, flat head, its back sunk into the neck
+  m.ell([S * 0.36, cy + S * 0.005, 0], [S * 0.13, S * 0.065, S * 0.095], skin, { part: P.HEAD, pivot: [S * 0.25, cy, 0] });
+  eyes(m, [S * 0.36, cy + S * 0.005, 0], S * 0.06, S * 0.04, S * 0.065, S * 0.022, P.HEAD, [S * 0.25, cy, 0]);
+  const legs = [[S * 0.18, 1, P.LEG_FL], [S * 0.18, -1, P.LEG_FR], [-S * 0.17, 1, P.LEG_BL], [-S * 0.17, -1, P.LEG_BR]];
   for (const [x, side, part] of legs) { const hip = [x, S * 0.1, side * S * 0.1]; m.limb(hip, [x + S * 0.05, S * 0.02, side * S * 0.24], S * 0.035, S * 0.03, skin, { part, pivot: hip }); }
 }
 

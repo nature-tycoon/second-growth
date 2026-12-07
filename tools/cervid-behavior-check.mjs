@@ -254,12 +254,14 @@ check('Rutting bachelors leave their group, find a distant harem and challenge i
   }
   assert.ok(bullFights >= 2, `harem bull challenged ${bullFights} times`);
 });
-check('Stags spar lightly the month either side of the rut, and nobody runs off beaten', () => {
-  for (const key of ['deer', 'elk']) for (const [month, expect] of [[4, false], [5, true], [9, true], [10, false]]) {
+check('Stags spar lightly the month either side of the rut once their antlers are clean, and nobody runs off beaten', () => {
+  // (5: 1 August, still in velvet (data/antler-year.js); 5.9: late August, clean)
+  for (const key of ['deer', 'elk']) for (const [month, expect] of [[4, false], [5, false], [5.9, true], [9, true], [10, false]]) {
     let light = 0, heavy = 0, fled = 0;
     for (const seed of [1, 2, 3]) {
       const g = setup(seed, 'pnw', month), wl = g.wildlife;
       const males = Array.from({ length: 4 }, (_, i) => spawn(g, key, true, 40.5 + i * 2, 30.5));
+      for (const m of males) m.age = 8 * DAYS_PER_YEAR; // (prime stags: a young one cleans his antlers a few days later)
       run(g, 10, () => {
         for (const a of wl.agents) a.thirst = 0;
         for (const m of males) {

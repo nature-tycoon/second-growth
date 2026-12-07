@@ -28,7 +28,7 @@ const PIT_MAX = 0.01;        // (share of a dug S's bed, 0.12 or more under the 
 const HEAD_MAX = 0.85;       // (as water-shape-check: a square stub reads about 0.75 or more)
 const HEAD_WET_MIN = 0.25;   // (not cut back to a dry stub; a shallow head draws about a third of its tile, its deep bed held by the pit case)
 const FIELD_MS = 40;         // (creekRibbon on a whole map; measured 2026-11-24 well under this)
-const SHORE_CEILING = { pnw: 0.02, amazon: 0.04, serengeti: 0.04, atlanta: 0.06, chinandega: 0.09, sumatra: 0.04, reef: 0 };
+const SHORE_CEILING = { pnw: 0.02, amazon: 0.04, serengeti: 0.04, atlanta: 0.06, chinandega: 0.09, sumatra: 0.04, reef: 0, weald: 0.03 };
 
 // The drawn water's depth at each corner (water-shape-check drawnWater): each water tile's level, carried
 // one ring onto the banks, each corner taking the highest level touching it, clamped to the ground at

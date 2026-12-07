@@ -115,7 +115,7 @@ export function plungePose(c) {
   if (st.plunge > 0.001) {
     const f = st.plunge * st.plunge * (3 - 2 * st.plunge), dives = def.behavior.fishing?.style === 'dive';
     c.posePitch -= (dives ? 1.25 : 0.4) * f;
-    if (dives) c.poseFly = st.fly * (1 - 0.85 * f);
+    if (dives) c.poseFly = AIR + st.fly * (1 - 0.85 * f); // (wings swept back, legs still tucked)
   }
 }
 
@@ -225,8 +225,22 @@ export function perchLimb(A, c) {
 //    The cycles run on the simulation's phase, so they keep time with the wingbeats and pause with it.
 const SOAR_BANK = 0.35; // (a circling hawk leans into its turn)
 const BANK_MAX = { soar: 0.5, bound: 0.4, swoop: 0.85, steady: 0.25 }, BANK_GAIN = { soar: 0.35, bound: 0.35, swoop: 0.7, steady: 0.3 };
-const FLARE_H = 1.4, REACH_H = 0.5, FLARE_PITCH = 0.5, FLARE_BEAT = 1.2, CLIMB_PITCH = 0.15;
+const FLARE_H = 1.4, REACH_H = 0.5, FLARE_PITCH = 0.5, FLARE_BEAT = 1.2, CLIMB_PITCH = 0.15, HOVER_PITCH = 0.4;
 const BOUND = { beats: 5, flap: 0.5, dip: 0.35 }, GLIDE = { beats: 11, flap: 0.36 };
+// Tumbling (trait tumbles, a raven): now and then, soaring or gliding, it rolls right over and comes
+// up level, one full turn over TUMBLE_S seconds, eased in and out; the next comes TUMBLE_GAP later.
+const TUMBLE_S = 0.9, TUMBLE_GAP = [10, 30];
+// The fly slot from 2.5 up (AIR + how open its wings are) is a bird in the air with its wings part
+// shut and its legs still tucked: a bounding dip, a stoop, a plunge (animal-material.js). Folding the
+// wings by a plain fly under 1 also let its legs down, so a bounding jay or a diving bird flew with
+// its legs hanging straight out (Cole, 2026-12-06). wingsOpen reads any fly slot back as the wings'
+// opening, 0 to 1 (silhouettes, checks).
+// From 4.5 up (STAND + opening) it stands on its legs with its wings part open: mantling.
+export const AIR = 3, STAND = 5;
+export const wingsOpen = fly => clamp(fly >= STAND - 0.5 ? fly - STAND : fly >= AIR - 0.5 ? fly - AIR : fly, 0, 1);
+// A stoop (a.stoop in a hunt, sim/animal-life.js): the wings swept half shut and held, nose down,
+// legs tucked; in its last moment, the strike, the feet are thrown forward (reach) and the wings open.
+const STOOP_SHUT = 0.55, STOOP_PITCH = 0.5, STRIKE = 0.85;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
 export function flightPose(c) {
@@ -250,9 +264,15 @@ export function flightPose(c) {
   // Climbing away (taking off, or out over the crowns), it beats harder too.
   const powerTo = flying && !soaring && !a.passing && !landing ? clamp(((st.birdVy || 0) - 0.2) / 1.3, 0, 1) : 0;
   st.power += (powerTo - st.power) * Math.min(1, k * 2);
-  const effort = Math.max(st.flare, st.power * 0.6);
+  // Hovering over its prey before the drop (a buzzard, trait hovers): beating hard, body raised.
+  st.hover = (st.hover || 0) + ((a.hunt?.hover ? 1 : 0) - (st.hover || 0)) * Math.min(1, k * 3);
+  // Stooping on its prey: eased in, and out quickly once it has struck or broken off.
+  const stoopTo = a.state === 'hunt' && flying ? a.stoop || 0 : 0;
+  st.stoop = (st.stoop || 0) + (stoopTo - (st.stoop || 0)) * Math.min(1, k * (stoopTo > (st.stoop || 0) ? 8 : 3));
+  const stoop = st.stoop * st.stoop * (3 - 2 * st.stoop), strike = smooth(STRIKE, 1, st.stoop);
+  const effort = Math.max(st.flare, st.power * 0.6, st.hover * 0.7);
   // Its style, in cruising flight only.
-  const cruising = flying && st.fly > 0.9 && !soaring && !a.passing && !(a.stoop > 0) && !comingIn && a.fishing == null;
+  const cruising = flying && st.fly > 0.9 && !soaring && !a.passing && !(a.stoop > 0) && !comingIn && a.fishing == null && !a.hunt?.hover;
   const styled = style === 'bound' || style === 'soar' && !a.carry ? 1 : 0;
   st.styleW += ((cruising ? styled * (1 - effort) : 0) - st.styleW) * Math.min(1, k * 1.5);
   const cyc = style === 'bound' ? BOUND : GLIDE;
@@ -260,9 +280,9 @@ export function flightPose(c) {
   const u = st.cycle, rest = smooth(cyc.flap, cyc.flap + 0.08, u) * (1 - smooth(0.92, 1, u)) * st.styleW;
   const fold = style === 'bound' ? rest : 0, glide = style === 'soar' ? rest : 0;
   // The wing clock: faster with effort, still while folded, eased to level in a glide.
-  st.wing += dP * (1 + FLARE_BEAT * effort) * (1 - fold) * (1 - glide);
+  st.wing += dP * (1 + FLARE_BEAT * effort) * (1 - fold) * (1 - glide) * (1 - stoop * (1 - strike));
   if (glide > 0.001) { const half = Math.PI / (mo.flap || 1); st.wing += (Math.round(st.wing / half) * half - st.wing) * Math.min(1, k * 2) * glide; }
-  else if (effort < 0.01 && fold < 0.01 && frameDt > 0) {
+  else if (effort < 0.01 && fold < 0.01 && stoop < 0.01 && frameDt > 0) {
     const off = st.wing - src, whole = Math.ceil(off / beat - 1e-6) * beat;
     st.wing += Math.min(whole - off, frameDt * 2);
   }
@@ -277,14 +297,39 @@ export function flightPose(c) {
       : clamp(-st.turnRate * BANK_GAIN[style], -BANK_MAX[style], BANK_MAX[style]) * clamp(st.fly, 0, 1) * (1 - 0.6 * st.flare);
     st.bank = (st.bank || 0) + (bankTo - (st.bank || 0)) * Math.min(1, k * (soaring ? 1 : 0.7));
   }
+  if (trait(def, 'tumbles')) {
+    const free = flying && (soaring || cruising) && !landing && !a.carry && !a.prey;
+    const wait = n => TUMBLE_GAP[0] + ((a.id * 0.618 + n * 0.382) % 1) * (TUMBLE_GAP[1] - TUMBLE_GAP[0]); // (each bird its own rhythm, no random draw)
+    st.tumbleIn ??= wait(0) * 0.4;
+    if (st.roll == null) {
+      if (free && frameDt > 0 && (st.tumbleIn -= frameDt) <= 0) { st.tumbles = (st.tumbles || 0) + 1; st.roll = 0; st.tumbleIn = wait(st.tumbles); }
+    } else if ((st.roll += frameDt / TUMBLE_S) >= 1) st.roll = null; // (a whole turn: it ends level, as it began)
+    else c.poseRoll += (a.id % 2 ? 1 : -1) * Math.PI * 2 * smooth(0, 1, st.roll);
+  }
   // The flare: nose up, wings open and beating, legs forward in the last half tile (not while carrying a catch in its feet).
-  c.posePitch += (st.flarePitch = FLARE_PITCH * st.flare + CLIMB_PITCH * st.power);
+  c.posePitch += (st.flarePitch = FLARE_PITCH * st.flare + CLIMB_PITCH * st.power + HOVER_PITCH * st.hover) - STOOP_PITCH * stoop * (1 - strike);
   // (a duck coming down onto the water lands feet first, then tucks them: the flare wins over the
   // afloat tuck, dabblePose, until it is down)
-  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.flare > 0.002 || fold > 0.002)) {
+  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.flare > 0.002 || fold > 0.002 || stoop > 0.002)) {
     const reach = a.prey ? 0 : // (its catch in its feet, carried or eaten where it lands)
-       st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap));
-    const open = Math.max(st.fly, st.flare) * (1 - 0.85 * fold);
-    c.poseFly = reach > 0.001 ? 1 + reach : open;
+       Math.max(st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap)), strike);
+    const open = Math.max(st.fly, st.flare) * (1 - 0.85 * fold) * (1 - STOOP_SHUT * stoop * (1 - strike));
+    // (in the air, legs tucked whatever the wings do; on the ground, as before)
+    c.poseFly = reach > 0.001 ? 1 + reach : flying && open < 0.999 ? AIR + open : open;
   }
+}
+
+// Mantling (decision 0012): a raptor or owl on the ground or its perch with a catch in its feet (its
+// meal, or the moment after the strike) hunches over it, wings half open and drooped round it, body
+// tipped forward, and tears at it (eating-pose.js pluckHead). Drawing only.
+const MANTLE_OPEN = 0.45, MANTLE_PITCH = 0.25;
+export function mantlePose(c) {
+  const { a, def, st, mo, k, flying } = c;
+  if (def.move !== 'fly' || !mo.bird) return;
+  const on = !flying && !!a.prey && !a.prey.fish && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle');
+  st.mantle = (st.mantle || 0) + ((on ? 1 : 0) - (st.mantle || 0)) * Math.min(1, k * 3);
+  if (st.mantle < 0.002) return;
+  const m = st.mantle * st.mantle * (3 - 2 * st.mantle);
+  c.posePitch -= MANTLE_PITCH * m;
+  if (c.poseFly == null && st.fly < MANTLE_OPEN * m) c.poseFly = STAND + MANTLE_OPEN * m; // (wings out, legs standing)
 }

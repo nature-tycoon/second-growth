@@ -26,6 +26,7 @@ import { WildlifeBeavers } from './wildlife-beavers.js';
 import { WildlifeIntent } from './wildlife-intent.js';
 import { WildlifeWater } from './wildlife-water.js';
 import { WildlifeMove } from './wildlife-move.js';
+import { markGrazeWalk, grazeWalking, GRAZE_PACE } from './graze-walk.js';
 import { Animal, standable } from './wildlife-shared.js';
 import { isAnimalState } from './animal-states.js';
 import { acornArrive, cacheUpdate } from './acorn-caching.js';
@@ -141,7 +142,7 @@ export class Wildlife {
           else a.drinkT = 0;
         }
       }
-      const sp = paceNow(def, a) * dt * (a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up; waders step slowly
+      const sp = paceNow(def, a) * dt * (grazeWalking(a) ? GRAZE_PACE : a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up, unless grazing on a few steps (graze-walk.js); waders step slowly
       if (a.state !== 'hunt' && a.state !== 'flee' && a.state !== 'play' && a.state !== 'walk' && a.run) a.run = null;
       if (a.dash && a.state !== 'walk') a.dash = null; // (a longtom's dash ends with its escape swim)
       switch (a.state) {
@@ -159,7 +160,7 @@ export class Wildlife {
             break;
           }
           if (a.move === 'fly' && a.alt > 0) a.alt = Math.max(0, a.alt - dt * 3); // settle to the ground (or a branch) after landing
-          if (a.wait <= 0) this.chooseTarget(a, def);
+          if (a.wait <= 0) { this.chooseTarget(a, def); markGrazeWalk(this, a, def); }
           break;
         case 'walk':
           // (a family lead stands and looks back for one lagging: animal-trails.js)
@@ -224,7 +225,7 @@ export class Wildlife {
           // (hunger counts from the end of the meal: a long meal doesn't use up the time it lasts)
           if (a.feedT <= 0) { // then a rest
             if (a.carcass != null && a.move === 'fly') a.birdGround = false; // (up off the ground where it ate: feedAt)
-            a.state = 'idle'; a.wait = 1 + simRandom() * 2; a.feedAt = null; a.carcass = null; a.prey = null; a.hunger = 0;
+            a.state = 'idle'; a.wait = 1 + simRandom() * 2; a.feedAt = null; a.carcass = null; a.hunger = a.prey?.hungerRuns ? Math.max(0, a.hunger - 1) : 0; a.prey = null;
           }
           break;
         case 'leave':
@@ -257,7 +258,7 @@ export class Wildlife {
   // -------------------------------------------------------------- persistence
   serialize() {
     return {
-      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, acorn: a.acorn ? { ...a.acorn } : a.acorn, path: null })),
+      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, acorn: a.acorn ? { ...a.acorn } : a.acorn, path: null })),
       nextId: this.nextId,
       state: this.state.map(s => ({ discovered: s.discovered, lastYear: s.lastYear, blockedNotified: s.blockedNotified, births: s.births, residents: s.residents, since: s.since, lostNoted: s.lostNoted })),
       salmon: this.salmon, dams: this.dams,

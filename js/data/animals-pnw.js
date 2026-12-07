@@ -38,11 +38,12 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 0.7, SHRUB: 1, YOUNG_FOREST: 0.9, RIPARIAN: 0.85, MATURE_FOREST: 0.45, INVASIVE: 0.25, FARM: 0.05, MARSH: 0.2 });
-    def({ key: 'deer', kg: 55, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'Black-tailed deer', sci: 'Odocoileus hemionus columbianus', group: 'Mammals', move: 'ground',
+    // antlerYear (black-tails cast in February and March, clean by early September)
+    def({ key: 'deer', antlerYear: [112, 49, 8], kg: 55, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'Black-tailed deer', sci: 'Odocoileus hemionus columbianus', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 45, max: 14, minK: 1.5, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.35, breed: [2, 3], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 4, 0.3) * (0.6 + 0.4 * Math.min(1, W.browse[i])),
       sprite: { kind: 'deer', slender: true, len: 34, h: 16, leg: 16, color: '#8a6a48', belly: '#c9b595', dark: '#3a2c20', tailTop: '#1f1914',
-        male: { len: 37, h: 18, leg: 17, antlers: 'mule', neckWidth: 0.23 }, maleName: 'adult buck' },
+        male: { len: 37, h: 18, leg: 17, antlers: 'mule' }, maleName: 'adult buck' },
       desc: 'Coastal mule deer. Browses shrubs along forest edges and hides fawns in tall grass.',
       hint: 'A patchwork of shrubs, young forest and meadow. Fences stop deer from wandering in.' });
   }
@@ -58,7 +59,7 @@ export default function buildPnwAnimals(def) {
       sprite: { scale: 0.85, kind: 'deer', slender: true, len: 48, h: 22, leg: 22, color: '#a3865f', belly: '#4f3a2a', dark: '#4a3322', neck: '#4f3a28', rump: '#d9c6a0',
         depth: 0.9, neckWidth: 0.2, headSize: 1.15, snoutLen: 1.3, muzzleDepth: 0.56, muzzleWidth: 0.46, earSize: 1.2, legs: '#3e2c1f', tailLen: 0.5, tailW: 0.7, tailTop: '#d9c6a0', // (elk: a pale tan body over a dark belly, a long body, a long straight face, smaller ears, dark legs, a short pale tail on the pale rump)
         face: { brow: 0.15, bridge: 0.2, ring: 0.1, tear: 0.4, band: 0, chin: 0.25, spot: 0, throat: 0, grey: 0.1 },
-        male: { len: 52, h: 24, leg: 23, antlers: 'elk', neckWidth: 0.26 }, maleName: 'adult bull' },
+        male: { len: 52, h: 24, leg: 23, antlers: 'elk' }, maleName: 'adult bull' },
       desc: 'The largest elk in North America. Herds graze meadows and shelter in old forest.',
       hint: 'Large native meadows beside forest.' });
   }

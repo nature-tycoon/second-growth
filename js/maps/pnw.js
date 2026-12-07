@@ -137,7 +137,9 @@ export default {
     ambience: {
       // bees and butterflies at the flowers (pollinators.js): western tiger swallowtail, mourning cloak, yellow-faced bumblebee
       pollinators: [{ sprite: { kind: 'butterfly', size: 10, color: '#f0cc2a', vein: '#1a1612', spots: '#3a6ad0', tails: true, show: 1 }, w: 2 },
-        { sprite: { kind: 'butterfly', size: 9, show: 1, plain: true, color: '#4a2626', vein: '#e8d890', edge: 0.08 }, w: 1 },
+        { sprite: { kind: 'butterfly', size: 9, show: 1, wings: 'eyed', color: '#4a1c1e', vein: '#ecdc94', body: '#1c1210', edge: 0.075,
+          rim: { color: '#4a86e8', at: 0.13, r: 0.022, n: 26 },
+          under: '#3a2c26', underVein: '#d8c880' }, w: 1 },
         { sprite: { kind: 'bee', size: 5, color: '#e8c02a', dark: '#1a1612', show: 1.32 }, w: 4 }],
       leaves: [0, 0.05, 1, 0.08], fluff: [0.55, 1, 0.3, 0], mist: [0.3, 0, 0.45, 0.55],
       leafColors: ['#d89a2a', '#c8602a', '#e0b83a', '#a8482a', '#b8903a'],

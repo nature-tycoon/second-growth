@@ -10,6 +10,7 @@ import { BIRDS, bird } from './birds.js';
 import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
+import { neckDip } from './neck-dip.js';
 import { howlerRig } from '../howler-motion.js';
 import { canopyWalkerBends, isCanopyWalker } from '../canopy-walker-profile.js';
 import { trait, climbStyle } from '../../data/animal-kinds.js';
@@ -85,6 +86,7 @@ export function buildSpecies(def, { close = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
+  mo.dip = close ? null : neckDip(def, geo, mo.eye, mo.len); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge

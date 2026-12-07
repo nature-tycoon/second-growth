@@ -47,6 +47,9 @@
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
 //   crossesGround  a climber that comes down and walks over open ground to the next tree when its
 //                 canopy is only a lone tree or a few: primates (canopy-links.js groundCrossing)
+//   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
+//                 turned to it, for a moment before it drops: buzzards (animal-life.js circle phase;
+//                 drawn beating hard, body raised: actors-fly.js flightPose)
 //   jinks         a runner that escapes by cutting hard to one side as its hunter closes in, so the
 //                 faster hunter overshoots: hares, gazelles, impala, deer (animal-life.js, decision 0026)
 //   freezes      small prey that lives by cover: with a hunter in view but not yet close it freezes,
@@ -73,6 +76,9 @@
 //   wades         a bird that stands and feeds in the shallows, legs in the water, stepping
 //                 about and striking at its feet: herons, cranes, dippers (animal-terrain.js
 //                 shallowsFor, wildlife-water.js wade; drawn legs-deep: animal-model.js wadeDepth)
+//   talons        a bird that takes prey in its feet (raptors, owls): with no `carries` list of its own,
+//                 it carries off prey up to 0.6 of its weight to a perch and eats heavier prey where it
+//                 fell, mantled over it (bird-behavior.js carryCatch, liftable)
 //
 // Traits set on a species only (no kind default):
 //   wallow        { size, rut }: it wears a wallow in damp ground, `size` how big a dish (1 for an
@@ -80,6 +86,8 @@
 //   leaps         a canopy walker that leaps the gap between crowns in an arc (canopy-motion.js)
 //   ranges        a hunter whose range runs over the neighbouring land too: while none live here,
 //                 one crosses the farm now and then, hunts a few days and moves on (wildlife-population.js)
+//   tumbles       soaring or gliding, now and then it rolls right over and comes up level (a raven;
+//                 drawing only: actors-fly.js flightPose)
 //   carrionSoar   hungry with no carcass in sight, it goes up and searches from the soar (bird-behavior.js)
 //   cleans        keeps a cleaning station: picks parasites off reef fish that come to it (animal-foraging.js)
 //   surfaceFish   a fish of the open water near the surface, the kind seabirds come up with (fishing.js)
@@ -95,16 +103,23 @@
 //                 the rain; a stranded fish without it dies as its pool dries (fish-wriggle.js)
 //   fishDepth     how much water a river fish keeps to, in height levels (waterline.js fishDepth;
 //                 default FISH_DEPTH): at least its drawn body's height, so it never shows its back
+//   neckDip       false: a grazer that doesn't lower its neck to the grass (an elephant takes it with its
+//                 trunk); it keeps the old nod (render3d/animals/neck-dip.js)
+//   antlerYear    [cast, clean, spread]: an antlered male's year, in days of the game year (0 = 1 March,
+//                 ten a month): he casts on `cast`, regrows in velvet and is clean and hard on `clean`,
+//                 each animal up to `spread` days later (young ones later still). Drawing, and whether
+//                 he spars (data/antler-year.js). Must leave every rack hard through the rut.
 
 const graze = { idleEat: 'graze' }, nibble = { idleEat: 'nibble' }, firm = { firmSkin: true };
 const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
-  deer: { ...graze, jinks: true }, rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: graze, agouti: graze,
-  gazelle: { ...graze, jinks: true }, impala: { ...graze, jinks: true }, buffalo: graze, warthog: graze,
+  deer: { ...graze, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
+  rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: graze, agouti: graze,
+  gazelle: { ...graze, jinks: true }, impala: { ...graze, jinks: true }, antelope: graze, buffalo: graze, warthog: graze, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true }, wildebeest: { ...graze, floats: true }, // (the migrating herds swim the river)
-  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm }, hippo: { ...graze, ...firm, floats: true },
+  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
   turtle: { ...nibble, ...firm, floats: true }, beaver: { ...nibble, floats: true }, ostrich: nibble,
   otter: { floats: true }, frog: { ...firm, floats: true }, newt: { ...firm, floats: true },
   caiman: { ...firm, floats: true }, snake: { ...firm, floats: true, scaresSmallBirds: true, swallowsWhole: true },
@@ -123,7 +138,7 @@ export const KIND_TRAITS = {
   heron: { perches: false, sitsInCrowns: false, wades: true }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true },
   secretary: { groundFeed: true, flightStyle: 'soar', flightBout: 'still' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
   macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss', flightStyle: 'bound' },
-  owl: { nestHole: true, scaresSmallBirds: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, flightStyle: 'soar' },
+  owl: { nestHole: true, scaresSmallBirds: true, talons: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, talons: true, flightStyle: 'soar' },
   vulture: { flightStyle: 'soar', flightBout: 'soar' },
 };
 
@@ -136,4 +151,4 @@ export const FLIGHT_BOUTS = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'w
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons';

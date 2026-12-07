@@ -9,9 +9,9 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}article
 @media(max-width:850px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){main{grid-template-columns:1fr}}
 </style>
 <h1>Animal close-ups</h1>
-<p>Each animal at the game's closest zoom, under the game's midday lights and shadows (sky and ground fill, the sun from the game's default direction, the same tone mapping) and seen from the game's camera angle. For before and after comparisons: the frames are fixed. <code>?species=map:key,…</code> picks the animals; the zoom framings show them at the game's own scale.</p>
-<label>View <select id="view"><option value="game">Game camera</option><option value="side">Side</option><option value="front">Head on</option><option value="quarter">Three-quarter, head on</option><option value="rear">Three-quarter from behind</option></select></label>
-<label>Pose <select id="pose"><option value="rest">Standing</option><option value="walk">Walking</option><option value="graze">Head down</option><option value="crop">Eating: cropping</option><option value="browse">Eating: browsing a tree</option><option value="hand">Eating: hand to mouth</option><option value="snap">Eating: fish nose-down</option><option value="fly">Flying</option><option value="stalk">Stalking (crouched)</option><option value="spring">Pounce: springing</option><option value="air">Pounce: mid-air</option><option value="land">Pounce: landing</option></select></label>
+<p>Each animal at the game's closest zoom, under the game's midday lights and shadows (sky and ground fill, the sun from the game's default direction, the same tone mapping) and seen from the game's camera angle. For before and after comparisons: the frames are fixed. <code>?species=map:key,…</code> picks the animals (<code>map:pollinator0</code>: a map's own bees and butterflies); the zoom framings show them at the game's own scale.</p>
+<label>View <select id="view"><option value="game">Game camera</option><option value="side">Side</option><option value="front">Head on</option><option value="quarter">Three-quarter, head on</option><option value="rear">Three-quarter from behind</option><option value="below">From below (a bird overhead)</option><option value="above">From above (a bird in flight below the camera)</option></select></label>
+<label>Pose <select id="pose"><option value="rest">Standing</option><option value="walk">Walking</option><option value="graze">Head down</option><option value="crop">Eating: cropping</option><option value="grazewalk">Grazing on the move</option><option value="browse">Eating: browsing a tree</option><option value="hand">Eating: hand to mouth</option><option value="snap">Eating: fish nose-down</option><option value="fly">Flying</option><option value="stalk">Stalking (crouched)</option><option value="spring">Pounce: springing</option><option value="air">Pounce: mid-air</option><option value="land">Pounce: landing</option></select></label>
 <label>Model <select id="model"><option value="detail">Detailed</option><option value="close">Close-up</option></select></label>
 <label>Framing <select id="framing"><option value="fit">Fill the frame</option><option value="game">Game's closest zoom</option><option value="normal">Game's usual zoom</option><option value="wide">Zoomed out</option><option value="head">The head</option></select></label>
 <label>Light <select id="light"><option value="day">Midday</option><option value="golden">Golden hour</option></select></label>
@@ -19,8 +19,9 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}article
 <script type="module">
 import * as THREE from 'three';
 import {adultAnimalScale} from '../js/render3d/animal-scale.js';
-import {loadAnimals,ANIMALS,maleLook} from '../js/data/animals.js';
+import {loadAnimals,ANIMALS,maleLook,drawDef,isMale} from '../js/data/animals.js';
 const revision=Date.now(),{buildSpecies,faunaMaterial}=await import('../js/render3d/fauna.js?closeup='+revision);
+const {DIP_SLOT,dipRamp,reachFor,dipPoint}=await import('../js/render3d/animals/neck-dip.js'); // (a grazer's neck dip, as reachPose draws it on level ground)
 const query=new URLSearchParams(location.search);
 const wanted=(query.get('species')||'serengeti:lion,serengeti:zebra,amazon:jaguar,pnw:elk,pnw:bear,sumatra:gajah,amazon:macaw,amazon:howler,pnw:deer').split(',').map(s=>s.split(':'));
 const controls=Object.fromEntries(['view','pose','light','framing'].map(id=>[id,document.getElementById(id)]));
@@ -42,11 +43,15 @@ const byMap=new Map();for(const [map,key,sex]of wanted){if(!byMap.has(map))byMap
 for(const [map,keys]of byMap){
  loadAnimals((await import(`../js/data/animals-${map}.js?closeup=${revision}`)).default);
  for(const want of keys){
-  const [key,sex]=want.split(':'),found=ANIMALS.find(d=>d.key===key),def=found&&sex==='male'?maleLook(found):found;if(!def)continue;
-  const {geo,motion}=buildSpecies(def,{close}),anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();
+  const [key,sex]=want.split(':');let found=ANIMALS.find(d=>d.key===key);
+  if(!found&&/^pollinator\d+$/.test(key)){const e=(await import(`../js/maps/${map}.js`)).default.look.ambience?.pollinators?.[+key.slice(10)];if(e?.sprite)found={key,name:`${map} pollinator ${key.slice(10)}`,sprite:e.sprite};} // (map:pollinator0: a map's unsimulated bees and butterflies, ambience.pollinators)
+  let def=found&&sex==='male'?maleLook(found):found;if(!def)continue;
+  if(query.get('day')!=null){let id=1;while(isMale(found,{id})!==(sex==='male'))id++;def=drawDef(found,{id,age:1e9},null,+query.get('day'));} // (?day=: the look on that day of the game year, 0 = 1 March: antlers in velvet, a winter coat)
+  const {geo,motion}=buildSpecies(def,{close});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
+  const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();
   const mesh=new THREE.InstancedMesh(geo,faunaMaterial(motion),1);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
   const article=document.createElement('article'),h=document.createElement('h2'),canvas=document.createElement('canvas');canvas.width=W*DPR;canvas.height=H*DPR;
-  h.textContent=`${def.name}${sex?` (${sex})`:''} · ${(geo.index.count/3/1000).toFixed(1)}k triangles`;article.append(h,canvas);document.querySelector('main').append(article);
+  h.textContent=`${def.name}${sex?` (${sex})`:''}${query.get('day')!=null?` · day ${query.get('day')}`:''} · ${(geo.index.count/3/1000).toFixed(1)}k triangles`;article.append(h,canvas);document.querySelector('main').append(article);
   // (head framing: the head's own vertices, the part round the eyes out to the nose's reach)
   let headBox=null;const eye=motion.eyeSpot;if(eye){const pos=geo.attributes.position,part=geo.attributes.aPart;let reach=0;for(let i=0;i<pos.count;i++)if(part.getX(i)===8)reach=Math.max(reach,pos.getX(i)-eye[0]);
    const r=Math.max(reach,1e-3)*1.6;headBox=new THREE.Box3();const v=new THREE.Vector3();for(let i=0;i<pos.count;i++)if(part.getX(i)===8){v.fromBufferAttribute(pos,i);if(Math.hypot(v.x-eye[0],v.y-eye[1])<r)headBox.expandByPoint(v);}}
@@ -56,6 +61,7 @@ for(const [map,keys]of byMap){
  }
 }
 const phase=+(query.get('phase')??1.1); // (?phase=: the animation phase, e.g. a wingbeat's top or bottom)
+const flyQ=query.get('fly'),pitchQ=+(query.get('pitch')??0); // (?fly=: the raw fly slot, e.g. 3.15 a bird with wings folded and legs tucked (actors-fly.js AIR); ?pitch=: body pitch, radians, nose up)
 const gulp=+(query.get('gulp')??0); // (?gulp=: a snake's swallowed meal, packed as actors-common.js gulpBulge does: 130.8 is a big one behind the head)
 function draw(){
  const golden=controls.light.value==='golden';
@@ -63,13 +69,15 @@ function draw(){
  hemi.color.set(golden?0xffe8cc:0xe4eeff);
  for(const e of entries){
   const pose=controls.pose.value,u={spring:.1,air:.5,land:.9}[pose]; // (a pounce, as actors.js draws a cat's leap at that point of it)
-  const head={graze:.65,crop:1,browse:-.45,stalk:.45}[pose]??0; // (the eating styles as render3d/eating-pose.js draws them; a stalk's head as actors-ground.js headPose)
+  const head={graze:.65,crop:1,grazewalk:1,browse:-.45,stalk:.45}[pose]??0; // (the eating styles as render3d/eating-pose.js draws them; a stalk's head as actors-ground.js headPose)
   const drop=pose==='stalk'?(e.def.sprite.leg||e.def.sprite.h||8)*.3:0; // (a stalking walker's crouch, as headPose: legs fold by drop, the body lowered by it)
-  e.anim.setXYZW(0,phase,u!=null?.1:pose==='walk'?1:0,drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:head);e.anim.needsUpdate=true;
-  e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:0).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,-drop*e.scale,0)));e.mesh.instanceMatrix.needsUpdate=true;
-  const box=(controls.framing.value==='head'&&e.headBox||pose==='fly'&&e.flyBox||e.geo.boundingBox).clone();box.min.multiplyScalar(e.scale);box.max.multiplyScalar(e.scale);
+  e.anim.setXYZW(0,phase,u!=null?.1:pose==='walk'||pose==='grazewalk'?1:0,drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):flyQ!=null?+flyQ:pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:e.motion.dip&&head>0?DIP_SLOT+reachFor(e.motion.dip,0,0)*dipRamp(head):head);e.anim.needsUpdate=true;
+  e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:pitchQ).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,-drop*e.scale,0)));e.mesh.instanceMatrix.needsUpdate=true;
+  let box=(controls.framing.value==='head'&&e.headBox||pose==='fly'&&e.flyBox||e.geo.boundingBox).clone();
+  if(controls.framing.value==='head'&&e.headBox&&e.motion.dip&&head>0){ // (a grazer's head dipped: frame it where the dip puts it, neck-dip.js)
+    const d=e.motion.dip,r=reachFor(d,0,0)*dipRamp(head),c=e.headBox.getCenter(new THREE.Vector3()),o=dipPoint(d,c.x,c.y,r,[0,0],false,true);box.translate(new THREE.Vector3(o[0]-c.x,o[1]-c.y,0));}box.min.multiplyScalar(e.scale);box.max.multiplyScalar(e.scale);
   const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const az={side:0,front:Math.PI/2,quarter:AZ,rear:-0.8}[controls.view.value]??AZ,el=controls.view.value==='game'?EL:THREE.MathUtils.degToRad(8);
+  const az={side:0,front:Math.PI/2,quarter:AZ,rear:-0.8}[controls.view.value]??AZ,el=controls.view.value==='game'?EL:controls.view.value==='below'?THREE.MathUtils.degToRad(-55):controls.view.value==='above'?THREE.MathUtils.degToRad(62):THREE.MathUtils.degToRad(8);
   const dir=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
   camera.position.copy(center).addScaledVector(dir,120);camera.lookAt(center);camera.updateMatrixWorld();
   // (fill: the animal's box as seen from the camera, with a margin; game: 46 * 4.5 screen pixels per tile)

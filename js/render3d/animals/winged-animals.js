@@ -95,8 +95,10 @@ const wingCache = new Map();
 // a large picture shows each grid cell in its outline and spots.
 let wingDetail = 1;
 export function setWingDetail(n) { wingDetail = n; }
-function butterflyWing(side, tails) {
-  const key = side + ':' + !!tails + ':' + wingDetail;
+// face: 0 both sides of the wing, 1 the upperside only, -1 the underside only (an iridescent upperside
+// is added on its own, to shine where the underside doesn't)
+function butterflyWing(side, tails, face = 0) {
+  const key = side + ':' + !!tails + ':' + face + ':' + wingDetail;
   if (wingCache.has(key)) return wingCache.get(key);
   const edge = wingEdge(tails), NX = 44 * wingDetail, NY = 32 * wingDetail, x0 = -0.7, x1 = 0.66, y1 = 1.0;
   const pos = [];
@@ -110,8 +112,8 @@ function butterflyWing(side, tails) {
       const p = tri.map(([x, y]) => [x, y * side]);
       const ny = (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]) - (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]);
       const up = ny > 0 ? p : [p[0], p[2], p[1]];
-      for (const [x, z] of up) pos.push(x, 0.5, z);
-      for (const [x, z] of [up[0], up[2], up[1]]) pos.push(x, -0.5, z);
+      if (face >= 0) for (const [x, z] of up) pos.push(x, 0.5, z);
+      if (face <= 0) for (const [x, z] of [up[0], up[2], up[1]]) pos.push(x, -0.5, z);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -121,10 +123,31 @@ function butterflyWing(side, tails) {
   wingCache.set(key, out);
   return out;
 }
+// Which painter a butterfly's wings get (its sprite's wings field): 'veined' (a monarch's), 'barred'
+// (a tiger swallowtail's), 'toothed' (a birdwing's), 'eyed' (a band and eyespots: a purple emperor,
+// a peacock) or 'plain'.
+// Older sprites name theirs by flag (birdwing, plain, tails); with none, plain in the sprite's own
+// colours, never another species' pattern.
+export const wingPattern = s => s.wings || (s.birdwing ? 'toothed' : s.plain ? 'plain' : s.tails ? 'barred' : 'plain');
+// The broken pale band across both wings of an 'eyed' butterfly, in the wing's flat coordinates:
+// a row of spots from the middle of the forewing's leading edge back toward its hind corner, then
+// a bar across the hindwing that stops short of its inner edge (a purple emperor's, a white admiral's).
+const MEDIAN_BAND = [[0.44, 0.5], [0.27, 0.5], [0.1, 0.52], [-0.04, 0.48], [-0.19, 0.36], [-0.3, 0.22]];
+const TIP_SPOTS = [[0.52, 0.81], [0.45, 0.84], [0.5, 0.73]];
+function lineDist(pts, x, y) {
+  let best = 9, at = 0;
+  for (let k = 1; k < pts.length; k++) {
+    const [ax, ay] = pts[k - 1], [bx, by] = pts[k], dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    const d = Math.hypot(x - ax - dx * t, y - ay - dy * t);
+    if (d < best) { best = d; at = (k - 1 + t) / (pts.length - 1); }
+  }
+  return [best, at];
+}
 function butterfly(m, s) {
-  const S = s.size, by = S * 0.32, tiger = !!s.tails;
-  const black = col(s.vein || '#1a1410'), white = col('#f6f2e6');
-  m.ell([0, by, 0], [S * 0.3, S * 0.05, S * 0.05], u => (!tiger && !s.birdwing && Math.sin(u.x * 30) > 0.7 && u.y > -0.2 ? white : black));   // body, dotted white on a monarch
+  const S = s.size, by = S * 0.32, tiger = !!s.tails, pattern = wingPattern(s);
+  const black = col(s.body || s.vein || '#1a1410'), white = col('#f6f2e6');
+  m.ell([0, by, 0], [S * 0.3, S * 0.05, S * 0.05], u => (pattern === 'veined' && Math.sin(u.x * 30) > 0.7 && u.y > -0.2 ? white : black));   // body, dotted white on a monarch
   const neck = [S * 0.24, by, 0], hp = [S * 0.3, by + S * 0.01, 0], hd = { part: P.HEAD, pivot: neck };
   m.ell(hp, [S * 0.06, S * 0.055, S * 0.055], s.birdwing ? '#c8281e' : black, hd); // (a birdwing's head is red)
   if (s.birdwing) m.ell([S * 0.2, by + S * 0.01, 0], [S * 0.05, S * 0.055, S * 0.055], '#c8281e', hd); // and its collar
@@ -135,7 +158,7 @@ function butterfly(m, s) {
   }
   const edge = wingEdge(tiger);
   let paint;
-  if (s.birdwing) {
+  if (pattern === 'toothed') {
     // Rajah Brooke's birdwing: velvet black, with a row of bright green tooth-shaped bands across the
     // forewing (each pointing out between two veins), a green band along the hindwing, and white
     // edging in the gaps of the hindwing's margin.
@@ -152,10 +175,10 @@ function butterfly(m, s) {
       if (r > 0.2 && r < 0.44 && y > 0.16 && Math.abs(f - 0.5) < 0.38) return tmp.copy(green2).lerp(green, smooth(0.18, 0.48, r)); // hindwing band
       return velvet;
     };
-  } else if (s.plain) {
+  } else if (pattern === 'plain') {
     // The rest (the ambient butterflies of each map, ambience.pollinators): one ground colour, a dark
     // margin (edge: its width) and faint veins, and a dark wingtip with pale spots if it has a tip
-    // colour (an African monarch, an orange-tip). Whites, sulphurs and a morpho's blue all come out of this.
+    // colour (an African monarch, an orange-tip). Whites and sulphurs come out of this.
     const ground = col(s.color), margin = col(s.vein || '#1a1410'), tipC = s.tip ? col(s.tip) : null, spots = col(s.spots || '#f4f0e6');
     const edgeW = s.edge ?? 0.06;
     paint = u => {
@@ -170,7 +193,42 @@ function butterfly(m, s) {
       const c = tmp.copy(ground).multiplyScalar(0.9 + 0.14 * y);
       return Math.abs(a - Math.round(a)) < 0.035 ? c.lerp(margin, 0.35) : c;
     };
-  } else if (!tiger) {
+  } else if (pattern === 'eyed') {
+    // Brush-footed butterflies with a band and eyespots (a purple emperor, a peacock): a ground colour
+    // (color) inside a dark margin (vein, edge: its width), the broken pale band across both wings
+    // (band), small pale spots by the forewing tip (tipSpots), and ringed eyespots (eyes: { at: [x, y]
+    // in the wing's flat coordinates, r, rings: [outer, ..., centre] }). The underside, which shows
+    // when the wings are folded over the back, has its own: under (underFore on the forewing),
+    // underBand, underEyes, underVein. sheen: the upperside's scales flash violet-blue at some
+    // angles (gloss 3, animal-material.js).
+    const look = (ground, fore, band, eyes, margin) => ({ ground: col(ground), fore: col(fore || ground), band: band ? col(band) : null, margin: col(margin),
+      eyes: (eyes || []).map(e => ({ x: e.at[0], y: e.at[1], r: e.r, rings: e.rings.map(c => col(c)) })) });
+    const top = look(s.color, s.fore, s.band, s.eyes, s.vein || '#1a1410');
+    const under = look(s.under || shade(s.color, 0.35), s.underFore || s.under, s.underBand ?? s.band, s.underEyes, s.underVein || shade(s.under || s.color, -0.3));
+    const tipC = s.tipSpots ? col(s.tipSpots) : null, edgeW = s.edge ?? 0.04;
+    // rim: { color, at: distance from the margin, r, n: spots per unit of margin }, a row of spots just
+    // inside the border on the upperside (a mourning cloak's blue ones)
+    const rim = s.rim ? { c: col(s.rim.color), at: s.rim.at, r: s.rim.r, n: s.rim.n } : null;
+    paint = u => {
+      const x = u.x, y = Math.abs(u.z), w = u.y >= 0 ? top : under, [d, t] = marginDist(edge, x, y);
+      if (d < edgeW) return w.margin;
+      if (rim && w === top && y > 0.1 && Math.hypot(d - rim.at, (((t * rim.n) % 1) - 0.5) * rim.r * 2.4) < rim.r) return rim.c;
+      for (const e of w.eyes) {
+        const r = Math.hypot(x - e.x, y - e.y) / e.r;
+        if (r < 1) return e.rings[Math.min(e.rings.length - 1, Math.floor((1 - r) * e.rings.length))];
+      }
+      const a = Math.atan2(y, x + 0.08) * 5.5, vein = Math.abs(a - Math.round(a));
+      if (w.band) {
+        const [bd, t] = lineDist(MEDIAN_BAND, x, y), fore = x > 0.06;
+        // spots between the veins on the forewing, an unbroken bar tapering across the hindwing
+        if (bd < (fore ? 0.05 : 0.055 - 0.025 * smooth(0.6, 1, t)) && !(fore && vein < 0.13)) return w.band;
+      }
+      if (tipC && TIP_SPOTS.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < 0.028)) return tipC;
+      if (y < 0.05) return tmp.copy(w.margin).lerp(w.ground, 0.4);                  // dark and hairy by the body
+      const c = tmp.copy(x > 0.04 ? w.fore : w.ground).multiplyScalar(0.9 + 0.16 * y);
+      return vein < 0.035 ? c.lerp(w.margin, 0.4) : c;                               // faint veins
+    };
+  } else if (pattern === 'veined') {
     // Monarch: burnt orange, deeper on the forewing; black veins fanning from the body; a thick
     // black border with a double row of white spots; the forewing tip black with pale spots.
     const fore = col('#e06a12'), hind = col('#ee8a24');
@@ -213,7 +271,9 @@ function butterfly(m, s) {
     const pivot = [S * 0.04, by + S * 0.02, side * S * 0.03];
     const ext = place(pivot, [0, 0, 0], [S * 0.95, S * 0.01, S * 0.95]);
     const folded = place([pivot[0], pivot[1] + S * 0.02, pivot[2]], [-side * Math.PI * 0.47, 0, 0], [S * 0.9, S * 0.01, S * 0.9]);
-    m.add(butterflyWing(side, tiger), folded, paint, { part: side > 0 ? P.WING_L : P.WING_R, pivot, ext });
+    const part = side > 0 ? P.WING_L : P.WING_R;
+    if (!s.sheen) m.add(butterflyWing(side, tiger), folded, paint, { part, pivot, ext });
+    else for (const face of [1, -1]) m.add(butterflyWing(side, tiger, face), folded, paint, { part, pivot, ext, gloss: face > 0 ? 3 : 0 });
   }
 }
 
@@ -221,8 +281,13 @@ function butterfly(m, s) {
 function bee(m, s) {
   const S = s.size * 1.2, by = S * 0.36;
   const yel = col(s.color), blk = col(s.dark || '#1a1612');
-  m.ell([S * 0.12, by, 0], [S * 0.2, S * 0.19, S * 0.19], u => (u.y > -0.2 ? yel : blk));            // thorax, yellow on top
-  m.ell([-S * 0.2, by - S * 0.02, 0], [S * 0.26, S * 0.2, S * 0.2], u => (u.x > 0.1 || (u.x < -0.3 && u.x > -0.65) ? blk : yel)); // striped abdomen
+  // band (a darker yellow) and tailTip (buff-white) make a buff-tailed bumblebee: black, with a yellow
+  // collar and a yellow band at the front of the abdomen, and a pale tail
+  const band = col(s.band || s.color), tail = s.tailTip ? col(s.tailTip) : null;
+  m.ell([S * 0.12, by, 0], [S * 0.2, S * 0.19, S * 0.19], u => (tail ? (u.x > 0.3 && u.y > -0.2 ? band : blk) : u.y > -0.2 ? yel : blk));            // thorax, yellow on top
+  m.ell([-S * 0.2, by - S * 0.02, 0], [S * 0.26, S * 0.2, S * 0.2], u => (tail
+    ? (u.x < -0.5 ? tail : u.x > 0.3 && u.x < 0.68 ? band : blk)
+    : u.x > 0.1 || (u.x < -0.3 && u.x > -0.65) ? blk : yel)); // striped abdomen
   const neck = [S * 0.28, by, 0], hd = { part: P.HEAD, pivot: neck };
   m.ell([S * 0.36, by - S * 0.02, 0], [S * 0.11, S * 0.12, S * 0.13], blk, hd);
   for (const side of [1, -1]) m.limb([S * 0.44, by + S * 0.04, side * S * 0.05], [S * 0.6, by + S * 0.18, side * S * 0.1], S * 0.012, S * 0.01, blk, { ...hd, caps: false });

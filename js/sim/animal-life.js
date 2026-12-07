@@ -5,6 +5,7 @@
 
 import { clamp, isWater, DAYS_PER_YEAR, lifeAge, F } from '../config.js';
 import { preyFor, isMale, isMaleVariant } from '../data/animals.js';
+import { hardAntlers } from '../data/antler-year.js';
 import { facePoint, animalRadius } from './animal-positioning.js';
 import { passable, canLand, overWater } from './animal-terrain.js';
 import { inRiver } from './animals.js';
@@ -188,11 +189,14 @@ export function huntStep(wl, a, def, b, sp) {
   if (H.phase === 'circle') {
     // wheel over the prey a couple of times, then fold and drop
     H.t -= t;
-    H.ang += sp / 1.5;
     a.run = 1.1;
-    if (H.t <= 0) startRush(wl, a, def, b, S, d);
+    // (a hoverer, a buzzard, stops wheeling for its last moments and hangs on beating wings where it
+    // is, turned to its prey, then drops: no closer than the circle, so the dive and its odds are as before)
+    H.hover = trait(def, 'hovers') && H.t < HOVER_T;
+    if (H.t <= 0) { H.hover = false; startRush(wl, a, def, b, S, d); }
+    else if (H.hover) { wl.stepToward(a, b.x, b.y, sp * 0.04); return false; }
     // (aimed a little way round ahead, so it faces along the turn even when a step is tiny: soarStep)
-    else { wl.stepToward(a, b.x + Math.cos(H.ang + SOAR_LOOK) * 1.5, b.y + Math.sin(H.ang + SOAR_LOOK) * 1.5, sp * 1.15); return false; }
+    else { H.ang += sp / 1.5; wl.stepToward(a, b.x + Math.cos(H.ang + SOAR_LOOK) * 1.5, b.y + Math.sin(H.ang + SOAR_LOOK) * 1.5, sp * 1.15); return false; }
   }
   let mul = H.phase === 'rush' ? S.sprint : H.phase === 'creep' ? S.creep : S.approach;
   if (H.phase === 'rush') {
@@ -319,6 +323,7 @@ function stalkCover(wl, a, b, d, H) {
   }
 }
 
+const HOVER_T = 0.3; // (how long before the drop a hoverer hangs still: about a third of its circling)
 function startRush(wl, a, def, b, S, d) {
   const H = a.hunt;
   H.surprise = H.phase === 'creep'; // (a stalker that crept in unseen: the prey is slower to react)
@@ -928,7 +933,8 @@ const rutting = (wl, def, a) => antlered(def, a) && RUT.includes(wl.game.month);
 // The month either side of it (August, December), stags in hard antler push and test each
 // other in light sparring matches: short, gentle, and nobody runs off beaten.
 const SPAR_SEASON = [5, 9];
-const sparring = (wl, def, a) => antlered(def, a) && !young(a, def) && SPAR_SEASON.includes(wl.game.month);
+// (only once his antlers are clean: a stag still in velvet in August doesn't spar; data/antler-year.js)
+const sparring = (wl, def, a) => antlered(def, a) && !young(a, def) && SPAR_SEASON.includes(wl.game.month) && hardAntlers(def, a, wl.game.day);
 // Stags in the rut or the sparring months: they drink quickly and look up for a rival.
 export const restless = (wl, def, a) => rutting(wl, def, a) || sparring(wl, def, a);
 
@@ -988,7 +994,7 @@ export function greet(wl, a, def) {
   for (const b of wl.agents) {
     if (b === a || territorialRivals(def, a, b, wl.game.month) || b.sp !== a.sp || !free(b) || (!rut && b.state !== 'idle') ||
       young(b, def) || b.socialCooldown > b.age || (rut && (!antlered(def, b) || b.rutCooldown > b.age)) ||
-      (light && !antlered(def, b))) continue;
+      (light && !sparring(wl, def, b))) continue; // (a partner for a light match is in hard antler too)
     const d2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
     if (d2 < bd) { bd = d2; o = b; }
   }

@@ -11,6 +11,9 @@
 //   styles    by trait flightStyle: 'bound' birds fold their wings for part of each flight and dip;
 //             'steady' birds never fold, dip or hold their wings still; 'soar' birds glide on still
 //             wings part of the way; a passing swallow flock ('swoop') banks harder than geese
+//   legs      a flying bird's legs stay tucked (wings folded in a bound, a stoop, a plunge: the fly slot's
+//             AIR band) except while it reaches them out to land or, at the end of a stoop, to strike
+//             (before 2026-12-06 a bounding jay hung its legs straight down every time it folded)
 //   paused    a frame with no time passing leaves the roll and the wings as they were (no NaN)
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
@@ -22,6 +25,10 @@ import { PASSAGE_SPECIES } from '../js/data/bird-passage.js';
 import { spawnPassage } from '../js/sim/bird-passage.js';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
+const { wingsOpen, AIR } = await import('../js/render3d/actors-fly.js');
+// (the leg swing the shader draws from the fly slot, animal-material.js: tucked back -1.35, reaching +0.6)
+const legSwing = fly => fly >= AIR + 1.5 ? 0 : fly >= AIR - 0.5 ? -1.35 : -Math.min(1, Math.max(0, fly)) * 1.35 * (1 - Math.min(1, Math.max(0, fly - 1))) + Math.min(1, Math.max(0, fly - 1)) * 0.6;
+const reaching = fly => fly > 1 && fly < AIR - 0.5;
 globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeItem() {} };
 globalThis.document ||= { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) }) };
 const report = process.argv.includes('--report');
@@ -47,7 +54,7 @@ for (const map of ['pnw', 'atlanta']) {
   populate(g);
   const actors = new Actors(new THREE.Scene());
   const prev = new Map(), open = new Map(), landings = [], styles = {}, jolts = [];
-  let preyReach = 0, cruiseFlare = 0, soarWrong = 0, soarFrames = 0, overMax = 0, t = 0;
+  let preyReach = 0, legsOut = 0, airFrames = 0, cruiseFlare = 0, soarWrong = 0, soarFrames = 0, overMax = 0, t = 0;
   for (let f = 0; f < 2000; f++) {
     if (f % 20 === 0) { g.day++; wl.daily(); }
     wl.update(0.036);
@@ -73,19 +80,22 @@ for (const map of ['pnw', 'atlanta']) {
       const cruising = since > 10 && a.state === 'fly' && a.tx != null && Math.hypot(a.tx - a.x, a.ty - a.y) > 3;
       if ((cruising || since > 10 && a.bird?.kind === 'soar' && a.bird.carcass == null) && st.flare > 0.05) { cruiseFlare++; if (process.env.DEBUG && cruiseFlare < 15) console.log('flare', def.key, a.state, a.bird?.kind, st.flare.toFixed(2), (st.birdY - st.restY).toFixed(2), (st.birdVy||0).toFixed(2), a.flying, p?.state); }
       if (a.bird?.kind === 'soar' && st.fly > 0.95 && p?.soar) { soarFrames++; if (Math.sign(st.bank) !== a.bird.dir || Math.abs(st.bank) < 0.25) soarWrong++; }
-      if (a.prey && st.drawFly > 1) preyReach++;
+      if (a.prey && reaching(st.drawFly)) preyReach++;
+      // (in the air and settled into it: half a second after take-off, before its landing's flare)
+      if (a.flying && since > 10 && st.fly > 0.95 && st.flare < 0.05 && !reaching(st.drawFly)) { airFrames++; if (legSwing(st.drawFly) > -1.2) legsOut++; }
+      if (a.flying && reaching(st.drawFly) && st.flare < 0.05 && !(a.state === 'hunt' && a.stoop > 0.8)) legsOut++;
       if (st.fly > 0.95 && a.flying) {
         if (p?.air) jolts.push(Math.abs(st.bank - 2 * p.bank + p.bank2));
         if (Math.abs(st.bank) > 0.86) overMax++;
         if (cruising) {
-          S.frames++; if (st.drawFly < 0.5) S.fold++; if (p && Math.abs(st.wing - p.wing) < 0.02) S.still++;
+          S.frames++; if (wingsOpen(st.drawFly) < 0.5) S.fold++; if (p && Math.abs(st.wing - p.wing) < 0.02) S.still++;
           S.dip = Math.max(S.dip, Math.abs(st.undul || 0));
         }
       }
       if (p && p.state === 'fly' && a.state !== 'fly' && !open.has(a.id)) open.set(a.id, []);
       const L = open.get(a.id);
       if (L) {
-        L.push({ y: st.y, fly: st.drawFly, wing: st.wing, pitch: st.flarePitch || 0 });
+        L.push({ y: st.y, fly: reaching(st.drawFly) ? st.drawFly : wingsOpen(st.drawFly), wing: st.wing, pitch: st.flarePitch || 0 });
         if (L.length > 120 || L.length > 5 && Math.abs(st.birdVy || 0) < 1e-3) { open.delete(a.id); landings.push(L); }
       }
       prev.set(a.id, { since, state: a.state, wing: st.wing, soar: a.bird?.kind === 'soar', air: st.fly > 0.95 && a.flying, bank: st.bank, bank2: p?.bank ?? st.bank });
@@ -108,6 +118,8 @@ for (const map of ['pnw', 'atlanta']) {
   if (openShare < 0.85) fail(`${map}: wings open in only ${(openShare * 100).toFixed(0)}% of the last 0.3 tiles of a landing (85%)`);
   if (moveShare < 0.85) fail(`${map}: wings beating in only ${(moveShare * 100).toFixed(0)}% of the last 0.3 tiles of a landing (85%)`);
   if (pitchShare < 0.8) fail(`${map}: only ${(pitchShare * 100).toFixed(0)}% of landings flare nose up (80%)`);
+  if (report) console.log(`  legs out in the air ${legsOut}/${airFrames} frames`);
+  if (legsOut > airFrames * 0.002) fail(`${map}: ${legsOut}/${airFrames} frames of a flying bird with its legs out, not landing or striking`);
   if (preyReach) fail(`${map}: ${preyReach} frames of a bird reaching its legs out with its catch in them`);
   if (cruiseFlare) fail(`${map}: ${cruiseFlare} frames of a flare in cruising flight or on the soar`);
   if (soarWrong > soarFrames * 0.02) fail(`${map}: soarers banked out of their circle ${soarWrong}/${soarFrames} frames`);

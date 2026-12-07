@@ -25,6 +25,14 @@ export const PALETTES = {
     autumn: ['#bda26a', '#aa8059', '#a26860'],
     pasture: ['#87a66f', '#98a672', '#8ca472', '#859e6d'],
   },
+  weald: {
+    name: 'Hawthorn, oak & clay',
+    needle: ['#3e6650', '#5e806a'], canopy: ['#4e7550', '#8ea672'],
+    shrub: ['#466c4e', '#7a966a'], ground: ['#6a8c5e', '#a2b67e'], wet: ['#557a68', '#91a888'],
+    spring: '#b4c486', dry: '#c0b080', winter: '#8e9484',
+    autumn: ['#c8a04e', '#b47444', '#9c5e48'],
+    pasture: ['#8aaa6a', '#94a86a', '#a8a06c', '#7e8c76'],
+  },
   sumatra: {
     name: 'Deep emerald & bronze',
     needle: ['#2c6257', '#4c826b'], canopy: ['#316858', '#719579'],

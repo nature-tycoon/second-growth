@@ -14,6 +14,7 @@ import { canopyTile } from './canopy-support.js';
 import { isCanopyWalker } from './canopy-walker-profile.js';
 import { animalViewRadius } from './actor-view.js';
 import { carrying } from '../sim/acorn-caching.js';
+import { wingsOpen } from './actors-fly.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
 // Every drawn animal and visitor turns through turnToward, and only once a frame (0025): kinds
@@ -47,13 +48,13 @@ export function salmonLeap(a, time) {
 
 // A raptor's or owl's catch (sim/bird-behavior.js carryCatch): hanging limp below its feet in
 // flight (a fish carried level, back up) and lying under its feet while it eats.
-const CARRY_FORWARD = 0.18;
+const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4;
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
 function drawCatch(F, game, a, def, st, sc, mo, tracked) {
   const pdef0 = game.catalog.animals[a.prey.sp];
   if (!pdef0) return;
-  const pdef = drawDef(pdef0, a.prey, game.month);
+  const pdef = drawDef(pdef0, a.prey, game.month, game.day);
   const ageF = pdef.mature > 0 ? clamp(0.55 + 0.45 * (a.prey.age || 0) / (pdef.mature * 120), 0.55, 1) : 1;
   const len = s => s.sprite.len || s.sprite.size || 10;
   // (never drawn longer than the bird that holds it: the display boost that makes a vole readable
@@ -78,7 +79,9 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     held(st, pdef, st.x + fx * f, y, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, y, st.z + fz * f, st.yaw, psc, 0, 0, 0, 0.6, 0, a.prey.fish ? 0 : Math.PI / 2, null, tracked);
   } else {
-    const f = len(def) * sc * CARRY_FORWARD;
+    // (eaten: under its head, where it tears at it, clear of its mantled wings; mantling just after
+    // the strike, under its feet)
+    const f = len(def) * sc * (a.state === 'feed' ? MEAL_FORWARD : CARRY_FORWARD);
     held(st, pdef, st.x + fx * f, st.y + lie, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, st.y + lie, st.z + fz * f, st.yaw + 0.5, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
   }
@@ -138,7 +141,7 @@ export function beginAnimal(A, fr, a) {
   const { game, w, F, k, frameDt, time, seen } = fr;
   // Dormant residents are sheltered inside dens/roosts, not walking models.
   if (a.state === 'dormant') return null;
-  let def = drawDef(animalDef(a, game.catalog), a, game.month); // Adult sex traits and seasonal plumage.
+  let def = drawDef(animalDef(a, game.catalog), a, game.month, game.day); // Adult sex traits and seasonal plumage.
   if (roostingNow(a, def, A.nightOut)) return null; // (a bat by day: in its roost until dusk)
   if (isCanopyWalker(def)) {
     let walker = A.walkerModels.get(def);
@@ -277,7 +280,7 @@ export function bodyPhase(c) {
 // and its shadow.
 export function finishAnimal(A, c) {
   const { game, F, k, a, def, st, sc, mo, surf, ground, flying, swimming, ax, az, y, phase, grips, eatPose, poseFly, posePitch, poseRoll, branchPitch, branchRoll, branchYaw, fight, bugling, bathing, shadow } = c;
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, st.gait * (c.gaitScale ?? 1), mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly, mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, st.gait * (c.gaitScale ?? 1), mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly, mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent);
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
@@ -302,7 +305,7 @@ export function finishAnimal(A, c) {
   if (!st.branch && def.move !== 'swim' && !swimming && c.fl == null && !(surf != null && trait(def, 'floats'))) {
     // (a shaped shadow fades and softens a little the higher the animal is above the ground)
     const shape = (def.reef || def.move === 'fly') && A.silhouettes.shape(F, def, def.reef ? 0.5 : 0);
-    if (shape) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), clamp(poseFly ?? st.fly, 0, 1), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
+    if (shape) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), wingsOpen(poseFly ?? st.fly), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
     else shadow(a.x, ground, a.y, (def.sprite.len || def.sprite.size || 10) * sc * (0.4 / 0.62) * (flying || def.reef ? 0.7 : 1));
   }
 }

@@ -165,7 +165,7 @@ h3 { font-size: 23px; line-height: 1.2; font-weight: 600; letter-spacing: -.015e
 .restoration-steps h3 { font-size: 23px; }
 .restoration-steps p { font-size: 15px; color: var(--muted); line-height: 1.6; margin-top: 8px; }
 
-/* Seven places: a level-select. Each landscape carries its own colour (as in the field guide). */
+/* Eight places: a level-select. Each landscape carries its own colour (as in the field guide). */
 .places { background: var(--pine); }
 [data-map], [data-landscape] { --land: #8fc79b; }
 [data-map="amazon"], [data-landscape="amazon"] { --land: #4fd38f; }
@@ -174,8 +174,9 @@ h3 { font-size: 23px; line-height: 1.2; font-weight: 600; letter-spacing: -.015e
 [data-map="chinandega"], [data-landscape="chinandega"] { --land: #6fd6c2; }
 [data-map="reef"], [data-landscape="reef"] { --land: #63bdf6; }
 [data-map="sumatra"], [data-landscape="sumatra"] { --land: #b6dc5a; }
+[data-map="weald"], [data-landscape="weald"] { --land: #ad96e4; }
 .explorer { display: grid; gap: 22px; }
-.map-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.map-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .map-choice { position: relative; display: inline-flex; flex-direction: column; align-items: start; border: 1.5px solid #ffffff22; background: #ffffff08; color: var(--cream); border-radius: 18px; text-align: left; padding: 12px 12px 13px 36px; min-width: 0; transition: background .2s, border-color .2s, transform .2s, color .2s; }
 .map-choice::before { content: ""; position: absolute; left: 15px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--land); box-shadow: 0 0 0 4px color-mix(in srgb, var(--land) 25%, transparent); }
 .map-choice:hover { border-color: var(--land); }

@@ -32,7 +32,7 @@ let dugOn = 0;
 // serengeti 13%, atlanta 8%, chinandega 9%, sumatra 4%. What's left is mostly where it should be
 // sharp or is held: creek mouths and heads, bridges and culverts, and creek banks, which aren't raised
 // (a beaver pond spreads over the floodplain). Chinandega's crater lake and lagoon don't drain (0044).
-const SHORE_CEILING = { pnw: 0.02, amazon: 0.04, serengeti: 0.04, atlanta: 0.06, chinandega: 0.09, sumatra: 0.04, reef: 0 };
+const SHORE_CEILING = { pnw: 0.02, amazon: 0.04, serengeti: 0.04, atlanta: 0.06, chinandega: 0.09, sumatra: 0.04, reef: 0, weald: 0.03 };
 const DUG_POND_CEILING = 0.1; // (a small pond: its few bends weigh more)
 
 // The drawn waterline as segments, worked out as the drawing does (terrain.js buildWater): each water

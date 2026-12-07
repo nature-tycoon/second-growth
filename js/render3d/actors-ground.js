@@ -5,7 +5,9 @@ import { LEVEL, BORDER } from '../config.js';
 import { trait } from '../data/animal-kinds.js';
 import { strideFollowsGround } from './stride.js';
 import { mealHead, nibbles, fruitHead } from './eating-pose.js';
+import { grazeWalking } from '../sim/graze-walk.js';
 import { waterSurfaceY } from './terrain.js';
+import { DIP_SLOT, DIP_ONE, DIP_STRIDE, dipRamp, reachFor } from './animals/neck-dip.js';
 
 // A land animal wades while its head is clear of the water. Where the water is deeper than
 // that it swims, body under and head out, instead of walking along the bottom. (The drawn
@@ -31,7 +33,9 @@ export function gait(c) {
   const clock = returning ? 0 : a.phase - (st.legClock ?? a.phase);
   st.legClock = a.phase;
   const stride = walker && game.speed > 0 ? strideFollowsGround(st, def, Math.sqrt(dx * dx + dz * dz), clock, k) : null;
-  if (walker) st.legPhase = (st.legPhase ?? a.phase * Math.PI) + Math.max(0, Math.min(3, clock)) * Math.PI * (moving && stride ? stride.rate : 1);
+  // (head down grazing on the move the drawn stride is shorter, so the steps quicken to cover the same ground: last frame's dip, reachPose runs later)
+  const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;
+  if (walker) st.legPhase = (st.legPhase ?? a.phase * Math.PI) + Math.max(0, Math.min(3, clock)) * Math.PI * (moving && stride ? stride.rate : 1) * dipQuick;
   st.gait += ((moving ? Math.min(1.35, 0.55 + 0.45 * (a.run || 1)) * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
   const birdWings = bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
@@ -54,9 +58,22 @@ export function headPose(A, c) {
   const birdHead = a.bird?.kind === 'fruit' ? fruitHead(def, a, time) : a.bird?.kind === 'forage' ? (Math.sin(a.phase * 1.8) > 0.25 ? 1 : -0.1)
     : bathing ? 0.5 + Math.sin(a.phase * 2.1) * 0.35 : preening ? 0.35 + Math.sin(a.phase * 0.8) * 0.3 : a.bird?.kind === 'nest' ? 0.45 : null;
   const meal = mealHead(a, w, time); // (the eating styles: eating-pose.js)
+  const plucking = meal != null && !!a.prey && a.move === 'fly';
+  // (a herd grazing on a few slow steps crops as it goes, head down: sim/graze-walk.js. Any other
+  // walk keeps its head up while it pauses or pivots on the spot: the head dropped to graze and
+  // came up again each time a walker turned round, a bob, 2026-12-06)
+  const grazeWalk = grazeWalking(a), walking = a.state === 'walk' || a.state === 'approach';
   const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead
-    : !moving && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
-  st.graze += (head - st.graze) * k * (head < 0 ? 1.2 : fight ? 3 : 0.5);
+    : grazeWalk ? 0.9 + 0.06 * Math.sin(time * 2.5 + a.id * 1.3) : !moving && !walking && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
+  // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
+  // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)
+  let aim = head;
+  if (mo.dip) {
+    const want = fight ? 'nod' : 'reach';
+    st.dipMode ??= want;
+    if (st.dipMode !== want) { if (Math.abs(st.graze) < 0.05) st.dipMode = want; else aim = 0; }
+  }
+  st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight || plucking ? 3 : 0.5); // (a raptor's pluck is a sharp tug: eating-pose.js pluckHead)
   if (fight) st.gait += (fight.gait - st.gait) * k;
   // stalking cats sink low to the ground, and a frozen rabbit a little. A walker's legs fold under
   // it so its paws stay on the ground (it sank them by a third of a leg: f3.md question 2): the fly
@@ -69,6 +86,28 @@ export function headPose(A, c) {
   y -= drop * sc; st.fold = folds ? drop * sc : 0; // (how far its paws are drawn up from the body's height: the motion sweep's `sunk`)
   if (folds) c.poseFly = -(2 + drop);
   c.y = y; c.fight = fight; c.bugling = bugling;
+}
+
+// A grazer dipping (animals/neck-dip.js) reaches its muzzle to what is under it: the ground there, or
+// the water's surface where it drinks at a shore (never into the bank or under the water), with the
+// body's pitch on a slope. The head slot carries it as DIP_SLOT + r (finishAnimal); st.graze stays the
+// head's aim, 0 up to 1 down (eating-pose.js), eased by dipRamp.
+export function reachPose(A, c) {
+  const { w, st, mo, sc } = c;
+  st.dip = mo.dip; st.dipR = 0; c.headSlot = null;
+  if (!mo.dip || st.dipMode !== 'reach') return;
+  if (st.graze <= 0) { c.headSlot = DIP_SLOT + st.graze; return; }
+  const d = mo.dip, x = d.table[DIP_ONE][0] * sc, mx = c.ax + Math.cos(st.yaw) * x, mz = c.az - Math.sin(st.yaw) * x;
+  const cx = Math.min(w.w + BORDER - 0.001, Math.max(-BORDER, mx)), cz = Math.min(w.h + BORDER - 0.001, Math.max(-BORDER, mz));
+  let level = w.heightAt(cx, cz) * LEVEL;
+  const drawn = A.terrain?.waterAt?.(mx, mz), sim = waterSurfaceY(w, mx, mz);
+  if (Number.isFinite(drawn)) level = Math.max(level, drawn);
+  if (sim != null) level = Math.max(level, sim);
+  // (eased: the point under the muzzle crossing a water's edge mustn't drop the head in one frame)
+  const want = reachFor(d, (level - c.y) / sc, c.posePitch + (st.pitch || 0));
+  st.dipFull = st.dipFull == null ? want : st.dipFull + (want - st.dipFull) * Math.min(1, c.k * 2);
+  st.dipR = st.dipFull * dipRamp(st.graze);
+  c.headSlot = DIP_SLOT + st.dipR;
 }
 
 // A pounce (startLeap in sim/animal-life.js): up on its arc, the body stretched out, forelegs

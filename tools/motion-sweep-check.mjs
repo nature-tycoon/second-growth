@@ -65,6 +65,7 @@ import { travelSpeed } from '../js/sim/climb-pace.js';
 import { trait } from '../js/data/animal-kinds.js';
 import { landWalker } from '../js/sim/steering.js';
 import { animalRadius } from '../js/sim/animal-positioning.js';
+import { grazeWalking, GRAZE_PACE } from '../js/sim/graze-walk.js';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
 const { waterSurfaceY } = await import('../js/render3d/terrain.js');
@@ -114,6 +115,10 @@ export const KNOWN = [
   // 2026-11-28; 0 before, and 1.6 per 1000 over 20 seeds with 1 of 10 pairs over the limit
   // (herd-crawl-probe): an ocelot walking among cattle, braking behind them in its lane, spacing.steer)
   { count: 'crawl', name: 'ocelot braked to a crawl walking among cattle in its lane', test: a => a.key === 'ocelot' && a.state === 'walk' },
+  // (2.5 per 1000 on seeds 1987 and 91 once the Weald buzzard's hover shifted the random stream,
+  // 2026-12-06; 0 before, and over 20 seeds none over the limit, 1 of 10 pairs (herd-crawl-probe):
+  // a sea trout's drawn heading turning a full circle within a second, seed-dependent)
+  { count: 'spin', name: 'sea trout turning a full circle within a second', test: a => a.key === 'seatrout' },
   { count: 'trunk', name: 'pythons inside wood, idle and fleeing (twice the rate before the wave2 snakes)', test: a => a.key === 'python' },
   { count: 'trunk', name: 'animals standing inside a snag or log (settle never pushes out one that has not moved)', test: (a, def, w) => !MOVING.has(a.state) && deadwoodNear(w, a) },
   // (found after terrain relief, 0044, on Sumatra seed 1987: a sun bear foraging on the spot when a
@@ -206,9 +211,9 @@ export function sweep(map, { seed = SEEDS[0], days = DAYS, fps = FPS, onHit } = 
           const deep = Math.max(at(L), at(-L));
           if (deep > SINK) hit(r, 'sunk', a, ` ${deep.toFixed(3)}`);
         }
-        // (its pace this frame as walkStep sets it: trotting to keep up, wading slowly, a river crossing)
+        // (its pace this frame as walkStep sets it: grazing on a few slow steps (graze-walk.js), trotting to keep up, wading slowly, a river crossing)
         const tile = w.inb(Math.floor(a.x), Math.floor(a.y)) ? w.terrain[w.idx(Math.floor(a.x), Math.floor(a.y))] : null;
-        const walkPace = travelSpeed(def) * stepDays * (a.follow ? 1.3 : a.wade ? 0.3 : 1) * (a.pace || 1) * (def.crossing && tile === T.RIVER ? 0.55 : 1);
+        const walkPace = travelSpeed(def) * stepDays * (grazeWalking(a) ? GRAZE_PACE : a.follow ? 1.3 : a.wade ? 0.3 : 1) * (a.pace || 1) * (def.crossing && tile === T.RIVER ? 0.55 : 1);
         const waiting = a.waitFam?.on != null;
         now.crawl = a.state === 'walk' && p.state === 'walk' && !a.run && !waiting && sd < walkPace * CRAWL ? (p.crawl || 0) + 1 : 0;
         if (now.crawl > HOLD * fps) hit(r, 'crawl', a, ` follow=${!!a.follow} path=${a.path?.length ?? '-'}`);

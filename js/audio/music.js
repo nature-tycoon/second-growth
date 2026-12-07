@@ -338,6 +338,7 @@ export class Music {
   treeFrog() { return this.recordedCall('treeFrog'); }
   barredOwl() { return this.recordedCall('barredOwl'); }
   barnOwl() { return this.recordedCall('barnOwl'); }
+  raven() { return this.recordedCall('raven'); }
   drum() { return this.recordedCall('drum'); }
   siamang() { return this.recordedCall('siamang'); }
   groundHornbill() { return this.recordedCall('groundHornbill'); }

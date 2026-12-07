@@ -60,7 +60,7 @@ function unseenFish(wl, def, i, p) {
   for (const d of wl.game.catalog.animals) {
     if (p.sea ? !d.surfaceFish : !isFish(d)) continue;
     let s = (wl.suit[d.index]?.[i] || 0) + 0.02;
-    if (carrier(def) && def.carries.includes(d.key)) s *= 4;
+    if (carrier(def) && def.carries?.includes(d.key)) s *= 4;
     s *= 0.5 + simRandom();
     if (s > bs) { bs = s; best = d; }
   }

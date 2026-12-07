@@ -59,6 +59,17 @@ export const REFERENCE = {
     herbivores: [5, 20], // Southeast Asian rainforest elephants, tapir, deer and rhino
     stages: ['Oil palm estate', 'Recovering', 'Young secondary forest', 'Maturing forest', 'Rainforest-like'],
   },
+  // The Sussex's reference isn't a closed forest: Vera's wood-pasture, a shifting mosaic of grassland, thorn
+  // scrub and oak wood, kept open by large herbivores. Biomass and soil figures as for a cool-temperate
+  // oceanic broadleaf forest; the cover shares are a Sussex rewilding's own aim, not a measurement.
+  weald: {
+    name: 'Wood-pasture: grassland, thorn scrub and oak',
+    agb: 180, href: 25, soc: 81, socWet: 120, fLU: 0.69, grass: 2.7,
+    cover: { meadow: 0.35, shrub: 0.25, forest: 0.35, old: 0.15 }, wet: 0.05, big: 0.12, dead: 0.04,
+    apex: ['fox', 'peregrine', 'buzzard'],
+    herbivores: [50, 150], // A Sussex rewilding in 2009: 53 longhorns, 23 ponies and 42 fallow on 450 ha, about 90 kg/ha, plus red and roe deer
+    stages: ['Failed dairy farm', 'Recovering', 'Thorn scrub', 'Wood-pasture', 'Wildland'],
+  },
   chinandega: {
     name: 'Pacific dry forest and mangroves',
     agb: 127.5, href: 25, soc: 50, socWet: 22, fLU: 0.58, grass: 2.3,

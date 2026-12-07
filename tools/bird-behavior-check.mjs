@@ -295,6 +295,20 @@ check('Raptors and owls carry off only what they can lift; the young of any prey
     }
   }
 });
+check('With no carries list, a talon bird goes by weight: a peregrine carries a woodpigeon off, eats a mallard where it fell or drags it from the water, and its hunger runs on through the meal', () => {
+  const g = setup('weald'), wl = g.wildlife, w = g.world, P = g.catalog.animal;
+  assert.equal(liftable(P.peregrine, P.woodpigeon, {}), true); assert.equal(liftable(P.peregrine, P.mallard, {}), false);
+  assert.equal(liftable(P.buzzard, P.rabbit, {}), false); assert.equal(liftable(P.buzzard, P.vole, {}), true); assert.equal(liftable(P.barnowl, P.vole, {}), true);
+  const tree = w.idx(46, 30); w.tree[tree] = 1; w.treeG[tree] = 1;
+  const f1 = spawn(g, 'peregrine'); assert.ok(catchPrey(g, f1, 'woodpigeon', 40.5, 30.5)); assert.equal(f1.state, 'carry'); assert.equal(f1.carry.phase, 'mantle');
+  const f2 = spawn(g, 'peregrine'); assert.ok(catchPrey(g, f2, 'mallard', 40.5, 34.5));
+  assert.equal(f2.state, 'feed'); assert.equal(f2.prey?.sp, P.mallard.index); assert.ok(f2.feedT >= 2, 'a long meal where it fell');
+  assert.equal(f2.prey.hungerRuns, true);
+  f2.hunger = 5; f2.feedT = 0.01; wl.update(0.05); assert.equal(f2.state, 'idle'); assert.equal(f2.hunger, 4, 'hunger runs on through the meal, less the old meal');
+  w.terrain[w.idx(30, 40)] = T.POND;
+  const f3 = spawn(g, 'peregrine'); assert.ok(catchPrey(g, f3, 'mallard', 30.5, 40.5)); assert.equal(f3.state, 'carry'); assert.equal(f3.carry.low, true, 'dragged low from the water');
+  const b = spawn(g, 'buzzard'); assert.ok(catchPrey(g, b, 'rabbit', 40.5, 20.5)); assert.equal(b.state, 'feed');
+});
 check('A hawk mantles over a vole, carries it to a tree, eats it there, and saves mid-flight', () => {
   const g = setup(), wl = g.wildlife, w = g.world, a = spawn(g, 'hawk');
   const tree = w.idx(46, 30); w.tree[tree] = 1; w.treeG[tree] = 1;

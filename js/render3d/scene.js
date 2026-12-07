@@ -22,6 +22,7 @@ import { Backdrop, screenColor } from './backdrop.js';
 import { activeCatalog } from '../data/catalog.js';
 import { BORDER, LEVEL, T, H, isWater, clamp, SPEEDS } from '../config.js';
 import { animalDef, isMale } from '../data/animals.js';
+import { pluckTug } from './eating-pose.js';
 import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
@@ -31,6 +32,7 @@ import { building, diveBoat, JETTY_BOAT } from './geometry/buildings.js';
 import { hash2, mulberry32 } from '../rng.js';
 import { Border } from '../world.js';
 import { skyRim } from './animals/animal-material.js';
+import { dipPoint } from './animals/neck-dip.js';
 import { FrameCpuStats, CPU_STAGES, DRAW_PARTS, DRAW_REPORTED, slowFrameMs, CHECK_SHADERS, GpuTimer, weakGpu } from '../performance.js';
 import { RELEASE } from '../release.js';
 import { updateHydrology, updateEnvironment } from '../sim/environment.js';
@@ -1731,6 +1733,18 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
     if (wet && st.gait > 0.3 && random() < dt * 1.8 * st.gait) fx.push({ k: 'wake', x: a.x, z: a.y, y: st.y, yaw: st.yaw, life: 1.3, max: 1.3, s: Math.max(0.5, (def.sprite.len || def.sprite.size || 10) / 38) });
     else if (!wet && def.move === 'ground' && (def.sprite.len || 0) >= 20 && st.gait > 0.5 && (DRY.has(t) || game.catalog.definition.savanna && game.season > 0) && !(w.ground[i] && w.groundG[i] > 0.7 && !game.catalog.definition.savanna)
       && random() < dt * 1.4 * st.gait) fx.push({ k: 'dust', x: a.x - Math.cos(st.yaw) * 0.25, z: a.y + Math.sin(st.yaw) * 0.25, y: st.y, life: 1.6, max: 1.6, s: (def.sprite.len || 20) / 36 });
+    // a raptor or owl plucking its catch sends up a little puff of feathers (or fur) with each tug,
+    // in the prey's colours, which drifts down and fades (eating-pose.js pluckTug; drawing only)
+    if (a.prey && !a.prey.fish && a.state === 'feed' && def.move === 'fly') {
+      const tug = pluckTug(a, this.time);
+      if (tug && !st.plucked) {
+        const pd = game.catalog.animals[a.prey.sp], f = (def.sprite.len || def.sprite.size || 10) * 0.012;
+        const px = a.x + Math.cos(st.yaw) * f, pz = a.y - Math.sin(st.yaw) * f;
+        for (let d = 0; d < 5; d++) fx.push({ k: 'down', x: px, z: pz, y: st.y + 0.04, y0: st.y, vx: (random() - 0.5) * 0.9, vz: (random() - 0.5) * 0.9, vy: 0.2 + random() * 0.3,
+          life: 1.4 + random() * 0.8, max: 2.2, c: d ? pd?.sprite.breast || pd?.sprite.color : pd?.sprite.color });
+      }
+      st.plucked = tug;
+    }
     // a leaping salmon throws up a splash where it leaves the water and where it lands
     if (def.special === 'salmon' && wet) {
       const jp = st.jp ?? -1; // (the leap actors.js drew: none while it holds still)
@@ -1769,6 +1783,16 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
     const p = fx[k];
     p.life -= dt;
     if (p.life <= 0) { fx.splice(k, 1); continue; }
+    if (p.k === 'down') {
+      // (a feather drifting: up with the tug, then floating down, swaying, never below the ground it rose from)
+      p.x += (p.vx + Math.sin(p.life * 5 + p.vz * 9) * 0.12) * dt; p.z += p.vz * dt; p.vy = Math.max(-0.12, p.vy - 1.2 * dt); p.y = Math.max(p.y0, p.y + p.vy * dt);
+      p.vx *= 1 - dt * 2; p.vz *= 1 - dt * 2;
+      if (!this.actors.view.visible(p.x, p.y, p.y, p.z, 1)) continue;
+      const d = this.project(p.x, p.y, p.z), a = Math.min(1, p.life / 0.6) * 0.9, r = Math.max(0.8, 0.4 * z); // (a feather's size at this zoom: about a tenth of a falcon)
+      ctx.globalAlpha = a; ctx.fillStyle = p.c || '#d8d0c4';
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, r * 1.6, r * 0.8, p.life * 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      continue;
+    }
     if (p.k === 'drop') {
       p.x += p.vx * dt; p.z += p.vz * dt; p.vy -= 6 * dt; p.y += p.vy * dt * 0.35;
       if (!this.actors.view.visible(p.x, p.y, p.y, p.z, 1)) continue;
@@ -1886,8 +1910,8 @@ Renderer.prototype.drawNight = function (ctx, game, dt, bx0, bx1, bz0, bz1) {
       if (Math.sin(t * 0.7 + a.id * 2.3) < -0.2 || (t * 3 + a.id) % 7 < 0.15) continue; // looks away now and then, and blinks
       // each eye where the model has it, with the head dipped and bobbing as the shader moves it
       const [ex0, ey0, ez] = st.eye, [px, py] = st.eyePivot, dip = -st.graze * 0.9;
-      const ca = Math.cos(dip), sa = Math.sin(dip), qx = ex0 - px, qy = ey0 - py;
-      const ex = px + qx * ca - qy * sa, ey = py + qx * sa + qy * ca + st.bob;
+      const ca = Math.cos(dip), sa = Math.sin(dip), qx = ex0 - px, qy = ey0 - py, bent = st.dipR > 0 ? dipPoint(st.dip, ex0, ey0, st.dipR, [0, 0], false, true) : null; // (a grazer's neck dip, the eye on its skull: neck-dip.js)
+      const ex = bent ? bent[0] : px + qx * ca - qy * sa, ey = (bent ? bent[1] : py + qx * sa + qy * ca) + st.bob;
       const c = Math.cos(st.yaw), sn = Math.sin(st.yaw), s = st.sc;
       // only animals facing the camera shine, and only from the eye on the near side of the head
       const cx = this.camera.position.x - st.x, cz = this.camera.position.z - st.z, cl = Math.hypot(cx, cz) || 1;

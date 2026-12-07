@@ -785,6 +785,14 @@ export const MAP_RECORDINGS = {
       "moo": "cow"
     }
   },
+  "weald": {
+    "birds": {},
+    "calls": {
+      "barnOwl": "barn-owl",
+      "raven": "raven",
+      "moo": "cow"
+    }
+  },
   "sumatra": {
     "birds": {
       "hornbill": "rhinoceros-hornbill",

@@ -37,15 +37,16 @@ function shelter(g, a, feature = F.LOG) {
   g.world.feature[j] = feature; return j;
 }
 function sleep(g, a) { const d = g.catalog.animals[a.sp]; assert.ok(updateDormancy(g.wildlife, a, d)); assert.ok(shelteredDormant(g.wildlife, a, d)); }
-const cases = [['pnw', 'bear'], ['pnw', 'gartersnake'], ['pnw', 'turtle'], ['atlanta', 'chipmunk'], ['atlanta', 'bat'], ['atlanta', 'boxturtle']];
-check('All seven map catalogs apply winter dormancy only to the six selected residents', () => {
+const cases = [['pnw', 'bear'], ['pnw', 'gartersnake'], ['pnw', 'turtle'], ['atlanta', 'chipmunk'], ['atlanta', 'bat'], ['atlanta', 'boxturtle'],
+  ['weald', 'dormouse'], ['weald', 'bat'], ['weald', 'grasssnake'], ['weald', 'toad'], ['weald', 'newt']];
+check('Every map catalog applies winter dormancy only to the selected residents', () => {
   const selected = new Set(cases.map(([map, key]) => `${map}:${key}`)); let found = 0, entries = 0;
   for (const b of BIOME_LIST) {
     const g = setup(b.id);
     for (const d of g.catalog.animals) { entries++; assert.equal(!!d.behavior.dormancy, selected.has(`${b.id}:${d.key}`)); if (d.behavior.dormancy) found++; }
     if (b.id === 'pnw') { assert.ok(g.catalog.animal.bat.season); assert.equal(g.catalog.animal.bat.behavior.dormancy, null); }
   }
-  assert.equal(found, 6); assert.ok(entries >= 200);
+  assert.equal(found, cases.length); assert.ok(entries >= 200);
 });
 check('Selected residents shelter in winter, remain counted, and emerge in spring', () => {
   for (const [map, key] of cases) {

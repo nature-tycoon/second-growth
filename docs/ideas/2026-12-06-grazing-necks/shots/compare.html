@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset=utf-8><title>Grazing necks: before and after</title><style>body{font:14px system-ui;background:#1d1f1b;color:#ddd;margin:16px}h2{margin:28px 0 6px}nav button{margin:2px;padding:4px 10px;background:#333;color:#ddd;border:1px solid #555;border-radius:4px;cursor:pointer}nav button.on{background:#6a7f3a}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row img{width:100%;border-radius:4px}.lbl{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#999;font-size:12px}</style>
+<h1>Grazing necks: before and after</h1><nav>
+<button data-v="side" class=on>Side</button>
+<button data-v="headside">Head, side</button>
+<button data-v="quarter">Three-quarter</button>
+<button data-v="front">Front</button>
+<button data-v="walk">Grazing on the move</button>
+<button data-v="game">Game camera</button>
+</nav>
+<h2>Fallow stag</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="fallow-stag" data-t=before src="fallow-stag-close-side-crop-before.jpg"><img data-k="fallow-stag" data-t=after src="fallow-stag-close-side-crop-after.jpg"></div>
+<h2>Red deer stag</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="reddeer-stag" data-t=before src="reddeer-stag-close-side-crop-before.jpg"><img data-k="reddeer-stag" data-t=after src="reddeer-stag-close-side-crop-after.jpg"></div>
+<h2>Fallow doe</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="fallow" data-t=before src="fallow-close-side-crop-before.jpg"><img data-k="fallow" data-t=after src="fallow-close-side-crop-after.jpg"></div>
+<h2>Red deer hind</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="reddeer" data-t=before src="reddeer-close-side-crop-before.jpg"><img data-k="reddeer" data-t=after src="reddeer-close-side-crop-after.jpg"></div>
+<h2>Longhorn</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="longhorn" data-t=before src="longhorn-close-side-crop-before.jpg"><img data-k="longhorn" data-t=after src="longhorn-close-side-crop-after.jpg"></div>
+<h2>Exmoor pony</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="pony" data-t=before src="pony-close-side-crop-before.jpg"><img data-k="pony" data-t=after src="pony-close-side-crop-after.jpg"></div>
+<h2>Topi</h2><div class=lbl><span>Before</span><span>After</span></div><div class=row><img data-k="topi" data-t=before src="topi-close-side-crop-before.jpg"><img data-k="topi" data-t=after src="topi-close-side-crop-after.jpg"></div>
+<script>document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("img[data-k]").forEach(i=>i.src=`${i.dataset.k}-close-${b.dataset.v}-crop-${i.dataset.t}.jpg`)})</script>

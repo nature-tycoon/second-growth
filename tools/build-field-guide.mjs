@@ -187,7 +187,7 @@ function indexPage(guide, landscapes, portraits) {
   }).join('\n');
   const animals = guide.filter(e => e.kind === 'animal').length, plants = guide.length - animals;
   const calls = guide.filter(e => e.recording).length;
-  const description = `Every animal and plant in Second Growth: ${animals} animals and ${plants} plants across seven landscapes, from Roosevelt elk to coral, with what each needs to come back.`;
+  const description = `Every animal and plant in Second Growth: ${animals} animals and ${plants} plants across eight landscapes, from Roosevelt elk to coral, with what each needs to come back.`;
   // A few faces from different landscapes along the bottom of the hero.
   const parade = ['roosevelt-elk', 'african-elephant', 'sumatran-orangutan', 'reef-manta-ray', 'monarch-butterfly', 'olive-ridley-sea-turtle', 'jaguar']
     .filter(slug => portraits[slug]).slice(0, 5);
@@ -197,7 +197,7 @@ function indexPage(guide, landscapes, portraits) {
       <div class="gi-copy">
         <p class="eyebrow">The Second Growth field guide</p>
         <h1>Every species<br> in the game.</h1>
-        <p>Meet the ${animals} animals and ${plants} plants of seven landscapes, each shown as the game draws it, with what it needs to come back.</p>
+        <p>Meet the ${animals} animals and ${plants} plants of eight landscapes, each shown as the game draws it, with what it needs to come back.</p>
         <dl class="gi-stats"><div><dt>Animals</dt><dd>${animals}</dd></div><div><dt>Plants</dt><dd>${plants}</dd></div><div><dt>Landscapes</dt><dd>${ids.length}</dd></div><div><dt>Real calls</dt><dd>${calls}</dd></div></dl>
       </div>
       <ul class="gi-parade" aria-hidden="true">${parade.map(slug => `<li><img src="../guide-media/${esc(portraits[slug].card.file)}" alt="" width="480" height="360"></li>`).join('')}</ul>
