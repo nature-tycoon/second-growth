@@ -15,6 +15,7 @@ import { groveForm } from '../render3d/groves.js';
 import { TREE_SHAPES } from '../render3d/geometry/tree-shapes.js';
 import { statureShape } from '../render3d/tree-stature.js';
 import { trunkSpot } from './ground-obstacles.js';
+import { leanShift, leanTilt } from './tree-lean.js';
 import { bodyLength } from './climb-pace.js';
 import { climbStyle, trait } from '../data/animal-kinds.js';
 import { isWater } from '../config.js';
@@ -27,16 +28,17 @@ import { simRandom } from './sim-random.js';
 // A tree's crown: its trunk spot, how far its limbs reach sideways, and its height.
 const crowns = new Map(); // (by tile: recomputed when the tree or its growth changes)
 export function crownOf(w, i) {
-  const id = w.tree[i], g = w.treeG[i], kept = crowns.get(i);
-  if (kept && kept.w === w && kept.id === id && kept.g === g) return kept;
+  const id = w.tree[i], g = w.treeG[i], lean = w.lean[i], kept = crowns.get(i);
+  if (kept && kept.w === w && kept.id === id && kept.g === g && kept.lean === lean) return kept;
   const p = w.catalog.plants[id], base = p && TREE_SHAPES[p.look.type];
   if (!base) return null;
   const x = i % w.w, y = (i / w.w) | 0, shape = statureShape(p, base);
   const [cx, cz] = trunkSpot(w, x, y, p, false);
   const sc = (0.2 + 0.8 * g) * (0.78 + hash2(x, y, 9) * 0.42) * (p.look.scale ?? 1), grove = groveForm(x, y, g, shape);
-  const top = (shape.height + (shape.lift || 0)) * sc * grove.height;
+  const tall = (shape.height + (shape.lift || 0)) * sc * grove.height, top = tall * Math.cos(leanTilt(lean));
   const reach = (base.rx ?? base.radius ?? .45) * sc * grove.width * TIP_REACH;
-  const crown = { w, id, g, x: cx, z: cz, reach, top };
+  const [lx, lz] = leanShift(w, i, top * .75); // (a leaning tree's crown stands off its foot: sim/tree-lean.js)
+  const crown = { w, id, g, lean, x: cx + lx, z: cz + lz, reach, top };
   crowns.set(i, crown);
   return crown;
 }

@@ -11,6 +11,7 @@ import { treeHeight, treeLevel } from './tree-stature.js';
 import { treeTrunk, snagSpot, snagTop as snagTopAt } from '../sim/ground-obstacles.js';
 import { perchPoint } from './bird-perch.js';
 import { crownTile } from './actors-common.js';
+import { leanShift } from '../sim/tree-lean.js';
 
 const CLEAR = { floor: -Infinity, clearing: false }; // (clearCanopy's crown under a flier, reused each frame)
 // a snag on a bank tile stands on the dry side, as flora.js draws it
@@ -29,7 +30,8 @@ export function trunkCling(flora, game, w, i, a, def, sc) {
     y = site.transform[1] + treeLevel(site.geo, b.h) * site.transform[4];
   } else y = w.heightAt(t[0], t[1]) * LEVEL + treeHeight(p) * w.treeG[i] * b.h * 0.8;
   const off = t[2] * 0.8 + (def.sprite.size || 10) * sc * 0.012, side = b.side ?? 0;
-  return { x: t[0] + Math.cos(side) * off, z: t[1] + Math.sin(side) * off, y, yaw: Math.atan2(Math.sin(side), -Math.cos(side)), trunk: t };
+  const [lx, lz] = leanShift(w, i, y - w.heightAt(t[0], t[1]) * LEVEL); // (up a leaning trunk, the bark stands off its foot: sim/tree-lean.js)
+  return { x: t[0] + lx + Math.cos(side) * off, z: t[1] + lz + Math.sin(side) * off, y, yaw: Math.atan2(Math.sin(side), -Math.cos(side)), trunk: t };
 }
 
 // (seabirds fly over the water, not the seabed; a booby's plunge drops faster the further it

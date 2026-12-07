@@ -5,6 +5,8 @@ import { bodyFitsWood, woodDistance } from './wood-clearance.js';
 import { canopyRotation, interpolateCanopyPose } from './canopy-pose.js';
 import { canopyContactCount, barkGrip } from './canopy-grips.js';
 import { treeLevel } from './tree-stature.js';
+// A canopy site's rotation (Euler XYZ: lean about x, its yaw, lean about z, as CanopySite composes it).
+const siteTurn = site => new THREE.Quaternion().setFromEuler(new THREE.Euler(site.transform[7] || 0, site.transform[6], site.transform[8] || 0));
 import { howlerReachTarget } from './howler-contact.js';
 import { ORANGUTAN_CADENCE, orangutanReverse } from './orangutan-motion.js';
 import { climbStyle } from '../data/animal-kinds.js';
@@ -325,7 +327,7 @@ export function rebaseCanopy(st, flora) {
     const live = changes.get(old);
     if (live) {
       point.applyMatrix4(old.inverse).applyMatrix4(live.matrix);
-      if (point.canopyPose) point.canopyPose = point.canopyPose.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), live.transform[6] - old.transform[6]));
+      if (point.canopyPose) point.canopyPose = point.canopyPose.clone().premultiply(siteTurn(live).multiply(siteTurn(old).invert())); // (its turn and any lean: sim/tree-lean.js)
     }
   };
   const current = route ? route.sites[Math.min(route.cursor, route.sites.length - 1)] : st.branchAt?.site;
