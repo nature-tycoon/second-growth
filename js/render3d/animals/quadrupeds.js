@@ -354,6 +354,7 @@ function sumatranElephant(m, s) {
   tube(m, [X(12, 33), HX(19.5, 36.5)], [[9.0 * k * W, 7.6 * k * W], [7.6 * k * hs, 6.6 * k * hs]], hide, { ...hd, seg: 24, sub: 4, capRings: 2 });
   // the head in one piece: twin domes on top with a dent between, a broad flat brow in front
   // running down to the trunk, heavy cheeks below
+  m.skull = true; // (from here the head, its ears and trunk ride the skull: model-core Model.add)
   sculpt(m, d => {
     let x = d.x * (d.x > 0 ? 5.7 : 6.6), y = d.y * 8.0, z = d.z * 6.0;
     const top = smooth(0.15, 0.85, d.y);
@@ -376,8 +377,8 @@ function sumatranElephant(m, s) {
   for (const side of [1, -1]) {
     const ear = (u, p) => { const c = tmp.copy(grey).multiplyScalar(0.9 + n3(p, 1.1) * 0.1); return freckle(c, p, Math.hypot(u.x, u.y) > 0.7 ? 0.28 : 0); };
     const ry = side * 0.3, ez = 7.3;
-    ellHi(m, HX(16.9, 35.4, side * ez), R(5.1, 5.3, 0.7), ear, { ...hd, rot: [side * 0.06, ry, 0.1] });
-    ellHi(m, HX(17.9, 30.0, side * (ez - 0.3)), R(3.0, 3.8, 0.62), ear, { ...hd, rot: [side * 0.04, ry, -0.3] });
+    ellHi(m, HX(16.9, 35.4, side * ez), R(5.1, 5.3, 0.7), ear, { ...hd, rot: [side * 0.06, ry, 0.1], ear: true });
+    ellHi(m, HX(17.9, 30.0, side * (ez - 0.3)), R(3.0, 3.8, 0.62), ear, { ...hd, rot: [side * 0.04, ry, -0.3], ear: true });
     tube(m, [HX(13.4, 36.6, side * (ez + 0.9)), HX(15.6, 40.2, side * (ez + 0.6)), HX(19.3, 40.6, side * (ez - 0.4)), HX(21.3, 38.4, side * (ez - 1.1))], [0.8, 0.85, 0.8, 0.6].map(r => r * k * hs),
       (u, p) => freckle(tmp.copy(grey).multiplyScalar(0.95), p, 0.3), { ...hd, seg: 8, sub: 3, capRings: 2 }); // the folded top edge
   }
@@ -404,6 +405,7 @@ function sumatranElephant(m, s) {
   // a few bristles on the crown
   for (let j = 0; j < 6; j++) { const z = (j - 2.5) * 1.3, x = 20.6 - (j % 3) * 1.4; m.limb(HX(x, 44.9 - Math.abs(z) * 0.3, z), HX(x - 0.3, 45.6 - Math.abs(z) * 0.3, z * 1.1), 0.1 * k, 0.04 * k, dk, { ...hd, caps: false, seg: 3 }); }
 
+  m.skull = false;
   // tail: hanging down the back of the rump to the hocks, a flat tuft of black hair at the end
   const tb = X(-21, 34.5), to = { part: P.TAIL, pivot: tb };
   tube(m, [X(-21.5, 35), X(-24.8, 30.5), X(-26.0, 23), X(-26.2, 17.5)], [0.95, 0.75, 0.55, 0.45].map(r => r * k), hide, { ...to, seg: 8, sub: 3, capRings: 2 });
@@ -1731,7 +1733,7 @@ const MAMMALS = {
             ep.setZ(i, z * 0.035 + 0.12 * (1 - y * y) * (0.5 - x));
           }
           ear.computeVertexNormals();
-          m.add(ear, place([hp[0] - hr[0] * 0.5, hp[1] - H * 0.025, side * H * 0.36], [side * 0.15, side * -0.35, 0], [H * 0.48, H * 0.48, H * 0.48]), hide(solid(shade(s.color, 0.055))), hd); ear.dispose();
+          m.add(ear, place([hp[0] - hr[0] * 0.5, hp[1] - H * 0.025, side * H * 0.36], [side * 0.15, side * -0.35, 0], [H * 0.48, H * 0.48, H * 0.48]), hide(solid(shade(s.color, 0.055))), { ...hd, ear: true }); ear.dispose();
           tube(m, [[hp[0] - hr[0] * 0.5, hp[1] + H * 0.29, side * H * 0.3], [hp[0] - H * 0.27, hp[1] + H * 0.1, side * H * 0.43], [hp[0] - H * 0.31, hp[1] - H * 0.18, side * H * 0.44]], [H * 0.014, H * 0.01, H * 0.005], shade(s.color, -0.17), { ...hd, sub: 4, seg: 5 });
           m.ell([hp[0] + hr[0] * 0.35, hp[1] + hr[1] * 0.21, side * hr[2] * 0.83], [H * 0.068, H * 0.019, H * 0.023], shade(s.color, -0.1), { ...hd, fine: false });
         }

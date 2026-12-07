@@ -727,7 +727,9 @@ export function faunaMaterial(motion) {
           if (aAnim.w > 1.5 && g > 0.0 && uDipB.w > 0.0) {
             dipBend(p, n, g, false);
           } else { // (head up, alert or bugling: the dip slot below 0 nods up too)
-            float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);
+            // (the skull, model-core SKULL_Z: ears, antlers, horns, the whole head turn as one; only the neck fades.
+            // Faded, a rabbit's ears laid back behind the pivot stayed up while its face went down: Cole 2026-12-06)
+            float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * (aPivot.z > 0.5 ? 1.0 : smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x));
             p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
           }
         }

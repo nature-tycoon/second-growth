@@ -14,6 +14,7 @@ function vole(m, s) {
   m.ell([-0.4, 2.9, 0], [4.4, 2.8, 2.7], fur, chip ? { rot: [0, 0, 0.12] } : {});
   const hd = { part: P.HEAD, pivot: [2.2, 3, 0] }, hp = chip ? [3.7, 3.9, 0] : [3.6, 3.1, 0];
   const face = chip ? u => (Math.abs(u.z) > 0.55 && Math.abs(u.y - 0.12) < 0.1 ? dark : Math.abs(u.z) > 0.5 && Math.abs(u.y + 0.12) < 0.1 ? pale : base(u)) : base;
+  m.skull = true; // (the whole head rides the skull: model-core Model.add; ears never left behind by a nod)
   m.ell(hp, [2.3, 2.1, 2.1], face, hd);
   const sn = [hp[0] + 1.7, hp[1] - 0.3, 0];
   m.ell(sn, [0.9, 0.85, 0.95], shade(s.belly, 0.1), hd);
@@ -35,6 +36,7 @@ function vole(m, s) {
     m.limb([-4.3, 2.8, 0], [-6.6, 3.9, 0], 0.8, 0.85, shade(s.color, -0.15), tb);
     m.limb([-6.6, 3.9, 0], [-8.2, 5.4, 0], 0.85, 0.5, shade(s.color, -0.3), tb);
   } else m.limb([-4.5, 2.4, 0], [-7.8, 1.3, 0], 0.32, 0.14, shade(s.color, 0.15), tb);
+  m.skull = false;
 }
 
 // Squirrel, rabbit and bear have their own builders: their shapes (a crouch with a curling tail,
@@ -48,6 +50,7 @@ function squirrel(m, s) {
   m.ell([1.7, 4.2, 0], [1.9, 2.1, 1.9], coat, { rot: [0, 0, 0.5] });
   // head with a pale eye ring and tufted ears
   const neck = [2.4, 4.6, 0], hd = { part: P.HEAD, pivot: neck }, hp = [3.8, 5.8, 0];
+  m.skull = true; // (the whole head rides the skull: model-core Model.add)
   m.ell(hp, [1.85, 1.65, 1.55], grad(s.color, s.belly, -0.3, 0.3), hd);
   m.ell([5.1, 5.35, 0], [0.95, 0.8, 0.85], grad(s.color, s.belly, 0, 0.4), hd);
   m.ell([6.0, 5.5, 0], [0.26, 0.22, 0.26], '#1c1714', { ...hd, lo: true });
@@ -58,6 +61,7 @@ function squirrel(m, s) {
     pinnaAt(m, [3.4, 7.3, side * 0.85], [0.28, 0.85, 0.45], [side * -0.25, 0, 0.1], s.color, hd);
     m.limb([3.35, 7.9, side * 0.95], [3.2, 8.6, side * 1.0], 0.22, 0.05, '#2a1f18', { ...hd, caps: false });
   }
+  m.skull = false;
   // short front legs, big folded hind legs with long feet
   for (const side of [1, -1]) {
     const sh = [2.3, 3.4, side * 0.9], fl = { part: side > 0 ? P.LEG_FL : P.LEG_FR, pivot: sh };
@@ -86,6 +90,8 @@ function rabbit(m, s) {
   m.ell([2.3, 5.0, 0], [2.4, 2.7, 2.5], fur);
   m.ell([-4.8, 4.9, 0], [1.1, 1.1, 1.1], '#f4f0e8', { part: P.TAIL, pivot: [-4.3, 4.6, 0] }); // cottontail
   const neck = [3.0, 6.0, 0], hd = { part: P.HEAD, pivot: neck }, hp = [4.4, 7.3, 0];
+  m.skull = true; // (the whole head rides the skull, its long ears too: model-core Model.add. Before, a nod left the
+  // ears laid back behind the neck pivot standing while the face went down: Cole 2026-12-06)
   m.ell(hp, [2.35, 2.05, 1.95], fur, hd);
   m.ell([5.9, 6.8, 0], [1.2, 1.0, 1.15], grad(s.belly, shade(s.belly, 0.25), 0, 0.5), hd);
   m.ell([6.95, 7.05, 0], [0.3, 0.25, 0.32], '#b98378', { ...hd, lo: true });
@@ -95,6 +101,7 @@ function rabbit(m, s) {
     // leaf-shaped ears laid back, darker at the tips
     pinnaAt(m, [3.4, 10.0, side * 0.95], [0.36, 2.45, 0.85], [side * -0.18, 0, 0.55], shade(s.color, 0.05), { ...hd, shape: 'leaf', cup: 0.45, tip: shade(s.color, -0.3), tipAt: 0.85 });
   }
+  m.skull = false;
   for (const side of [1, -1]) {
     const sh = [2.8, 3.8, side * 1.25], fl = { part: side > 0 ? P.LEG_FL : P.LEG_FR, pivot: sh };
     m.limb(sh, [3.4, 0.45, side * 1.3], 0.78, 0.55, fur, fl);
@@ -118,6 +125,7 @@ function hare(m, s) {
   const tp = { part: P.TAIL, pivot: [-4.6, 4.6 + L, 0] }; // (black on top, white beneath, held down)
   m.ell([-5.0, 4.4 + L, 0], [0.75, 1.15, 0.85], u => u.x < 0.1 && u.y > -0.2 || u.y > 0.35 ? col('#1a1714') : col('#f2eee6'), { ...tp, rot: [0, 0, 0.5] });
   const neck = [3.4, 6.0 + L, 0], hd = { part: P.HEAD, pivot: neck }, hp = [4.9, 7.2 + L, 0];
+  m.skull = true; // (the whole head rides the skull, its long ears too: model-core Model.add)
   m.ell(hp, [2.35, 1.85, 1.7], fur, { ...hd, rot: [0, 0, -0.2] });
   m.ell([6.6, 6.55 + L, 0], [1.3, 0.95, 1.0], u => tmp.copy(belly).lerp(flank, smooth(-0.2, 0.5, u.y)), hd); // the longer muzzle, paler beneath
   m.ell([7.75, 6.75 + L, 0], [0.26, 0.22, 0.28], '#6e4a40', { ...hd, lo: true });
@@ -132,6 +140,7 @@ function hare(m, s) {
     const er = 3.6, tilt = 0.42, root = [3.7, 8.45 + L, side * 0.75], up = er * 0.85;
     pinnaAt(m, [root[0] - Math.sin(tilt) * up, root[1] + Math.cos(tilt) * up, root[2]], [0.36, er, 0.8], [side * -0.12, 0, tilt], shade(s.color, 0.05), { ...hd, shape: 'leaf', cup: 0.45, tip: '#141210', tipAt: 0.84 });
   }
+  m.skull = false;
   for (const side of [1, -1]) {
     // long, thin forelegs, straight under the chest
     const sh = [3.0, 4.2 + L, side * 1.15], fl = { part: side > 0 ? P.LEG_FL : P.LEG_FR, pivot: sh };
