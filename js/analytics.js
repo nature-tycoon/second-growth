@@ -184,7 +184,7 @@ export function lastCrash() {
 //   opening_step { step: 'pull'|'trees'|'meadow', how: 'button'|'hand'|'skipped', seconds }   the opening's guided planting (ui/opening.js, timelapse-2)
 //   timelapse_started { map, from: 'auto'|'menu', first_visit, year }, timelapse_watched { map, seconds, years, ended, from, fps, days_per_s }
 //   (ui/timelapse.js: plays on its own after a first visit's guided planting; timelapse_offered and from: 'offer' were retired then)
-//   watch_mode { map, from: 'follow_deer'|'timelapse' }   "Follow a deer" in the opening (ui/opening.js), or the time-lapse
+//   watch_mode { map, from: 'follow_deer'|'timelapse'|'inspect' }   "Follow a deer" in the opening (ui/opening.js), the time-lapse, or the inspect panel's Watch button (no from: the watch tool, C, Menu)
 //   intro_started { first, muted, size, played, downsized }, intro_skipped { second, first, how, taps }, intro_finished { first, taps }   the intro film (ui/intro.js; first: a first visit's, else a replay)
 //   intro_failed { first, reason, second, waited_s, buffered_s, size, downsized, error }   the film didn't play or stalled (ui/intro.js trackFail)
 //   intro_not_offered { reason: 'map'|'seen'|'save_data'|'no_storage'|'off', map }   a first visit (no save) that never gets the film (main.js, introBlocked)

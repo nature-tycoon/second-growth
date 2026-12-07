@@ -12,6 +12,7 @@
 - Thunder (`js/audio/thunder.js`) uses real recordings (0002), credited; `node tools/thunder-check.mjs`. Graphics → Weather off and the reef turn rain, snow and lightning off.
 - On the reef the eye stays on the animal's side of the surface (`EyeCamera.update(…, seaY)`). Perched birds on conifer boughs get a `PerchBough`; birds on snags sit on the top (`Actors.snagSite`).
 - A click or tap in watch mode (not a drag) locks the camera onto the animal under it (`Watch.tap`, `Watch.lock`: the shot never ends while locked, at eye level too); empty ground, Esc (before it leaves watch mode), the chip's ✕, Next, walking and a keystone moment let go. `pickAgent` projects through the eye's camera at eye level. The date sits in the top letterbox bar (`showDate`, the map's own season names). Two fingers twisted on the map turn it (`Renderer.twistAt`) once past `TWIST_START`, so a pinch's wobble never does. Check `tools/watch-lock-browser-check.mjs`.
+- The animal inspect panel's first button, **Watch** (`data-watch`, `Watch.watchAnimal`), starts watching locked onto that animal in the view used last. Entering switches to watch pace and leaving puts the speed back (rules in 0021).
 - Phones: check the watch bar in landscape (812×375). Check `node tools/watch-check.mjs`. Eye level is unmeasured on the low-end target: run `tools/play-profile.mjs` with watch mode before promoting it.
 - The time-lapse (`ui/timelapse.js`) runs inside watch mode with `start({ lapse })`: no bar (`#watch.lapse`), one slow eased drift by `lapseShot` round the densest part of the planting (`densest`, `ui/opening-plan.js`), never an animal, ended by any input through a capture listener (`Watch.key` stands aside). Its days come from the game's own lapse clock, not a speed (`Game.startLapse`/`lapseDay`/`stopLapse`: each day exactly as `balance-sim` steps it, in parts between frames by a frame-rate budget, at most 60 days a second; monthly autosaves wait for its end). Animals, carcasses and visitors aren't drawn meanwhile (`Actors.hidden`). At the end, one newcomer at normal speed, then the line. Keystone moments wait (`isBusy`), and fire and flood banners and the event pause stay off while it runs. Checks: `first-minutes-browser-check`, `opening-lapse-check`; numbers: `tools/timelapse-probe.mjs`.
 
@@ -37,7 +38,7 @@ Watch). The panels go, thin letterbox bars come in, and the camera directs itsel
   (2026-11-02). During any moment a click on the map does nothing: clicking an animal used to follow it
   and stop the glide in (`glideToAnimal` clears `fly`). Continue or Esc ends a moment. Settings →
   Gameplay → Keystone moments off turns each into a notification. Check: `tools/moment-camera-browser-check.mjs`.
-- The game runs at whatever speed it was. The bar has the top bar's speed buttons (pause, watch pace, 1–3;
+- The game runs at whatever speed it was (until 2026-12-07: now watch pace, 0021). The bar has the top bar's speed buttons (pause, watch pace, 1–3;
   added 2026-10-24 at Cole's request), and Space, 0 and 1–3 work too. Clicks, drags and the scroll
   wheel never reach the map; they only bring up the bar (speed, Next, Eye level, Done). The − on the
   bar's end (or `H`) tucks it into one small, faint button, and then moving the mouse leaves it

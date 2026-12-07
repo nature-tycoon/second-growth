@@ -6,7 +6,7 @@
 // Safari's address bar showing; a taller-than-wide size (390x844) is the phone upright: the turn
 // prompt, then the cramped fallback after "Play upright anyway". Each run starts as a first visit
 // with the intro film (0-intro, tapped away: 0-after-intro), shows Other places to restore (6b, 6c) and ends on a returning player's start
-// menu (8-start-menu). Writes tools/release-output/phone/<size>-<step>.png.
+// menu (8-start-menu). 4b and 4c: an animal's inspect panel, and its Watch button's watch mode. Writes tools/release-output/phone/<size>-<step>.png.
 // For Safari itself (its bars, safe areas), open http://localhost:8347/ in the iOS Simulator
 // (Xcode) and turn it sideways: see docs/phone-review-2026-11-14.md.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -47,6 +47,12 @@ for (const [width, height] of sizes) {
     await click('#toolbar [data-cat=plants]'); await shot('2-plant');
     await click('#toolbar [data-cat=wildlife]'); await shot('3-wildlife');
     await click('#toolbar [data-cat=inspect]'); await pause(300); await tap(width * 0.4, height * 0.5); await shot('4-inspect');
+    // an animal inspected (its Watch button), then that button: watch mode at watch pace, the speed said in the top bar
+    if (await b.evaluate(`(() => { const {game:g,ui}=window.secondGrowth, a=g.wildlife.agents.find(x=>!x.leaving); if (!a) return false; ui.inspectAgent(a); return true; })()`)) {
+      await shot('4b-inspect-animal');
+      await click('#infopanel [data-watch]'); await pause(1500); await shot('4c-watch');
+      await b.evaluate('window.secondGrowth.ui.watch.stop()');
+    }
     for (const [btn, name] of [['#btn-goals', '5-goals'], ['#btn-menu', '6-menu'], ['#btn-settings', '7-settings']]) {
       await click(btn); await shot(name); await b.evaluate('window.secondGrowth.ui.closeModal()');
     }

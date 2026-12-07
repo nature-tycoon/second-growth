@@ -49,7 +49,7 @@ Read the record for an area before changing it. Each record in [docs/decisions/]
 - [0018](docs/decisions/0018-animal-close-up-shading.md) Animal shading, coats, close-up models, eyes, ears, horse heads (`horseHead`) (`render3d/animals/`)
 - [0019](docs/decisions/0019-bare-soil-close-up.md) Bare soil at eye level (`render3d/terrain-materials.js`)
 - [0020](docs/decisions/0020-watch-mode-and-eye-level.md) Watch mode, eye level, sky, lightning, thunder
-- [0021](docs/decisions/0021-watch-pace.md) Watch pace: two clocks (`ANIMAL_SPEEDS`, `lifeAge`)
+- [0021](docs/decisions/0021-watch-pace.md) Watch pace: two clocks (`ANIMAL_SPEEDS`, `lifeAge`); watching switches to it and says it, the speed from before comes back after (`speedBefore`, `paceWords`); Watch button on the animal inspect panel (`watchAnimal`)
 - [0022](docs/decisions/0022-far-vegetation-by-screen-size.md) Far vegetation by zoom
 - [0023](docs/decisions/0023-trunks-and-logs.md) Walkers round trunks and logs (`sim/ground-obstacles.js`)
 - [0024](docs/decisions/0024-tree-heights.md) Tree heights (`treeHeight`, `treeLevel`)

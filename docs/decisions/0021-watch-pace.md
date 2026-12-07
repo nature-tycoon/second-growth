@@ -7,7 +7,7 @@
 - Life stages (grown, old, independent, size) read `lifeAge(a)` (`a.age - a.lag`), never `a.age`; `a.age` stays the animals' clock for behaviour timers.
 - Anything that can start a hunt at any moment goes through `Wildlife.paced()` (`lifePace`), so tries per calendar day don't grow with animal pace.
 - Population-changing rules run on the calendar (births, arrivals, departures, mortality, hunger, the daily hunt roll); keep new ones there.
-- Watch mode doesn't switch to watch pace on its own.
+- Watch mode switches to watch pace on entry (every way in but the time-lapse) and puts back the speed from before on leaving (`Watch.speedBefore`), unless the speed was changed meanwhile (the player, or a fire's pause). The top letterbox bar says the speed in plain words (`paceWords`, `Watch.showPace`; `UI.setSpeed` refreshes it). Check `watch-lock-browser-check`.
 - Pause freezes the drawn world: `Renderer.draw` advances `this.time` (animation, wind, water, clouds, fire, boats), `todClock` (sky and light), the pollinators, lightning and the 2D effects (rain, snow, fireflies, leaves) by `wdt`, which is 0 at speed 0. Camera moves, eases and the interface keep real `dt`. A new drawn clock reads `this.time` or `wdt`, never `performance.now()` (Jacob, 2026-11-14: the sky, rain, insects and rutting elk ran on while paused).
 - Check: `tools/farm-state-check.mjs`.
 
@@ -42,7 +42,7 @@ down to 0.45. (A true-to-life walk is nearer 0.13, but on screen animals are dra
 against the land, so it reads as slow motion.)
 
 - The button (an eye) sits between pause and normal in the top bar and on the watch bar. The key
-  is `0`, also in watch mode. Watch mode doesn't switch to it on its own (see 0020).
+  is `0`, also in watch mode. Watch mode didn't switch to it on its own until 2026-12-07 (see below).
 - It's index 4, after fastest, so saved speeds 1–3 keep their meaning. Code that compares speeds
   must compare values, not the index: `SPEEDS` for anything that follows the days (the ground
   repaint and plant rebuild throttles in `scene.js`), `ANIMAL_SPEEDS` for anything that follows
@@ -92,3 +92,16 @@ clocks agree at the other speeds.
 
 Animals don't yet act by time of day (grazers at dawn and dusk, owls at night, bedding down): the
 sky clock isn't part of the simulation.
+
+### Watching switches to watch pace (2026-12-07)
+
+Cole: watch mode isn't obvious enough, and players don't know what the watch speed is. Now every
+way into watch mode (the watch tool, C, Menu → Watch, the inspect panel's new **Watch** button,
+"Follow a deer") switches to watch pace, and the top letterbox bar says the speed at its left
+("Watch pace · a month every 77 s", just "Watch pace" under 960 px wide), across from the date.
+Leaving puts back the speed from before, but only if the game is still at watch pace: a speed the
+player picks while watching (or a fire or flood's pause) is kept. The time-lapse runs its own clock
+and is left alone. A keystone moment during watching drops to normal speed and comes back to watch
+pace as before (it restores the speed it found). Nothing about the speed is saved beyond
+`game.speed` itself, which already allows index 4.
+

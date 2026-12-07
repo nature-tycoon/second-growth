@@ -116,6 +116,7 @@ const PILL = {
   habitat: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 14 5.2 8 8.4 2 5.2Z M2 8.4 8 11.6 14 8.4 M2 11.2 8 14.4 14 11.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   guide: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z M5 11.5h7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9 M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  watch: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="9" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 7 14.5 5v6l-4-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   follow: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></svg>',
 };
 
@@ -371,7 +372,7 @@ export class UI {
       this.drawMinimap(false);
     });
   }
-  setSpeed(s) { this.startPause = false; document.body.classList.remove('choosing-map'); this.game.speed = s; this.refreshTop(true); }
+  setSpeed(s) { this.startPause = false; document.body.classList.remove('choosing-map'); this.game.speed = s; this.refreshTop(true); this.watch?.showPace(); }
   // Touch screens: touching the map folds the tool panel down to its title, so the map has room.
   tuckToolPanel() {
     const st = this.state;
@@ -781,6 +782,10 @@ export class UI {
       this.renderInfo();
     }));
     panel.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => this.locateAnimal(this.game.catalog.animal[b.dataset.next])));
+    panel.querySelector('[data-watch]')?.addEventListener('click', () => {
+      const a = this.game.wildlife.findAgent(ins.agent);
+      if (a && !this.modalOpen) this.watch.watchAnimal(a);
+    });
     panel.querySelector('[data-follow]')?.addEventListener('click', () => {
       const a = this.game.wildlife.findAgent(ins.agent);
       if (!a) return;
@@ -813,14 +818,14 @@ export class UI {
       <div class="animal-hero"><img src="${animalThumb(def.key, this.game.catalog)}"><div><h3>${def.name}</h3><div class="small"><i>${def.sci}</i></div></div></div>
       <div class="kv"><span class="k">Status</span><span>Flying through</span><span class="k">Flock</span><span>${this.game.wildlife.flyovers.filter(b => b.flock === a.flock).length} birds</span></div>
       <p class="info-desc">This bird is passing over the map. It does not live on the property or count toward its resident population.</p>
-      <div class="info-actions"><button type="button" class="primary" data-follow>${PILL.follow}Follow bird</button><button type="button" data-guide="${def.key}">${PILL.guide}Field guide</button></div>
+      <div class="info-actions"><button type="button" class="primary" data-watch title="Watch this animal: the camera follows it, at watch pace">${PILL.watch}Watch</button><button type="button" data-follow>${PILL.follow}Follow bird</button><button type="button" data-guide="${def.key}">${PILL.guide}Field guide</button></div>
       <p class="info-desc">${def.desc}</p>`;
     const ageY = lifeAge(a) / 120;
     const status = this.agentStatus(a, def);
     const ageTxt = ageY < 1 ? `${Math.max(1, Math.round(ageY * 12))} months` : `${ageY.toFixed(1)} years`;
     return `<button class="close">×</button>
       <div class="animal-hero"><img src="${animalThumb(def.key, this.game.catalog, isMaleVariant(def, a))}"><div><h3>${def.name}</h3><div class="small"><i>${def.sci}</i></div></div></div>
-      <div class="info-actions"><button type="button" class="primary${this.habitatShown(def.index) ? ' on' : ''}" data-overlay="${def.index}" aria-pressed="${this.habitatShown(def.index)}" title="${this.habitatShown(def.index) ? 'Hide its habitat on the map' : 'Show where its habitat is on the map'}">${PILL.habitat}${this.habitatShown(def.index) ? 'Hide habitat' : 'Habitat'}</button>${st.pop > 1 ? `<button type="button" data-next="${def.key}" title="Jump to another ${def.name.toLowerCase()}">${PILL.next}Find next</button>` : ''}<button type="button" data-guide="${def.key}" title="Open the field guide">${PILL.guide}Guide</button></div>
+      <div class="info-actions"><button type="button" class="primary" data-watch title="Watch this animal: the camera follows it, at watch pace">${PILL.watch}Watch</button><button type="button" class="${this.habitatShown(def.index) ? 'on' : ''}" data-overlay="${def.index}" aria-pressed="${this.habitatShown(def.index)}" title="${this.habitatShown(def.index) ? 'Hide its habitat on the map' : 'Show where its habitat is on the map'}">${PILL.habitat}${this.habitatShown(def.index) ? 'Hide habitat' : 'Habitat'}</button>${st.pop > 1 ? `<button type="button" data-next="${def.key}" title="Jump to another ${def.name.toLowerCase()}">${PILL.next}Find next</button>` : ''}<button type="button" data-guide="${def.key}" title="Open the field guide">${PILL.guide}Guide</button></div>
       <div class="kv"><span class="k">Status</span><span>${status}${a.spawner ? ' (spawning run)' : ''}${a.juvenile ? ' (juvenile)' : ''}${isMaleVariant(def, a) ? ` (${def.sprite.maleName || 'adult male'})` : ''}</span>
       <span class="k">Age</span><span>${ageTxt}</span>
       <span class="k">Population</span><span>${st.pop} here · room for ${Math.floor(st.K)}</span></div>

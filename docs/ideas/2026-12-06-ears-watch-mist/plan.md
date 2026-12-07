@@ -26,7 +26,7 @@ Branch `claude/ideas-ears-watch-mist`, cut from origin/main f9be27d5. Sessions r
 |---|---|---|---|
 | [x] 1 Ears follow the head | 1 | opus | S |
 | [x] 2 Pigs root and wallow, never dig ponds | 2 | opus | S |
-| [ ] 3 Watch from inspect, watch pace shown | 3 | opus | M |
+| [x] 3 Watch from inspect, watch pace shown | 3 | opus | M |
 | [ ] 4 Morning valley mist | 4 | opus | M |
 
 All sequential in this checkout on the batch branch.

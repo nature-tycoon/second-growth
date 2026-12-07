@@ -6,8 +6,9 @@
 // again when one ends. Eye level (render3d/eye-camera.js) rides along low behind each animal
 // instead of looking down on it.
 //
-// The game carries on underneath at whatever speed it was, and the bar has the same speed buttons
-// as the top bar (Space, 0 and 1–3 work too). The map can't be painted or panned while watching: a
+// Watching switches the game to watch pace (0021) and says the speed in plain words at the top
+// left; leaving puts back the speed from before, unless the player picked another while watching.
+// The bar has the same speed buttons as the top bar (Space, 0 and 1–3 work too). The map can't be painted or panned while watching: a
 // click or a moved mouse only brings up the controls. The bar can be tucked away into one small
 // button (the − on its end), and then it stays away until that button is pressed.
 //
@@ -28,6 +29,9 @@
 // on the animal it has until Next is pressed (or the animal is gone). Each view keeps its own: on
 // for the usual view, off at eye level, where a cut away loses the animal you were watching.
 //
+// The inspect panel's Watch button (`watchAnimal`) starts watching locked onto the inspected animal,
+// in whichever view (usual or eye level) was used last.
+//
 // Two ways in for a first visit (docs/ideas/2026-11-21-first-minutes): `start({ lapse })` is the
 // time-lapse (ui/timelapse.js runs the clock and ends it): no bar, one slow drift over the ground the
 // player planted, no animals. `follow(a)` starts at eye level
@@ -36,7 +40,7 @@
 import { animalDef, drawDef } from '../data/animals.js';
 import { dormancyStatus } from '../data/animal-dormancy.js';
 import { roostingNow } from '../data/animal-activity.js';
-import { SEASONS, MONTH_NAMES, clamp } from '../config.js';
+import { SEASONS, MONTH_NAMES, clamp, SPEEDS, WATCH_PACE, DAYS_PER_MONTH } from '../config.js';
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { track } from '../analytics.js';
 import { animalThumb } from './thumbnails.js';
@@ -60,6 +64,13 @@ function interest(a, def, out) {
     : a.state === 'forage' ? 2 : a.bird?.kind === 'trunk' || a.bird?.kind === 'fruit' ? 3 : a.bird?.kind === 'soar' ? 2.5 : a.state === 'walk' || a.state === 'fly' ? 1.5 : 1;
   if (a.mom != null && a.follow) s += 1.5; // a young one at its mother's side
   return s;
+}
+// The speed in plain words, for the top letterbox bar: its name, then how long a month takes (dropped
+// on narrow screens). Each half a fixed string, so each is translated on its own.
+const PACE_NAMES = ['Paused', 'Normal speed', 'Fast', 'Fastest', 'Watch pace'];
+export function paceWords(speed, narrow = false) {
+  const name = PACE_NAMES[speed] ?? '';
+  return narrow || !SPEEDS[speed] ? [name] : [name, `a month every ${Math.round(DAYS_PER_MONTH / SPEEDS[speed])} s`];
 }
 const busy = a => a.state === 'hunt' || a.state === 'flee' || a.state === 'carry' || a.state === 'spar' || (a.state === 'feed' && a.prey);
 
@@ -98,6 +109,9 @@ export class Watch {
     if (ui.photo) ui.togglePhoto();
     ui.closeInfo();
     this.on = true;
+    // watch pace while watching (not in the time-lapse, which runs its own clock); stop() puts this back
+    this.speedBefore = this.game.speedOutside = lapse ? null : this.game.speed; // (a save meanwhile stores this: Game.save)
+    if (!lapse && this.game.speed !== WATCH_PACE) ui.setSpeed(WATCH_PACE);
     this.prev = { x: r.target.x, z: r.target.z, zoom: r.zoom, az: r.azTarget };
     ui.state.clean = true;
     document.body.classList.add('watch-mode');
@@ -107,11 +121,18 @@ export class Watch {
     this.el.querySelector('[data-a=eye]').classList.toggle('on', this.eyeLevel);
     this.showSpecies();
     this.showShuffle();
-    this.lock(null); this.dateShown = null; this.showDate();
+    this.lock(null); this.dateShown = null; this.showDate(); this.paceShown = null; this.showPace();
     requestAnimationFrame(() => this.el.classList.add('bars'));
     this.shot = null; this.n = 0;
     this.showControls();
     track('watch_mode', { map: this.game.map, ...(from ? { from } : {}) });
+  }
+
+  // The inspect panel's Watch button: watch locked onto this animal, in the view used last.
+  watchAnimal(a) {
+    if (this.on) this.stop();
+    this.start({ from: 'inspect' });
+    this.lock(a);
   }
 
   // Watch one animal at eye level, locked on (the opening's "Follow a deer"). Done or Esc ends it
@@ -140,6 +161,12 @@ export class Watch {
     document.body.classList.remove('watch-mode', 'watch-eye');
     this.el.classList.remove('bars', 'show', 'lapse');
     this.lapse = null;
+    // the speed from before watching, unless the player chose another meanwhile (or a fire paused it)
+    // (left during a keystone moment, which has dropped to normal speed: the moment puts back this one when it ends)
+    const m = ui.moment;
+    if (this.speedBefore != null && m?.prev && m.prev.speed === WATCH_PACE) m.prev.speed = this.speedBefore;
+    else if (this.speedBefore != null && this.game.speed === WATCH_PACE) ui.setSpeed(this.speedBefore);
+    this.speedBefore = this.game.speedOutside = null;
     if (this.eyeBefore != null) { this.eyeLevel = this.eyeBefore; this.eyeBefore = null; this.el.querySelector('[data-a=eye]').classList.toggle('on', this.eyeLevel); }
   }
 
@@ -159,7 +186,7 @@ export class Watch {
     if (this.el) return;
     const o = document.createElement('div'); o.id = 'watch';
     o.innerHTML = `<div class="lb lb-top"></div><div class="lb lb-bot"></div>
-      <div class="w-cap"><b></b><span></span></div><div class="w-date" aria-live="off"></div><div class="w-lapse"></div>
+      <div class="w-cap"><b></b><span></span></div><div class="w-date" aria-live="off"></div><div class="w-pace" aria-live="polite"></div><div class="w-lapse"></div>
       <button class="w-lock" title="Let go (Esc, or click empty ground)"><span></span><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
       <div class="w-menu" role="listbox"></div>
       <div class="w-bar"><button class="w-sp" data-a="species" title="Watch one species (S)" aria-haspopup="listbox"><span></span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
@@ -316,6 +343,17 @@ export class Watch {
     el.children[0].textContent = t[0]; el.children[1].textContent = t[1];
   }
 
+  // The speed, small at the left of the top bar (UI.setSpeed calls this too, so a change shows at once).
+  showPace() {
+    const el = this.el?.querySelector('.w-pace');
+    if (!el || !this.on) return;
+    const t = paceWords(this.game.speed, innerWidth < 960);
+    if (t.join('|') === this.paceShown) return;
+    this.paceShown = t.join('|');
+    el.innerHTML = t.map(() => '<span></span>').join(' · ');
+    t.forEach((s, i) => { el.children[i].textContent = s; });
+  }
+
   // Keys while watching (see Input.key). True when the key was used.
   key(k) {
     if (this.lapse) return false; // (the time-lapse ends on any key: ui/timelapse.js)
@@ -352,7 +390,7 @@ export class Watch {
   frame(dt) {
     if (!this.on) return;
     const g = this.game, r = this.renderer, ui = this.ui;
-    if ((this.dateAt = (this.dateAt || 0) - dt) <= 0) { this.dateAt = 0.5; this.showDate(); }
+    if ((this.dateAt = (this.dateAt || 0) - dt) <= 0) { this.dateAt = 0.5; this.showDate(); this.showPace(); }
     // walking about: nothing to direct (a keystone moment takes over as usual, and the animals come back after)
     if (this.walking) {
       if (!ui.moment) return;

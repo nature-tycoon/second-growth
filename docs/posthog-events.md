@@ -19,6 +19,7 @@ Dashboard: **Player drop-off**, https://us.posthog.com/project/630638/dashboard/
 | First animal | `first_animal_seen { seconds, species, beyond_fence? }` (first visit) | 2026-11-21 |
 | Opening (0053) | `opening_prompt { step, map, seconds }` as each prompt shows (fence, culvert, pull, trees, meadow); `farm_opened { how: fence\|culvert, prompted }`; `opening_step { step, how }` (`skipped` for × on any prompt, fence and culvert included from 2026-11-27) | `opening_prompt` 2026-11-27 |
 | Time-lapse | `timelapse_started`, `timelapse_watched` | 2026-11-22 |
+| Watch mode | `watch_mode { map, from? }`: no `from` for the watch tool, C or Menu; `inspect` for the inspect panel's Watch button, `follow_deer`, `timelapse` | `inspect` 2026-12-07 |
 | First tool / each tool | `first_tool`, `tool_used { tool, category, tiles, cost }`, `tool_failed { reason }`, `undo` | start |
 | Play time | **`play_milestone { minutes: 1\|3\|10\|30, map, first_visit, opening_stage, last_tool, last_panel, fps_band, quality, tools_session, rewards_session, game_year, ... }`**, once each per page load; `play_heartbeat` every 5 active minutes | `play_milestone` 2026-11-27 |
 | Rewards | `goal_completed`, `species_discovered`, `objective_done`, `chapter_complete`, `moment` | start / 2026-11-09 |

@@ -1,7 +1,7 @@
 // Game state and the simulation clock.
 
 import { arrivalMoment, momentsDaily, momentsUpdate, ARRIVAL_MOMENTS } from './sim/moments.js';
-import { DAYS_PER_MONTH, DAYS_PER_YEAR, MONTH_NAMES, SPEEDS, ANIMAL_SPEEDS, DIFFICULTY, seasonOfMonth, money, T, LAID } from './config.js';
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, MONTH_NAMES, SPEEDS, ANIMAL_SPEEDS, WATCH_PACE, DIFFICULTY, seasonOfMonth, money, T, LAID } from './config.js';
 import { biome, BIOME_LIST, setBiome, mapCatalog } from './biome.js';
 import { saves, legacySaveKey, bytesFromBase64, intact } from './saves.js';
 import { World, Border } from './world.js';
@@ -464,7 +464,9 @@ export class Game {
     });
   }
 
-  async save({ speed = this.lapse ? 1 : this.speed } = {}) { // (mid time-lapse: a reload carries on at normal speed)
+  // (mid time-lapse: a reload carries on at normal speed; while watching at watch pace, the speed from
+  // before watching, which Watch keeps in speedOutside, so the farm never reopens at watch pace by surprise)
+  async save({ speed = this.lapse ? 1 : this.speed === WATCH_PACE && this.speedOutside != null ? this.speedOutside : this.speed } = {}) {
     if (this.visiting) return false; // (a shared farm being visited never overwrites the player's own: ui/share.js)
     this.finishDay(); // (never half a day)
     const map = this.map, epoch = this.saveEpoch, request = this.saveRequest = (this.saveRequest || 0) + 1;
