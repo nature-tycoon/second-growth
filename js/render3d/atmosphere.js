@@ -4,6 +4,7 @@
 // and frequent under a cloudy sky.
 
 import { Vector2, Vector4, Color } from 'three';
+import { mist, MIST_GLSL } from './valley-mist.js';
 
 export const haze = {
   uHazeOrigin: { value: new Vector2() },
@@ -105,6 +106,7 @@ const CLOUD_GLSL = `
     return pow(1.0 - min(a, b) * 0.5, 7.0);
   }
   ${CLOUD_NOISE}
+  ${MIST_GLSL}
   float cloudShade(vec2 xz) {
     float n = cloudNoise(xz, uCloudT), edge = cloudEdge(uCloudCover);
     return smoothstep(edge - 0.05, edge + 0.05, n);
@@ -119,6 +121,7 @@ export function withClouds(mat) {
     Object.assign(shader.uniforms, sky);
     Object.assign(shader.uniforms, sea);
     Object.assign(shader.uniforms, haze);
+    Object.assign(shader.uniforms, mist);
     shader.vertexShader = 'varying vec2 vCloudXZ;\nvarying float vSeaY;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vec4 clW = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
@@ -149,6 +152,9 @@ export function withClouds(mat) {
         vec3 seaCol = mix(mix(uSeaShallow, uSeaDeep, clamp(seaD * 0.3, 0.0, 1.0)), vec3(0.26, 0.36, 0.26), uSeaMurk * 0.7);
         outgoingLight = outgoingLight * absorb + seaCol * uSeaLight * scat;
       }
+      // morning valley mist in the hollows (valley-mist.js), under the haze and the far edge's melt,
+      // so the backdrop still matches the land's edge (0058)
+      if (uMistOn > 0.0) outgoingLight = mix(outgoingLight, uMistColor, valleyMist(vec3(vCloudXZ.x, vSeaY, vCloudXZ.y)));
       // Orthographic views have no perspective falloff: veil only scenery beyond the focus.
       float hzDepth = dot(vCloudXZ - uHazeOrigin, uHazeDir) / max(1.0, uHazeSpan);
       float hzAmount = smoothstep(0.1, 1.0, hzDepth) * uHazeAmount;
@@ -157,5 +163,27 @@ export function withClouds(mat) {
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => baseKey + '|clouds:haze';
+  return mat;
+}
+
+// The blob and contact shadows on the ground are unlit (MeshBasicMaterial) and drawn over the
+// misted ground, so they fade with the mist there (valley-mist.js, 0064), or every deer and shrub
+// would sit on a crisp dark pool in a white bank.
+export function withMistFade(mat) {
+  const prev = mat.onBeforeCompile;
+  const baseKey = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (prev) prev.call(mat, shader, renderer);
+    Object.assign(shader.uniforms, mist);
+    shader.vertexShader = 'varying vec3 vMistW;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 mfW = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        mfW = instanceMatrix * mfW;
+      #endif
+      vMistW = (modelMatrix * mfW).xyz;`);
+    shader.fragmentShader = 'varying vec3 vMistW;\n' + CLOUD_NOISE + MIST_GLSL + shader.fragmentShader.replace('#include <alphatest_fragment>', `if (uMistOn > 0.0) diffuseColor.a *= 1.0 - valleyMist(vMistW);
+      #include <alphatest_fragment>`);
+  };
+  mat.customProgramCacheKey = () => baseKey + '|mistFade';
   return mat;
 }

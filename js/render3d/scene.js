@@ -16,6 +16,7 @@ import { treeHeight } from './tree-stature.js';
 import { TREE_SHAPES } from './geometry/tree-shapes.js';
 import { snow, withSnowTops } from './snow.js';
 import { sky, haze, sea, withClouds } from './atmosphere.js';
+import { ValleyMist } from './valley-mist.js';
 import { lightingBalance } from './lighting.js';
 import { Ambience } from './ambience.js';
 import { Backdrop, screenColor } from './backdrop.js';
@@ -268,6 +269,7 @@ export class Renderer {
     document.body.insertBefore(this.ui, canvas.nextSibling);
     this.ux = this.ui.getContext('2d');
     this.pollinators = new Pollinators(); this.weatherParticles = [];
+    this.valleyMist = new ValleyMist(); // (morning mist in the hollows on calm, clear mornings: 0064)
     this.ambience = new Ambience();
     this.backdrop = new Backdrop(); this.backStops = [[0, 0, 0], [0, 0, 0]];
     this.lightTarget = { sun: new THREE.Color(), sky: new THREE.Color(), ground: new THREE.Color() };
@@ -1401,6 +1403,8 @@ export class Renderer {
         this.backdrop.set(this.backStops, now);
       }
     }
+    // morning valley mist: gathers in the hollows on calm, clear nights, burns off by mid-morning
+    this.valleyMist.update(game, this, wdt, todU, wash);
     {
       const el = THREE.MathUtils.degToRad(tod.el), az = Math.atan2(20, -30) + tod.sweep * 1.1;
       const d = 62, off = this.sunOffset || (this.sunOffset = new THREE.Vector3());

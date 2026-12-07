@@ -347,6 +347,8 @@ export default {
     crownOut: 'The scorched trees will stand as deadwood for woodpeckers and beetles.',
   },
   look: {
+    // morning valley mist: the chance a morning has it, by season (0064, valley-mist.js): often, above all in autumn: the Weald's clay vales and river meadows
+    morningMist: [0.35, 0.12, 0.55, 0.45],
     skyHaze: 0.32, // the clear-day sky at eye level: soft, damp southern-English air (0..1, see SKY_DEEP in scene.js)
     grade: { gain: [0.995, 1.0, 1.01], lift: [0.002, 0.002, 0.003], sat: 1.04, contrast: 1.08 },
     pasture: ['#8db45a', '#93ad56', '#a6a35c', '#83916a'],

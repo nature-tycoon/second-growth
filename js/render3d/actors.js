@@ -1,6 +1,7 @@
 // Animals (instanced 3D models, see animals/animal-model.js), plus visitors and flames drawn as camera-facing sprites.
 
 import * as THREE from 'three';
+import { withMistFade } from './atmosphere.js';
 import { LEVEL, BORDER, isWater, F as FEAT, clamp } from '../config.js';
 import { drawDef, drawLooks, maleLook } from '../data/animals.js';
 import { trait } from '../data/animal-kinds.js';
@@ -94,7 +95,7 @@ export class Actors {
     this.frameNo = 0; // (frames drawn: spreads per-animal lookups over frames)
     // a soft-edged shadow under each animal (the same fading disc as under plants)
     this.shadowGeo = contactShadow(14).scale(0.5, 1, 0.5);
-    this.shadowMat = new THREE.MeshBasicMaterial({ color: 0x0a1206, vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+    this.shadowMat = withMistFade(new THREE.MeshBasicMaterial({ color: 0x0a1206, vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide })); // (fading in the morning mist: 0064)
     this.shadows = new THREE.InstancedMesh(this.shadowGeo, this.shadowMat, 600);
     this.shadows.frustumCulled = false;
     this.shadows.renderOrder = 1;

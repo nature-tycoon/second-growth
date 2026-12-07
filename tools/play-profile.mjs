@@ -6,7 +6,8 @@
 // PLAY_ROOT=<checkout> measures another checkout (an A/B; its ecology diverges, so compare
 // phases rather than single numbers). PLAY_VIEWS="top speed" (comma-separated) runs only those views.
 // PLAY_SETUP=<js> runs in the page before the views, with the renderer as R (e.g. "R.autoRes=false;R.setRes(1)"
-// to hold the resolution, so the automatic resolution can't change what an A/B draws). PLAY_FARM=<path under the
+// to hold the resolution, so the automatic resolution can't change what an A/B draws; the morning mist is held off
+// unless it sets R.valleyMist.force=1). PLAY_FARM=<path under the
 // checkout> loads that farm file (.sgfarm, e.g. an old forest grown headless) instead of growing the fixture's farm, and
 // 'zoom sweep' (in PLAY_VIEWS) wheels the view in and out between the widest and closest zoom while sampling.
 // PLAY_GPU_SPLIT=1 breaks each view's GPU time down (fps-plan.md, session 8): with the players' default wind and
@@ -74,6 +75,7 @@ try {
       const row = await browser.evaluate(`(async()=>{
         const {game,renderer:R,ui}=window.secondGrowth;
         const {PerformancePhases}=await import('/js/performance.js');
+        if (R.valleyMist) R.valleyMist.force = 0; // (no morning mist unless PLAY_SETUP asks: whether a run crosses a misty dawn would be chance, 0064)
         ${process.env.PLAY_SETUP || ''};
         game.speed=${speed}; R.zoom=${zoom}; R.zoomGoal=null; R.centerOn(${center.join(',')}); R.updateCamera();
         ${SPLIT ? 'R.autoRes=false; R.setRes(1);' : ''}
