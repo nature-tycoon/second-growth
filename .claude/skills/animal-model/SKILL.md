@@ -218,3 +218,5 @@ close extra tabs, leave one preview for Cole.
 Cole says the animal looks right. Then: pictures (before/after, the eight views) in the batch's folder,
 a short record of what changed and why (and what Cole rejected, so it isn't tried again), one commit
 with your hunks only, and any new `quadruped()` option noted in 0018's rules.
+
+When a model change is kept, recapture its field guide portrait for the website: `nice -n 15 node tools/capture-field-guide.mjs --only=<slug>` (see docs/website-notes.md).
