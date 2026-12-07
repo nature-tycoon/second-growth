@@ -22,6 +22,7 @@ import { markRisk } from './predation-risk.js';
 import { inWood } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { simRandom } from './sim-random.js';
+import { insideNest } from './bird-nests.js';
 
 // How each kind of hunter closes in (decision 0026). approach, creep and sprint are multiples of its
 // usual speed; it creeps once inside `near` tiles and rushes once inside `rush` tiles. The rest is
@@ -810,7 +811,7 @@ export function prowl(wl, a, def) {
   const preySet = new Set(diet.map(k => wl.game.catalog.animal[k]?.index));
   let b = null, bd = 24 * 24;
   for (const o of wl.agents) {
-    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant') continue;
+    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant' || insideNest(o)) continue;
     const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
     if (d2 < bd) { bd = d2; b = o; }
   }
@@ -835,7 +836,7 @@ function lieInWait(wl, a, def, diet, p) {
   const preySet = new Set(diet.map(k => wl.game.catalog.animal[k]?.index));
   let best = null, bd = 30 * 30;
   for (const o of wl.agents) {
-    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant') continue;
+    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant' || insideNest(o)) continue;
     const bank = p.atWater ? o.home?.water : null;
     if (p.atWater && !(bank >= 0)) continue;
     const x = bank >= 0 ? bank % w.w + 0.5 : o.x, y = bank >= 0 ? (bank / w.w | 0) + 0.5 : o.y, d2 = (x - a.x) ** 2 + (y - a.y) ** 2;

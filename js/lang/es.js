@@ -53,6 +53,7 @@ addStrings({
   'Pecking for food': 'Picoteando para buscar comida', 'Resting on a perch': 'Descansando en una rama',
   'Preening feathers': 'Arreglándose las plumas', 'Bathing at the water’s edge': 'Bañándose a la orilla del agua',
   'Visiting a nest site': 'Visitando un sitio de anidación', 'Soaring over open ground': 'Planeando sobre terreno abierto', 'Circling down to a carcass': 'Bajando en círculos hacia un cadáver', 'Hopping between feeding spots': 'Saltando entre sitios de alimentación',
+  'Off to gather nest material': 'Va a buscar material para el nido', 'Off to find food for its chicks': 'Va a buscar comida para sus pichones', 'Gathering nest material': 'Juntando material para el nido', 'Finding food for its chicks': 'Buscando comida para sus pichones', 'Carrying nest material home': 'Llevando material al nido', 'Carrying food to its chicks': 'Llevando comida a sus pichones', 'Inside its nest hole': 'Dentro de su hueco de anidar', 'Building its nest': 'Construyendo su nido', 'Sitting on its eggs': 'Empollando sus huevos', 'Feeding its chicks': 'Alimentando a sus pichones',
   'This bird is passing over the map. It does not live on the property or count toward its resident population.': 'Esta ave está pasando sobre el mapa. No vive en la finca ni cuenta en su población residente.',
   // ---------------------------------------------------------------- loading screen
   'Loading Second Growth': 'Cargando Second Growth', 'From salmon creeks to the Serengeti': 'De las quebradas de salmones al Serengueti',

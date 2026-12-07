@@ -34,7 +34,7 @@ for (const [map, tree] of [['pnw', 'fir'], ['atlanta', 'whiteoak']]) {
   check(`${map}: a pileated woodpecker spends much of its time working trunks in a stand of big trees`, () => {
     // (three seeded runs together: one run's share swings 0 to 90% with the random draws, as a bird
     // that happens to fly out of the small grove wanders a while; over 20 seeds it averages about 60%)
-    let on = 0, n = 0, rose = false;
+    let on = 0, hole = 0, n = 0, rose = false;
     const before = forcedSimRandom();
     for (const seed of [11, 12, 13]) {
       forceSimRandom(mulberry32(seed));
@@ -45,12 +45,14 @@ for (const [map, tree] of [['pnw', 'fir'], ['atlanta', 'whiteoak']]) {
         let last = null;
         for (let k = 0; k < 1600; k++) {
           wl.update(0.05);
-          if (a.bird?.kind === 'trunk') { on++; if (last === a.bird && a.bird.h > (a.bird.h0 ??= a.bird.h) + 0.01) rose = true; last = a.bird; }
+          if (a.bird?.kind === 'nest' && a.bird.cling && !a.bird.inside) hole++; // (on 1 March, its nest month, digging its nest hole is trunk work too: sim/bird-nests.js)
+          else if (a.bird?.kind === 'trunk') { on++; if (last === a.bird && a.bird.h > (a.bird.h0 ??= a.bird.h) + 0.01) rose = true; last = a.bird; }
           n++;
         }
       } finally { forceSimRandom(before); }
     }
-    assert.ok(on / n > 0.25, `on a trunk ${Math.round(100 * on / n)}% of the time`);
+    assert.ok((on + hole) / n > 0.25, `on a trunk ${Math.round(100 * (on + hole) / n)}% of the time (${Math.round(100 * hole / n)}% at its nest hole)`);
+    assert.ok(on / n > 0.05, `foraging on a trunk only ${Math.round(100 * on / n)}% of the time (the rest at its nest hole)`);
     assert.ok(rose, 'it hitches up the trunk as it works');
   });
   check(`${map}: drawn upright on the bark, under the crown, facing the trunk`, () => {

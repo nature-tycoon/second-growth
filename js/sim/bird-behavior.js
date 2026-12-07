@@ -13,6 +13,7 @@ import { trait } from '../data/animal-kinds.js';
 import { fruitAt } from './primate-behavior.js';
 import { simRandom } from './sim-random.js';
 import { flightBout, longFlight, onWater } from './bird-flight.js';
+import { nestType, nestSiteOk, gatherArrive, gatherDone, nestArrive, nestStayOver, nestBusy } from './bird-nests.js';
 
 export const isBird = def => def?.move === 'fly' && (def.group === 'Birds' || def.group === 'Seabirds');
 // What a bird does when it lands, from its traits (js/data/animal-kinds.js). trunk: it forages on
@@ -43,8 +44,11 @@ export function trunkSide(w, i, side) {
   const t = treeTrunk(w, i % w.w, i / w.w | 0);
   return t && [t[0] + Math.cos(side) * (t[2] + 0.05), t[1] + Math.sin(side) * (t[2] + 0.05)];
 }
-function nestTile(w, i, profile) {
+// (a bird with a nest type nests where that type goes: bird-nests.js)
+function nestTile(w, i, profile, def) {
   if (w.fire[i]) return false;
+  const type = def && nestType(def);
+  if (type) return nestSiteOk(w, i, type, def);
   if (profile.cavity) return w.feature[i] === F.NESTBOX || w.feature[i] === F.SNAG || w.tree[i] && w.treeG[i] > 0.85;
   if (w.catalog.definition.look.underwater) return w.tree[i] && w.treeG[i] > 0.55;
   return w.tree[i] && w.treeG[i] > 0.55 || w.shrub[i] && w.shrubG[i] > 0.6;
@@ -55,7 +59,7 @@ function bathValid(w, a, water) {
   return w.inb(x, y) && isWater(w.terrain[w.idx(x, y)]) && w.struct[w.idx(x, y)] < 0 &&
     groundTile(w, w.idx(Math.floor(a.x), Math.floor(a.y)));
 }
-function nearby(wl, a, good, radius = 8, min = 0) {
+export function nearby(wl, a, good, radius = 8, min = 0) {
   const w = wl.game.world, x = Math.floor(a.x), y = Math.floor(a.y);
   let best = -1, score = Infinity;
   for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
@@ -71,8 +75,8 @@ function nearby(wl, a, good, radius = 8, min = 0) {
 // they settle in a tree for a while rather than flitting from crown to crown.
 const tileKey = a => Math.floor(a.y) * 1e4 + Math.floor(a.x);
 const inTree = kind => kind === 'perch' || kind === 'preen' || kind === 'fruit';
-function hold(wl, a, kind, t = inTree(kind) ? 5 + simRandom() * 7 : kind === 'trunk' ? 4 + simRandom() * 5 : 1.5 + simRandom() * 2, water = null, side = null) {
-  if (trait(wl.game.catalog.animals[a.sp], 'restless') && kind !== 'nest' && kind !== 'trunk') t *= inTree(kind) ? 0.75 : 0.5;
+export function hold(wl, a, kind, t = inTree(kind) ? 5 + simRandom() * 7 : kind === 'trunk' ? 4 + simRandom() * 5 : 1.5 + simRandom() * 2, water = null, side = null) {
+  if (trait(wl.game.catalog.animals[a.sp], 'restless') && kind !== 'nest' && kind !== 'trunk' && kind !== 'gather') t *= inTree(kind) ? 0.75 : 0.5;
   a.state = 'bird'; a.bird = { kind, t, water }; a.birdGoal = null;
   // on a trunk: low on it, a tenth to a third of the way up the tree as built before 0024 made
   // trunks longer (render3d treeLevel), on the side it came in from; it hitches up as it works
@@ -86,7 +90,7 @@ function hold(wl, a, kind, t = inTree(kind) ? 5 + simRandom() * 7 : kind === 'tr
   a.birdGround = kind === 'forage' || kind === 'bathe';
   if (water) facePoint(a, ...water);
 }
-function flyTo(a, w, i, kind, x = i % w.w + 0.5, y = (i / w.w | 0) + 0.5, water = null) {
+export function flyTo(a, w, i, kind, x = i % w.w + 0.5, y = (i / w.w | 0) + 0.5, water = null) {
   a.bird = null; a.birdGround = false;
   a.birdGoal = { kind, i, water }; a.tx = x; a.ty = y;
   a.state = 'fly'; a.flying = true; a.path = null;
@@ -298,9 +302,9 @@ export function birdChoose(wl, a, def) {
   if (style === 'soar' && soarHunts && simRandom() < 0.55 && soar(wl, a, def)) return true;
   // A breeding bird returns to a remembered suitable site. Removing the tree,
   // snag or nest box makes it choose another; the visit is a visible routine.
-  if (def.breed?.includes(wl.game.month) && roll < 0.16) {
-    if (a.nestSite == null || !nestTile(w, a.nestSite, profile))
-      a.nestSite = nearby(wl, a, j => nestTile(w, j, profile) && suit[j] > 0.05);
+  if (def.breed?.includes(wl.game.month) && roll < 0.16 && !nestBusy(wl.game, a)) { // (not while its own nest is under way: bird-nests.js)
+    if (a.nestSite == null || !nestTile(w, a.nestSite, profile, def))
+      a.nestSite = nearby(wl, a, j => nestTile(w, j, profile, def) && suit[j] > 0.05);
     if (a.nestSite >= 0) {
       if (a.nestSite === i) hold(wl, a, 'nest');
       else flyTo(a, w, a.nestSite, 'nest');
@@ -388,10 +392,12 @@ export function birdArrive(wl, a) {
   const w = wl.game.world, i = w.idx(Math.floor(a.x), Math.floor(a.y)), def = wl.game.catalog.animals[a.sp];
   if (!w.inb(Math.floor(a.x), Math.floor(a.y)) || !canLand(w, i, def) || w.fire[i]) return;
   if (goal.kind === 'forage' && !forageTile(w, i) || goal.kind === 'perch' && !perchTile(w, i) ||
-    goal.kind === 'nest' && !nestTile(w, i, birdProfile(def, wl.game.catalog))) return;
+    goal.kind === 'nest' && !nestTile(w, i, birdProfile(def, wl.game.catalog), def)) return;
   if (goal.kind === 'bathe' && !bathValid(w, a, goal.water)) return;
   if (goal.kind === 'trunk' && !trunkTile(w, i)) return;
   if (goal.kind === 'fruit') { if (fruitAt(wl.game, i)) fruitMeal(wl, a); return; }
+  if (goal.kind === 'gather') { gatherArrive(wl, a, goal); return; } // (a twig or food for the nest: bird-nests.js)
+  if (goal.kind === 'nest' && nestArrive(wl, a, goal)) return;
   hold(wl, a, goal.kind, undefined, goal.water, a.clingSide);
 }
 export function birdUpdate(wl, a, def, dt) {
@@ -424,10 +430,12 @@ export function birdUpdate(wl, a, def, dt) {
     return;
   }
   const invalid = w.fire[i] || (b.kind === 'perch' || b.kind === 'preen') && !perchTile(w, i) ||
-    b.kind === 'forage' && !forageTile(w, i) || b.kind === 'nest' && !nestTile(w, i, birdProfile(def, wl.game.catalog)) ||
+    b.kind === 'forage' && !forageTile(w, i) || b.kind === 'nest' && !nestTile(w, i, birdProfile(def, wl.game.catalog), def) ||
     b.kind === 'bathe' && !bathValid(w, a, b.water) || b.kind === 'trunk' && !trunkTile(w, i) || b.kind === 'fruit' && !fruitAt(wl.game, i);
   // (hitching up the trunk as it works, a little at a time)
   if (b.kind === 'trunk' && simRandom() < dt * 0.8) b.h = Math.min(0.42, b.h + 0.02 + simRandom() * 0.03);
   if (b.kind === 'fruit' && b.t <= 0) a.fruitFed = a.age + 2 + simRandom() * 4;
+  if (b.kind === 'gather' && !invalid && b.t <= 0 && gatherDone(wl, a)) return; // (back to the nest with it)
+  if (b.kind === 'nest' && nestStayOver(wl, a)) b.t = 0;
   if (invalid || b.t <= 0) { a.bird = null; a.state = 'idle'; a.wait = invalid ? 0 : 0.3 + simRandom() * 0.5; }
 }
