@@ -713,6 +713,7 @@ export function faunaMaterial(motion) {
           else { p = rotY(p, aPivot, sway); n = rotY(n, zero, sway); }
           float pitch = uBird * fly * sin(ph * uFlap - 0.4) * 0.045;
           p = rotZ(p, aPivot, pitch); n = rotZ(n, zero, pitch);
+          ${motion.leapTail ? '// (a squirrel leaping between crowns, the fly slot negative: its plume swings back off the shoulders and streams out behind: actors-climb.js leapPose)\n          float stream = max(-fly, 0.0) * 1.2; p = rotZ(p, aPivot, stream); n = rotZ(n, zero, stream);' : ''}
         } else if (aPart > 8.5 && uTongue > 0.5) {
           float flick = smoothstep(0.91, 0.99, sin(ph * 0.31));
           p = aPivot + (p - aPivot) * flick;
@@ -790,6 +791,6 @@ export function faunaMaterial(motion) {
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.24), smoothstep(0.0, 0.008, vUnder) * (0.62 + 0.3 * smoothstep(0.01, 0.2, vUnder)));`);
   };
-  mat.customProgramCacheKey = () => `fauna:${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
+  mat.customProgramCacheKey = () => `fauna:${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
   return mat;
 }

@@ -51,7 +51,16 @@ const TIP_REACH = .8;
 // higher the far crown's top may stand; `ground`, whether it climbs down and walks a gap it can't
 // cross up there (orangutans do; siamangs almost never leave the trees). Null for climbers that
 // always find a way.
+// A small leaper (crownLeap: tree squirrels) clears a gap of up to that many metres and lands up to
+// 3 body lengths higher (into a taller crown's lower limbs), and runs a wider one over the ground (decision 0041). It runs out to the
+// fine twigs at the crown's edge (`edge`), not only the limb tips a monkey holds: measured that way,
+// mature Atlanta forest is about nine in ten leaps between neighbours (gaps of 1-2 m), young open
+// stands mostly runs over the ground (4-6 m).
+const TILE_M = 8; // (a tile is about 8 m: home-range.js)
 export function crossingLimits(def) {
+  const leap = trait(def, 'crownLeap');
+  if (leap > 2 * TILE_M) return null; // (a glider, the flying squirrel: it reaches any neighbouring crown, up or down)
+  if (leap) return { overlap: -leap / TILE_M / bodyLength(def), rise: 3, ground: true, edge: 1 / TIP_REACH };
   const climb = climbStyle(def);
   if (climb === 'clamber') return { overlap: 1, rise: 1.5, ground: true };
   if (climb === 'swing') return { overlap: -4, rise: 1.5 };
@@ -64,7 +73,7 @@ export function crownsJoin(w, i, j, def) {
   if (!limits) return true;
   const a = crownOf(w, i), b = crownOf(w, j);
   if (!a || !b) return true; // (a snag or a shape without limbs: the climb is on the trunk)
-  const size = bodyLength(def), overlap = a.reach + b.reach - Math.hypot(b.x - a.x, b.z - a.z);
+  const size = bodyLength(def), overlap = (a.reach + b.reach) * (limits.edge ?? 1) - Math.hypot(b.x - a.x, b.z - a.z);
   return overlap >= limits.overlap * size && b.top - a.top <= limits.rise * size;
 }
 

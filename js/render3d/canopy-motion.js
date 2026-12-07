@@ -9,14 +9,15 @@ import { treeLevel } from './tree-stature.js';
 const siteTurn = site => new THREE.Quaternion().setFromEuler(new THREE.Euler(site.transform[7] || 0, site.transform[6], site.transform[8] || 0));
 import { howlerReachTarget } from './howler-contact.js';
 import { ORANGUTAN_CADENCE, orangutanReverse } from './orangutan-motion.js';
-import { climbStyle } from '../data/animal-kinds.js';
+import { climbStyle, trait } from '../data/animal-kinds.js';
 import { howlerArcHeight, howlerJumpGate, howlerLandingGate, howlerJumpPose, settleHowlerJump } from './howler-jump.js';
 
 const leapSpeed = 2.6;
 // Siamangs and gibbons (sprite.ape) cross a gap between crowns in a ricochetal leap: they let go
 // at the end of a swing, fly in a short arc with an arm reaching ahead, and catch the far limb
 // with that hand. The flight takes its own time, however slowly the swing before it went.
-const leaps = def => !!def.leaps || !!def.sprite?.ape;
+// Leaping monkeys (species `leaps`) and tree squirrels (kind `leaps`, with `crownLeap`) leap too.
+const leaps = def => !!trait(def, 'leaps') || !!def.sprite?.ape;
 const flightTime = (gap, size) => THREE.MathUtils.clamp(.3 + .1 * gap / size, .35, .8);
 // (the swing cycle's point with the free arm reaching furthest ahead: siamang-swing.js)
 const REACH = Math.PI * 2 * .46, TAU = Math.PI * 2;
@@ -35,7 +36,10 @@ function canopyLeap(st, def) {
   const t = THREE.MathUtils.clamp(1 - st.branchPoint.distanceTo(end) / gap, 0, 1);
   const size=(def.sprite.len || 14)*st.sc;
   const height = def.sprite.canopyWalkerMotion && route.walkerJumpClear ? howlerArcHeight(start,end,size)
-    : def.sprite.ape ? Math.min(.35, Math.max(size * .3, gap * .25)) : Math.min(.5, Math.max(size * .65, gap * .35));
+    : def.sprite.ape ? Math.min(.35, Math.max(size * .3, gap * .25))
+    // (a squirrel's leap is a low, flat arc: a fifth of the gap, at most 0.4 of its body: crownLeap)
+    : trait(def, 'crownLeap') ? Math.min(size * .4, Math.max(size * .12, gap * .2))
+    : Math.min(.5, Math.max(size * .65, gap * .35));
   return { t, lift: 4 * t * (1 - t) * height };
 }
 
@@ -125,7 +129,7 @@ function crownRoute(from, to, point, def, scale) {
       for (let k = 0; k <= steps; k++) {
         sample.copy(aa.point).lerp(bb.point, k / steps);
         const q = monkeyTrunkPose(crossing, sample, bb.point.clone().sub(aa.point));
-        sample.y += def.leaps ? 4 * (k / steps) * (1 - k / steps) * height : Math.sin(k / steps * Math.PI) * Math.min(.15, gap * .2);
+        sample.y += leaps(def) ? 4 * (k / steps) * (1 - k / steps) * height : Math.sin(k / steps * Math.PI) * Math.min(.15, gap * .2);
         if (!q || !bodyFitsWood(from.body, sample, q, flightWood)) return false;
       }
       return true;
@@ -461,7 +465,7 @@ export function canopyStep(st, anchor, def, game, time, reset = false, sim = nul
       budget *= facingPace;
     }
     // Catch-up must not consume an entire crown gap in one rendered frame.
-    if (def.leaps) budget = Math.min(budget, .65 / leapSpeed);
+    if (leaps(def)) budget = Math.min(budget, .65 / leapSpeed);
     // Apes can lag while turning at a fork. Keep the body within its
     // real-time limb cadence instead of racing through holds to catch up.
     if (intent) budget = Math.min(budget, dt * (def.sprite.ape ? swingPace : (def.sprite.len || 14) * st.sc * 1.5));
@@ -498,7 +502,7 @@ export function canopyStep(st, anchor, def, game, time, reset = false, sim = nul
         if (route.cursor === route.gap) {
           const span = route.points[route.gap - 1].distanceTo(target), size = (def.sprite.len || 14) * st.sc;
           if (def.sprite.ape) { if (span >= .025) boost = span * dt / flightTime(span, size) / budget; }
-          else if (def.leaps) {
+          else if (leaps(def)) {
             boost = leapSpeed;
             // Give the body time to pitch into a trunk catch at normal speed.
             // Scale that time with game/catch-up speed so the body keeps up.

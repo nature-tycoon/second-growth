@@ -46,7 +46,11 @@
 //                 (or on the ground for a ground monkey), most of it through the midday heat, and
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
 //   crossesGround  a climber that comes down and walks over open ground to the next tree when its
-//                 canopy is only a lone tree or a few: primates (canopy-links.js groundCrossing)
+//                 canopy is only a lone tree or a few: primates, tree squirrels (canopy-links.js groundCrossing)
+//   crownLeap     a small climber that leaps the gap between two crowns up to this many metres across
+//                 (tree squirrels about 3; a flying squirrel glides far further) and climbs down and
+//                 runs over the ground for a wider one (canopy-links.js crossingLimits, crossGap);
+//                 drawn in an arc, legs stretched and tail streaming (canopy-motion.js, actors-climb.js leapPose)
 //   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
 //                 turned to it, for a moment before it drops: buzzards (animal-life.js circle phase;
 //                 drawn beating hard, body raised: actors-fly.js flightPose)
@@ -83,7 +87,8 @@
 // Traits set on a species only (no kind default):
 //   wallow        { size, rut }: it wears a wallow in damp ground, `size` how big a dish (1 for an
 //                 elk), `rut` only in the rut (the bulls' wallows) (wallows.js, decision 0034)
-//   leaps         a canopy walker that leaps the gap between crowns in an arc (canopy-motion.js)
+//   leaps         a canopy walker that leaps the gap between crowns in an arc (canopy-motion.js; tree
+//                 squirrels by kind, the leaping monkeys by species)
 //   ranges        a hunter whose range runs over the neighbouring land too: while none live here,
 //                 one crosses the farm now and then, hunts a few days and moves on (wildlife-population.js)
 //   tumbles       soaring or gliding, now and then it rolls right over and comes up level (a raven;
@@ -128,7 +133,7 @@ export const KIND_TRAITS = {
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
-  squirrel: { caches: 4 },
+  squirrel: { caches: 4, crownLeap: 3, leaps: true, crossesGround: true }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound' },
   hummer: { ...smallBird, bathes: false },
