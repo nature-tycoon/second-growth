@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
 import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
+import { LIE, COCK, FOLD_UP, FOLD_BACK } from './lie-pose.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
 // the light wrap a little past the edge of the lit side and catch it as a soft rim where they turn
@@ -518,6 +519,27 @@ export function faunaMaterial(motion) {
         p = rotZ(p, ankle, s * wp); p.y += wp * H * 0.15 * (1.0 - cos(s));
         n = rotZ(n, vec3(0.0), t * top - (t + s) * w + s * wp);
       }
+      // A resting grazer's leg folded under it by L (lie-pose.js, lieLegPoint mirrors it: change both
+      // together): the shin folds back under it first (down on its knees), then the upper leg swings
+      // forward toward level, a cow's knees forward with its forelegs tucked under the chest. A narrow
+      // knee band, the fold is deep.
+      void lieLeg(inout vec3 p, inout vec3 n, float L) {
+        float H = max(aPivot.y, 1e-3), t = ${FOLD_UP.toFixed(3)} * clamp(2.0 * L - 1.0, 0.0, 1.0), s = ${FOLD_BACK.toFixed(3)} * min(1.0, 2.0 * L); // (lie-pose.js folds: the knee first, then the upper leg)
+        float top = 1.0 - smoothstep(H * 0.8, H * 1.1, p.y), w = 1.0 - smoothstep(H * 0.44, H * 0.56, p.y);
+        vec3 knee = rotZ(vec3(aPivot.x, H * 0.5, aPivot.z), aPivot, t);
+        p = rotZ(rotZ(p, aPivot, t * top), knee, -(t + s) * w);
+        n = rotZ(n, vec3(0.0), t * top - (t + s) * w);
+      }
+      // A horse dozing on three legs rests one hind hoof on its toe: the hock flexed, the hoof tipped.
+      void cockLeg(inout vec3 p, inout vec3 n, float c) {
+        float H = max(aPivot.y, 1e-3), t = 0.18 * c, s = 0.5 * c;
+        float top = 1.0 - smoothstep(H * 0.8, H * 1.1, p.y), w = 1.0 - smoothstep(H * 0.4, H * 0.6, p.y), wp = 1.0 - smoothstep(H * 0.1, H * 0.2, p.y);
+        vec3 knee = rotZ(vec3(aPivot.x, H * 0.5, aPivot.z), aPivot, t);
+        vec3 ankle = rotZ(rotZ(vec3(aPivot.x, H * 0.15, aPivot.z), aPivot, t), knee, -(t + s));
+        p = rotZ(rotZ(p, aPivot, t * top), knee, -(t + s) * w);
+        p = rotZ(p, ankle, (s + 0.35 * c) * wp);
+        n = rotZ(n, vec3(0.0), t * top - (t + s) * w + (s + 0.35 * c) * wp);
+      }
       // A grazer's foreleg flexed in its dip (neck-dip.js, dipFold mirrors it): the knee forward, the cannon
       // back, the hoof turned level again, its sole kept straight under the hip and raised by drop (the
       // stalking fold above plants a paw forward, which here crept the hooves on every chew). Upper leg a,
@@ -589,6 +611,10 @@ export function faunaMaterial(motion) {
         if (aPart < 0.5 && aAnim.w > 1.5 && aAnim.w - 3.0 > 0.0 && uDipB.w > 0.0) dipBend(p, n, aAnim.w - 3.0, true); // (the body: a grazer's shoulders, in its dip)
         float ph = animPhase(), gait = aAnim.y, fly = aAnim.z;
         // (below -1.5 the fly slot carries a crouching walker's drop instead, + 2: actors-ground.js headPose)
+        // (further below, a resting grazer: lying, each end folded by its own amount, or dozing on three legs: lie-pose.js)
+        float lieF = 0.0, lieH = 0.0, cock = 0.0, cockSide = 0.0;
+        if (fly < -${(COCK - 0.5).toFixed(1)}) { float q = -fly - ${COCK}.0; cockSide = q > 63.5 ? 1.0 : -1.0; cock = (q - step(63.5, q) * 64.0) / 63.0; fly = 0.0; }
+        else if (fly < -${(LIE - 0.5).toFixed(1)}) { float q = -fly - ${LIE}.0, f = floor(q / 64.0 + 0.001); lieF = f / 63.0; lieH = (q - f * 64.0) / 63.0; fly = 0.0; }
         float crouch = fly < -1.5 ? -fly - 2.0 : 0.0; if (crouch > 0.0) fly = 0.0;
         // (a negative fly on a bird is a bird afloat, its legs tucked up under it: actors-fly.js dabblePose)
         float tuck = uBird * max(-fly, 0.0); fly = max(fly, -1.0 + uBird);
@@ -676,6 +702,9 @@ export function faunaMaterial(motion) {
           float dr = aPart < 2.5 ? dipR() : 0.0; vec2 hipTo = vec2(0.0);
           if (dr > 0.0) hipTo = rotZ(vec3(aPivot.xy, 0.0), vec3(uDipD.xy, 0.0), -uDipC.w * dr).xy - aPivot.xy;
           if (crouch > 0.0) foldLeg(p, n, crouch);
+          float lie = aPart < 2.5 ? lieF : lieH;
+          if (lie > 0.0) lieLeg(p, n, lie);
+          if (cock > 0.0 && aPart > 2.5 && (aPivot.z < 0.0 ? -1.0 : 1.0) == cockSide) cockLeg(p, n, cock);
           if (-hipTo.y > 0.0) dipFold(p, n, -hipTo.y);
           float off = (aPart < 1.5 || aPart > 3.5) ? 0.0 : 3.14159;
           ${motion.sprawl ? `
@@ -700,6 +729,8 @@ export function faunaMaterial(motion) {
           }
           }
         } else if (tail) {
+          // (lying down, the tail laid back along the ground rather than hanging into it: lie-pose.js)
+          if (lieH > 0.0) { float lay = -0.35 * lieH, side = 0.5 * lieH; p = aPivot + (p - aPivot) * (1.0 - 0.4 * lieH); p = rotZ(p, aPivot, lay); n = rotZ(n, zero, lay); p = rotY(p, aPivot, side); n = rotY(n, zero, side); } // (shortened: the rest of it curled on the ground)
           float sway = sin(ph * 0.5 + 1.3) * uTail * (0.35 + gait);
           if (uWave > 0.0) {
             // A swimmer's tail rides the body's wave (begin_vertex): it turns with the body's slope at

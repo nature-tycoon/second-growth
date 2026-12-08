@@ -26,6 +26,7 @@ import { passable, canLand, wader, shallowsFor } from './animal-terrain.js';
 import { swimRoute } from './swim-routes.js';
 import { wriggleOut, wriggleOn } from './fish-wriggle.js';
 import { simRandom } from './sim-random.js';
+import { restChoose, wake } from './lying-rest.js';
 import { routeWeight, stepWeight, driftRow, grassGone, greenSpot } from './migration-route.js';
 import { swimmer, territory, standable, inRiver, inCrossing, WITH_MOM } from './wildlife-shared.js';
 
@@ -299,6 +300,7 @@ export class WildlifeIntent {
 
   chooseTarget(a, def) {
     a.restSpot = null;
+    if (a.restPose) wake(a); // (a grazer's rest bout is over: lying-rest.js)
     a.drinkAt = null; a.waterTrip = false;
     a.run = null;
     a.bird = null; a.birdGoal = null; a.birdGround = false;
@@ -316,6 +318,7 @@ export class WildlifeIntent {
     // a predator close by comes before anything else (on land)
     if (!a.leaving && watch(this, a, def)) return;
     if (!a.leaving && socialHold(this, a, def)) return;
+    if (restChoose(this, a, def)) return; // grazers lie down to chew the cud, horses doze, pigs lie flat (lying-rest.js)
     if (finishCrossing(this, a, def)) return; // (a primate on the ground part way to the next tree goes on to it: canopy-links.js)
     if (acornChoose(this, a, def)) return; // jays and squirrels in the acorn months carry one off to bury (acorn-caching.js)
     if (climberChoose(this, a, def)) return; // climbers: room in the tree, and squirrels down to the ground (climbers.js)

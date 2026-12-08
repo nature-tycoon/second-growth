@@ -1,0 +1,150 @@
+// node tools/lying-rest-check.mjs
+// Resting grazers (decision 0066, sim/lying-rest.js, render3d/animals/lie-pose.js), through the real
+// frame loop (game.update and Actors.update, as motion-sweep-check):
+//   1. who rests how goes by trait: ruminants lie ('lie'), horses and zebras doze ('doze'), pigs lie
+//      flat ('flat'); giraffes and elephants don't;
+//   2. Sussex and the Serengeti, seeded: each resting kind spends a share of its time resting within (impala herds pack tight and only members with room lie down: theirs is lowest, about 4%)
+//      SHARE, and herds lie down (drawn folded right down) for some of it;
+//   3. drawn lying, every folded hoof is at or above the ground and the belly near it; a pig rolled
+//      flat lies beside its own spot;
+//   4. a lying buffalo with a lion rushing it gets up and runs: the rest ends and the drawn fold is
+//      gone within RISE_MAX days; a follower gets up when its leader does;
+//   5. a save doesn't carry a rest over.
+import { register } from 'node:module';
+register('./three-loader.mjs', import.meta.url);
+import { restoredGame } from './map-audit-fixtures.mjs';
+import { populate } from './animal-steering-check.mjs';
+import { mulberry32 } from '../js/rng.js';
+import { SPEEDS, LEVEL } from '../js/config.js';
+import { trait } from '../js/data/animal-kinds.js';
+import { resting, REST_STYLE } from '../js/sim/lying-rest.js';
+import { lieDrop, lieLegPoint } from '../js/render3d/animals/lie-pose.js';
+const THREE = await import('three');
+const { Actors } = await import('../js/render3d/actors.js');
+globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeItem() {} };
+
+const SHARE = [0.02, 0.6], RISE_MAX = 0.5, DAYS = +(process.env.DAYS || 16), SEEDS = [1987, 91];
+const fails = [], fail = m => { fails.push(m); console.log('FAIL', m); };
+
+// 1. traits
+{
+  const want = { weald: { longhorn: 'cud', reddeer: 'cud', pony: 'stand', tamworth: 'flat' }, serengeti: { buffalo: 'cud', wildebeest: 'cud', gazelle: 'cud', zebra: 'stand', warthog: 'flat', giraffe: undefined, elephant: undefined } };
+  for (const [map, sp] of Object.entries(want)) {
+    const g = restoredGame(map, 1);
+    for (const [k, v] of Object.entries(sp)) { const d = g.catalog.animals.find(x => x.key === k); if (!d) fail(`${map}: no ${k}`); else if (trait(d, 'rests') !== v) fail(`${map} ${k}: rests ${trait(d, 'rests')}, want ${v}`); }
+  }
+}
+
+// 2-3. seeded runs through the frame loop
+const frameRun = (g, days, fps, each) => {
+  const actors = new Actors(new THREE.Scene()), right = new THREE.Vector3(1, 0, 0);
+  const frames = Math.round(days / (SPEEDS[g.speed] / fps));
+  for (let f = 0; f < frames; f++) { g.update(1 / fps); actors.update(g, right, f / fps); each?.(actors, f); }
+  return actors;
+};
+for (const map of ['weald', 'serengeti']) {
+  const sh = {};
+  let folded = 0, sunk = 0, worst = 0, flatOff = 0, flat = 0;
+  for (const seed of SEEDS) {
+    Math.random = mulberry32(seed);
+    const g = restoredGame(map, seed); populate(g, mulberry32(seed + 1)); g.speed = 1;
+    frameRun(g, DAYS, 30, (actors) => {
+      for (const a of g.wildlife.agents) {
+        const def = g.catalog.animals[a.sp], style = trait(def, 'rests');
+        if (!style || a.leaving) continue;
+        const r = sh[a.key] ||= { t: 0, rest: 0, down: 0 };
+        r.t++; if (resting(a)) r.rest++;
+        const st = actors.pose.get(a.id);
+        if (!st || !(st.lieF > 0.99 && st.lieH > 0.99)) continue;
+        r.down++;
+        const d = st.dip; if (!d) continue;
+        if (st.lieR > 0.99) { // (flat: its middle over its own spot)
+          flat++; if (st.center && Math.hypot(st.center.x - a.x, st.center.z - a.y) > 0.75 * st.foot) flatOff++; // (tipped over beside its spot)
+          continue;
+        }
+        folded++;
+        // each end's hooves: the fold's lowest point, from its hip, after that end's drop
+        const ground = g.world.heightAt(a.x, a.y) * LEVEL;
+        const Df = lieDrop(d.fore[1], 1), Dh = lieDrop(d.hip[1], 1), D0 = Dh + (Df - Dh) * (0 - d.hip[0]) / (d.fore[0] - d.hip[0]);
+        for (const [hip, D] of [[d.fore, Df], [d.hip, Dh]]) {
+          const p = lieLegPoint(hip, hip[0], 0, 1);
+          const y = st.y + (D0 - D + p[1]) * st.sc; // (the folded hoof over the lowered body's base, that end's drop)
+          const below = ground - y - 0.02;
+          if (below > 0.04) sunk++;
+          worst = Math.max(worst, below);
+        }
+      }
+    });
+  }
+  for (const [k, r] of Object.entries(sh)) {
+    const share = r.rest / r.t;
+    console.log(`${map} ${k}: resting ${(share * 100).toFixed(0)}% of the time, drawn down ${(r.down / r.t * 100).toFixed(0)}%`);
+    if (r.t > 2000 && (share < SHARE[0] || share > SHARE[1])) fail(`${map} ${k}: resting ${share.toFixed(2)}, want ${SHARE}`);
+  }
+  if (!folded) fail(`${map}: no animal drawn lying down`);
+  if (sunk > folded * 0.02) fail(`${map}: hooves in the ground lying down (${sunk} of ${folded * 2}, worst ${worst.toFixed(3)})`);
+  if (flatOff) fail(`${map}: a pig lying flat drawn off its spot (${flatOff} of ${flat})`);
+  console.log(`${map}: ${folded} lying frames, hooves under ground ${sunk}, worst ${worst.toFixed(3)}; flat ${flat}`);
+}
+
+// 4. alarm: a lying buffalo herd, a lion rushing the leader
+{
+  Math.random = mulberry32(5);
+  const g = restoredGame('serengeti', 5); populate(g, mulberry32(6)); g.speed = 1;
+  const wl = g.wildlife, buffalo = g.catalog.animals.find(d => d.key === 'buffalo');
+  let lead = null;
+  const actors = frameRun(g, 40, 20, (_, f) => {});
+  // a herd lying down: wait for one in the run, else lay one down
+  lead = wl.agents.find(a => g.catalog.animals[a.sp] === buffalo && resting(a) && a.restWith == null && a.restPose === 'lie' && a.restUntil - a.age > 3);
+  if (!lead) {
+    lead = wl.agents.find(a => g.catalog.animals[a.sp] === buffalo && wl.herdLeader(a) === a);
+    if (lead) { lead.state = 'idle'; lead.path = null; lead.wait = 6; lead.restUntil = lead.age + 6; lead.restPose = 'lie'; lead.restWith = null; lead.restLook = 3; lead.restFrom = lead.age; lead.alertT = 0; }
+  }
+  if (!lead) fail('alarm: no buffalo herd leader');
+  else {
+    const right = new THREE.Vector3(1, 0, 0);
+    for (let f = 0; f < 60; f++) { g.update(1 / 30); actors.update(g, right, 100 + f / 30); }
+    let follower = wl.agents.find(a => a.restWith === lead.id && resting(a));
+    if (!follower) { // (lay one of its herd down by it)
+      follower = wl.agents.find(a => a !== lead && g.catalog.animals[a.sp] === buffalo && a.state === 'idle' && wl.herdLeader(a) === lead);
+      if (follower) { follower.wait = 8; follower.restUntil = follower.age + 8; follower.restPose = 'lie'; follower.restWith = lead.id; follower.restLook = 3; follower.restFrom = follower.age; }
+    }
+    const st = actors.pose.get(lead.id);
+    if (!(st?.lieF > 0.9)) fail(`alarm: the buffalo isn't drawn lying before the lion (fold ${st?.lieF?.toFixed(2)})`);
+    const lion = wl.agents.find(a => g.catalog.animals[a.sp].key === 'lion');
+    if (!lion) fail('alarm: no lion');
+    else {
+      lion.x = lead.x + 2.2; lion.y = lead.y; lion.state = 'walk'; lion.path = null;
+      const t0 = lead.age; let upAt = null, followerUp = null;
+      for (let f = 0; f < 300 && (upAt == null || follower && followerUp == null); f++) {
+        lion.x = lead.x + 2.2; lion.y = lead.y; // (holding the lion close)
+        g.update(1 / 30); actors.update(g, right, 102 + f / 30);
+        if (upAt == null && !resting(lead) && actors.pose.get(lead.id).lieF < 0.01) upAt = lead.age - t0;
+        if (follower && followerUp == null && !resting(follower)) followerUp = lead.age - t0; // (on the leader's clock: ages differ)
+      }
+      console.log(`alarm: the buffalo up and away ${upAt?.toFixed(2)} days after the lion came (state ${lead.state}); follower up after ${followerUp?.toFixed(2) ?? '(none lying)'}`);
+      if (upAt == null || upAt > RISE_MAX) fail(`alarm: lying buffalo not up within ${RISE_MAX} days of a lion at 2 tiles (${upAt})`);
+      if (follower && (followerUp == null || followerUp > RISE_MAX + 0.6)) fail(`alarm: a follower lay on after its leader got up (${followerUp})`);
+    }
+  }
+  // a rest cut short by a stare (alertT, no change of state) ends the pause too, not just the lying
+  {
+    const b = wl.agents.find(a => trait(g.catalog.animals[a.sp], 'rests') === 'cud' && a.state === 'idle');
+    if (b) {
+      b.wait = 6; b.restUntil = b.age + 6; b.restPose = 'lie'; b.restWith = null; b.restLook = 3; b.alertT = 1;
+      g.wildlife.update(0.05);
+      if (b.restPose || b.state === 'idle' && b.wait > 1.5) fail(`alert: woken but still standing out its rest (wait ${b.wait.toFixed(2)})`);
+    }
+  }
+  // 5. save and load
+  const any = wl.agents.find(a => trait(g.catalog.animals[a.sp], 'rests'));
+  if (any) {
+    any.state = 'idle'; any.wait = 5; any.restUntil = any.age + 5; any.restPose = 'lie';
+    wl.load(JSON.parse(JSON.stringify(wl.serialize())));
+    const back = wl.agents.find(a => a.id === any.id);
+    if (back.restPose || back.restUntil > back.age) fail('load: a rest carried over a save');
+  }
+}
+console.log(Object.keys(REST_STYLE).length + ' rest styles');
+if (fails.length) { console.log(`lying-rest-check: ${fails.length} failed`); process.exit(1); }
+console.log('lying-rest-check: ok');

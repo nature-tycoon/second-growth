@@ -80,6 +80,9 @@
 //                 it carries off prey up to 0.6 of its weight to a perch and eats heavier prey where it
 //                 fell, mantled over it (bird-behavior.js carryCatch, liftable)
 //
+//   rests         how a grazer takes its rest bouts (sim/lying-rest.js, decision 0066): 'cud' lies down
+//                 to chew the cud (ruminants), 'stand' dozes on three legs and lies only briefly
+//                 (horses, zebras), 'flat' lies flat on its side (pigs). Drawn by lie-pose.js
 // Traits set on a species only (no kind default):
 //   wallow        { size, rut }: it wears a wallow in damp ground, `size` how big a dish (1 for an
 //                 elk), `rut` only in the rut (the bulls' wallows) (wallows.js, decision 0034)
@@ -110,15 +113,15 @@
 //                 each animal up to `spread` days later (young ones later still). Drawing, and whether
 //                 he spars (data/antler-year.js). Must leave every rack hard through the rut.
 
-const graze = { idleEat: 'graze' }, nibble = { idleEat: 'nibble' }, firm = { firmSkin: true };
+const cud = { rests: 'cud' }, graze = { idleEat: 'graze' }, nibble = { idleEat: 'nibble' }, firm = { firmSkin: true };
 const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
-  deer: { ...graze, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
-  rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: graze, agouti: graze,
-  gazelle: { ...graze, jinks: true }, impala: { ...graze, jinks: true }, antelope: graze, buffalo: graze, warthog: graze, // (antelope: topi, hartebeest)
+  deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
+  rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: { ...graze, rests: 'flat' }, agouti: graze,
+  gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat' }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
-  zebra: { ...graze, floats: true }, wildebeest: { ...graze, floats: true }, // (the migrating herds swim the river)
+  zebra: { ...graze, floats: true, rests: 'stand' }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
   rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
   turtle: { ...nibble, ...firm, floats: true }, beaver: { ...nibble, floats: true }, ostrich: nibble,
   otter: { floats: true }, frog: { ...firm, floats: true }, newt: { ...firm, floats: true },

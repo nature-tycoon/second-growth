@@ -21,7 +21,7 @@ import { ActorView, animalViewRadius, pixelsPerUnit, perspectiveScale } from './
 import { carcassDecay, fitCarcass, Remains } from './carcass-decay.js';
 import { HeldAcorns } from './held-acorns.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
-import { wadeOrSwim, gait, headPose, huntPose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
+import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
 import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
@@ -187,6 +187,7 @@ export class Actors {
       gait(c);
       headPose(this, c);
       huntPose(c);
+      liePose(c);
       sprawlSwim(c);
       snapPose(c);
       stumblePose(c);

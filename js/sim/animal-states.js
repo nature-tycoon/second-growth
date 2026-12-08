@@ -15,7 +15,7 @@
 // read by the step); they are documentation, not enforced. Saved games store `a.state`, so a
 // state is never renamed without a load step that maps the old name (animals.js `load`).
 export const ANIMAL_STATES = Object.freeze({
-  idle: { means: 'standing, resting or drinking; picks what to do next when `wait` runs out', step: 'chooseTarget (wildlife-intent.js)', fields: ['wait', 'drinkT', 'drinkAt', 'restAt', 'stillT', 'hover'] },
+  idle: { means: 'standing, resting or drinking; picks what to do next when `wait` runs out; a grazer with `restPose` is lying down, dozing or lying flat (lying-rest.js)', step: 'chooseTarget (wildlife-intent.js)', fields: ['wait', 'drinkT', 'drinkAt', 'restAt', 'stillT', 'hover', 'restUntil', 'restPose', 'restWith', 'restLook', 'restFrom'] },
   walk: { means: 'walking a path on the ground, through the trees or in water', step: 'walkStep (wildlife-move.js)', fields: ['path', 'trip', 'walkOn', 'waitFam', 'dash', 'run', 'wriggle', 'grazeWalk'] },
   approach: { means: 'the last steps to a bank to drink', step: 'Wildlife.update', fields: ['localGoal', 'bankGoal', 'waterTrip'] },
   fly: { means: 'flying straight to (tx, ty), then landing; on a long flight (bout) through its legs first (bird-flight.js)', step: 'Wildlife.update', fields: ['tx', 'ty', 'flying', 'alt', 'bout'] },
