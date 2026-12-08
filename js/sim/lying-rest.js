@@ -16,6 +16,8 @@ import { drinkEvery } from './home-range.js';
 import { shallows } from './animal-terrain.js';
 import { simRandom } from './sim-random.js';
 import { animalRadius } from './animal-positioning.js';
+import { inRut } from './cervid-groups.js';
+import { isMaleVariant } from '../data/animals.js';
 
 // share: of its time a leader (or a lone animal) rests, kept as a balance owed as primates' is (0049),
 // so it holds however its decisions fall; bout length (days: one is about 1.4 s at normal speed);
@@ -59,6 +61,9 @@ export function restChoose(wl, a, def) {
   if (!style || a.leaving || a.fromFire || a.dormancy || a.drinkT || a.socialWith != null) return false;
   // (a migrating herd on the move grazes as it goes, 0052: it rests only between trips, and half as much)
   if (def.crossing && (a.trip != null || a.landed || a.follow)) return false;
+  // (an antlered male in the rut hardly lies down: he guards his hinds and meets challengers, and barely
+  // eats or rests for weeks. Lying, a harem bull was never challenged: cervid-behavior-check, 2026-12-07)
+  if (def.sprite.male?.antlers && inRut(wl.game) && isMaleVariant(def, a)) return false;
   if (wl.drinks(def) && a.thirst >= drinkEvery(wl, a, def)) return false; // (due a drink: water first, as waterhole goes)
   const w = wl.game.world, x = Math.floor(a.x), y = Math.floor(a.y);
   if (!w.inb(x, y)) return false;

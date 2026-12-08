@@ -145,7 +145,9 @@ export const colonyOff = k => k ? 0.2 + 0.07 * k : 0;
 function colonyTaken(wl, a, t) {
   const taken = new Map();
   for (const b of wl.agents) {
-    if (b === a || !b.nest || b.nest.k == null || b.leaving || !nestPhase(b.nest, t)) continue;
+    // (last spring's platform stands for exactly a year, so it ends as this spring's nests begin: it still
+    // counts through this spring's building days, or the first heron back never sees the colony)
+    if (b === a || !b.nest || b.nest.k == null || b.leaving || !(nestPhase(b.nest, t) || t - b.nest.start < DAYS_PER_YEAR + BUILD)) continue;
     let set = taken.get(b.nest.i);
     if (!set) taken.set(b.nest.i, set = new Set());
     set.add(b.nest.k);

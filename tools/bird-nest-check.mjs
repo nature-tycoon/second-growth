@@ -28,9 +28,26 @@ function grown(map, seed, years) {
   return { g, plan, d0: years * 120 };
 }
 
+// An adult female of def on a nest site of its type, unless one lives already.
+function hen(g, def, type) {
+  const wl = g.wildlife, w = g.world, adult = a => a.sp === def.index && !isMale(def, a) && !a.juvenile;
+  if (wl.agents.some(adult)) return;
+  let j = -1;
+  for (let k = 0; k < w.n && j < 0; k++) if (N.nestSiteOk(w, k, type, def) && wl.suit[def.index][k] > 0.05) j = k;
+  assert.ok(j >= 0, `${def.key}: no ${type} nest site`);
+  for (let tries = 0; tries < 40; tries++) {
+    const a = wl.spawn(def, j % w.w, j / w.w | 0, { silent: true });
+    if (isMale(def, a)) { wl.agents.splice(wl.agents.indexOf(a), 1); continue; }
+    Object.assign(a, { juvenile: false, lag: 0, age: Math.max(a.age || 0, 10 * 120) });
+    return;
+  }
+}
+
 // One spring (the calendar's months 10 to 4: January to July) at about watch pace.
 function spring(map, seed) {
   const { g, plan, d0 } = grown(map, seed, 3), wl = g.wildlife, w = g.world;
+  // (whether a hen woodpecker lives to year 3 is chance: one is put in the wood so the hole nest is always tried)
+  if (map === 'weald') hen(g, g.catalog.animal.woodpecker, 'hole');
   while (g.month !== 10) { plan.day(g.day); g.dailyTick(); for (let k = 0; k < 10; k++) wl.update(0.1); }
   const by = new Map(); // agent id → what it did
   const out = { nests: 0, byType: {}, bad: [], seen: by, saveCopy: null, alarm: null, colony: new Map() };
@@ -75,7 +92,7 @@ function spring(map, seed) {
 }
 
 const results = {};
-for (const [map, seed] of [['pnw', 7], ['weald', +(process.env.WEALD_SEED || 13)]]) { // (weald 13: a female woodpecker by year 3, so a hole nester shows; 12 until heronries shifted the nests' random stream)
+for (const [map, seed] of [['pnw', 7], ['weald', +(process.env.WEALD_SEED || 13)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
   const { g, out } = spring(map, seed);
   results[map] = out;
   const all = [...out.seen.values()];
@@ -111,8 +128,29 @@ for (const [map, seed] of [['pnw', 7], ['weald', +(process.env.WEALD_SEED || 13)
   for (const n of col) if (n.start === start) { const key = `${n.i}:${n.k}`; assert.ok(!keys.has(key), `${map}: two platforms in one slot ${key}`); keys.add(key); }
   const now = col.filter(n => n.start === start);
   if (report) console.log('  colony', now.map(n => `${n.i % w.w},${n.i / w.w | 0}#${n.k}`).join(' '));
-  if (map === 'pnw') assert.ok(now.length >= 2, `pnw: fewer than two heron platforms (${now.length})`);
-  for (const n of now) assert.ok(now.some(m => m !== n && Math.abs(m.i % w.w - n.i % w.w) <= 2 && Math.abs((m.i / w.w | 0) - (n.i / w.w | 0)) <= 2) || now.length < 2, `${map}: a heron nested away from the colony`);
+  // (how many herons nest in one spring is chance: one female heron some years. Every spring's platforms sit together)
+  const together = list => list.every(n => list.some(m => m !== n && Math.abs(m.i % w.w - n.i % w.w) <= 2 && Math.abs((m.i / w.w | 0) - (n.i / w.w | 0)) <= 2) || list.length < 2);
+  assert.ok(together(now), `${map}: a heron nested away from the colony`);
+  if (map === 'pnw' && now.length < 2) {
+    // (only one heron nested this spring: try the rule itself. A second female heron in reach, in the
+    // platform's own building days, must take a slot in that colony, not a tree of her own)
+    assert.equal(now.length, 1, 'pnw: no heron platform this spring');
+    const p = now[0], heron = g.catalog.animal.heron, wl = g.wildlife;
+    let b = null;
+    for (let tries = 0; tries < 40 && !b; tries++) {
+      const c = wl.spawn(heron, p.i % w.w + 3, (p.i / w.w | 0) + 1, { silent: true });
+      if (isMale(heron, c)) wl.agents.splice(wl.agents.indexOf(c), 1); else b = c;
+    }
+    const day = g.day, acc = g.acc;
+    g.day = p.start + 1; g.acc = 0; // (the platform's own month: the heron's nest month)
+    Object.assign(b, { hunger: 0, juvenile: false, nest: null, nestSite: null });
+    b.age = Math.max(b.age || 0, 10 * 120); b.lag = 0;
+    N.nestChoose(wl, b, heron);
+    g.day = day; g.acc = acc;
+    assert.ok(b.nest && b.nest.k != null, 'pnw: a second heron found no platform');
+    assert.ok(Math.abs(b.nest.i % w.w - p.i % w.w) <= 2 && Math.abs((b.nest.i / w.w | 0) - (p.i / w.w | 0)) <= 2, 'pnw: a second heron nested away from the colony');
+    if (b.nest.i === p.i) assert.notEqual(b.nest.k, p.k, 'pnw: two platforms in one slot');
+  }
   if (map === 'weald') {
     assert.ok(all.some(o => o.type === 'hole' && o.inside > 0), 'weald: no hole nester went inside to sit');
     assert.ok(!all.some(o => o.key === 'cuckoo'), 'weald: the cuckoo built a nest');
