@@ -128,7 +128,7 @@ export default function buildAtlantaAnimals(def) {
       prey: ['chipmunk', 'toad', 'peeper'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * net(W, i, 60),
       req: g => Math.min(1, stat(g, 'canopyLargest') / 110),
-      sprite: { kind: 'owl', barred: true, size: 20, color: '#8a7658', breast: '#e0d4ba', head: '#8a7658' },
+      sprite: { kind: 'owl', barred: true, size: 20, color: '#8a7658', breast: '#e0d4ba', head: '#8a7658', bill: '#e2cf7a' },
       desc: '"Who cooks for you, who cooks for you-all?" The owl of Southern river swamps. Needs a big, connected canopy with old trees to nest in.',
       hint: 'A large, unbroken canopy near water.' });
   }

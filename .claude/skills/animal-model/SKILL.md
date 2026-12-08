@@ -188,6 +188,14 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - Markings: vertex colours through `headPaint`/`muzzle` painters `(u, p)` using model positions; set
   `detail: true` so the head has enough vertices for soft edges. Never a new `pixelCoat` kind for one
   animal (a coat adds its kind to the program key: a new shader program).
+- **Thin face stripes go per pixel, as a variant of a kind the animal already has** (model-pass s3, the
+  ocelot): painted on the head's vertices, diagonal stripes came out jagged even on a finer head, and
+  `surfaceStrip` marks wide enough to see read as creases. A flag in an existing kind's spare params
+  (`coatSpots` B.x 1: the ocelot's head; `coatRosettes` B.y 1: its chains; `coatBarred` A.x 1: an upright
+  owl) draws them crisp, soft-edged and free of triangles. Keep vertex paint for broad pale patches.
+  `headSeg`/`neckSeg` may be a function of the model (`m => m.close ? [26, 22] : null`) to refine the
+  close-up only; `neckColor` may be a painter (the neck marked apart from the face); `earSpot` puts a pale
+  spot on a dark ear's back.
 - Face points for review tools: `motion.faceMarks` (nose, eye, ear root and tip, brow).
 - Before/after pictures and shading cost (nine views, one from behind for tails and rumps): `nice -n 15 node tools/animal-shots.mjs <map:key> <dir> <tag>
   [compare species]`. Take "before" pictures before the first change (or from a detached worktree of

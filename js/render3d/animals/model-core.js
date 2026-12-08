@@ -596,7 +596,7 @@ function locks(m, a, b, count, len, r, paint, o = {}, seed = 1, down = [0, -1, 0
 // (roughly square cells round the body's axis at height by, body length L and depth H; chains:
 // longer cells, so the rings stretch into open blotches along the body; drawn per pixel: coatRosettes)
 function rosettes(base, dark, belly, chains, { L, H, by }) {
-  return pixelCoat('rosettes', grad(base, belly, -0.3, 0.5), [by, H * 0.53, L * (chains ? 0.15 : 0.1), chains ? 2.2 : 1.6, 0.15], dark, shade(base, -0.18));
+  return pixelCoat('rosettes', grad(base, belly, -0.3, 0.5), [by, H * 0.53, L * (chains ? 0.24 : 0.1), chains ? 2.6 : 1.6, 0.15, chains ? 1 : 0], dark, shade(base, chains ? -0.26 : -0.18));
 }
 
 // Jaguar rosettes use one coat coordinate system across the torso and shoulder muscles.
@@ -653,7 +653,8 @@ function headLoft(m, hp, hr, snout, sn, paint, muzzlePaint, o, hd) {
   const oval = (cx, cy, a, b, c, x) => { const q = 1 - ((x - cx) / a) ** 2, s = Math.sign(q) * Math.sqrt(Math.abs(q)); return [cy + b * s, cy - b * s, c * s]; };
   const jaw = [hx - rx * 0.35, hy - ry * (o.jawDepth ?? 0.9)], chin = [mx + snout * 0.25, my - mry * 0.93];
   const brow = o.brow ?? 0.08, cheek = o.cheeks ?? 0.08, ex = hx + rx * (o.browAt ?? 0.42); // (browAt: how far forward the brow ridge stands, a share of the skull; a cat's over its forward eyes)
-  const R = m.seg(o.headSeg?.[0] ?? (o.detail ? 30 : 18)), A = m.seg(o.headSeg?.[1] ?? (o.detail ? 24 : 14)), pos = [], idx = [], u = []; // (headSeg: rings along and round the head, for soft face markings without the rest of detail)
+  const hseg = typeof o.headSeg === 'function' ? o.headSeg(m) : o.headSeg; // (a function of the model: finer on the close-up alone)
+  const R = m.seg(hseg?.[0] ?? (o.detail ? 30 : 18)), A = m.seg(hseg?.[1] ?? (o.detail ? 24 : 14)), pos = [], idx = [], u = []; // (headSeg: rings along and round the head, for soft face markings without the rest of detail)
   for (let i = 0; i <= R; i++) {
     const s = i / R, x = x0 + (x1 - x0) * (1 - Math.cos(Math.PI * s)) / 2; // (rings closer together at the ends, where it rounds off)
     const sk = oval(hx, hy, rx, ry, rz, x);
@@ -897,14 +898,14 @@ function quadruped(m, s, o) {
   const hp = o.head, hr = o.headR;
   const hc = o.headPaint || (o.headColor ? grad(o.headColor, s.belly || o.headColor, -0.4, 0.5) : coat);
   const hd = { part: P.HEAD, pivot: neck, fine: o.detail };
-  const nc = o.neckColor ? solid(o.neckColor) : hc;
+  const nc = typeof o.neckColor === 'function' ? o.neckColor : o.neckColor ? solid(o.neckColor) : hc; // (a painter: the neck marked apart from the face, an ocelot's)
   if (o.neckPath) tube(m, o.neckPath, o.neckRadii, nc, { ...hd, seg: o.neckSeg ?? 16, sub: o.neckSub ?? 6 });
   else if (o.neckR) {
     // rooted low and back in the chest, deep and flattened from side to side where it leaves the
     // shoulders, narrowing up to the head (a straight pipe of one width read as a head on a stick)
     const end = [hp[0] - hr[0] * 0.3, hp[1] - hr[1] * 0.2, 0], r = o.neckR, root = [neck[0] - r * 0.5, Math.min(neck[1], end[1]) - r * 0.35, 0];
     const mid = [(root[0] + end[0]) / 2 + r * 0.1, (root[1] + end[1]) / 2 + r * 0.12, 0];
-    tube(m, [root, mid, end], [[r * 1.45, r * 1.12], [r * 1.05, r * 0.9], [r * 0.85, r * 0.78]], nc, { ...hd, seg: o.neckSeg ?? (o.detail ? 14 : 10), sub: 3, capRings: 2 });
+    tube(m, [root, mid, end], [[r * 1.45, r * 1.12], [r * 1.05, r * 0.9], [r * 0.85, r * 0.78]], nc, { ...hd, seg: (typeof o.neckSeg === 'function' ? o.neckSeg(m) : o.neckSeg) ?? (o.detail ? 14 : 10), sub: 3, capRings: 2 });
   }
   const sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28, 0];
   m.skull = true; // (from here to the face, the head part rides the skull: Model.add)
@@ -923,7 +924,7 @@ function quadruped(m, s, o) {
     const base = [hp[0] + hr[0] * (o.earFwd ?? -0.2), hp[1] + hr[1] * (o.earUp ?? 0.75), side * hr[2] * (o.earSide ?? 0.55)]; // (earFwd, earUp, earSide: where the root sits on the skull; a cat's lower and wider, a deer's further back)
     if (o.ears === 'none') continue;
     // (earShape, earInner, earTip, earTipAt, earRim and earCup fine-tune the shared pinna)
-    const look = { ...hd, inner: o.earInner, tip: o.earTip, tipAt: o.earTipAt, rim: o.earRim, cup: o.earCup };
+    const look = { ...hd, inner: o.earInner, tip: o.earTip, tipAt: o.earTipAt, rim: o.earRim, cup: o.earCup, spot: o.earSpot }; // (earSpot: a pale spot on the back of a dark ear, an ocelot's or a tiger's)
     if (o.ears === 'round') {
       const tip = [base[0] - o.ear * 0.12, base[1] + o.ear * 0.85, base[2] + side * o.ear * 0.3];
       if (side > 0) m.earMarks = { base: [base[0] + o.ear * (o.earWidth ?? 0.95) * 0.45, base[1]], tip: [tip[0], tip[1]] }; // (for review tools: the ear's front root and tip, side on)

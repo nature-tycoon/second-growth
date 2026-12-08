@@ -22,7 +22,7 @@ const BIRDS = {
   ostrich: s => ({ legH: 1.15, tilt: 0.05, span: 0.45, chord: 0.3, beak: 0.1, beakColor: '#c8a088', legColor: '#d0a898', tail: -0.6, neck: true, tall: true, head: 0.09, fluffy: true }),
   // brown booby: a sleek seabird with a long, pointed dagger of a bill, resting on the water between dives
   booby: s => ({ flap: 1.25, legH: 0.06, tilt: 0.12, span: 1.05, chord: 0.22, beak: 0.3, beakR: 0.065, beakColor: s.bill || '#e0c860', legColor: '#e0c860', tail: 0.35, swimmer: true, head: 0.145, headLong: 1.2, taper: true, long: 1.05, gape: true, up: 0.48 }),
-  owl: s => ({ flap: 0.9, legH: 0.12, tilt: 1.3, span: 0.85, chord: 0.3, beak: 0.08, beakColor: '#3a3028', legColor: '#8a7a5a', tail: 1.2, owl: true, head: 0.22 }),
+  owl: s => ({ flap: 0.9, legH: 0.12, tilt: 1.3, span: 0.85, chord: 0.3, beak: 0.08, beakColor: s.bill || '#3a3028', legColor: '#8a7a5a', tail: 1.2, owl: true, head: 0.22 }),
 };
 
 const WING_KIND = { vulture: 'fingered', secretary: 'fingered', crane: 'fingered', hornbill: 'fingered', ostrich: 'round', songbird: 'round', woodpecker: 'round', owl: 'round', toucan: 'round', hummer: 'pointed', duck: 'pointed', booby: 'pointed', macaw: 'pointed', heron: 'fingered', raptor: 'fingered' };
@@ -182,7 +182,8 @@ function bird(m, s) {
   // (bib: a sharp line between a dark back and chest and a white belly, as on a booby)
   const blocks = (front, back, frontColor, backColor) => u => u.x > front + 0.2 ? col(frontColor) : u.x < back - 0.2 ? col(backColor) : bodyBase(u);
   const black = col('#282b24');
-  const body = s.barred ? pixelCoat('barred', bodyBase, [], s.color)
+  // (an owl's upright body: a collar of bars, streaks down the belly, pale bars across the back, in s.breast)
+  const body = s.barred ? (o.owl ? pixelCoat('barred', bodyBase, [1], shade(s.color, -0.2), s.breast) : pixelCoat('barred', bodyBase, [], s.color))
     : s.mottled ? pixelCoat('mottled', bodyBase, [0], s.color)
     : s.fancy ? pixelCoat('duck', blocks(0.25, -9, '#794c3b'), [0.25, 24, 0.77, -9], '#efddbd', '#794c3b')
     : s.mallard ? pixelCoat('duck', blocks(0.5, -0.68, s.breast, black), [0.5, 1, 1, -0.68, black.r, black.g, black.b], s.breast, s.breast)
@@ -257,8 +258,10 @@ function bird(m, s) {
   const mask = s.ara ? u => 1 - smooth(0.74, 1.04, Math.hypot((u.x - 0.62) / 0.56, (u.y + 0.06) / 0.5))
     : u => Math.max(smooth(0.1, 0.24, u.x) * (1 - smooth(0.4, 0.52, u.y)), smooth(-0.35, -0.55, u.y) * smooth(-0.05, 0.2, u.x));
   const faceC = s.ara ? s.faceSkin || '#f2eee6' : s.face;
+  // (a barred owl's head: fine pale bars across the crown and nape, per pixel)
+  const owlBars = o.owl && s.barred ? pixelCoat('bars', solid(headC), [1, 46, 0, 0.7, 0.36, -0.25], s.breast) : null;
   m.ell(hp, [hr * (o.headLong || 1.05), hr * (o.brow ? 0.9 : 1), hr * (o.owl ? 1.1 : 0.95)],
-    s.mask || s.ara ? u => tmp.copy(col(headC)).lerp(col(faceC), mask(u)) : headC, s.mask || s.ara ? { ...hd, fine: true } : hd);
+    s.mask || s.ara ? u => tmp.copy(col(headC)).lerp(col(faceC), mask(u)) : owlBars || headC, s.mask || s.ara ? { ...hd, fine: true } : hd);
   // A disc laid flush along the head's surface (x, y: where on the face, in head radii; out: how
   // far it sits above the skin), for eyes set in the face rather than bulging from it.
   const onFace = (x, y, side, out, r, color, o2 = {}) => {
@@ -294,6 +297,19 @@ function bird(m, s) {
       for (const side of [1, -1]) m.ell([hp[0] + hr * 0.68, hp[1] - hr * 0.08, side * hr * 0.36], [hr * 0.3, hr * 0.72, hr * 0.48], s.breast, hd);
       m.ell([hp[0] + hr * 0.95, hp[1] - hr * 0.1, 0], [hr * 0.16, hr * 0.5, hr * 0.12], shade(s.breast, -0.12), { ...hd, lo: true }); // the ridge down the middle
       eyes(m, hp, hr * 0.93, hr * 0.12, hr * 0.33, hr * 0.12, P.HEAD, neckBase, '#120c08');
+    } else if (s.barred && !s.disc) {
+      // barred owl, from photos: one pale grey-brown facial disc, a lobe round each eye overlapping in the
+      // middle (pale there, over the bill), each ringed concentrically in brown and edged dark brown; big
+      // dark brown eyes and a yellowish bill (s.bill). (rings per pixel: coatRings round each lobe's pole,
+      // the eye; the inner side paler, the outer greyer toward the rim)
+      const disc = col(s.disc || '#cfc2aa').clone(), pale = col('#ece4d4').clone(), grey = shade(s.disc || '#cfc2aa', -0.1), k = col('#000').clone();
+      m.ell([hp[0] + hr * 0.5, hp[1] - hr * 0.02, 0], [hr * 0.44, hr * 0.92, hr * 1.05], shade(s.color, -0.28), hd); // (the dark rim round the disc, behind where the lobes meet)
+      for (const side of [-1, 1]) {
+        const lobe = u => k.copy(disc).lerp(pale, smooth(-0.1, -0.55, u.z * side) * 0.8).lerp(col(grey), smooth(0.3, 0.8, u.z * side) * 0.6);
+        m.ell([hp[0] + hr * 0.76, hp[1], side * hr * 0.28], [hr * 0.36, hr * 0.78, hr * 0.56],
+          pixelCoat('rings', lobe, [14, 0.12, 0.04, 0.42, 0.96, 2, -2, 0], '#9c8466'), hd);
+      }
+      eyes(m, hp, hr * 1.04, hr * 0.1, hr * 0.4, hr * 0.13, P.HEAD, neckBase, '#2c1b11'); // (forward onto the flatter disc)
     } else if (s.barred || s.disc) {
       // a round face with no ear tufts and dark eyes (barred owl, tawny owl: disc, the face's own colour)
       m.ell([hp[0] + hr * 0.48, hp[1], 0], [hr * 0.56, hr * 0.9, hr * 1.02], shade(s.color, -0.2), hd);
@@ -512,7 +528,8 @@ function bird(m, s) {
     return x > 0.36 && a < 0.5 ? col(shade(s.color, 0.1)) : covert;                                // pale leading edge
   };
   // (a barred owl's bars across the whole wing, a hen's mottled coverts: per pixel, coatBars and coatMottled)
-  const wc = s.barred ? pixelCoat('bars', solid(covert), [2, 25, 0, 0.3, 1, -9], shade(s.breast, -0.12)) : s.mottled ? pixelCoat('mottled', plain, [1], s.color) : plain;
+  // (an owl's: narrower pale bars, more of them, a little softer)
+  const wc = s.barred ? pixelCoat('bars', solid(covert), o.owl ? [2, 42, 0, 0.58, 0.6, -9] : [2, 25, 0, 0.3, 1, -9], shade(s.breast, -0.12)) : s.mottled ? pixelCoat('mottled', plain, [1], s.color) : plain;
   const shape = s.wingShape || WING_KIND[s.kind] || 'round';
   // the body's half-width a given distance forward of the wing's fold point (see the body above),
   // so the folded wing lies on the shoulder and tapers in over the rump, the tips crossing above the tail

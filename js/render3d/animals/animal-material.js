@@ -79,9 +79,32 @@ const COAT_GLSL = `
   // the cell grid round a body's axis: along it (cells of A.z) and round it (A.w per radian)
   vec2 coatAround(vec3 p, vec4 A) { return vec2(p.x / A.z, atan(p.z, p.y - A.x) * A.w); }
   // leopard and ocelot: rings broken into a few blotches round a warmer centre, under the belly line
-  // (A: axis height, body depth, cell, cells per radian; B.x: ring width)
+  // (A: axis height, body depth, cell, cells per radian; B.x: ring width; B.y 1: the ocelot's chains)
   vec3 coatRosettes(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
-    vec2 g = coatAround(p, A), cell, dv = coatJitter(g, 0.3, cell);
+    vec2 g = coatAround(p, A), cell, dv;
+    if (B.y > 0.5) {
+      // ocelot: rows of long open links along the flanks, black-rimmed round a darker tawny middle and
+      // joined end to end into chains (a missing link breaks one), pale lanes between the rows; two broken
+      // dark lines along the spine; solid spots on the pale belly. Soft edges: fur, not paint.
+      float y = (p.y - A.x) / A.y, a = atan(p.z, p.y - A.x), flank = smoothstep(-0.66, -0.5, y);
+      // (each link kept inside its own cell, so no neighbour's edge cuts it; ends: none round the end caps,
+      // where the rows all meet)
+      vec2 h = vec2(g.x + floor(g.y) * 0.5, g.y);
+      cell = floor(h); dv = h - cell - 0.5; dv.y -= (coatHash(vec3(cell, 2.0)) - 0.5) * 0.14; // (jittered up and down only: each link spans its cell's length)
+      float id = coatHash(vec3(cell, 3.0)), ang = atan(dv.y, dv.x), ends = smoothstep(0.9, 0.78, u.x) * smoothstep(-0.97, -0.86, u.x);
+      float link = step(0.14, id) * smoothstep(0.24, 0.4, abs(a)) * ends;
+      float d = length(vec2(dv.x * 0.6, dv.y * 0.9)) / (1.0 + sin(ang * 4.0 + id * 9.0) * 0.07 + sin(ang * 7.0 + id * 3.0) * 0.04);
+      float outer = 0.25 + id * 0.04, inner = outer - B.x * (0.85 + id * 0.3), w = fwidth(d) + 0.025;
+      float open = step(0.55, coatHash(vec3(cell, 8.0))) * (1.0 - smoothstep(-0.5, -0.2, sin(ang * 2.0 + id * 11.0)));
+      float body = smoothstep(outer + w, outer - w, d) * (1.0 - open), core = smoothstep(inner + w, inner - w, d);
+      float spine = (1.0 - smoothstep(0.05, 0.09, abs(abs(a) - 0.17))) * smoothstep(-0.5, -0.2, sin(g.x * 2.4 + step(0.0, a) * 1.9));
+      vec2 bc, bg = vec2(p.x, p.z) / (A.y * 0.36);
+      float bd = length(coatJitter(bg, 0.5, bc)), spot = smoothstep(0.24, 0.16, bd) * step(0.2, coatHash(vec3(bc, 7.0))) * (1.0 - flank) * smoothstep(-1.3, -0.95, y);
+      float detail = coatDetail(g.x);
+      float ring = mix(0.26, max(max(max(body - core, 0.0) * link * flank, spine * flank * ends), spot * ends), detail), fill = mix(0.12, core * link * flank, detail);
+      return mix(mix(base, mid, fill), dark, ring);
+    }
+    dv = coatJitter(g, 0.3, cell);
     float id = coatHash(vec3(cell, 3.0)), angle = atan(dv.y, dv.x), d = length(dv) / (1.0 + sin(angle * 5.0 + id * 8.0) * 0.16);
     float outer = 0.3 + id * 0.06, inner = outer - B.x, broken = smoothstep(-0.35, -0.15, sin(angle * 4.0 + id * 11.0));
     float detail = coatDetail(g.x), body = smoothstep(-0.6, -0.5, (p.y - A.x) / A.y);
@@ -110,11 +133,32 @@ const COAT_GLSL = `
     float line = B.w > 0.0 ? coatIn(abs(y - B.z), B.w) * smoothstep(0.55, 0.3, abs(u.x + 0.05)) * smoothstep(0.0, 0.3, abs(p.z) / A.y) : 0.0;
     return mix(base, dark, max(spot, line));
   }
+  // a soft stroke from a to b (x, y side on), w half wide at a thinning to 0.55 w at b, fading out at b
+  float coatStroke(vec2 q, vec2 a, vec2 b, float w) {
+    vec2 ab = b - a; float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0), d = length(q - a - ab * t), ww = w * (1.0 - 0.45 * t), e = fwidth(d) + w * 0.35;
+    return (1.0 - smoothstep(ww - e, ww + e, d)) * (1.0 - smoothstep(0.8, 1.0, t)) * smoothstep(0.0, 0.08, t);
+  }
   // small solid spots scattered in 3D (heads and legs): the surface cuts spheres of varied depth (A: cell size)
+  // (B.x 1: an ocelot's head, A.yzw its centre x, y and the body depth H: spots on the crown and the back
+  // of the cheeks only, two black stripes back across each cheek from the eye, lines from the inner
+  // corners of the eyes up over the forehead and the crown, a pair outside them from above the eyes;
+  // places in H, feline's head and eyes for a spotted cat)
   vec3 coatSpots(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
     vec3 g = p / A.x, cell = floor(g);
     float d = length(g - cell - 0.5 - (vec3(coatHash(cell), coatHash(cell.yzx + 4.0), coatHash(cell.zxy + 9.0)) - 0.5) * 0.3);
-    return mix(base, dark, mix(0.12, coatIn(d, 0.36), coatDetail(g.x)));
+    float spot = mix(0.12, coatIn(d, 0.36), coatDetail(g.x));
+    if (B.x > 0.5) {
+      vec3 q = vec3(p.x - A.y, p.y - A.z, abs(p.z)) / A.w;
+      vec2 e = vec2(0.151, 0.092); float er = 0.045;
+      float side = smoothstep(0.12, 0.17, q.z), f = smoothstep(e.x + 1.6 * er, -0.29, q.x), up = smoothstep(e.y - 0.4 * er, e.y + 0.6 * er, q.y);
+      float m = side * max(coatStroke(q.xy, e + vec2(-1.1, -0.1) * er, vec2(-0.2, -0.04), 0.55 * er), coatStroke(q.xy, e + vec2(-0.4, -1.9) * er, vec2(-0.165, -0.22), 0.52 * er));
+      float lw = 0.034, zIn = 0.13 - 0.062 * f, zOut = 0.218 - 0.062 * f;
+      m = max(m, up * smoothstep(e.x + 3.8 * er, e.x + 2.8 * er, q.x) * (1.0 - smoothstep(lw * 0.35, lw * 0.6, abs(q.z - zIn))));
+      m = max(m, up * smoothstep(e.y + 0.6 * er, e.y + 1.4 * er, q.y) * smoothstep(e.x, e.x - 0.8 * er, q.x) * (1.0 - smoothstep(lw * 0.35, lw * 0.6, abs(q.z - zOut))));
+      spot *= smoothstep(e.x - 0.6 * er, e.x - 1.6 * er, q.x) * smoothstep(-0.3, -0.22, q.x) * 0.9;
+      return mix(base, dark, max(spot, m * 0.9));
+    }
+    return mix(base, dark, spot);
   }
   // clouded leopard: black-rimmed blotches with darker fills between pale lanes, a few spots on the belly (A: cell size)
   vec3 coatClouds(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
@@ -258,8 +302,25 @@ const COAT_GLSL = `
     float bar = mix(acos(A.w) / 3.14159, coatOver(sin(q), A.w), coatDetail(q / 6.283));
     return mix(base, dark, bar * B.x * coatOver(u.y, B.y));
   }
-  // a barred owl's front: bars across the upper breast, streaks down the belly
+  // a barred owl's front: bars across the upper breast, streaks down the belly (A.x 0: a level
+  // songbird's, a cuckoo's bars; A.x 1: an upright owl's body, whose u.x runs up it and u.y < 0 is
+  // its breast: a collar of brown bars round the neck and upper breast, long broken brown streaks
+  // spaced down the pale belly, and pale bars across the brown back, in mid)
   vec3 coatBarred(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
+    if (A.x > 0.5) {
+      float qc = u.x * 56.0, collar = smoothstep(0.22, 0.34, u.x);
+      float bars = collar * mix(0.36, smoothstep(0.15, 0.6, sin(qc)), coatDetail(qc / 6.283));
+      float qs = u.z * 8.0, lane = floor(qs + 0.5), off = coatHash(vec3(lane, 2.0, 5.0));
+      float run = fract(u.x * 1.6 + off), taper = sin(run * 3.14159) * step(run, 0.999);
+      float streak = mix(0.25, 1.0 - smoothstep(0.1, 0.19, abs(qs - lane) / max(taper, 0.05)), coatDetail(qs / 6.283)) * step(0.25, off);
+      float belly = (1.0 - collar) * smoothstep(0.2, -0.1, u.y) * smoothstep(-0.85, -0.6, u.x);
+      // (the back: rows of soft pale spots, each row offset half a spot from the next)
+      vec2 gb = vec2(u.x * 7.0, 0.0); gb.y = u.z * 4.5 + floor(gb.x) * 0.5;
+      vec2 fb = (fract(gb) - 0.5) * vec2(1.5, 0.8); float db = length(fb), eb = fwidth(db) + 0.04;
+      float back = smoothstep(-0.05, 0.3, u.y) * (1.0 - collar * 0.6);
+      float pale = back * mix(0.15, 1.0 - smoothstep(0.24 - eb, 0.24 + eb, db), coatDetail(gb.x));
+      return mix(mix(base, dark, max(bars, streak * belly)), mid, pale * 0.55);
+    }
     float q = u.y > -0.12 ? u.y * 24.0 : u.z * 25.0;
     float bar = mix(0.39, coatOver(sin(q), 0.35), coatDetail(q / 6.283));
     return mix(base, dark, bar * coatOver(u.x, 0.05) * coatIn(u.y, 0.35));
