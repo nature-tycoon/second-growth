@@ -118,7 +118,7 @@ export default function buildSumatraAnimals(def) {
       speed: 0.8, hr: 300, max: 2, sources: ['N'], mig: 0.04, breed: [8], litter: [1, 1], life: 35, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 4, 0.3),
       req: g => Math.min(1, g.forestTiles / 2800) * Math.min(1, g.matureTiles / 300), // old, quiet forest
-      sprite: { kind: 'rhino', len: 30, h: 15, leg: 9, color: '#6a5242', belly: '#5a4636', dark: '#3a2c22', hairy: true, show: 1.3 },
+      sprite: { kind: 'rhino', len: 30, h: 15, leg: 9, color: '#5e4a3e', belly: '#524034', dark: '#34281f', hairy: true, hair: '#3a2a1e', folds: 1, horns: [0.3, 0.09], headAng: -0.7, mud: true, horn: '#3a3028', show: 1.3 }, // (small horns, the rear a nub; plain folds; coarse dark hair; muddy from the wallow)
       desc: 'The smallest and hairiest rhino, and the most endangered: fewer than fifty are left. It browses saplings in old forest and wallows in mud every day.',
       hint: 'Old, undisturbed forest with mud wallows, joined to Leuser. It almost never comes.' });
   }

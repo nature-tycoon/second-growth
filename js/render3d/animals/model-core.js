@@ -580,7 +580,7 @@ function rumpTail(m, pts, rad, paint, o = {}) {
 function crest(m, targets, x0, x1, n, len, r, paint, o = {}) {
   const meshes = targets.filter(Boolean).map(g => new THREE.Mesh(g, RAY_MAT)), lean = o.lean ?? 0.8;
   for (let k = 0; k < n; k++) {
-    const t = n > 1 ? k / (n - 1) : 0, x = x0 + (x1 - x0) * t, z = (hash3(k, 3, 3) - 0.5) * r * 1.6;
+    const t = n > 1 ? k / (n - 1) : 0, x = x0 + (x1 - x0) * t, z = (o.z ?? 0) + (hash3(k, 3, 3) - 0.5) * r * 1.6; // (o.z: cast that far off the midline, for hair down a flank)
     RAY.set(V(x, 1e4, z), V(0, -1, 0));
     const h = RAY.intersectObjects(meshes, false)[0];
     if (!h) continue;
@@ -966,7 +966,7 @@ function quadruped(m, s, o) {
 }
 
 // ---------------------------------------------------------------- Sumatra's big three
-// The tiger, elephant and rhino are built here part by part (not from the generic quadruped), in
+// The tiger and elephant are built part by part (not from the generic quadruped), in
 // "sprite pixels" scaled from the sprite's len. Each returns its motion settings.
 const ellHi = (m, pos, r, paint, o = {}) => m.add(SPH_HI, place(pos, o.rot || [0, 0, 0], r), paint, o);
 // Linear lookup into a body profile [[x, cy, ry, rz]...] (for laying folds and hair on its surface)
