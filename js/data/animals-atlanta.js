@@ -176,7 +176,7 @@ export default function buildAtlantaAnimals(def) {
       hint: 'Trees, ideally with crowns that touch. Oaks for acorns.' });
   }
   {
-    def({ key: 'flyingsquirrel', crownLeap: 45, crossesGround: false, name: 'Southern flying squirrel', sci: 'Glaucomys volans', group: 'Mammals', move: 'tree',
+    def({ key: 'flyingsquirrel', crownLeap: 45, crossesGround: false, groundForage: 0, name: 'Southern flying squirrel', sci: 'Glaucomys volans', group: 'Mammals', move: 'tree',
       speed: 1.3, hr: 14, max: 14, sources: ['N', 'S'], mig: 0.3, breed: [1, 6], litter: [2, 4], life: 5, mature: 0.6,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? net(W, i, 80) : 0) * near(W.distNest[i], 6, 0.3),
       req: g => Math.min(1, stat(g, 'canopyLargest') / 70),

@@ -56,6 +56,8 @@ function climbUp(wl, a, def, cap) {
   return false;
 }
 
+const STRANDED_LEAVE = 0.1; // the chance, at a decision, that a climber with no tree in reach leaves
+
 // At a decision: a climber in a tree that holds too many of its kind moves on to one with room
 // (the latest to arrive go: lower ids were there first); a ground climber goes down now and then;
 // one on the ground forages a little more or goes back up.
@@ -68,7 +70,9 @@ export function climberChoose(wl, a, def) {
   if (downBelow(def, a)) {
     if (!danger(wl, a) && simRandom() < 0.45 && groundHop(wl, a, 2)) return true;
     if (climbUp(wl, a, def, c.cap)) return true;
-    // (nowhere to climb: stay on the ground and forage on)
+    // nowhere to climb (the trees burned, or a save from before it climbed left it out in the open):
+    // forage on, and now and then give up and leave the farm rather than live on the ground for good
+    if (simRandom() < STRANDED_LEAVE) { wl.leave(a); return true; }
     return groundHop(wl, a, 3);
   }
   if (!climbing(def, a)) return false;

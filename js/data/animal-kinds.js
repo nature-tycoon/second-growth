@@ -59,6 +59,8 @@
 //                 (tree squirrels about 3; a flying squirrel glides far further) and climbs down and
 //                 runs over the ground for a wider one (canopy-links.js crossingLimits, crossGap);
 //                 drawn in an arc, legs stretched and tail streaming (canopy-motion.js, actors-climb.js leapPose)
+//   groundForage  a tree climber's chance, at a decision, of coming down to forage and cache on the
+//                 ground under the trees (tree squirrels 0.2; sim/climbers.js through behavior.climb)
 //   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
 //                 turned to it, for a moment before it drops: buzzards (animal-life.js circle phase;
 //                 drawn beating hard, body raised: actors-fly.js flightPose)
@@ -146,7 +148,7 @@ export const KIND_TRAITS = {
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
-  squirrel: { caches: 4, crownLeap: 3, leaps: true, crossesGround: true }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
+  squirrel: { caches: 4, crownLeap: 3, leaps: true, crossesGround: true, groundForage: 0.2 }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
   hummer: { ...smallBird, bathes: false, nestType: 'cup' },

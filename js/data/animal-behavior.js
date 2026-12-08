@@ -2,6 +2,7 @@ import { dormancyProfileFor } from './animal-dormancy.js';
 import { territoryProfileFor } from './animal-territories.js';
 import { activityProfileFor } from './animal-activity.js';
 import { fishingProfileFor } from './animal-fishing.js';
+import { trait } from './animal-kinds.js';
 // Behavioral guilds complement species habitat/diet data; they never change population capacity.
 // Research and per-map audit: tools/animal-behavior-audit.json.
 const GRAZE = new Set(['rabbit', 'capybara', 'zebra', 'wildebeest', 'gazelle', 'antelope', 'buffalo', 'warthog', 'hippo']);
@@ -17,10 +18,10 @@ const WATER_DEPENDENT = new Set(['wildebeest', 'zebra', 'buffalo', 'elephant', '
 const NO_PLAY = new Set(['sloth', 'armadillo', 'anteater', 'pangolin', 'bat']);
 // Out only after dark, in a roost by day (roostingNow in animal-activity.js): bats, flying squirrels.
 const nocturnalFor = def => def.sprite.kind === 'bat' || def.key === 'flyingsquirrel';
-// Climbers share out the trees, two of a kind to a tree at most, and gray squirrels come down to
-// forage and bury nuts on the ground (sim/climbers.js): ground is the chance at a decision.
-const GROUND_CLIMBERS = { graysquirrel: 0.2 };
-const climbFor = def => def.move === 'tree' ? { cap: 2, ground: GROUND_CLIMBERS[def.key] ?? 0 } : null;
+// Climbers share out the trees, two of a kind to a tree at most, and tree squirrels come down to
+// forage and bury nuts or cones on the ground (sim/climbers.js): ground is the chance at a decision
+// (the `groundForage` trait, animal-kinds.js).
+const climbFor = def => def.move === 'tree' ? { cap: 2, ground: trait(def, 'groundForage') ?? 0 } : null;
 const playsFor = def => def.group === 'Mammals' && !NO_PLAY.has(def.sprite.kind);
 // Large herbivores (decision 0033): adult mass (def.kg) and the share of feeding that is browse rather than
 // grass. By default a browser-first diet is 80% browse and a grazer that also browses 30%; these are the
