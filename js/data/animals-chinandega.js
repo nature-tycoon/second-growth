@@ -73,7 +73,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'raccoon', name: 'Crab-eating raccoon', sci: 'Procyon cancrivorus', group: 'Mammals', move: 'semi',
       speed: 1.1, hr: 30, max: 8, sources: ['S', 'E'], mig: 0.35, breed: [3], litter: [2, 4], life: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.2),
-      sprite: { kind: 'raccoon', len: 22, color: '#8a8278', belly: '#b0a89c', dark: '#2a2622' },
+      sprite: { kind: 'raccoon', lean: true, len: 22, color: '#8a8278', belly: '#b0a89c', dark: '#2a2622' },
       desc: 'Mapache cangrejero. It hunts crabs among the mangrove roots at low tide.',
       hint: 'Mangroves and tidal mud full of crabs.' });
   }

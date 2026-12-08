@@ -1,5 +1,5 @@
 // Capybaras, tapirs, armadillos and hippos.
-import { P, SPH_HI, col, eyes, grad, hash3, loftBody, pinnaAt, pixelCoat, place, sculpt, shade, smooth, stumpLegs, tmp } from './model-core.js';
+import { P, SPH_HI, col, eyes, grad, hash3, loftBody, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, stumpLegs, tmp, tube } from './model-core.js';
 
 // Capybara: a barrel with its rump higher than its shoulders, no neck to speak of, and a huge
 // blunt, boxy head with the eyes, ears and nostrils all set high (so it can swim almost hidden).
@@ -73,28 +73,47 @@ function tapir(m, s) {
   m.ell([-L * 0.48, by + H * 0.2, 0], [H * 0.07, H * 0.09, H * 0.06], s.saddle || s.color, { part: P.TAIL, pivot: [-L * 0.46, by + H * 0.2, 0], lo: true });
 }
 
-// Nine-banded armadillo: a domed shell with flexible bands across its middle, a pointed
-// head with upright ears, and a long ringed tail.
+// Nine-banded armadillo (from Commons photos): a long, high-domed carapace whose edge hangs down
+// over short legs nearly to the ground: a scapular shield over the shoulders and a pelvic shield over
+// the hips, both covered in small pale-edged scutes, with eight to ten narrow bands across the middle
+// between them; a long, narrow head tapering to a pointed snout, a small armoured shield on top, tall
+// upright ears set close behind it, tiny eyes; a long armoured tail tapering to a point, ringed with
+// scutes; the soft belly and legs grey-pink. The shell and its bands are one sculpted surface, the
+// bands drawn per pixel (coatRings), so it costs no more than the old dome.
 function armadillo(m, s) {
-  const L = s.len, cy = L * 0.22;
-  // mottled plates fore and aft, with the flexible bands across the middle drawn per pixel (coatRings)
-  const shell = pixelCoat('rings', u => u.x > -0.35 && u.x < 0.3 ? col(s.color) : tmp.copy(col(s.color)).multiplyScalar(0.85 + hash3(Math.round(u.x * 12), Math.round(u.y * 8), Math.round(u.z * 8)) * 0.25),
-    [16.55, 0.09, 0, 0.325, 0.65, 2, -2, 0], shade(s.color, -0.35));
-  m.add(SPH_HI, place([0, cy, 0], [0, 0, 0], [L * 0.38, L * 0.21, L * 0.23]), shell);
-  m.ell([0, cy - L * 0.12, 0], [L * 0.36, L * 0.07, L * 0.2], s.belly); // pale skirt
-  const neck = [L * 0.3, cy, 0], hd = { part: P.HEAD, pivot: neck };
-  m.ell([L * 0.4, cy - L * 0.02, 0], [L * 0.1, L * 0.08, L * 0.075], shade(s.color, 0.1), hd);
-  m.limb([L * 0.46, cy - L * 0.03, 0], [L * 0.6, cy - L * 0.08, 0], L * 0.045, L * 0.02, shade(s.belly, -0.1), hd);
-  for (const side of [1, -1]) m.limb([L * 0.37, cy + L * 0.05, side * L * 0.04], [L * 0.33, cy + L * 0.15, side * L * 0.06], L * 0.03, L * 0.012, shade(s.belly, -0.15), hd);
-  eyes(m, [L * 0.4, cy - L * 0.02, 0], L * 0.06, L * 0.03, L * 0.055, L * 0.013, P.HEAD, neck);
-  const base = [-L * 0.34, cy - L * 0.04, 0], to = { part: P.TAIL, pivot: base };
-  for (let k = 0; k < 4; k++) {
-    const t0 = k / 4, t1 = (k + 1) / 4, p = t => [base[0] - L * 0.42 * t, base[1] - L * 0.12 * t, 0];
-    m.limb(p(t0), p(t1), L * (0.06 - t0 * 0.045), L * (0.06 - t1 * 0.045), k % 2 ? shade(s.color, -0.25) : s.color, { ...to, caps: k === 3 });
-  }
-  for (const [x, side, part] of [[L * 0.22, 1, P.LEG_FL], [L * 0.22, -1, P.LEG_FR], [-L * 0.2, 1, P.LEG_BL], [-L * 0.2, -1, P.LEG_BR]]) {
-    const hip = [x, cy - L * 0.06, side * L * 0.13];
-    m.limb(hip, [x + L * 0.02, L * 0.02, side * L * 0.15], L * 0.05, L * 0.035, shade(s.belly, -0.2), { part, pivot: hip });
+  const L = s.len, edge = L * 0.095, top = L * 0.32, Rx = L * 0.34, Rz = L * 0.2, cx = -L * 0.02;
+  const shellC = col(s.color).clone(), pale = col(shade(s.belly, -0.02)).clone(), skin = col('#b39c8c').clone(), out = col('#000').clone();
+  // the shell: an oval dome over a skirt that falls straight down at the sides, the soft belly drawn
+  // in under it; the shields mottled with pale scutes, the skirt's rim pale
+  const shellPaint = u => {
+    if (u.y < -0.12) return out.copy(skin).lerp(pale, 0.35);
+    const scute = hash3(Math.round(u.x * 15), Math.round(u.y * 7), Math.round(u.z * 8));
+    out.copy(shellC).multiplyScalar(0.9 + scute * 0.18).lerp(pale, 0.35 * smooth(0.18, 0.02, u.y));
+    return out;
+  };
+  const shell = pixelCoat('rings', shellPaint, [29, 0.16, 0, 0.36, 0.665, 2, -0.08, 2], shade(s.color, -0.4)); // (nine bands across the middle; none on the belly)
+  sculpt(m, d => {
+    const up = d.y > 0, sx = d.x * (d.x > 0 ? Rx * 0.94 : Rx), pull = up ? 1 : 1 - 0.18 * Math.min(1, -d.y * 3);
+    const y = up ? edge + d.y * top * (1 - 0.06 * d.x) : edge + d.y * L * 0.035;
+    return [cx + sx * pull, y, d.z * Rz * pull * (up ? 1 + 0.08 * (1 - d.y) : 1)];
+  }, shell, {}, SPH_HI);
+  // the head: long and narrow, pointing down and forward, the shield on top the shell's colour
+  const neck = [L * 0.27, L * 0.18, 0], hd = { part: P.HEAD, pivot: neck };
+  const headPaint = u => out.copy(skin).lerp(shellC, smooth(0.15, 0.55, -u.y) * smooth(0.55, 0.1, u.x)).multiplyScalar(0.94 + hash3(Math.round(u.x * 9), Math.round(u.y * 4), Math.round(u.z * 4)) * 0.1);
+  tube(m, [[L * 0.24, L * 0.19, 0], [L * 0.35, L * 0.175, 0], [L * 0.43, L * 0.145, 0], [L * 0.51, L * 0.1, 0], [L * 0.575, L * 0.065, 0]],
+    [[L * 0.075, L * 0.07], [L * 0.07, L * 0.064], [L * 0.055, L * 0.047], [L * 0.03, L * 0.027], [L * 0.013, L * 0.013]], headPaint, { ...hd, sub: 3, seg: 10, capRings: 2, up: [0, -1, 0] }); // (the tube's seam underneath: u.y is 1 there)
+  m.ell([L * 0.578, L * 0.064, 0], [L * 0.009, L * 0.013, L * 0.014], '#5a4642', { ...hd, lo: true, gloss: 1 }); // (the small, blunt nose pad)
+  eyes(m, [L * 0.41, L * 0.17, 0], 0, 0, L * 0.047, L * 0.011, P.HEAD, neck);
+  for (const side of [1, -1]) pinna(m, [L * 0.355, L * 0.215, side * L * 0.035], [L * 0.33, L * 0.33, side * L * 0.07], L * 0.068, shade(s.color, 0.02), { ...hd, shape: 'point', inner: '#c4a89a', cup: 0.45, out: 0.35 }); // (tall, upright, close together)
+  // the tail: long and armoured, ringed with scutes, tapering to a point, held low
+  const base = [-L * 0.3, L * 0.16, 0], to = { part: P.TAIL, pivot: [-L * 0.34, L * 0.15, 0] };
+  tube(m, [base, [-L * 0.38, L * 0.14, 0], [-L * 0.6, L * 0.1, 0], [-L * 0.84, L * 0.06, 0], [-L * 1.02, L * 0.035, 0]],
+    [L * 0.07, L * 0.058, L * 0.036, L * 0.018, L * 0.005], pixelCoat('rings', u => out.copy(shellC).multiplyScalar(0.96 - 0.08 * u.y), [15, 0.14, 0, 0.12, 1.01, 2, -2, 0], shade(s.color, -0.3)), { ...to, sub: 3, seg: 7, capRings: 2, up: [0, -1, 0] });
+  // short, stout legs, mostly under the skirt, with long claws on the forefeet (close up only)
+  for (const [x, side, part] of [[L * 0.15, 1, P.LEG_FL], [L * 0.15, -1, P.LEG_FR], [-L * 0.16, 1, P.LEG_BL], [-L * 0.16, -1, P.LEG_BR]]) {
+    const hip = [x, L * 0.13, side * L * 0.1], foot = [x + L * 0.015, L * 0.025, side * L * 0.11], lo = { part, pivot: hip };
+    tube(m, [hip, [x, L * 0.07, side * L * 0.11], foot], [L * 0.055, L * 0.04, L * 0.032], skin, { ...lo, sub: 2, seg: 7, capRings: 2 });
+    if (m.close) for (const t of [-1, 0, 1]) m.limb([foot[0] + L * 0.02, L * 0.015, foot[2] + t * L * 0.013], [foot[0] + L * (x > 0 ? 0.05 : 0.035), L * 0.004, foot[2] + t * L * 0.016], L * 0.005, L * 0.002, '#4a3e36', { ...lo, caps: false, seg: 4 });
   }
 }
 

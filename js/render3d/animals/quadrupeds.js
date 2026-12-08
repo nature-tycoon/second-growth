@@ -575,6 +575,84 @@ function riverMammalFace(m, s, hp, hr, H, hd, raccoon = false) {
   }
 }
 
+// A raccoon's eye: big and dark (a deep brown iris round a round black pupil, the iris filling what
+// shows), painted on the eyeball turned to look ahead and a little out (eyes() gaze).
+function raccoonEye() {
+  const iris = col('#2e1d12'), pupil = col('#080605'), o = col('#000').clone();
+  const paint = u => (u.y > 0.9 ? pupil : u.y > 0 ? o.copy(pupil).lerp(iris, smooth(0.92, 0.75, u.y)) : pupil);
+  paint.gaze = [0.62, 0.04, 0.78];
+  return paint;
+}
+
+// Raccoons (Procyon lotor; crab-eating raccoon with sprite lean), from Commons photos: a hunched,
+// thick-furred body, the rump higher than the shoulders, on short legs with dark hands; a broad
+// round head with fluffy cheek ruffs, a short pointed muzzle and a black nose; big dark eyes inside
+// a black mask that runs back and down onto the cheeks, joined over the nose by a dark stripe up the
+// forehead, with white brows over it and a white muzzle; rounded, pale-rimmed ears; a bushy tail
+// with five or six dark rings and a dark tip. The crab-eating raccoon is leaner and longer-legged,
+// with short fur (no ruffs), a mask that ends behind the eye, and a thinner tail.
+function raccoonBuild(s) {
+  const lean = !!s.lean, L = s.len, H = L * (lean ? 0.36 : 0.4), leg = L * (lean ? 0.235 : 0.2), by = leg + H * 0.5;
+  const hp = [L * 0.5, by + H * (lean ? 0.14 : 0.1)], hr = [H * 0.34, H * 0.3, H * (lean ? 0.31 : 0.35)]; // (a big head for the body, as a raccoon's is)
+  const eyeFwd = 0.52, eyeOut = 0.76, ey = 0.28, er = H * 0.054;
+  const grey = col(s.color).clone(), pale = col('#e6e1d8').clone(), black = col(shade(s.dark, -0.4)).clone(), bridge = col(shade(s.dark, 0.12)).clone(), chin = col(s.belly).clone().lerp(pale, 0.5), out = col('#000').clone();
+  const tilt = 0.42, ct = Math.cos(tilt), st = Math.sin(tilt), back = lean ? -0.42 : -0.78;
+  // the face, laid out round the eye in the head's own radii (q), soft-edged
+  const face = (u, p) => {
+    const qx = (p.x - hp[0]) / hr[0], qy = (p.y - hp[1]) / hr[1], qz = Math.abs(p.z) / hr[2];
+    const a = qx - eyeFwd, b = qy - ey, ax = a * ct + b * st, bx = -a * st + b * ct; // (along the mask, sloping down toward the back, and across it)
+    const onHead = smooth(-0.95, -0.6, qx); // (the neck behind the skull keeps the coat: no pale collar)
+    out.copy(grey).lerp(chin, smooth(-0.15, -0.55, qy) * onHead); // (the throat and under the jaw paler)
+    if (!lean) out.lerp(pale, 0.55 * smooth(eyeFwd - 0.25, eyeFwd - 0.75, qx) * smooth(-0.05, -0.4, qy) * smooth(0.45, 0.8, qz) * onHead); // (the cheek ruffs grizzled pale)
+    out.lerp(pale, 0.92 * smooth(eyeFwd + 0.32, eyeFwd + 0.55, qx)); // (the white muzzle)
+    const side = smooth(0.22, 0.4, qz);
+    const brow = smooth(0.32, 0.4, bx) * smooth(0.64, 0.52, bx) * smooth(-0.45, -0.2, ax) * smooth(0.5, 0.3, ax) * side; // (a white brow over the mask)
+    out.lerp(pale, 0.85 * brow);
+    const mask = smooth(1.12, 0.88, (ax / (ax < 0 ? -back : 0.6)) ** 2 + (bx / (bx > 0 ? 0.36 : 0.3)) ** 2) * side;
+    const stripe = smooth(0.3, 0.16, qz) * smooth(-0.05, 0.2, qx) * smooth(eyeFwd + 0.75, eyeFwd + 0.45, qx) * smooth(-0.15, 0.05, qy); // (the dark stripe from the forehead down between the eyes onto the bridge)
+    out.lerp(bridge, 0.8 * stripe);
+    return out.lerp(black, 0.95 * mask);
+  };
+  return {
+    H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 12, wide: lean ? 0.95 : 1.1, legR0: H * (lean ? 0.16 : 0.18), legR1: H * 0.095, legColor: s.dark,
+    // (hunched: the rump higher than the shoulders, the back arching over the loins, a full belly)
+    hip: lean ? 0.12 : 0.16, shoulder: -0.04, haunch: lean ? 1.04 : 1.1, chest: lean ? 0.94 : 1.02, arch: lean ? 0.06 : 0.1, tuck: lean ? 0.25 : 0.12, sag: 0, neckR: H * (lean ? 0.26 : 0.3),
+    coat: base => (u, p) => tmp.copy(base(u)).multiplyScalar(0.94 + hash3(Math.round(p.x / H * 24), Math.round(p.y / H * 22), Math.round(p.z / H * 22)) * 0.12),
+    legMotion: 0.42, bobMotion: 0.025,
+    foot: (m, foot, r, o) => riverMammalFoot(m, foot, r, o, s.dark),
+    // (a broad round head, the cheeks full (ruffs) and the skull wide on top, a short pointed muzzle)
+    head: hp, headR: hr, snout: H * 0.19, muzzleDepth: 0.42, muzzleWidth: 0.4, muzzleTaper: 1, muzzleBlend: 0.5, bridge: 0.75,
+    cheeks: lean ? 0.12 : 0.3, crown: 0.12, skullUnder: 0.8, jawDepth: 0.82, headPaint: face, noseColor: '#121010', noseSize: 0.62,
+    eyeR: er, eyeFwd, eyeOut, eyeColor: raccoonEye(), eyeFar: '#0c0908', headSeg: [24, 20],
+    ears: 'round', ear: H * (lean ? 0.19 : 0.21), earWidth: 1.15, earUp: 0.74, earSide: 0.6, earFwd: -0.32, earTurn: 0.3, earCup: 0.35,
+    earColor: shade(s.color, -0.06), earInner: '#cfc7bb', earRim: '#eeeae2',
+    face: (m, hp, hr, hd, sn) => {
+      const e = m.eyeAt, first = m.parts.length;
+      // a small highlight on each eye, up and forward of the pupil, so the eye reads from a distance
+      for (const side of [1, -1]) m.ell([e[0] + er * 0.5, e[1] + er * 0.62, side * (e[2] + er * 0.62)], [er * 0.13, er * 0.13, er * 0.13], '#fff8ec', { ...hd, lo: true, gloss: 2 });
+      for (let i = first; i < m.parts.length; i++) m.parts[i].userData = { ...m.parts[i].userData, eye: true };
+      // whiskers off the muzzle's sides, pale
+      const nx = sn[0] + H * 0.19 * 1.1;
+      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const root = [nx - H * (0.1 + i * 0.03), sn[1] - H * 0.035, side * H * (0.06 + i * 0.012)];
+        tube(m, [root, [root[0] - H * 0.06, root[1] + H * (0.02 - i * 0.02), side * H * 0.2], [root[0] - H * 0.15, root[1] + H * (0.04 - i * 0.045), side * H * 0.32]], [H * 0.0035, H * 0.0025, H * 0.0008], '#d6cfc2', { ...hd, sub: 2, seg: 4 });
+      }
+      // the mouth: a short soft line down from the nose, then back along each side under the muzzle
+      const mf = [sn[0] + H * 0.05, sn[1], 0], ny = sn[1] - H * 0.035, cy = sn[1] - H * 0.07;
+      surfaceStrip(m, [m.headGeo], mf, [[nx + H * 0.005, ny, 0], [nx - H * 0.005, cy, 0]], { ...hd, width: H * 0.008, strength: 0.4, color: '#3a3430' });
+      for (const side of [1, -1]) surfaceStrip(m, [m.headGeo], mf, [[nx - H * 0.005, cy, 0], [nx - H * 0.05, cy - H * 0.01, side * H * 0.035], [nx - H * 0.11, cy - H * 0.01, side * H * 0.06]], { ...hd, width: H * 0.008, strength: [0.4, 0.35, 0], color: '#3a3430' });
+    },
+    tail: (m, b) => {
+      // bushy (thinner on the crab-eating raccoon), carried low and out behind, the dark rings
+      // starting where it leaves the rump and a dark tip (coatRings)
+      const base = [-L * 0.36, b.by + H * 0.08, 0], f = lean ? 0.72 : 1;
+      rumpTail(m, [base, [-L * 0.5, b.by - H * 0.02, 0], [-L * 0.66, b.by - H * 0.2, 0], [-L * 0.82, b.by - H * 0.34, 0], [-L * 0.95, b.by - H * 0.4, 0]],
+        [[H * 0.2 * f, H * 0.2 * f], [H * 0.17 * f, H * 0.18 * f], [H * 0.18 * f, H * 0.19 * f], [H * 0.15 * f, H * 0.15 * f], [H * 0.07 * f, H * 0.07 * f]],
+        pixelCoat('rings', solid(shade(s.belly, 0.04)), [6.2, 0.2, 0, 0.16, 1.01, 0.9, -2, 0], s.dark), { sub: 5, seg: 12, capRings: 4, capLen: 1.4 });
+    },
+  };
+}
+
 function riverMammalFoot(m, foot, r, o, color, webbed = false) {
   m.ell([foot[0] + r * 0.55, r * 0.62, foot[2]], [r * 1.4, r * 0.62, r * 1.25], color, o);
   for (let toe = -2; toe <= 2; toe++) {
@@ -1150,6 +1228,7 @@ const MAMMALS = {
   raccoon: s => {
     if (s.civet) return civet(s);
     if (s.opossum || s.coati) return longSnoutedMammal(s);
+    if (!s.badger) return raccoonBuild(s);
     const L = s.len, H = L * 0.4, leg = L * 0.2, by = leg + H * 0.5;
     return {
       H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 12, wide: 1.05, legR0: H * 0.18, legR1: H * 0.095, legColor: s.dark, neckR: H * 0.25, hip: 0.12, haunch: 1.08,
