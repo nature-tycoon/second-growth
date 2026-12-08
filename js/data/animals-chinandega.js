@@ -108,7 +108,11 @@ export default function buildChinandegaAnimals(def) {
       herd: true, herdR: 3, herdMax: 12, speed: 0.9, hr: 14, max: 48, sources: [], mig: 0, breed: [2, 3, 4], litter: [1, 1], life: 14, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.graze[i] * 1.5)) * (W.canopy[i] > 0.2 || W.distForest[i] <= 2 ? 1.2 : 1),
       req: g => Math.min(1.3, 0.6 + stat(g, 'silvo') / 400),
-      sprite: { kind: 'buffalo', len: 38, h: 20, leg: 14, color: '#e4ded2', belly: '#f0ece2', dark: '#7a7266' },
+      // (a Brahman: pale grey-white, a hump over the shoulders, a deep dewlap, long hanging ears, short upcurved horns;
+      // the bulls bigger, with a taller hump and darker grey over the neck, hump and shoulders)
+      sprite: { kind: 'buffalo', horns: 'zebu', len: 38, h: 20, leg: 14, color: '#e2ddd3', belly: '#eeebe3', dark: '#3a3530', hornColor: '#7a7064',
+        lump: 0.22, dewlap: 1, earDrop: 1, hornLen: 0.75,
+        male: { h: 21, lump: 0.36, dewlap: 1.2, hornLen: 0.8, hornThick: 1.25, cape: '#8d8a84' }, maleName: 'bull' },
       desc: 'Ganado. The cooperative\'s herd of white, heat-tough Brahman cows. With shade trees and living fences in the pasture they stay cool through the dry season, give more milk, and share the farm with the wildlife instead of pushing it out.',
       hint: 'Pasture with shade trees in it: silvopasture.' });
   }

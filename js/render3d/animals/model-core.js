@@ -367,7 +367,9 @@ function pinnaAt(m, at, r, rot, color, o = {}) {
 // flatBack (0..1): the back stays level further toward the ends before rounding off (a deer's straight back), the underside as before.
 // hump (a share of the chest's depth): the topline alone raised to a peak over the forelegs and falling in one
 // straight line to the rump, dropping steeply in front into the neck (a bison's withers), the underside as before.
-function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBulk = 0, fine = false, tuck = 0, keel = 0, flatBack = 0, haunchBulk = 0, arch = 0, hump = 0 }, paint, o = {}) {
+// lump (a share of the chest's depth): a rounded lump of muscle on the topline at lumpAt (0 rump, 1 chest), narrower than the
+// back, rising out of it (a zebu's hump over the shoulders); it leans back a little, steep in front and sloping behind.
+function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBulk = 0, fine = false, tuck = 0, keel = 0, flatBack = 0, haunchBulk = 0, arch = 0, hump = 0, lump = 0, lumpAt = 0.76 }, paint, o = {}) {
   const R = m.seg(fine === 3 ? 128 : fine === 2 ? 84 : fine ? 56 : 22), A = m.seg(fine === 3 ? 88 : fine === 2 ? 60 : fine ? 36 : 14), pos = [], idx = [], u = [];
   for (let i = 0; i <= R; i++) {
     const t = i / R, x = x0 + (x1 - x0) * t;
@@ -379,9 +381,10 @@ function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBu
     const ry = (ry0 + (ry1 - ry0) * e) * w * (1 + bulk + hb * 0.4), ryTop = ry * (w ? wTop / w : 1), rz = (rz0 + (rz1 - rz0) * e) * w * (1 + bulk * 0.5 + hb), cy = cy0 + (cy1 - cy0) * e - sag * Math.sin(t * Math.PI);
     const waist = tuck * Math.exp(-(((t - 0.36) / 0.17) ** 2)), under = 1 - waist + keel * Math.exp(-(((t - 0.7) / 0.14) ** 2));
     const hu = hump ? hump * ry1 * Math.min(1, Math.max(0, (t - 0.05) / 0.73)) ** 1.15 * smooth(1, 0.8, t) : 0;
+    const lu = lump ? lump * ry1 * Math.exp(-(((t - lumpAt) / (t > lumpAt ? 0.07 : 0.11)) ** 2)) : 0;
     for (let j = 0; j <= A; j++) {
       const a = j / A * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), k = smooth(0.15, -0.55, c); // (0 on the back, 1 under the belly)
-      pos.push(x, cy + c * (flatBack && c > 0 ? ry + (ryTop - ry) * smooth(0, 0.7, c) : ry) * (1 + (under - 1) * k) + (ar + hu) * smooth(-0.3, 0.7, c), sn * rz * (1 - waist * 0.3 * k));
+      pos.push(x, cy + c * (flatBack && c > 0 ? ry + (ryTop - ry) * smooth(0, 0.7, c) : ry) * (1 + (under - 1) * k) + (ar + hu) * smooth(-0.3, 0.7, c) + lu * smooth(0.25, 0.92, c), sn * rz * (1 - waist * 0.3 * k) * (1 - 0.25 * lu / ry1 * smooth(0.3, 0.9, c)));
       u.push(2 * t - 1, c, sn);
     }
   }
@@ -792,8 +795,8 @@ function quadruped(m, s, o) {
     x0: -L * 0.47, x1: L * (o.front ?? 0.45), // (front: where the chest ends, as a share of the length; less pulls a bulging chest back under the neck)
     cy0: by + H * (o.hip ?? 0.02), cy1: by + H * (o.shoulder ?? 0.04),
     ry0: H * 0.52 * (o.haunch ?? 1), ry1: H * 0.54 * (o.chest ?? 1),
-    rz0: H * 0.42 * W * (o.rumpW ?? 1), rz1: H * 0.41 * W, sag: H * (o.sag ?? 0.04), shoulderBulk: o.shoulderBulk ?? 0, fine: coat.coat ? o.coatFine ?? 1 : o.fine && !o.detail ? 2 : o.fine || false, // (a per-pixel coat needs only a smooth outline; coatFine: false keeps a small animal's plain one)
-    tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0, hump: o.hump ?? 0, // (rumpW: the hindquarters that much narrower side to side, a bison's)
+    rz0: H * 0.42 * W * (o.rumpW ?? 1), rz1: H * 0.41 * W, sag: H * (o.sag ?? 0.04), shoulderBulk: o.shoulderBulk ?? 0, fine: (typeof o.bodyFine === 'function' ? o.bodyFine(m) : o.bodyFine) ?? (coat.coat ? o.coatFine ?? 1 : o.fine && !o.detail ? 2 : o.fine || false), // (bodyFine: the trunk's rings set outright, or a function of the model: a big herd's lighter usual loft; a per-pixel coat needs only a smooth outline; coatFine: false keeps a small animal's plain one)
+    tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0, hump: o.hump ?? 0, lump: o.lump ?? 0, lumpAt: o.lumpAt ?? 0.76, // (rumpW: the hindquarters that much narrower side to side, a bison's)
   }, coat);
   m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk as built and painted, for a tail grown out of it: rumpTail)
   if (o.extra) o.extra(m, { L, H, leg, by, W, coat });
