@@ -161,7 +161,8 @@ export default function buildSumatraAnimals(def) {
     def({ key: 'boar', wallow: { size: 0.7 }, name: 'Banded wild boar', sci: 'Sus scrofa vittatus', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 24, max: 24, minK: 3, groupSize: [3, 7], sources: ['W', 'N', 'E'], mig: 0.35, breed: [9, 10, 11], litter: [3, 5], life: 10, mature: 1.2,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.55),
-      sprite: { kind: 'peccary', len: 30, h: 13, leg: 9, color: '#5a4c40', belly: '#6a5c50', beard: '#d8ccb8' },
+      sprite: { kind: 'peccary', len: 30, h: 13, leg: 9, color: '#554a42', belly: '#62574e', beard: '#d8ccb8',
+        male: { tusks: true }, maleName: 'adult boar' }, // (a boar's tusks show; a sow's barely do)
       desc: 'Wild pigs with a pale band across the snout. They grow fat on fallen palm fruit and root up the plantation floor, but in the forest they turn the soil and are what tigers eat most.',
       hint: 'Almost anywhere with fallen fruit, palms included.' });
   }

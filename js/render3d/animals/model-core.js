@@ -572,6 +572,25 @@ function rumpTail(m, pts, rad, paint, o = {}) {
   return pivot; // (for a switch or tuft hung on the tail: it sways with it)
 }
 
+// A crest of stiff bristles standing out of a surface already built (a wild pig's spine, a warthog's
+// mane; model-pass s5): n tapering spikes at x from x0 to x1 (t 0 to 1), each found on the topmost of
+// targets by casting straight down, rooted r * 1.2 inside it so no end shows, standing out along the
+// surface's facing and leaning back toward the tail (o.lean), len(t) long with a little jitter. Other
+// o as limb(): part, pivot, neck. Cheap: o.seg sides (default 3) and no caps.
+function crest(m, targets, x0, x1, n, len, r, paint, o = {}) {
+  const meshes = targets.filter(Boolean).map(g => new THREE.Mesh(g, RAY_MAT)), lean = o.lean ?? 0.8;
+  for (let k = 0; k < n; k++) {
+    const t = n > 1 ? k / (n - 1) : 0, x = x0 + (x1 - x0) * t, z = (hash3(k, 3, 3) - 0.5) * r * 1.6;
+    RAY.set(V(x, 1e4, z), V(0, -1, 0));
+    const h = RAY.intersectObjects(meshes, false)[0];
+    if (!h) continue;
+    const N = h.face.normal.clone(), l = len(t) * (0.75 + hash3(k, 4, 1) * 0.5);
+    if (N.y < 0) N.negate();
+    const d = N.clone().add(V(-lean, 0, (hash3(k, 2, 2) - 0.5) * 0.4)).normalize();
+    m.limb(h.point.clone().addScaledVector(N, -r * 1.2).toArray(), h.point.clone().addScaledVector(d, l).toArray(), r, r * 0.12, paint, { ...o, caps: false, seg: o.seg ?? 3 });
+  }
+}
+
 // Long hair hanging off a limb or a flank: thin tapering locks falling from points along a line
 // (a to b), each a little different in length and lean. down: [dx, dy, dz] per unit of length.
 function locks(m, a, b, count, len, r, paint, o = {}, seed = 1, down = [0, -1, 0]) {
@@ -910,6 +929,7 @@ function quadruped(m, s, o) {
     const mid = [(root[0] + end[0]) / 2 + r * 0.1, (root[1] + end[1]) / 2 + r * 0.12, 0];
     tube(m, [root, mid, end], [[r * 1.45, r * 1.12], [r * 1.05, r * 0.9], [r * 0.85, r * 0.78]], nc, { ...hd, seg: (typeof o.neckSeg === 'function' ? o.neckSeg(m) : o.neckSeg) ?? (o.detail ? 14 : 10), sub: 3, capRings: 2 });
   }
+  if (o.neckPath || o.neckR) m.neckGeo = m.parts[m.parts.length - 1]; // (the neck as built, for a mane grown out of it: crest)
   const sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28, 0];
   m.skull = true; // (from here to the face, the head part rides the skull: Model.add)
   if (o.roundHead) { // (a ball for the skull and another for the muzzle, for a species the shaped head doesn't suit)
@@ -919,8 +939,8 @@ function quadruped(m, s, o) {
   else headLoft(m, hp, hr, o.noMuzzle ? 0 : o.snout, sn, hc, o.muzzle, o, hd);
   m.noseAt = [o.nose !== false ? sn[0] + o.snout * 1.22 + hr[1] * 0.2 : sn[0] + o.snout * 1.3, sn[1] + hr[1] * 0.1]; m.browAt = [hp[0] + hr[0] * 0.2, hp[1] + hr[1]]; // (for review tools)
   if (o.nose !== false) m.ell([sn[0] + o.snout * 1.22, sn[1] + hr[1] * 0.1, 0], [hr[1] * 0.2 * (o.noseSize ?? 1), hr[1] * 0.17 * (o.noseSize ?? 1), hr[1] * 0.22 * (o.noseSize ?? 1)], o.noseColor ?? '#1c1714', { ...hd, lo: true, gloss: 1 });
-  eyes(m, hp, hr[0] * (o.eyeFwd ?? 0.42), hr[1] * 0.28, hr[2] * (o.eyeOut ?? 0.78), o.eyeR ?? Math.max(0.55, H * 0.045), P.HEAD, neck, o.eyeFar && !m.close ? o.eyeFar : o.eyeColor); // (eyeFar: a plain colour on the usual model, where a painted eye is a pixel or two: a herd animal's)
-  m.eyeAt = [hp[0] + hr[0] * (o.eyeFwd ?? 0.42), hp[1] + hr[1] * 0.28, hr[2] * (o.eyeOut ?? 0.78)]; m.eyePivot = neck; // for eye-shine at night: forward, up, apart
+  eyes(m, hp, hr[0] * (o.eyeFwd ?? 0.42), hr[1] * (o.eyeUp ?? 0.28), hr[2] * (o.eyeOut ?? 0.78), o.eyeR ?? Math.max(0.55, H * 0.045), P.HEAD, neck, o.eyeFar && !m.close ? o.eyeFar : o.eyeColor); // (eyeFar: a plain colour on the usual model, where a painted eye is a pixel or two: a herd animal's)
+  m.eyeAt = [hp[0] + hr[0] * (o.eyeFwd ?? 0.42), hp[1] + hr[1] * (o.eyeUp ?? 0.28), hr[2] * (o.eyeOut ?? 0.78)]; m.eyePivot = neck; // for eye-shine at night: forward, up, apart
   if (o.mask) m.ell([hp[0] + hr[0] * 0.4, hp[1] + hr[1] * 0.2, 0], [hr[0] * 0.35, hr[1] * 0.3, hr[2] * 1.02], s.dark, hd);
   const ec = o.earColor || shade(s.color, -0.1);
   for (const side of [1, -1]) {
@@ -981,4 +1001,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

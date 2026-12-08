@@ -94,7 +94,7 @@ export default function buildSerengetiAnimals(def) {
     def({ key: 'warthog', wallow: { size: 0.7 }, kg: 70, name: 'Warthog', sci: 'Phacochoerus africanus', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 6, max: 18, minK: 2, groupSize: [2, 5], sources: ['N', 'E', 'W'], mig: 0.4, breed: [9, 10], litter: [2, 4], life: 12, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
-      sprite: { kind: 'warthog', len: 24, h: 13, leg: 9, color: '#6a5a50', belly: '#7a6a5e', dark: '#2a2420' },
+      sprite: { kind: 'warthog', len: 24, h: 13, leg: 9, color: '#6c645e', belly: '#78706a', dark: '#2a2420', mane: '#4a3a2c' }, // (grey, almost bare skin; a dark brown mane)
       desc: 'Kneels to graze, runs with its tail straight up like a flag, and backs into old aardvark burrows at night.',
       hint: 'Short grass and bare patches near water.' });
   }

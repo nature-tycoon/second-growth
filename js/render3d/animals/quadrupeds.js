@@ -1,5 +1,5 @@
 // Quadruped proportions and specialist big-mammal model builders.
-import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
+import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, crest, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
 
 // Common palm civet: long, low and slim on short dark legs, grizzled grey-brown with faint rows of
 // dark spots and stripes down the back and flanks, a dark mask with white patches above and below
@@ -59,10 +59,6 @@ function civet(s) {
   };
 }
 
-// Banded wild boar (beard): a wedge of a pig, massive and high in the shoulder and slim behind, with
-// a crest of long dark bristles down the spine, a long straight wedge of a head ending in the disc
-// of the snout, small upturned tusks, small upright ears, the pale band (beard) running back along
-// the cheek from the corner of the mouth, short slim legs and a straight tail with a tuft.
 // Cattle and bison (buffalo kind with `horns`), fitted to Commons photos (weald-fixes s3). The sprite's
 // len, h and leg feed the simulation (grazing, stride, carcass), so the drawn build is set here: a trunk
 // about 1.1 times as long as the animal is tall, a level back, slim cannons over small cloven hooves and
@@ -199,38 +195,52 @@ function dappled(s, make, { L, H, by }) {
   return b => pixelCoat('dots', make(b), [by, H * 0.53, L * 0.46 / cells, cells * 0.3, 0.19, -0.05, -0.2, 0.035], s.dapple, s.dapple, { legs: false });
 }
 
+// Banded wild boar (beard; model-pass s5): built on the Tamworth pig's shape (the peccary builder's
+// longBody: the neck leaving the top of the shoulders and sloping into a straight wedge of a head that
+// ends in a flat disc, painted and sunk, never a button), kept wild: deep and front-heavy, high in the
+// shoulder (hump) with the back sloping down to a narrow rump, narrow side to side, a crest of stiff
+// dark bristles from the nape down the spine (crest), a longer, lower head than the pig's, small upright
+// ears, short slim legs and a thin hanging tail ending in a tassel. Dark grey-brown, a little grizzled,
+// darkest along the spine and on the legs. "Banded" is the pale band (beard) along the side of the snout
+// and back over the cheek; adults aren't striped (only piglets are). Males (tusks) show short tusks
+// curving up out of the lips.
 function beardedPig(s, L, H, leg, by) {
-  const dk = col(shade(s.color, -0.4));
-  const bristle = base => (u, p) => tmp.copy(base(u)).multiplyScalar(0.78 + hash3(Math.round(p.x * 1.6), Math.round(p.y * 0.8), Math.round(p.z * 1.6)) * 0.4);
+  const dk = col(shade(s.color, -0.4)), body = col(s.color), pale = tmp.copy(body).lerp(col(s.beard), 0.6).clone(), disc = col('#3a2e2a');
+  const hp = [L * 0.5, by - H * 0.1], hr = [H * 0.36, H * 0.29, H * 0.23], snout = H * 0.32, sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28], end = sn[0] + snout * 1.3;
+  const grizzle = (c, u) => c.multiplyScalar(0.92 + hash3(Math.round(u.x * 26), Math.round(u.y * 10), Math.round(u.z * 10)) * 0.14); // (light: heavy noise read as square blocks)
+  const coat = base => u => grizzle(tmp.copy(base(u)).lerp(dk, smooth(0.55, 0.95, u.y) * 0.45), u);
+  // the band: from just behind the disc along the side of the snout, under the eye and back over the cheek to the jowl
+  const A = [end - H * 0.08, sn[1] + hr[1] * 0.02], B = [hp[0] - hr[0] * 0.3, hp[1] - hr[1] * 0.36], ab = [B[0] - A[0], B[1] - A[1]], ab2 = ab[0] ** 2 + ab[1] ** 2, w = H * 0.042;
+  const face = (u, p) => {
+    const c = grizzle(tmp.copy(body).lerp(dk, 0.04 + smooth(0.5, 0.95, u.y / Math.hypot(u.y, u.z, 1e-6)) * 0.25), u); // (the face no darker than the coat)
+    const t = Math.max(0, Math.min(1, ((p.x - A[0]) * ab[0] + (p.y - A[1]) * ab[1]) / ab2)), d = Math.hypot(p.x - A[0] - ab[0] * t, p.y - A[1] - ab[1] * t);
+    const side = Math.abs(u.z) / Math.hypot(u.y, u.z, 1e-6); // (1 on the side of the face, 0 on top and underneath: the band shows side on)
+    return c.lerp(pale, smooth(w * 1.5, w * 0.5, d) * smooth(0, 0.18, t) * smooth(1, 0.75, t) * smooth(0.3, 0.7, side));
+  };
   return {
-    H, leg, wide: 0.86, hip: -0.06, shoulder: 0.2, chest: 1.14, haunch: 0.8, legR0: H * 0.15, legR1: H * 0.065, legColor: shade(s.color, -0.35), hoof: '#141110', neckR: H * 0.36, coat: bristle, fine: true,
-    head: [L * 0.47, by - H * 0.02], headR: [H * 0.34, H * 0.32, H * 0.26], snout: H * 0.08, muzzle: shade(s.color, -0.1), nose: false,
-    ears: 'point', ear: H * 0.24, earOut: 0.3, earW: 0.45, earBack: 0.3, earColor: shade(s.color, -0.3),
-    extra: (m, b) => {
-      // the crest of long bristles standing along the spine, longest over the shoulders
-      for (let k = 0; k < 24; k++) {
-        const t = k / 23, x = L * (0.36 - 0.52 * t), top = b.by + H * (0.62 - 0.22 * t * t), h = H * (0.17 - 0.1 * t) * (0.7 + hash3(k, 4, 1) * 0.6);
-        m.limb([x, top - H * 0.1, (hash3(k, 3, 3) - 0.5) * H * 0.08], [x - H * 0.12, top + h, (hash3(k, 2, 2) - 0.5) * H * 0.1], H * 0.05, H * 0.008, dk, { caps: false, seg: 4 });
-      }
-    },
+    H, leg, tuck: 0.1, hip: -0.09, shoulder: 0.1, chest: 1.12, haunch: 0.82, hump: 0.14, wide: 0.8, keel: 0.2, sag: 0,
+    // (the neck leaves the top of the shoulders and slopes down into the head, as the Tamworth's: no step at the nape)
+    neckPath: [[L * 0.2, by + H * 0.1, 0], [L * 0.36, by + H * 0.0, 0], [L * 0.47, by - H * 0.12, 0]], neckRadii: [[H * 0.44, H * 0.3], [H * 0.38, H * 0.27], [H * 0.25, H * 0.2]], neckSub: 4, neckSeg: 12,
+    legR0: H * 0.14, legR1: H * 0.06, legColor: shade(s.color, -0.35), hoof: '#141110', coat,
+    neckColor: coat(grad(s.color, s.belly, -0.3, 0.5)), // (the body's own coat, so no seam shows where the neck leaves the shoulders)
+    head: hp, headR: hr, snout, nose: false, disc: [0.38, 0.46], headPaint: face,
+    muzzle: (u, p) => face(u, p).lerp(disc, smooth(end - H * 0.03, end - H * 0.005, p.x)),
+    ears: 'point', ear: H * 0.2, earOut: 0.3, earW: 0.42, earBack: 0.3, earColor: shade(s.color, -0.3),
+    // the crest of bristles down the spine, longest over the shoulders (the nape's in face(), bending with the neck)
+    extra: (m, b) => crest(m, [m.bodyGeo], L * 0.33, -L * 0.12, m.close ? 16 : 7, t => H * (0.15 - 0.09 * t), H * 0.035, dk),
     face: (m, hp, hr, hd) => {
-      // the long, straight wedge of the snout, deeper than it is wide, sloping down to the disc
-      const f0 = [hp[0] + hr[0] * 0.3, hp[1] - hr[1] * 0.1, 0], tip = [hp[0] + H * 0.7, hp[1] - H * 0.32, 0];
-      const snout = u => tmp.copy(col(shade(s.color, -0.05))).lerp(dk, smooth(0.2, 0.9, u.x) * 0.5).multiplyScalar(0.85 + hash3(Math.round(u.x * 9), Math.round(u.y * 3), Math.round(u.z * 3)) * 0.25);
-      tube(m, [f0, [(f0[0] + tip[0]) / 2, (f0[1] + tip[1]) / 2 + H * 0.02, 0], tip], [[H * 0.28, H * 0.22], [H * 0.2, H * 0.155], [H * 0.135, H * 0.115]], snout, { ...hd, seg: 10, sub: 3, capRings: 1, capLen: 0.3 });
-      const a = Math.atan2(tip[1] - f0[1], tip[0] - f0[0]);
-      m.ell([tip[0] + H * 0.01, tip[1], 0], [H * 0.03, H * 0.13, H * 0.12], '#5a4440', { ...hd, rot: [0, 0, a + Math.PI / 2 - 0.1] }); // the disc of the nose
+      const dh = hr[1] * 0.38, dw = hr[2] * 0.46;
       for (const side of [1, -1]) {
-        m.ell([tip[0] + H * 0.035, tip[1] + H * 0.02, side * H * 0.04], [H * 0.012, H * 0.025, H * 0.018], '#1a1210', { ...hd, lo: true }); // nostrils
-        // the pale band from the corner of the mouth back along the cheek
-        const band = tmp.copy(col(s.color)).lerp(col(s.beard), 0.75).clone();
-        m.ell([hp[0] + H * 0.18, hp[1] - H * 0.2, side * H * 0.19], [H * 0.3, H * 0.045, H * 0.03], band, { ...hd, rot: [0, side * 0.35, a * 0.4] });
-        m.limb([hp[0] + H * 0.46, hp[1] - H * 0.3, side * H * 0.11], [hp[0] + H * 0.5, hp[1] - H * 0.18, side * H * 0.16], H * 0.026, H * 0.007, '#ece4d0', { ...hd, caps: false, hard: true }); // tusks
+        m.ell([end - H * 0.004, sn[1] - dh * 0.05, side * dw * 0.4], [H * 0.008, dh * 0.3, dw * 0.17], '#1a1210', { ...hd, lo: true }); // nostrils, sunk in the disc
+        // a boar's tusks: the lower ones curving up and back out of the lips, short, a third of the way back from the disc
+        if (s.tusks) tube(m, [[end - snout * 0.45, sn[1] - hr[1] * 0.3, side * hr[2] * 0.3], [end - snout * 0.4, sn[1] - hr[1] * 0.16, side * hr[2] * 0.62], [end - snout * 0.5, sn[1] + hr[1] * 0.06, side * hr[2] * 0.74], [end - snout * 0.66, sn[1] + hr[1] * 0.16, side * hr[2] * 0.7]],
+          [H * 0.026, H * 0.024, H * 0.018, H * 0.005], '#e8e0cc', { ...hd, hard: true, seg: 6, sub: 3, capRings: 1 });
       }
-      // bristles carry on over the crown and nape
-      for (let k = 0; k < 4; k++) m.limb([hp[0] - hr[0] * (0.2 + k * 0.35), hp[1] + hr[1] * 0.7, 0], [hp[0] - hr[0] * (0.45 + k * 0.35), hp[1] + hr[1] * 0.7 + H * 0.16, 0], H * 0.06, H * 0.012, dk, { ...hd, neck: k >= 2, caps: false, seg: 5 }); // (the back two on the nape, bending with the neck)
+      crest(m, [m.neckGeo, m.bodyGeo], L * 0.45, L * 0.32, m.close ? 6 : 3, t => H * (0.13 + 0.07 * t), H * 0.035, dk, { ...hd, neck: true, lean: 1.1 }); // (over the nape, longer toward the withers, so the crest runs on in one line)
     },
-    tail: (m, b) => { const base = [-L * 0.45, b.by + H * 0.2, 0]; m.limb(base, [-L * 0.52, b.by - H * 0.3, 0], H * 0.035, H * 0.025, s.color, { part: P.TAIL, pivot: base }); m.ell([-L * 0.525, b.by - H * 0.4, 0], [H * 0.05, H * 0.12, H * 0.05], dk, { part: P.TAIL, pivot: base, lo: true }); },
+    // a thin tail hanging from the rump, the end a dark tassel (a flare in the tube, not a ball)
+    tail: (m, b) => rumpTail(m, [[-L * 0.42, b.by + H * 0.12, 0], [-L * 0.49, b.by + H * 0.0, 0], [-L * 0.52, b.by - H * 0.2, 0], [-L * 0.53, b.by - H * 0.38, 0], [-L * 0.53, b.by - H * 0.5, 0]],
+      [H * 0.06, H * 0.035, H * 0.026, H * 0.034, H * 0.008], u => tmp.copy(body).lerp(dk, 0.3 + smooth(0.2, 0.55, u.x) * 0.6), { sub: 2, seg: 6, capRings: 1, fillet: [1.6, 2.4, 0.35] }),
   };
 }
 
@@ -1791,23 +1801,58 @@ const MAMMALS = {
       tail: (m, b) => { const pivot = rumpTail(m, [[-L * 0.46, b.by + H * 0.15, 0], [-L * 0.5, b.by - H * 0.15, 0], [-L * 0.52, b.by - H * 0.5, 0]], [H * 0.045, H * 0.035, H * 0.03], s.color, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 }); m.ell([-L * 0.52, b.by - H * 0.56, 0], [H * 0.05, H * 0.1, H * 0.05], s.dark, { part: P.TAIL, pivot, lo: true }); },
     };
   },
-  // Warthog: a wide flat face with warts and curling tusks, a bristly mane, and the tail held straight up.
+  // Warthog (model-pass s5, from what real warthogs look like): a big, broad, flat head carried low,
+  // as long as a third of the body, on a short neck; the eyes high and far back on it, under the small
+  // ears set out at the back corners; two pairs of warts grown out of the face (the bigger pair below
+  // the eyes, a smaller pair on the snout above the tusks); big upper tusks curving out, up and back
+  // round the snout from its sides, small lower ones; a pale bristly whisker patch on the lower jaw; the
+  // snout broad and flat to a wide disc. The body a barrel on fairly long, slim legs, a little higher
+  // at the shoulder, the grey skin almost bare (a faint mottle), and a long wiry mane from the crown down
+  // the neck and along the back (crest). The thin tail ends in a dark tuft, carried up as a flag.
   warthog: s => {
     const L = s.len, H = s.h, leg = s.leg, by = leg + H * 0.5;
+    const hp = [L * 0.54, by - H * 0.12], hr = [H * 0.42, H * 0.27, H * 0.35], snout = H * 0.34, sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28], end = sn[0] + snout * 1.3;
+    const skin = col(s.color), mane = col(s.mane ?? s.dark), whisk = col('#d6cfc2'), disc = col('#3a302c');
+    const hide = base => (u, p) => tmp.copy(base(u, p)).multiplyScalar(0.95 + hash3(Math.round(p.x * 0.8), Math.round(p.y * 0.8), Math.round(p.z * 0.8)) * 0.08); // (bare skin: only a faint mottle)
+    const face = (u, p) => {
+      const top = u.y / Math.hypot(u.y, u.z, 1e-6), side = Math.abs(u.z) / Math.hypot(u.y, u.z, 1e-6);
+      // the whiskers: a pale patch of bristles along the lower jaw, behind the mouth's corner
+      const k = smooth(hp[1] - hr[1] * 0.1, hp[1] - hr[1] * 0.45, p.y) * smooth(hp[0] - hr[0] * 0.55, hp[0] - hr[0] * 0.2, p.x) * smooth(sn[0] + snout * 0.3, sn[0] - snout * 0.1, p.x) * smooth(0.2, 0.6, side);
+      return tmp.copy(skin).lerp(mane, smooth(0.6, 0.95, top) * 0.12 * smooth(hp[0], hp[0] - hr[0] * 0.6, p.x)).lerp(whisk, k * 0.7);
+    };
     return {
-      tuck: 0.15, // (a heavy body: little waist)
-      H, leg, shoulder: 0.1, chest: 1.05, haunch: 0.9, legR0: H * 0.13, legR1: H * 0.08, legColor: shade(s.color, -0.2), hoof: '#1a1614', neckR: H * 0.34,
-      head: [L * 0.5, by - H * 0.08], headR: [H * 0.4, H * 0.28, H * 0.32], snout: H * 0.3, muzzle: shade(s.color, -0.1), nose: false,
-      ears: 'point', ear: H * 0.2, earOut: 0.6, earW: 0.4,
-      face: (m, hp, hr, hd, sn) => {
-        m.ell([sn[0] + H * 0.38, sn[1], 0], [H * 0.04, H * 0.12, H * 0.14], '#4a3a36', hd); // disc of a nose
+      tuck: 0.18, // (a barrel: some waist, little)
+      H, leg, hip: -0.03, shoulder: 0.07, chest: 1.0, haunch: 0.84, hump: 0.06, wide: 0.84, keel: 0.12, front: 0.35, // (front: the chest ends behind the head, so the short neck and its mane show)
+      legR0: H * 0.12, legR1: H * 0.055, legColor: shade(s.color, -0.15), hoof: '#1a1614',
+      // (a short, thick neck leaving the top of the shoulders and sloping down into the head, the boar's way: the old round neck's root showed as a lump on the chest)
+      neckPath: [[L * 0.14, by + H * 0.15, 0], [L * 0.32, by - H * 0.02, 0], [L * 0.44, by - H * 0.2, 0]], neckRadii: [[H * 0.36, H * 0.3], [H * 0.27, H * 0.27], [H * 0.2, H * 0.22]], // (rooted well back: a thick root's ring, tilted with the neck, stood up as a hood behind the head)
+      neckSub: 3, neckSeg: 10,
+      coat: base => hide(base), neckColor: hide(grad(s.color, s.belly, -0.3, 0.5)), // (the neck in the body's skin: no paler collar)
+      head: hp, headR: hr, snout, nose: false, disc: [0.3, 0.56], muzzleWidth: 0.7, headPaint: face,
+      muzzle: (u, p) => face(u, p).lerp(disc, smooth(end - H * 0.03, end - H * 0.005, p.x)),
+      eyeUp: 0.62, eyeFwd: 0.08, eyeOut: 0.66, // (high and far back on the head)
+      ears: 'point', ear: H * 0.2, earFwd: -0.5, earUp: 0.85, earSide: 0.6, earOut: 0.55, earW: 0.4, earColor: shade(s.color, -0.12),
+      // the mane along the back, longest at the withers, thinning behind (the neck's and crown's in face())
+      extra: (m, b) => crest(m, [m.bodyGeo], L * 0.28, -L * 0.05, m.close ? 10 : 4, t => H * (0.22 - 0.14 * t), H * 0.03, mane, { lean: 1.3 }),
+      face: (m, hp, hr, hd) => {
+        const dh = hr[1] * 0.3, dw = hr[2] * 0.56;
         for (const side of [1, -1]) {
-          m.limb([sn[0] + H * 0.2, sn[1] - H * 0.04, side * H * 0.12], [sn[0] + H * 0.24, sn[1] + H * 0.26, side * H * 0.3], H * 0.04, H * 0.012, '#ece4d0', { ...hd, caps: false, hard: true }); // tusks
-          m.ell([hp[0] + hr[0] * 0.45, hp[1] - hr[1] * 0.2, side * hr[2] * 0.95], [H * 0.07, H * 0.06, H * 0.05], shade(s.color, -0.15), { ...hd, lo: true }); // warts
+          m.ell([end - H * 0.004, sn[1] - dh * 0.05, side * dw * 0.42], [H * 0.008, dh * 0.3, dw * 0.17], '#1a1210', { ...hd, lo: true }); // nostrils, sunk in the disc
+          // warts: soft lumps grown out of the face, never balls stuck on (the bigger pair below the eyes, standing out sideways)
+          surfacePatch(m, [m.headGeo], hp, [hp[0] + hr[0] * 0.22, hp[1] + hr[1] * 0.05, side * hr[2]], { r: [H * 0.1, H * 0.065], lift: H * 0.075, rings: m.close ? 4 : 2, segs: m.close ? 10 : 6 });
+          surfacePatch(m, [m.headGeo], [sn[0] + snout * 0.5, sn[1], 0], [sn[0] + snout * 0.62, sn[1] + hr[1] * 0.05, side * hr[2]], { r: [H * 0.05, H * 0.04], lift: H * 0.04, rings: m.close ? 3 : 2, segs: m.close ? 8 : 6 });
+          // the tusks: the upper pair out of the snout's sides, curving out, up and back over the snout; the lower pair short, in front of them (close up only: a pixel on the usual model)
+          tube(m, [[sn[0] + snout * 0.8, sn[1] - hr[1] * 0.2, side * hr[2] * 0.3], [sn[0] + snout * 0.88, sn[1] - hr[1] * 0.1, side * hr[2] * 0.66], [sn[0] + snout * 0.86, sn[1] + hr[1] * 0.38, side * hr[2] * 0.9], [sn[0] + snout * 0.68, sn[1] + hr[1] * 0.78, side * hr[2] * 0.84], [sn[0] + snout * 0.46, sn[1] + hr[1] * 0.92, side * hr[2] * 0.7]],
+            [H * 0.04, H * 0.038, H * 0.03, H * 0.018, H * 0.006], '#ece4d0', { ...hd, hard: true, seg: m.close ? 7 : 4, sub: m.close ? 3 : 2, capRings: 1 });
+          if (m.close) tube(m, [[sn[0] + snout * 0.98, sn[1] - hr[1] * 0.3, side * hr[2] * 0.26], [sn[0] + snout * 1.02, sn[1] - hr[1] * 0.12, side * hr[2] * 0.5], [sn[0] + snout * 0.96, sn[1] + hr[1] * 0.04, side * hr[2] * 0.56]],
+            [H * 0.022, H * 0.018, H * 0.005], '#e8e0cc', { ...hd, hard: true, seg: 5, sub: 2, capRings: 1 });
         }
-        m.limb([hp[0] - hr[0] * 0.6, hp[1] + hr[1] * 0.8, 0], [-L * 0.25, by + H * 0.5, 0], H * 0.07, H * 0.04, s.dark, { ...hd, neck: true }); // mane (along the neck: it bends with it)
+        crest(m, [m.headGeo], hp[0] - hr[0] * 0.1, hp[0] - hr[0] * 0.4, 2, t => H * (0.12 + 0.08 * t), H * 0.025, mane, { ...hd, lean: 1.4 }); // (the mane starts on the crown, riding the skull)
+        crest(m, [m.neckGeo, m.bodyGeo], hp[0] - hr[0] * 0.55, L * 0.3, m.close ? 6 : 2, t => H * (0.2 + 0.06 * t), H * 0.03, mane, { ...hd, neck: true, lean: 1.4 });
       },
-      tail: (m, b) => { const base = [-L * 0.46, b.by + H * 0.2, 0]; m.limb(base, [-L * 0.5, b.by + H * 0.9, 0], H * 0.03, H * 0.02, s.color, { part: P.TAIL, pivot: base }); m.ell([-L * 0.5, b.by + H * 0.98, 0], [H * 0.05, H * 0.1, H * 0.05], s.dark, { part: P.TAIL, pivot: base, lo: true }); },
+      // the thin tail up from the rump, ending in a dark tuft (a flare in the tube, not a ball)
+      tail: (m, b) => rumpTail(m, [[-L * 0.42, b.by + H * 0.12, 0], [-L * 0.485, b.by + H * 0.3, 0], [-L * 0.505, b.by + H * 0.62, 0], [-L * 0.505, b.by + H * 0.88, 0], [-L * 0.5, b.by + H * 1.06, 0]],
+        [H * 0.055, H * 0.03, H * 0.024, H * 0.034, H * 0.008], u => tmp.copy(skin).lerp(mane, smooth(0.25, 0.55, u.x)), { sub: 2, seg: 6, capRings: 1, fillet: [1.6, 2.4, 0.35] }),
     };
   },
   // Spotted hyena: high shoulders, low haunches, a heavy head with round ears, spotted coat.
