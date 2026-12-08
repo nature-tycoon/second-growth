@@ -42,9 +42,9 @@ Source: Cole's answers in [../2026-12-06-grazing-necks/open.md](../2026-12-06-gr
 | [x] 2 Lie and chew the cud | 2 | opus | M |
 | [x] 3 Raptor meals: feather rings and owl gulps | 3, 4 | opus | M |
 | [x] 4 Nests: ducklings, heronries, lens | 5, 6, 7 | opus | M |
-| [ ] 5 PNW Douglas squirrel climbs | 8 | opus | M |
-| [ ] 6 Grey squirrels in Sussex | 9 | opus | M |
-| [ ] 7 Pine martens | 10 | opus | L |
+| [x] 5 PNW Douglas squirrel climbs | 8 | opus | M |
+| [x] 6 Grey squirrels in Sussex | 9 | opus | M |
+| [x] 7 Pine martens | 10 | opus | L |
 
 All sequential in this checkout on the batch branch.
 
