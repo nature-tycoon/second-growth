@@ -20,6 +20,7 @@ export const EXTRA_ARRAYS = Object.freeze({
   meadow: Uint8Array, wallow: Uint8Array, wallowWet: Uint8Array, // (0034: beaver meadows and wallows; older saves have none)
   hayDay: Int32Array, // (sim/hay.js: the day of each tile's last hay cut, +1; older saves have none)
   guard: Uint8Array, // (wire tree guards, sim/tree-guard.js; older saves have none)
+  stripped: Uint8Array, // (grey squirrels' bark stripping, sim/bark-stripping.js; older saves have none)
   lean: Uint8Array, fall: Uint8Array, // (leaning trees, snapped stubs: sim/tree-lean.js; older saves get growth leans on load, no storm ones)
 });
 

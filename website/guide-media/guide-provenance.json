@@ -2409,6 +2409,18 @@
         "sha256": "952da65bc05917255b29ffc95dc1d1e2c92e03a6a0fac781daf0b7db876ad0ed"
       }
     },
+    "grey-squirrel": {
+      "file": "grey-squirrel.webp",
+      "width": 1200,
+      "height": 900,
+      "sha256": "2461516ff4911ee5acf48682f122c5b85ab907eabe962554e96102f7eab8de8a",
+      "card": {
+        "file": "grey-squirrel-card.webp",
+        "width": 480,
+        "height": 360,
+        "sha256": "6c69cda771a60a8a621f71433cbcb0ed3e76be09a13d30252451d0d861552786"
+      }
+    },
     "guacimo": {
       "file": "guacimo.webp",
       "width": 1200,
@@ -3863,6 +3875,18 @@
         "width": 480,
         "height": 360,
         "sha256": "398cbd6c04350a4642b95377049ed4dd9a16bc5c901455e5ee94f7e86ebb069d"
+      }
+    },
+    "pine-marten": {
+      "file": "pine-marten.webp",
+      "width": 1200,
+      "height": 900,
+      "sha256": "c625950f31150d52f248afbcc1fecf9ff24a19e8a58e9b612be4fb752c0f4544",
+      "card": {
+        "file": "pine-marten-card.webp",
+        "width": 480,
+        "height": 360,
+        "sha256": "1439d4f4c90780066fe261e1c02fec09c542a1e9a07a1340f6b77d68d936914c"
       }
     },
     "pink-ipe": {

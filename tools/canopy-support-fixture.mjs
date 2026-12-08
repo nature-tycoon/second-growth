@@ -10,7 +10,7 @@ export function canopyFixture(map = 'amazon', key = 'howler', growth = 1) {
   for (const prop of ['ground', 'shrub', 'tree']) game.border[prop].fill(0);
   w.vh.fill(0); w.struct.fill(-1); w.terrain.fill(T.SOIL);
   game.wildlife.agents = []; game.visitors.agents = []; game.residents = [];
-  const tree = PLANT[map === 'amazon' ? 'fig' : map === 'sumatra' ? 'meranti' : map === 'atlanta' ? 'whiteoak' : 'guanacaste'];
+  const tree = PLANT[map === 'amazon' ? 'fig' : map === 'sumatra' ? 'meranti' : map === 'atlanta' ? 'whiteoak' : map === 'pnw' ? 'fir' : 'guanacaste'];
   if (!tree) throw new Error(`Missing canopy fixture tree for ${map}`);
   for (const [x, z] of [[40, 32], [41, 32]]) w.setPlant(w.idx(x, z), tree, growth);
   const a = game.wildlife.spawn(ANIMAL[key], 40, 32, { silent: true, age: 1200 });

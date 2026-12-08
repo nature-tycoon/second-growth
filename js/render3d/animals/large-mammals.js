@@ -23,6 +23,7 @@ function capybara(m, s) {
   const at = ([x, y, z]) => [hc[0] + x * cs - y * sn, hc[1] + x * sn + y * cs, z];
   const dir = (x, y, z) => { const l = Math.hypot(x, y, z); return { x: x / l, y: y / l, z: z / l }; };
   const nose = col(shade(s.color, -0.3)).clone(); // (the dark, broad nose pad is painted on the flat front, flush)
+  m.skull = true; // (the whole head rides the skull: model-core Model.add)
   sculpt(m, d => at(box(d)), (d, p) => face(d).lerp(nose, smooth(0.72, 0.9, d.x) * smooth(-0.35, 0.05, d.y)), hd);
   for (const side of [1, -1]) {
     m.ell(at([a * 0.93, b * 0.5, side * H * 0.09]), [H * 0.03, H * 0.028, H * 0.045], '#1a120c', { ...hd, lo: true, rot: [0, 0, tilt] }); // nostrils high on the front
@@ -32,6 +33,7 @@ function capybara(m, s) {
     const ear = at([-a * 0.82, b * 0.92, side * H * 0.15]);
     pinnaAt(m, ear, [H * 0.045, H * 0.075, H * 0.07], [side * -0.3, 0, 0.2], shade(s.color, -0.3), { ...hd, shape: 'round', cup: 0.35, inner: '#9a6a62' }); // little round ears, high and far back
   }
+  m.skull = false;
   const lc = shade(s.color, -0.22), r0 = H * 0.17, r1 = H * 0.12;
   stumpLegs(m, [[L * 0.2, H * 0.24, by - H * 0.1, r0, r1, lc], [L * 0.2, -H * 0.24, by - H * 0.1, r0, r1, lc],
     [-L * 0.28, H * 0.26, by, r0 * 1.2, r1, lc], [-L * 0.28, -H * 0.26, by, r0 * 1.2, r1, lc]], '#2a1e16');
@@ -51,15 +53,17 @@ function tapir(m, s) {
   const neck = [L * 0.28, by + H * 0.06, 0], hd = { part: P.HEAD, pivot: neck };
   const hp = [L * 0.48, by - H * 0.08, 0];
   m.limb(neck, [hp[0] - H * 0.12, hp[1] + H * 0.04, 0], H * 0.32, H * 0.25, hide, hd);
+  m.skull = true; // (the head rides the skull, the neck and mane before and after it don't: model-core Model.add)
   m.ell(hp, [H * 0.36, H * 0.25, H * 0.2], hide, { ...hd, rot: [0, 0, -0.3] });
   // the trunk: tapering and curling down, pale at the lip
   const t0 = [hp[0] + H * 0.3, hp[1] - H * 0.12, 0], t1 = [t0[0] + H * 0.2, t0[1] - H * 0.1, 0], t2 = [t1[0] + H * 0.06, t1[1] - H * 0.16, 0];
   m.limb(t0, t1, H * 0.1, H * 0.075, shade(s.color, 0.05), hd);
   m.limb(t1, t2, H * 0.075, H * 0.05, shade(s.color, 0.1), hd);
   m.ell([hp[0] + H * 0.18, hp[1] - H * 0.2, 0], [H * 0.16, H * 0.07, H * 0.13], shade(s.belly, 0.25), hd); // pale lips and chin
+  m.skull = false;
   if (!s.saddle) m.limb([hp[0] - H * 0.05, hp[1] + H * 0.2, 0], [neck[0] - H * 0.15, neck[1] + H * 0.34, 0], H * 0.07, H * 0.05, shade(s.color, -0.3), hd); // mane
   for (const side of [1, -1]) {
-    m.ell([hp[0] + H * 0.08, hp[1] + H * 0.06, side * H * 0.17], [H * 0.04, H * 0.04, H * 0.03], '#0e0c0a', { ...hd, lo: true, gloss: 2 });
+    m.ell([hp[0] + H * 0.08, hp[1] + H * 0.06, side * H * 0.17], [H * 0.04, H * 0.04, H * 0.03], '#0e0c0a', { ...hd, lo: true, gloss: 2, skull: true });
     m.eyeSpot = [hp[0] + H * 0.08, hp[1] + H * 0.06, H * 0.17]; // (eyes)
     pinnaAt(m, [hp[0] - H * 0.14, hp[1] + H * 0.3, side * H * 0.14], [H * 0.04, H * 0.13, H * 0.09], [side * -0.35, 0, 0.3], shade(s.color, -0.1), { ...hd, shape: 'round', rim: s.rim, tip: s.rim, tipAt: 0.9 });
   }

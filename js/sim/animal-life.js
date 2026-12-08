@@ -22,6 +22,7 @@ import { markRisk } from './predation-risk.js';
 import { inWood } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { simRandom } from './sim-random.js';
+import { insideNest } from './bird-nests.js';
 
 // How each kind of hunter closes in (decision 0026). approach, creep and sprint are multiples of its
 // usual speed; it creeps once inside `near` tiles and rushes once inside `rush` tiles. The rest is
@@ -808,19 +809,26 @@ export function prowl(wl, a, def) {
   // (a hungry red-tail searches from the soar, and stoops from up there)
   if (p.soar && soar(wl, a, def)) return true;
   const preySet = new Set(diet.map(k => wl.game.catalog.animal[k]?.index));
-  let b = null, bd = 24 * 24;
+  let b = null, bd = 24 * 24, braw = 0;
   for (const o of wl.agents) {
-    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant') continue;
-    const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
-    if (d2 < bd) { bd = d2; b = o; }
+    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant' || insideNest(o)) continue;
+    const raw = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
+    if (raw >= 24 * 24) continue;
+    const d2 = raw * (def.huntsFirst?.includes(wl.game.catalog.animals[o.sp].key) ? 0.25 : 1); // (huntsFirst: sought out first, never from farther)
+    if (d2 < bd) { bd = d2; b = o; braw = raw; }
   }
-  if (!b || bd < 64) return false;
+  if (!b || braw < 64) return false;
   if (a.move === 'fly') {
     const ang = simRandom() * Math.PI * 2;
     a.tx = b.x + Math.cos(ang) * 4; a.ty = b.y + Math.sin(ang) * 4; a.state = 'fly'; a.flying = true;
     return true;
   }
-  return wl.pathTo(a, (j, x, y) => (x + 0.5 - b.x) ** 2 + (y + 0.5 - b.y) ** 2 < 36, 2500, (x, y) => Math.hypot(x + 0.5 - b.x, y + 0.5 - b.y));
+  // (a climber up in the trees goes down the trunk to look for prey on the ground: a pine marten)
+  const down = def.move === 'tree' && a.move === 'tree' && b.move !== 'tree';
+  if (down) a.move = 'ground';
+  if (wl.pathTo(a, (j, x, y) => (x + 0.5 - b.x) ** 2 + (y + 0.5 - b.y) ** 2 < 36, 2500, (x, y) => Math.hypot(x + 0.5 - b.x, y + 0.5 - b.y))) return true;
+  if (down) a.move = 'tree';
+  return false;
 }
 
 // A hungry snake lies in wait where its prey comes, and strikes at one that comes within reach (the
@@ -835,7 +843,7 @@ function lieInWait(wl, a, def, diet, p) {
   const preySet = new Set(diet.map(k => wl.game.catalog.animal[k]?.index));
   let best = null, bd = 30 * 30;
   for (const o of wl.agents) {
-    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant') continue;
+    if (!preySet.has(o.sp) || o.leaving || o.state === 'dormant' || insideNest(o)) continue;
     const bank = p.atWater ? o.home?.water : null;
     if (p.atWater && !(bank >= 0)) continue;
     const x = bank >= 0 ? bank % w.w + 0.5 : o.x, y = bank >= 0 ? (bank / w.w | 0) + 0.5 : o.y, d2 = (x - a.x) ** 2 + (y - a.y) ** 2;

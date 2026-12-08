@@ -650,7 +650,7 @@ export function removeTree(w, i, cause, rng, { snagOdds = SNAG_ODDS[cause] ?? 0.
   const all = w.treeDeaths, est = w.treeDeathsEst;
   all[cause] = (all[cause] || 0) + 1;
   if (g > ESTABLISHED_TREE) est[cause] = (est[cause] || 0) + 1;
-  w.tree[i] = 0; w.treeG[i] = 0; w.treeAge[i] = 0; w.guard[i] = 0; w.lean[i] = 0; // (the guard and the lean go with their tree: a sapling released below starts without one, grown straight in the shade)
+  w.tree[i] = 0; w.treeG[i] = 0; w.treeAge[i] = 0; w.guard[i] = 0; w.lean[i] = 0; w.stripped[i] = 0; // (the guard, the bark scar and the lean go with their tree: a sapling released below starts without one, grown straight in the shade)
   // advance regeneration (0028 §3): a sapling waiting underneath takes the slot at its own size,
   // a head start no new seed can match
   const u = w.understory[i];

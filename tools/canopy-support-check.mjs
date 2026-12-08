@@ -30,7 +30,7 @@ function dispose({ flora, actors }) {
   actors.shadows.dispose(); actors.shadowGeo.dispose(); actors.shadowMat.dispose(); actors.ring.geometry.dispose(); actors.ring.material.dispose();
 }
 check('All canopy primates, sloths and squirrels acquire real wood footing across growth and graphics settings', () => {
-  for (const [map, key] of [['amazon', 'howler'], ['amazon', 'spider'], ['amazon', 'sloth'], ['chinandega', 'congo'], ['chinandega', 'capuchin'], ['sumatra', 'orangutan'], ['sumatra', 'siamang'], ['sumatra', 'langur'], ['atlanta', 'graysquirrel'], ['atlanta', 'flyingsquirrel']])
+  for (const [map, key] of [['amazon', 'howler'], ['amazon', 'spider'], ['amazon', 'sloth'], ['chinandega', 'congo'], ['chinandega', 'capuchin'], ['sumatra', 'orangutan'], ['sumatra', 'siamang'], ['sumatra', 'langur'], ['atlanta', 'graysquirrel'], ['atlanta', 'flyingsquirrel'], ['pnw', 'squirrel']])
     for (const growth of [.55, 1]) for (const fast of [false, true]) {
       const f = setup(map, key, growth, fast), { a, actors, flora, game } = f;
       const st = actors.pose.get(a.id), anchor = st.branch, motion = actors.fauna.species.values().next().value.motion;

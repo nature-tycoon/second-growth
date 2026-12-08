@@ -138,8 +138,9 @@ class Model {
   // skull / neck: of the head part, which piece rides the skull rigidly when a grazer dips its neck
   // (neck-dip.js): skull pieces (and every hard one: antlers, horns) turn with the head as one, neck
   // pieces (the default, and a mane laid along the neck: neck: true) bend with the neck. Carried in
-  // the head part's pivot z (SKULL_Z), which the head's nod about its pivot never reads.
-  add(geo, m, paint, { part = P.BODY, pivot = null, ext = null, paintGeo = null, extSrc = null, hard = false, gloss = 0, skull = null, neck = false } = {}) {
+  // the head part's pivot z (SKULL_Z). The old nod (no dip) turns a skull piece fully too, only the neck
+  // fading out behind the pivot (animal-material.js), so ears and racks never stay behind.
+  add(geo, m, paint, { part = P.BODY, pivot = null, ext = null, paintGeo = null, extSrc = null, hard = false, gloss = 0, skull = null, neck = false, ear = false } = {}) {
     if (!paintGeo && !extSrc) geo = this.finer(geo); // (a paint or pose geometry must keep its vertices)
     const unit = geo.clone();
     const paintPos = (paintGeo || unit).attributes.position;
@@ -171,6 +172,7 @@ class Model {
     g.setAttribute('aExt', e.attributes.position.clone());
     g.setAttribute('aExtN', e.attributes.normal.clone());
     if (hard || this.hard) g.userData = { ...g.userData, hard: true }; // (a clone shares its source's userData)
+    if (ear) g.userData = { ...g.userData, ear: true }; // (an ear: tools/ear-ride-check.mjs)
     gloss ||= this.sheen || 0; // (sheen: every part of the model shines that little, a raven's glossy plumage)
     if (gloss) g.userData = { ...g.userData, gloss };
     this.parts.push(g);
@@ -261,10 +263,11 @@ class Model {
     // the vertex ranges of the horns, antlers and tusks (render3d/carcass-decay.js keeps them on
     // the skeleton, so a kill stays recognisable)
     // and of everything with a shine (animals/animal-surface.js)
-    let offset = 0; g.userData.hard = []; g.userData.gloss = [];
+    let offset = 0; g.userData.hard = []; g.userData.gloss = []; g.userData.ears = [];
     for (const p of this.parts) {
       const n = p.attributes.position.count;
       if (p.userData.hard) g.userData.hard.push([offset, offset + n]);
+      if (p.userData.ear) g.userData.ears.push([offset, offset + n]); // (the ears: tools/ear-ride-check.mjs)
       if (p.userData.hard && !p.userData.matte || p.userData.gloss) g.userData.gloss.push([offset, offset + n, p.userData.gloss || 1]); // (matte: antlers in velvet)
       offset += n;
     }
@@ -342,7 +345,8 @@ function pinna(m, base, tip, width, color, o = {}) {
     if (tipC) k.lerp(tipC, smooth((o.tipAt ?? 0.75) - 0.05, (o.tipAt ?? 0.75) + 0.05, uu.y));
     return k;
   };
-  m.add(g, new THREE.Matrix4(), paint, { part: o.part, pivot: o.pivot, paintGeo: unitG });
+  // (an ear on the head always rides the skull: it turns with the head as one, never left behind by a nod or a dip)
+  m.add(g, new THREE.Matrix4(), paint, { part: o.part, pivot: o.pivot, paintGeo: unitG, skull: o.part === P.HEAD ? true : null, ear: true });
 }
 
 // The same ear placed like an upright oval of radii r turned by rot (how the older hand-placed ears

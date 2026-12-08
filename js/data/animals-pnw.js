@@ -29,12 +29,14 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.35 });
-    def({ key: 'squirrel', name: 'Douglas squirrel', sci: 'Tamiasciurus douglasii', group: 'Mammals', move: 'ground',
+    // a tree squirrel like Atlanta's gray squirrel (move 'tree', the squirrel kind's crownLeap and
+    // groundForage): it lives in the conifer crowns and comes down to forage and cache
+    def({ key: 'squirrel', name: 'Douglas squirrel', sci: 'Tamiasciurus douglasii', group: 'Mammals', move: 'tree',
       speed: 1.4, hr: 12, max: 20, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 5, mature: 0.5,
-      suit: (W, i) => w[W.habitat[i]] * (W.conifer[i] ? 1 : 0.25),
+      suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? w[W.habitat[i]] * (W.conifer[i] ? 1 : 0.25) : 0),
       sprite: { kind: 'squirrel', len: 14, color: '#6e4a2e', belly: '#d9954a', show: 1.25 },
-      desc: 'The chattering "chickaree" of conifer forests. Stashes cones and plants accidental forests.',
-      hint: 'Maturing conifer forest.' });
+      desc: 'The chattering "chickaree" of conifer forests. It leaps from crown to crown and comes down to stash cones and bury acorns, planting the odd oak.',
+      hint: 'Maturing conifer forest, crowns close enough to leap.' });
   }
   {
     const w = habW({ MEADOW: 0.7, SHRUB: 1, YOUNG_FOREST: 0.9, RIPARIAN: 0.85, MATURE_FOREST: 0.45, INVASIVE: 0.25, FARM: 0.05, MARSH: 0.2 });
@@ -170,6 +172,7 @@ export default function buildPnwAnimals(def) {
   {
     const w = habW({ MEADOW: 1, FARM: 0.005 });
     def({ key: 'meadowlark', name: 'Western meadowlark', sci: 'Sturnella neglecta', group: 'Birds', move: 'fly',
+      nestType: 'ground', // (a domed grass cup on the ground)
       speed: 3, hr: 20, max: 10, minK: 2, sources: ['S', 'W'], mig: 0.35, breed: [1, 2, 3], litter: [2, 3], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] >= 4 ? 1 : 0.25),
       sprite: { kind: 'songbird', size: 13, color: '#8a6e4a', breast: '#f0c83a', head: '#7a6040', vee: true },
@@ -208,6 +211,7 @@ export default function buildPnwAnimals(def) {
   {
     const w = habW({ POND: 1, CREEK: 1, RIVER: 0.6, MARSH: 0.3 });
     def({ key: 'kingfisher', groundFeed: false, name: 'Belted kingfisher', sci: 'Megaceryle alcyon', group: 'Birds', move: 'fly',
+      nestType: 'bank', // (digs a burrow in a creek bank)
       speed: 3.5, hr: 50, max: 3, sources: ['S'], mig: 0.4, breed: [2], litter: [2, 3], life: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.2),
       req: g => Math.min(1, g.fishIndex / 4),
@@ -221,6 +225,7 @@ export default function buildPnwAnimals(def) {
     // A pair holds a reach of creek; nothing else will do, not even a pond on the same creek.
     const w = habW({ CREEK: 1 });
     def({ key: 'dipper', name: 'American dipper', sci: 'Cinclus mexicanus', group: 'Birds', move: 'fly',
+      nestType: 'bank', // (a moss dome on a ledge by the creek, entrance hole)
       wades: true, fastWater: true, bobs: true, flitsLow: true, sitsInCrowns: false, perches: false,
       groundFeed: false, flocks: false, hops: false, bathes: false,
       speed: 2.5, hr: 12, max: 4, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 4,
@@ -373,6 +378,7 @@ export default function buildPnwAnimals(def) {
   {
     const w = habW({ FARM: 1, MEADOW: 0.9, DEVELOPED: 0.7, RIPARIAN: 0.5, SHRUB: 0.4, INVASIVE: 0.3, YOUNG_FOREST: 0.3, MATURE_FOREST: 0.15 });
     def({ key: 'crow', name: 'American crow', sci: 'Corvus brachyrhynchos', group: 'Birds', move: 'fly',
+      nestType: 'platform', // (a stick nest high in a tall tree)
       speed: 2.8, hr: 40, max: 10, groupSize: [3, 6], sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 7,
       // (a crow walks rather than hops, and mobs a hawk rather than fleeing it)
       hops: false, restless: false, fearsHunters: false,

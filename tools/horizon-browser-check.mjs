@@ -19,11 +19,12 @@ try {
   assert.ok(LATE_START > 0, 'LATE_START is where this check expects it (scene.js)');
   if (!start.intro) assert.ok(Math.abs(start.u - LATE_START) < 0.02, `no intro film: the day opens at LATE_START (${start.u.toFixed(3)})`);
 
-  for (const [name, u] of [['midday', 0.4], ['golden hour', 0.8], ['night', 0.91]]) {
+  // (a misty dawn too: the valley mist (0065) is mixed in under the melt, so the far edge still meets the backdrop)
+  for (const [name, u, mist = null] of [['midday', 0.4], ['golden hour', 0.8], ['night', 0.91], ['misty dawn', 0.005, 1]]) {
     const r = await b.evaluate(`(async () => {
       const { game: g, ui, renderer: r } = window.secondGrowth;
       const { haze } = await import('/js/render3d/atmosphere.js');
-      g.speed = 0; r.setEyeLevel?.(null); r.todClock = ${u} * 360;
+      g.speed = 0; r.setEyeLevel?.(null); r.todClock = ${u} * 360; r.valleyMist.force = ${mist};
       // (the light eases toward the hour: a few long frames settle it)
       for (let i = 0; i < 40; i++) r.draw(g, ui.state, 0.5);
       const real = Object.getOwnPropertyDescriptor(haze.uMelt, 'value');
@@ -33,7 +34,7 @@ try {
         const gl = r.gl.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(4);
         const at = [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4]].map(([fx, fy]) => { gl.readPixels(Math.round(W * fx), Math.round(H * fy), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px]; });
         return { at, want: r.backStops[0], shown: getComputedStyle(r.backdrop.el).display !== 'none' && !!r.backdrop.el.style.background };
-      } finally { delete haze.uMelt.value; Object.defineProperty(haze.uMelt, 'value', real); }
+      } finally { delete haze.uMelt.value; Object.defineProperty(haze.uMelt, 'value', real); r.valleyMist.force = null; }
     })()`);
     assert.ok(r.shown, `${name}: the backdrop is shown in the usual view`);
     for (const p of r.at) {

@@ -14,7 +14,9 @@ import { canopyTile } from './canopy-support.js';
 import { isCanopyWalker } from './canopy-walker-profile.js';
 import { animalViewRadius } from './actor-view.js';
 import { carrying } from '../sim/acorn-caching.js';
+import { insideNest, nestLoad } from '../sim/bird-nests.js';
 import { wingsOpen } from './actors-fly.js';
+import { gulpU, GULP_GRIP, GULP_TOSS } from './eating-pose.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
 // Every drawn animal and visitor turns through turnToward, and only once a frame (0025): kinds
@@ -49,6 +51,7 @@ export function salmonLeap(a, time) {
 // A raptor's or owl's catch (sim/bird-behavior.js carryCatch): hanging limp below its feet in
 // flight (a fish carried level, back up) and lying under its feet while it eats.
 const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4;
+const GULP_BACK = 0.25, GULP_RISE = 0.3; // (how far back and up an owl's bill goes, of its height, with its head thrown back)
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
 function drawCatch(F, game, a, def, st, sc, mo, tracked) {
@@ -71,6 +74,19 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     const half = len(pdef) * psc * 0.5, k = 1 - 0.75 * u, f = mo.slither.nose * sc + half * k * (1 - u * 0.6);
     held(st, pdef, st.x + fx * f, st.y + lie * k, st.z + fz * f, psc * k, tracked);
     F.add(pdef, st.x + fx * f, st.y + lie * k, st.z + fz * f, st.yaw + Math.PI, psc * k, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
+    return;
+  }
+  if (a.prey.gulp && a.state === 'feed' && mo.mouth && gulpU(a) >= GULP_GRIP) {
+    // An owl swallowing it whole (eating-pose.js gulpHead): it hangs head first from the bill, tail
+    // down, raised and drawn back as the head is thrown back, and goes in over the last gulp.
+    const u = gulpU(a);
+    if (u >= 0.97) return;
+    const g = u < GULP_TOSS ? 0 : (u - GULP_TOSS) / (0.97 - GULP_TOSS), up = Math.max(0, -st.graze);
+    const ps = psc * 0.8 * (1 - 0.75 * g), half = len(pdef) * ps * 0.5;
+    mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(F.m); // (F.m: still the owl's own instance)
+    const back = up * st.h * GULP_BACK, x = mouthAt.x - fx * back, z = mouthAt.z - fz * back, y = mouthAt.y + up * st.h * GULP_RISE - half * 0.9;
+    held(st, pdef, x, y, z, ps, tracked);
+    F.add(pdef, x, y, z, st.yaw + 0.4, ps, 0, 0, 0, 0, Math.PI / 2, 0, null, tracked);
     return;
   }
   const aloft = a.state === 'carry' && a.carry?.phase !== 'mantle';
@@ -143,6 +159,7 @@ export function beginAnimal(A, fr, a) {
   if (a.state === 'dormant') return null;
   let def = drawDef(animalDef(a, game.catalog), a, game.month, game.day); // Adult sex traits and seasonal plumage.
   if (roostingNow(a, def, A.nightOut)) return null; // (a bat by day: in its roost until dusk)
+  if (insideNest(a)) return null; // (sitting inside its nest hole: bird-nests.js)
   if (isCanopyWalker(def)) {
     let walker = A.walkerModels.get(def);
     if (!walker) {
@@ -299,6 +316,12 @@ export function finishAnimal(A, c) {
   if (st.revealBounds) { st.revealMatrix ||= new THREE.Matrix4(); st.revealMatrix.copy(F.m); }
   // (after the reads of F.m above, which must still hold this animal's own instance)
   if (a.acorn && !a.leaving && mo.mouth && A.acorns) drawAcorn(A, a, def, st, sc, mo, ground);
+  // (a twig for the nest or food for the chicks in the bill: sim/bird-nests.js)
+  const load = mo.mouth && A.nests && nestLoad(a);
+  if (load) {
+    mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+    A.nests.bit(mouthAt.x, mouthAt.y, mouthAt.z, st.yaw, (def.sprite.len || def.sprite.size || 10) * sc * (load === 'twig' ? 0.45 : 0.12), load);
+  }
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)
   if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)

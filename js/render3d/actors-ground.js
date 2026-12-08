@@ -8,6 +8,8 @@ import { mealHead, nibbles, fruitHead } from './eating-pose.js';
 import { grazeWalking } from '../sim/graze-walk.js';
 import { waterSurfaceY } from './terrain.js';
 import { DIP_SLOT, DIP_ONE, DIP_STRIDE, dipRamp, reachFor } from './animals/neck-dip.js';
+import { lieSlot, cockSlot, lieDrop } from './animals/lie-pose.js';
+import { resting } from '../sim/lying-rest.js';
 
 // A land animal wades while its head is clear of the water. Where the water is deeper than
 // that it swims, body under and head out, instead of walking along the bottom. (The drawn
@@ -63,7 +65,11 @@ export function headPose(A, c) {
   // walk keeps its head up while it pauses or pivots on the spot: the head dropped to graze and
   // came up again each time a walker turned round, a bob, 2026-12-06)
   const grazeWalk = grazeWalking(a), walking = a.state === 'walk' || a.state === 'approach';
-  const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead
+  // (resting, sim/lying-rest.js: lying, head up chewing the cud, a slow chew of about one a second and
+  // now and then a toss of the head at the flies; dozing on three legs, head a little low; flat on its side, level)
+  const rest = mo.dip && resting(a) ? a.restPose : null;
+  const restHead = rest === 'lie' ? (Math.sin(time * 0.5 + a.id * 2.1) > 0.985 ? -0.6 : -0.32 + 0.05 * Math.sin(time * 6.3 + a.id)) : rest === 'doze' ? 0.3 : rest === 'flat' ? 0 : null;
+  const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead : restHead != null ? restHead
     : grazeWalk ? 0.9 + 0.06 * Math.sin(time * 2.5 + a.id * 1.3) : !moving && !walking && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
   // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
   // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)
@@ -86,6 +92,52 @@ export function headPose(A, c) {
   y -= drop * sc; st.fold = folds ? drop * sc : 0; // (how far its paws are drawn up from the body's height: the motion sweep's `sunk`)
   if (folds) c.poseFly = -(2 + drop);
   c.y = y; c.fight = fight; c.bugling = bugling;
+}
+
+// A resting grazer (sim/lying-rest.js, decision 0066) lies down, dozes on three legs or lies flat.
+// Lying down a cow goes onto its front knees first, then lets its hind end down; it gets up hind end
+// first, then the front: two folds, fore and hind (st.lieF, st.lieH), eased on the animals' clock
+// (a.age) so the moves keep pace with the simulation at every speed. It starts up as its rest's wait
+// runs low (RISE), so it's standing when it walks on, and at once, faster, when anything stirs it.
+// Each end's body drop is its legs' fold (lie-pose.js lieDrop, from the hip heights the neck dip
+// measured), the body pitched by the difference: nose down while kneeling. A pig, lying down, rolls
+// over onto its side (st.lieR), its legs out straight. The fly slot carries the folds (lieSlot,
+// cockSlot); st.fold how far its hooves are above the drawn body's base (the motion sweep's sunk).
+const RISE = 0.35, DOWN = [0.3, 0.3], UP = [0.2, 0.22], ROLL = [0.35, 0.2], COCK_T = 0.3; // (days)
+export function liePose(c) {
+  const { a, st, mo, sc, walker, swimming } = c, d = mo.dip;
+  if (!d || !walker || swimming) { st.lieF = st.lieH = st.lieR = st.cock = 0; return; }
+  const dA = Math.max(0, Math.min(1, a.age - (st.lieAge ?? a.age))); st.lieAge = a.age;
+  const pose = resting(a) ? a.restPose : null, stirred = a.alertT > 0 || a.state !== 'idle' || c.moving;
+  const settled = pose && !stirred && a.wait > RISE && !(a.age < a.restFrom), up = stirred ? 4 : 1;
+  st.lieF ??= 0; st.lieH ??= 0; st.lieR ??= 0; st.cock ??= 0;
+  if (settled && pose !== 'doze') {
+    st.lieF = Math.min(1, st.lieF + dA / DOWN[0]);
+    if (st.lieF > 0.6) st.lieH = Math.min(1, st.lieH + dA / DOWN[1]);
+    if (pose === 'flat' && st.lieH > 0.99) st.lieR = Math.min(1, st.lieR + dA / ROLL[0]);
+  } else if (st.lieR > 0) st.lieR = Math.max(0, st.lieR - dA * up / ROLL[1]);
+  else {
+    st.lieH = Math.max(0, st.lieH - dA * up / UP[1]);
+    if (st.lieH < 0.4) st.lieF = Math.max(0, st.lieF - dA * up / UP[0]);
+  }
+  st.cock = settled && pose === 'doze' ? Math.min(1, st.cock + dA / COCK_T) : Math.max(0, st.cock - dA * up / COCK_T);
+  if (st.cock > 0.01 && st.lieF < 0.01) {
+    c.poseFly = cockSlot(a.id & 1, st.cock); c.poseRoll += (a.id & 1 ? 0.025 : -0.025) * st.cock; // (the hip on the resting side down a touch)
+    return;
+  }
+  if (st.lieF < 0.001 && st.lieH < 0.001) return;
+  const R = st.lieR, F = st.lieF * (1 - R), H = st.lieH * (1 - R);
+  const [xf, hf] = d.fore, [xh, hh] = d.hip, span = Math.max(1e-3, xf - xh);
+  const Df = lieDrop(hf, F), Dh = lieDrop(hh, H), D0 = Dh + (Df - Dh) * (0 - xh) / span;
+  c.posePitch += Math.atan2(Dh - Df, span);
+  c.poseFly = lieSlot(F, H);
+  if (R > 0) { // (rolled onto its side: its middle lifted to half its girth)
+    const b = mo.revealBounds, girth = b ? (b.max.z - b.min.z) * 0.5 * 0.8 : mo.center.y * 0.5, hc = mo.center.y;
+    const roll = (a.id & 2 ? 1 : -1) * 1.4 * R, lift = (hc - D0) + (girth - (hc - D0)) * R - hc * Math.cos(roll);
+    c.poseRoll += roll;
+    c.y += lift * sc; // (it tips over where it lay, its middle going down beside its spot, as a pig flops: kept over the spot, the body slid sideways with its legs still, the motion sweep's glide)
+  } else c.y -= D0 * sc;
+  st.fold = Math.max(st.fold || 0, (c.ground ?? c.y) - c.y);
 }
 
 // A grazer dipping (animals/neck-dip.js) reaches its muzzle to what is under it: the ground there, or

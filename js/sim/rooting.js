@@ -27,8 +27,7 @@ export function rootGround(game) {
     if (t !== T.SOIL) { w.terrain[i] = T.SOIL; n++; }
     w.soil[i] = Math.min(1, w.soil[i] + 0.01); // (turned over and dunged: a little richer)
   }
-  if (n) w.hydroDirty = true;
-  return n;
+  return n; // (bare soil is not water: the water distances stand as they are)
 }
 
 // Tiles of bare, rooted or loosened soil not yet grown over: seed ground for turtle doves and sallow.

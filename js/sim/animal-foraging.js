@@ -5,6 +5,7 @@ import { isFruiting } from '../data/plants.js';
 import { passable, canLand } from './animal-terrain.js';
 import { watch } from './animal-life.js';
 import { simRandom } from './sim-random.js';
+import { trait } from '../data/animal-kinds.js';
 
 const grass = p => p && ['grass', 'tallgrass', 'sedge'].includes(p.look.type);
 export function foodAt(wl, def, i) {
@@ -59,7 +60,9 @@ export function forageChoose(wl, a, def) {
   if (cleanerChoose(wl, a, def)) return true;
   if (!def.behavior.forage.length || a.leaving || a.fromFire || a.drinkT || a.socialWith != null || a.age < (a.forageAfter || 0)) return false;
   // Carnivores must catch real prey; a modeled fish diet is never satisfied by an insect index.
-  if (preyFor(def, wl.game)) return false;
+  // (a hunter with berryMeal, the pine marten, tops up on ripe berries: fruit only, and only part
+  // of its hunger, so it still hunts: forageUpdate)
+  if (preyFor(def, wl.game) && !trait(def, 'berryMeal')) return false;
   // Fruit primates already have meals, grip poses and harvest effects of their own.
   if (['monkey', 'orangutan'].includes(def.sprite.kind) && !def.behavior.forage.includes('leaves')) return false;
   a.forageAfter = a.age + 4 + simRandom() * 4;
@@ -101,7 +104,8 @@ export function forageUpdate(wl, a, def, dt) {
     Math.hypot(a.x - partner.x, a.y - partner.y) < 2.5 &&
     foodAtStation(wl, a, partner, meal.i);
   const moved = meal && wl.game.world.idx(Math.floor(a.x), Math.floor(a.y)) !== meal.i;
-  if (!meal || a.leaving || (cleaning ? !cleaningValid : moved || preyFor(def, wl.game) || foodAt(wl, def, meal.i) !== meal.food) || watch(wl, a, def)) {
+  const hunter = !!preyFor(def, wl.game), berries = hunter && trait(def, 'berryMeal');
+  if (!meal || a.leaving || (cleaning ? !cleaningValid : moved || hunter && !(berries && meal.food === 'fruit') || foodAt(wl, def, meal.i) !== meal.food) || watch(wl, a, def)) {
     a.forage = null;
     if (a.state === 'forage') { a.state = 'idle'; a.wait = 0.5; }
     return;
@@ -115,7 +119,8 @@ export function forageUpdate(wl, a, def, dt) {
   if (meal.food === 'starfish' && (w.shrubG[meal.i] -= 0.5) < 0.05) { w.shrub[meal.i] = 0; w.shrubG[meal.i] = 0; }
   // Insect/nectar stocks are derived habitat indices, not consumable population agents.
   // Cleaning is food for the wrasse, but it cannot satisfy a predator client's hunger.
-  if (meal.food !== 'cleaned') a.hunger = 0;
+  if (berries) a.hunger = Math.max(0, a.hunger - berries); // (berries take the edge off a marten's hunger, never all of it)
+  else if (meal.food !== 'cleaned') a.hunger = 0;
   a.forage = null; a.state = 'idle'; a.wait = 1 + simRandom();
   // (while there are starfish about, the wrasse finishes one and goes on to the next)
   a.forageAfter = a.age + (meal.food === 'starfish' ? 0.5 + simRandom() : 6 + simRandom() * 6);

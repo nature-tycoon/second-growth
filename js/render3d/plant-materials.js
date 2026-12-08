@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { withFocusFade } from './focus.js';
 import { withLookShift } from './look-through.js';
 import { withSnowTops } from './snow.js';
-import { withClouds } from './atmosphere.js';
+import { withClouds, withMistFade } from './atmosphere.js';
 
 // Foliage sways in the wind: displacement grows with height above each plant's base.
 const gust = { value: 1 }; // how hard it's blowing (storms push everything further)
@@ -67,8 +67,8 @@ export function createPlantMaterials(wind) {
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0, { supportCrown: true }), .95, { crown: true }));
   // soft contact shadows on the ground under trees and bushes, so they still sit on the land
   // when the sun's shadows are off (see Renderer.draw)
-  materials.contact = new THREE.MeshBasicMaterial({ color: 0x0a1206, vertexColors: true, transparent: true, opacity: 0.48, depthWrite: false,
-    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  materials.contact = withMistFade(new THREE.MeshBasicMaterial({ color: 0x0a1206, vertexColors: true, transparent: true, opacity: 0.48, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); // (fading in the morning mist: 0065)
   materials.contact.visible = false; // (the renderer shows them only while the sun's shadows are off)
   return materials;
 }

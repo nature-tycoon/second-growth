@@ -3,6 +3,7 @@ import { weakGpu } from '../performance.js';
 import { wallowNote } from '../sim/wallows.js';
 import { dormancyStatus } from '../data/animal-dormancy.js';
 import { roostingNow } from '../data/animal-activity.js';
+import { trait } from '../data/animal-kinds.js';
 // DOM interface: top bar, tool palette, inspector, notifications, minimap and modal screens.
 
 import { T, F, FEATURE_NAMES, MONTH_NAMES, DIFFICULTY, DAYS_PER_YEAR, isWater, money, moneyShort, clamp, lifeAge } from '../config.js';
@@ -17,7 +18,8 @@ import { LAYER_NAMES } from '../data/plants.js';
 import { many, isMaleVariant, animalDef } from '../data/animals.js';
 import { passageGuide } from '../sim/bird-passage.js';
 import { CATEGORIES, PLANT_TABS, BRUSH_SIZES, listPrice } from '../tools.js';
-import { guardOffer } from '../sim/tree-guard.js';
+import { guardOffer, barkOffer } from '../sim/tree-guard.js';
+import { nestStatus } from '../sim/bird-nests.js';
 import { plantSuit, plantLimits } from '../sim/plants.js';
 import { disturbanceTileNote } from '../sim/disturbance.js';
 import { speciesPresent } from '../sim/goals.js';
@@ -116,6 +118,7 @@ const PILL = {
   habitat: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 14 5.2 8 8.4 2 5.2Z M2 8.4 8 11.6 14 8.4 M2 11.2 8 14.4 14 11.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   guide: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z M5 11.5h7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9 M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  watch: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="9" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 7 14.5 5v6l-4-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   follow: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></svg>',
 };
 
@@ -371,7 +374,7 @@ export class UI {
       this.drawMinimap(false);
     });
   }
-  setSpeed(s) { this.startPause = false; document.body.classList.remove('choosing-map'); this.game.speed = s; this.refreshTop(true); }
+  setSpeed(s) { this.startPause = false; document.body.classList.remove('choosing-map'); this.game.speed = s; this.refreshTop(true); this.watch?.showPace(); }
   // Touch screens: touching the map folds the tool panel down to its title, so the map has room.
   tuckToolPanel() {
     const st = this.state;
@@ -781,6 +784,10 @@ export class UI {
       this.renderInfo();
     }));
     panel.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => this.locateAnimal(this.game.catalog.animal[b.dataset.next])));
+    panel.querySelector('[data-watch]')?.addEventListener('click', () => {
+      const a = this.game.wildlife.findAgent(ins.agent);
+      if (a && !this.modalOpen) this.watch.watchAnimal(a);
+    });
     panel.querySelector('[data-follow]')?.addEventListener('click', () => {
       const a = this.game.wildlife.findAgent(ins.agent);
       if (!a) return;
@@ -805,7 +812,7 @@ export class UI {
       : a.state === 'forage' ? ({ grass: 'Grazing', browse: 'Browsing leaves', leaves: 'Eating canopy leaves', fruit: 'Eating fruit', seeds: 'Foraging for seeds', insects: 'Catching insects', nectar: 'Feeding on nectar', seagrass: 'Grazing seagrass', sponge: 'Feeding on sponges', coral: 'Picking at coral', algae: 'Grazing algae', sediment: 'Deposit feeding', plankton: 'Feeding on plankton', dung: 'Feeding on dung', cleaning: 'Cleaning a reef fish', cleaned: 'Visiting a cleaning station' }[a.forage?.food] || 'Foraging') : a.forageGoal != null ? 'Moving to a feeding spot'
       : a.state === 'stash' ? (a.acorn?.phase === 'bury' ? 'Burying an acorn' : 'Picking an acorn') : a.acorn?.phase === 'carry' ? 'Carrying an acorn to bury' : a.acorn ? 'Off to an oak for acorns'
       : a.state === 'primate' ? 'Eating fruit' : a.fruitGoal ? 'Looking for fruit' : a.state === 'play' ? 'Playing' : a.cache === 'bury' && a.move === 'ground' ? 'Burying a nut' : a.cache === 'dig' && a.move === 'ground' ? 'Foraging on the ground' : a.state === 'fish' ? fishStatus : a.state === 'carry' ? (a.carry?.low ? 'Dragging a fish to the bank' : a.carry?.phase === 'mantle' ? 'Mantling over its catch' : 'Carrying its catch to a perch') : a.state === 'feed' ? (a.prey ? 'Eating its catch' : 'Feeding') : a.drinkT > 0 ? 'Drinking' : a.state === 'spar' ? (a.sparStyle === 'necking' ? 'Necking with a rival male' : def.sprite.male?.antlers ? 'Clashing antlers with a rival' : 'Sparring with a rival')
-      : a.greet != null && def.sprite.male?.antlers && isMaleVariant(def, a) ? 'Approaching a rival' : a.socialWith != null ? 'Watching an approaching neighbour' : a.bugleT > 0 ? 'Bugling' : a.haremOf != null ? 'In a bull’s harem' : this.game.wildlife.agents.some(c => c.haremOf === a.id) ? 'Guarding his harem' : a.greetT > 0 ? 'Greeting a neighbour' : a.alertT > 0 ? 'On the alert' : familyStatus || birdStatus || (a.state === 'walk' || a.state === 'fly' ? (a.birdGround ? 'Hopping between feeding spots' : a.move === 'fly' ? 'Flying' : a.move === 'tree' && ['monkey', 'orangutan'].includes(def.sprite.kind) ? 'Climbing through the canopy' : 'Wandering') : a.state === 'idle' && a.restUntil > a.age ? (a.move === 'tree' ? 'Resting in the treetops' : 'Resting') : 'Resting / foraging'));
+      : a.greet != null && def.sprite.male?.antlers && isMaleVariant(def, a) ? 'Approaching a rival' : a.socialWith != null ? 'Watching an approaching neighbour' : a.bugleT > 0 ? 'Bugling' : a.haremOf != null ? 'In a bull’s harem' : this.game.wildlife.agents.some(c => c.haremOf === a.id) ? 'Guarding his harem' : a.greetT > 0 ? 'Greeting a neighbour' : a.alertT > 0 ? 'On the alert' : familyStatus || nestStatus(a, this.game) || birdStatus || (a.state === 'walk' || a.state === 'fly' ? (a.birdGround ? 'Hopping between feeding spots' : a.move === 'fly' ? 'Flying' : a.move === 'tree' && ['monkey', 'orangutan'].includes(def.sprite.kind) ? 'Climbing through the canopy' : 'Wandering') : a.state === 'idle' && a.restUntil > a.age ? (a.move === 'tree' ? 'Resting in the treetops' : a.restPose === 'lie' ? (trait(def, 'rests') === 'cud' ? 'Lying down, chewing the cud' : 'Lying down') : a.restPose === 'doze' ? 'Dozing on three legs' : a.restPose === 'flat' ? 'Lying flat, asleep' : 'Resting') : 'Resting / foraging'));
   }
   agentHTML(a) {
     const def = animalDef(a, this.game.catalog), st = this.game.wildlife.state[a.sp];
@@ -813,14 +820,14 @@ export class UI {
       <div class="animal-hero"><img src="${animalThumb(def.key, this.game.catalog)}"><div><h3>${def.name}</h3><div class="small"><i>${def.sci}</i></div></div></div>
       <div class="kv"><span class="k">Status</span><span>Flying through</span><span class="k">Flock</span><span>${this.game.wildlife.flyovers.filter(b => b.flock === a.flock).length} birds</span></div>
       <p class="info-desc">This bird is passing over the map. It does not live on the property or count toward its resident population.</p>
-      <div class="info-actions"><button type="button" class="primary" data-follow>${PILL.follow}Follow bird</button><button type="button" data-guide="${def.key}">${PILL.guide}Field guide</button></div>
+      <div class="info-actions"><button type="button" class="primary" data-watch title="Watch this animal: the camera follows it, at watch pace">${PILL.watch}Watch</button><button type="button" data-follow>${PILL.follow}Follow bird</button><button type="button" data-guide="${def.key}">${PILL.guide}Field guide</button></div>
       <p class="info-desc">${def.desc}</p>`;
     const ageY = lifeAge(a) / 120;
     const status = this.agentStatus(a, def);
     const ageTxt = ageY < 1 ? `${Math.max(1, Math.round(ageY * 12))} months` : `${ageY.toFixed(1)} years`;
     return `<button class="close">×</button>
       <div class="animal-hero"><img src="${animalThumb(def.key, this.game.catalog, isMaleVariant(def, a))}"><div><h3>${def.name}</h3><div class="small"><i>${def.sci}</i></div></div></div>
-      <div class="info-actions"><button type="button" class="primary${this.habitatShown(def.index) ? ' on' : ''}" data-overlay="${def.index}" aria-pressed="${this.habitatShown(def.index)}" title="${this.habitatShown(def.index) ? 'Hide its habitat on the map' : 'Show where its habitat is on the map'}">${PILL.habitat}${this.habitatShown(def.index) ? 'Hide habitat' : 'Habitat'}</button>${st.pop > 1 ? `<button type="button" data-next="${def.key}" title="Jump to another ${def.name.toLowerCase()}">${PILL.next}Find next</button>` : ''}<button type="button" data-guide="${def.key}" title="Open the field guide">${PILL.guide}Guide</button></div>
+      <div class="info-actions"><button type="button" class="primary" data-watch title="Watch this animal: the camera follows it, at watch pace">${PILL.watch}Watch</button><button type="button" class="${this.habitatShown(def.index) ? 'on' : ''}" data-overlay="${def.index}" aria-pressed="${this.habitatShown(def.index)}" title="${this.habitatShown(def.index) ? 'Hide its habitat on the map' : 'Show where its habitat is on the map'}">${PILL.habitat}${this.habitatShown(def.index) ? 'Hide habitat' : 'Habitat'}</button>${st.pop > 1 ? `<button type="button" data-next="${def.key}" title="Jump to another ${def.name.toLowerCase()}">${PILL.next}Find next</button>` : ''}<button type="button" data-guide="${def.key}" title="Open the field guide">${PILL.guide}Guide</button></div>
       <div class="kv"><span class="k">Status</span><span>${status}${a.spawner ? ' (spawning run)' : ''}${a.juvenile ? ' (juvenile)' : ''}${isMaleVariant(def, a) ? ` (${def.sprite.maleName || 'adult male'})` : ''}</span>
       <span class="k">Age</span><span>${ageTxt}</span>
       <span class="k">Population</span><span>${st.pop} here · room for ${Math.floor(st.K)}</span></div>
@@ -966,7 +973,8 @@ export class UI {
     if (!tool) return;
     if (campaignOn(g)) this.buildToolbar(); // (the Habitat group may only now have a tool open)
     if (this.state.cat === 'features') this.renderToolPanel();
-    this.toast({ text: guardOffer(listPrice(g, tool)), kind: 'info', date: g.dateString(), life: 24000, loc: { x: j % w.w + 0.5, y: Math.floor(j / w.w) + 0.5 },
+    this.toast({ text: (g.flags.guardWhy === 'bark' ? barkOffer : guardOffer)(listPrice(g, tool)), // (squirrels, not beavers, may have brought it: sim/bark-stripping.js)
+      kind: 'info', date: g.dateString(), life: 24000, loc: { x: j % w.w + 0.5, y: Math.floor(j / w.w) + 0.5 },
       action: { label: 'Tree guard', run: () => { this.state.cat = ''; this.openCategory('features'); this.selectTool('guard'); } } });
   }
 

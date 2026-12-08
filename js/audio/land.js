@@ -42,7 +42,8 @@ export function sampleSoundLand(game, renderer, biome, animals) {
     if (distance <= 28) local.add(key);
     const range = CALL_RANGE[key] ?? 28;
     // (a woodpecker's drum comes from one that is on a trunk, working it: decision 0030)
-    if (trait(animals[a.sp], 'trunkFeed') && a.bird?.kind !== 'trunk') continue;
+    // (or digging its nest hole in spring, clinging at it: sim/bird-nests.js)
+    if (trait(animals[a.sp], 'trunkFeed') && a.bird?.kind !== 'trunk' && !(a.bird?.cling && !a.bird.inside)) continue;
     if (distance <= range) {
       audible.add(key);
       if (!callPositions[key] || distance < callPositions[key].distance) callPositions[key] = {

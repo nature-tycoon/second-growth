@@ -3,6 +3,7 @@
 // its heading. A flying bird's shadow spreads its wings and narrows with each beat. One draw call
 // for all of them; a species' silhouette is drawn once, the first time it needs a shadow.
 import * as THREE from 'three';
+import { withMistFade } from './atmosphere.js';
 
 const CELL = 64, COLS = 16, ROWS = 8; // (a 1024 x 512 atlas: 128 silhouettes)
 const BUILDS_PER_FRAME = 1; // (about 1-5 ms each: spread the first sight of many species over a few frames)
@@ -35,6 +36,7 @@ export class AnimalShadows {
         .replace('#include <alphatest_fragment>', 'diffuseColor.a *= vShade;\n#include <alphatest_fragment>');
     };
     this.mat.customProgramCacheKey = () => 'animal-silhouette';
+    withMistFade(this.mat); // (fading in the morning mist, as the blob shadows do: 0065)
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.o = new THREE.Vector3();
     this.yAxis = new THREE.Vector3(0, 1, 0);
     this.grow(64);

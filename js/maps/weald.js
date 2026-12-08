@@ -107,8 +107,13 @@ function thorns(cat) {
 function estateStats(w, s) {
   const cat = w.catalog, thorny = thorns(cat), oak = cat.plant.oak?.id, sallow = cat.plant.sallow?.id, W = w.w;
   const shrubby = new Uint8Array(w.n);
-  for (let i = 0; i < w.n; i++) if (w.habitat[i] === H.SHRUB || (w.habitat[i] === H.RIPARIAN && !w.tree[i])) shrubby[i] = 1;
-  let thicket = 0;
+  const wooded = new Uint8Array(w.n);
+  for (let i = 0; i < w.n; i++) {
+    const h = w.habitat[i];
+    if (h === H.SHRUB || (h === H.RIPARIAN && !w.tree[i])) shrubby[i] = 1;
+    else if (h === H.YOUNG_FOREST || h === H.MATURE_FOREST || (h === H.RIPARIAN && w.tree[i])) wooded[i] = 1;
+  }
+  let thicket = 0, woodCore = 0;
   let fences = 0, scrub = 0, sallows = 0, oaks = 0, oakNursery = 0, arableBack = 0, grassland = 0, woodland = 0;
   for (let i = 0; i < w.n; i++) {
     const h = w.habitat[i];
@@ -121,7 +126,14 @@ function estateStats(w, s) {
       if (k >= 5) thicket++;
     }
     if (h === H.MEADOW || h === H.FARM) grassland++;
-    if (h === H.YOUNG_FOREST || h === H.MATURE_FOREST || (h === H.RIPARIAN && w.tree[i])) woodland++;
+    if (wooded[i]) {
+      woodland++;
+      // the inside of a block of wood: wood all round, not a hedgerow line or a copse's edge (the pine
+      // martens' need: animals-weald.js)
+      const x = i % W, y = (i / W) | 0; let k = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && w.inb(x + dx, y + dy) && wooded[w.idx(x + dx, y + dy)]) k++;
+      if (k >= 8) woodCore++;
+    }
     if (sallow && w.shrub[i] === sallow && w.shrubG[i] > 0.4) sallows++;
     if (oak && w.tree[i] === oak) {
       if (w.treeG[i] > 0.6) oaks++;
@@ -142,7 +154,7 @@ function estateStats(w, s) {
     const h = w.habitat[w.idx(x, y)];
     if (h === H.MEADOW || h === H.SHRUB || h === H.YOUNG_FOREST || h === H.MATURE_FOREST || h === H.RIPARIAN) arableBack++;
   }
-  Object.assign(s, { fences, scrub, thicket, sallow: sallows, oaks, oakNursery, arableBack, grassland, woodland, rooted: rootedTiles(w), herd: w.herdCount || 0 });
+  Object.assign(s, { fences, scrub, thicket, sallow: sallows, oaks, oakNursery, arableBack, grassland, woodland, woodCore, rooted: rootedTiles(w), herd: w.herdCount || 0 });
 }
 
 // ------------------------------------------------------------------ the estate's year
@@ -347,6 +359,8 @@ export default {
     crownOut: 'The scorched trees will stand as deadwood for woodpeckers and beetles.',
   },
   look: {
+    // morning valley mist: the chance a morning has it, by season (0065, valley-mist.js): often, above all in autumn: the Weald's clay vales and river meadows
+    morningMist: [0.35, 0.12, 0.55, 0.45],
     skyHaze: 0.32, // the clear-day sky at eye level: soft, damp southern-English air (0..1, see SKY_DEEP in scene.js)
     grade: { gain: [0.995, 1.0, 1.01], lift: [0.002, 0.002, 0.003], sat: 1.04, contrast: 1.08 },
     pasture: ['#8db45a', '#93ad56', '#a6a35c', '#83916a'],

@@ -66,7 +66,7 @@ export function wallowDay(game) {
     w.wallowWet[i] = Math.max(0, Math.min(d, water));
     if ((w.wallowWet[i] >= WALLOW_POOL) !== was) crossed = true;
     // (unused, it slumps and grasses over: a well-worn one lasts a few years)
-    if (game.day % 8 === 0) { w.wallow[i] = d - 1; if (!w.wallow[i]) w.wallowWet[i] = 0; }
+    if (game.day % 8 === 0) { w.wallow[i] = d - 1; if (w.wallowWet[i] > d - 1) w.wallowWet[i] = d - 1; } // (never more water than its depth)
     if (isWater(w.terrain[i]) || w.struct[i] >= 0 || w.tree[i] > 0 && w.treeG[i] > 0.3) { w.wallow[i] = 0; w.wallowWet[i] = 0; crossed = true; }
   }
   if (crossed) w.hydroDirty = true; // (a pool for the frogs: distPond)

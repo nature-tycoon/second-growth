@@ -11,7 +11,8 @@ import { Game } from '../js/game.js';
 import { ANIMALS, ANIMAL, animalDef } from '../js/data/animals.js';
 import { PASSAGE_SPECIES } from '../js/data/bird-passage.js';
 import { passageChoices, spawnPassage, updatePassage } from '../js/sim/bird-passage.js';
-import { birdChoose, birdArrive, birdUpdate, birdAlarm, isBird, carryCatch, liftable, soar } from '../js/sim/bird-behavior.js';
+import { birdChoose, birdArrive, birdUpdate, birdAlarm, isBird, carryCatch, liftable, soar, gulps } from '../js/sim/bird-behavior.js';
+const { FeatherRings, RINGS, PER, LIFE } = await import('../js/render3d/feather-rings.js');
 import { trait } from '../js/data/animal-kinds.js';
 import { longFlight, flyLeg, flightBout, onWater } from '../js/sim/bird-flight.js';
 import { T, F, isWater } from '../js/config.js';
@@ -308,6 +309,40 @@ check('With no carries list, a talon bird goes by weight: a peregrine carries a 
   w.terrain[w.idx(30, 40)] = T.POND;
   const f3 = spawn(g, 'peregrine'); assert.ok(catchPrey(g, f3, 'mallard', 30.5, 40.5)); assert.equal(f3.state, 'carry'); assert.equal(f3.carry.low, true, 'dragged low from the water');
   const b = spawn(g, 'buzzard'); assert.ok(catchPrey(g, b, 'rabbit', 40.5, 20.5)); assert.equal(b.state, 'feed');
+});
+check('An owl swallows light prey whole in a short meal and tears bigger prey; hawks never gulp; a finished meal on the ground leaves a fading ring of feathers or fur, a perch a few below it, a gulp none', () => {
+  const g = setup('weald'), wl = g.wildlife, P = g.catalog.animal;
+  assert.equal(gulps(P.tawnyowl, P.vole), true); assert.equal(gulps(P.barnowl, P.vole), true); assert.equal(gulps(P.tawnyowl, P.dormouse), true);
+  assert.equal(gulps(P.buzzard, P.vole), false, 'a hawk plucks and tears'); assert.equal(gulps(P.peregrine, P.woodpigeon), false);
+  const o = spawn(g, 'tawnyowl'); assert.ok(catchPrey(g, o, 'vole', 40.5, 30.5));
+  assert.equal(o.state, 'feed'); assert.equal(o.prey.gulp, true); assert.ok(o.feedT <= 3 && o.prey.T === o.feedT, 'a short meal, its length kept for the drawing');
+  { const g2 = setup('weald'); g2.wildlife.load(JSON.parse(JSON.stringify(wl.serialize()))); const o2 = g2.wildlife.agents.find(x => x.id === o.id); assert.equal(o2.prey.gulp, true); assert.equal(o2.prey.T, o.prey.T, 'a gulp survives a save'); }
+  // the rings (drawing only): a buzzard eats a rabbit on the ground, then leaves
+  const R = new FeatherRings(new THREE.Scene()), pose = new Map(), b = spawn(g, 'buzzard');
+  assert.ok(catchPrey(g, b, 'rabbit', 44.5, 24.5)); assert.equal(b.state, 'feed');
+  const owl2 = spawn(g, 'tawnyowl'); assert.ok(catchPrey(g, owl2, 'vole', 36.5, 24.5));
+  pose.set(b.id, { y: g.world.heightAt(b.x, b.y) * 0.5 }); // (standing on the ground)
+  for (let k = 0; k < 6; k++) R.update(g, pose, 100, false);
+  assert.equal(R.rings.length, 0, 'none while it eats');
+  b.state = 'idle'; b.prey = null; owl2.state = 'idle'; owl2.prey = null;
+  for (let k = 0; k < 6; k++) R.update(g, pose, 100, false);
+  assert.equal(R.rings.length, 1, 'one ring, and none for the owl\'s gulp'); assert.equal(R.rings[0].fur, true); assert.equal(R.rings[0].perched, false);
+  const full = R.mesh.count; assert.ok(R.mesh.visible && full >= 6, 'drawn near'); R.update(g, pose, 10, false); assert.equal(R.mesh.visible, false, 'hidden zoomed out');
+  const day0 = g.day; g.day = day0 + 2; R.update(g, pose, 100, false); const mid = R.mesh.count;
+  g.day = day0 + LIFE[1]; R.update(g, pose, 100, false);
+  assert.equal(R.rings.length, 0, 'gone within five days'); assert.equal(R.mesh.visible, false); g.day = day0;
+  // a peregrine on a perch with a woodpigeon drops a few feathers below it
+  const f = spawn(g, 'peregrine'); assert.ok(catchPrey(g, f, 'woodpigeon', 40.5, 34.5));
+  f.state = 'feed'; f.feedAt = [f.x, f.y]; f.perchedAt = Math.floor(f.y) * 1e4 + Math.floor(f.x); pose.set(f.id, { y: g.world.heightAt(f.x, f.y) * 0.5 + 1 });
+  for (let k = 0; k < 6; k++) R.update(g, pose, 100, false);
+  f.state = 'idle'; f.prey = null; for (let k = 0; k < 6; k++) R.update(g, pose, 100, false);
+  assert.equal(R.rings.length, 1); assert.equal(R.rings[0].perched, true); assert.ok(R.rings[0].flecks.length <= 5 && R.rings[0].fur === false);
+  // capped
+  for (let k = 0; k < RINGS + 5; k++) R.drop(g, { sp: P.woodpigeon.index, sp0: P.peregrine.index, x: 30.5 + k % 10, z: 20.5, perched: false });
+  assert.equal(R.rings.length, RINGS); R.update(g, pose, 100, false); assert.ok(R.mesh.count <= RINGS * PER);
+  assert.ok(mid > 0 && mid <= full, 'thinning out flecks by flecks');
+  const pnw = setup('pnw'), Q = pnw.catalog.animal;
+  assert.equal(gulps(Q.owl, Q.vole), true); assert.equal(gulps(Q.owl, Q.rabbit), false, 'an owl tears a rabbit'); assert.equal(gulps(Q.owl, Q.squirrel), false, 'and a squirrel');
 });
 check('A hawk mantles over a vole, carries it to a tree, eats it there, and saves mid-flight', () => {
   const g = setup(), wl = g.wildlife, w = g.world, a = spawn(g, 'hawk');

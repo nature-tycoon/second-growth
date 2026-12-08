@@ -395,6 +395,7 @@ button:focus-visible, select:focus-visible, .tool-card:focus-visible { outline: 
 .info-actions button:hover { background: var(--fill-hover); }
 .info-actions button.primary { background: var(--moss); border-color: var(--moss-2); color: #fff; }
 .info-actions button.primary:hover { filter: brightness(1.08); }
+.info-actions button.on { background: var(--moss-2); border-color: var(--moss-2); color: #fff; } /* (a toggle that's on: Hide habitat) */
 
 /* ---------------- legend */
 #legend { right: var(--ui-edge); bottom: 202px; padding: 10px 14px 12px; font-size: 13px; z-index: 7; width: 230px; max-width: 300px; box-sizing: border-box; }
@@ -1086,6 +1087,13 @@ body.watch-mode.moment-on #watch .w-bar, body.watch-mode.moment-on #watch .w-cap
 #watch .w-date { position: absolute; top: 0; right: calc(max(16px, 3vw) + env(safe-area-inset-right)); height: 6vh; line-height: 6vh;
   font-size: clamp(10px, 2.4vh, 12.5px); font-weight: 600; letter-spacing: 0.02em; color: rgba(243,236,214,0.55); white-space: nowrap; opacity: 0; transition: opacity 1.1s; pointer-events: none; }
 #watch.bars .w-date { opacity: 1; }
+/* the speed in plain words (Watch.showPace), the top bar's other end from the date */
+#watch .w-pace { position: absolute; top: 0; left: calc(max(16px, 3vw) + env(safe-area-inset-left)); height: 6vh; line-height: 6vh; max-width: 48vw; overflow: hidden; text-overflow: ellipsis;
+  font-size: clamp(10px, 2.4vh, 12.5px); font-weight: 600; letter-spacing: 0.02em; color: rgba(243,236,214,0.7); white-space: nowrap; opacity: 0; transition: opacity 1.1s; pointer-events: none; }
+#watch .w-pace span:first-child { color: #e7d9a6; }
+#watch.bars .w-pace { opacity: 1; }
+#watch.lapse .w-pace { display: none; }
+body.watch-mode.moment-on #watch .w-pace { opacity: 0 !important; }
 /* the time-lapse (ui/timelapse.js): no controls, it ends on any click or key; the years so far top left */
 #watch.lapse .w-bar, #watch.lapse .w-expand, #watch.lapse .w-lock { display: none !important; }
 #watch .w-lapse { display: none; position: absolute; top: 0; left: calc(max(16px, 3vw) + env(safe-area-inset-left)); height: 6vh; line-height: 6vh;

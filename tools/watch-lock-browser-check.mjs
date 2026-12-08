@@ -3,7 +3,9 @@
 // the camera onto it, past the shot's usual length, in the usual view and at eye level, and a click
 // on empty ground, Esc or the chip's ✕ lets go (Esc first lets go, then leaves). And on a touch
 // screen, two fingers twisted turn the map round the ground between them (Input.touchMove,
-// Renderer.twistAt), while a plain pinch (a few degrees of wobble) doesn't turn it.
+// Renderer.twistAt), while a plain pinch (a few degrees of wobble) doesn't turn it. The inspect panel's
+// Watch button starts watching locked onto the animal, at watch pace, said in the top bar, and leaving
+// puts the player's speed back.
 import assert from 'node:assert/strict';
 import { openBrowser, pause } from './browser-session.mjs';
 
@@ -110,6 +112,46 @@ try {
   console.log('ground under the right finger moved (px):', follow);
   assert.ok(follow.dy > 20 && follow.dx < 0, 'a clockwise twist turns the map clockwise under the fingers');
   console.log('PASS two-finger twist');
+
+  // the inspect panel's Watch button: watch mode locked onto that animal, at watch pace, said in the
+  // top bar; leaving puts the speed back, unless the player chose another while watching
+  const inspectWatch = `(() => { const {game:g,ui}=${S}; if (ui.watch.on) ui.watch.stop(); const a=g.wildlife.agents.find(x=>x.key==='elk');
+    ui.inspectAgent(a); const btn=document.querySelector('#infopanel [data-watch]'), r=btn?.getBoundingClientRect();
+    const fits=!!r && r.width>0 && r.right<=innerWidth && r.bottom<=innerHeight; btn.click(); return { id:a.id, fits }; })()`;
+  const paceState = `(() => { const {game:g,ui}=${S}, el=document.querySelector('#watch .w-pace'), r=el.getBoundingClientRect(), d=document.querySelector('#watch .w-date').getBoundingClientRect();
+    return { on:ui.watch.on, locked:ui.watch.locked?.id ?? null, speed:g.speed, text:el.textContent, top:r.top, clear:r.right < d.left }; })()`;
+  await b.evaluate(`${S}.ui.setSpeed(2)`);
+  let iw = await b.evaluate(inspectWatch);
+  assert.ok(iw.fits, 'the Watch button is on screen in the inspect panel (844×390)');
+  await pause(1200);
+  let ps = await b.evaluate(paceState);
+  console.log('watching from inspect:', ps);
+  assert.ok(ps.on, 'Watch starts watch mode'); assert.equal(ps.locked, iw.id, 'locked onto the inspected animal');
+  assert.equal(ps.speed, 4, 'at watch pace'); assert.equal(ps.text, 'Watch pace', 'the speed said in the top bar (short at phone width)');
+  assert.ok(ps.top < 2 && ps.clear, 'in the top letterbox bar, clear of the date');
+  await b.evaluate(`${S}.ui.setSpeed(0)`); ps = await b.evaluate(paceState);
+  assert.equal(ps.text, 'Paused', 'a speed change shows at once');
+  await b.evaluate(`${S}.ui.setSpeed(4)`);
+  // a save while watching stores the speed from before, so the farm never reopens at watch pace
+  const saved = await b.evaluate(`(async () => { const {saves}=await import('/js/saves.js'), w=saves.write; let sp=null;
+    saves.write=async (m,d) => { sp=d.speed; }; try { await ${S}.game.save(); } finally { saves.write=w; } return sp; })()`);
+  assert.equal(saved, 2, 'a save while watching keeps the speed from before');
+  // left during a keystone moment (which drops to normal speed): the moment's end puts back the speed from before
+  const mom = await b.evaluate(`(() => { const {ui,game:g}=${S}, c=ui.cinematics; c.moment={prev:{speed:g.speed}}; ui.setSpeed(1); ui.watch.stop();
+    const r={prev:c.moment.prev.speed, speed:g.speed, on:ui.watch.on}; c.moment=null; ui.setSpeed(r.prev); return r; })()`);
+  assert.deepEqual(mom, { prev: 2, speed: 1, on: false }, 'a moment that outlives watching ends at the speed from before');
+  await b.evaluate(inspectWatch); await pause(300);
+  await b.evaluate(`${S}.ui.watch.stop()`);
+  assert.equal(await b.evaluate(`${S}.game.speed`), 2, 'leaving puts back the speed from before');
+  // a speed the player picks while watching is kept on leaving
+  await b.evaluate(inspectWatch); await b.evaluate(`${S}.ui.setSpeed(1)`); await b.evaluate(`${S}.ui.watch.stop()`);
+  assert.equal(await b.evaluate(`${S}.game.speed`), 1, 'a speed chosen while watching stays');
+  // the watch tool's way in (C) runs at watch pace too
+  await b.evaluate(`${S}.ui.setSpeed(3)`); await b.evaluate(`${S}.ui.watch.toggle()`);
+  assert.equal(await b.evaluate(`${S}.game.speed`), 4, 'the watch tool switches to watch pace');
+  await b.evaluate(`${S}.ui.watch.toggle()`);
+  assert.equal(await b.evaluate(`${S}.game.speed`), 3, 'and back to fastest after');
+  console.log('PASS Watch from inspect, watch pace shown and put back');
   assert.deepEqual(b.errors, [], 'no page errors');
 } finally {
   await b.close();

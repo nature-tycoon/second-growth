@@ -11,6 +11,7 @@ import { inRut } from './cervid-groups.js';
 import { shelteredDormant } from './animal-dormancy.js';
 import { grazeDay, decayGrazing } from './grazing.js';
 import { herbivoryDay, rubSapling } from './herbivory.js';
+import { stripBark, barkDay } from './bark-stripping.js';
 import { decayTrails } from './animal-trails.js';
 import { wallowVisit } from './wallows.js';
 import { decayRisk } from './predation-risk.js';
@@ -133,6 +134,13 @@ export class WildlifePopulation {
       // The spawning run uses qualifying creek tiles, rather than the ordinary capacity rule.
       if (def.special === 'salmon') { st.salmonHabitat = salmonHabitat; K = salmonHabitat / def.hr; }
       st.K = Math.min(def.max, K);
+      // fewer where a predator it dreads lives (greys in a pine marten's wood keep to the ground and
+      // breed less), on top of what it kills: the whole cut once one is here (a marten's range is
+      // bigger than the farm)
+      if (def.fewerWith) for (const pk in def.fewerWith) {
+        const p = this.game.catalog.animal[pk];
+        if (p && this.state[p.index].pop > 0) st.K *= 1 - def.fewerWith[pk];
+      }
       if (def.index % 6 === 5) yield;
     }
     this.sharePrey();
@@ -265,6 +273,9 @@ export class WildlifePopulation {
           while (y > 0 && !passable(w, w.idx(x, y), def)) y--;
         }
       }
+      // (a tree squirrel that runs over the ground comes in along a hedge or across a field to the
+      // nearest grown tree in from the edge; else it could arrive only where a tree stands on the edge)
+      if (def.move === 'tree' && trait(def, 'crossesGround') && !passable(w, w.idx(x, y), def)) [x, y] = nearestTree(w, def, x, y, edge);
       const i = w.idx(x, y);
       if (!passable(w, i, def) || waterGapClosed(w, i)) {
         if (w.feature[i] === F.FENCE || waterGapClosed(w, i)) blocked ??= edge === 'N' ? x : y;
@@ -588,6 +599,7 @@ export class WildlifePopulation {
     decayTrails(w);
     decayGrazing(w);
     herbivoryDay(game); // (where the big herbivores spent the day, in kg/ha: 0033)
+    barkDay(game); // (last summer's bark stripping weathers to a scar: bark-stripping.js)
     for (let i = 0; i < w.n; i++) {
       if (ecology && w.browseDamage?.[i] > 0) w.browseDamage[i] = w.browseDamage[i] < 0.001 ? 0 : w.browseDamage[i] * 0.94;
     }
@@ -611,6 +623,7 @@ export class WildlifePopulation {
       if (a.state === 'dormant') continue;
       grazeDay(game, def, x, y);
       rubSapling(game, a, def, x, y);
+      stripBark(game, a, def, x, y); // (grey squirrels in early summer: bark-stripping.js)
       // A family that has settled into a feed-and-rest range moves on to another patch about once
       // a year, so elk that came in from the north find the meadows further south (see 0003).
       if (a.range && def.familyHerd && a.state === 'idle' && !a.juvenile && !(inRut(game) && isMaleVariant(def, a)) && this.herdLeader(a) === a && rng() < 1 / 120) {
@@ -715,4 +728,18 @@ export class WildlifePopulation {
     }
     return out;
   }
+}
+
+// The nearest tile a tree dweller can stand on, up to REACH_IN tiles in from where it reached the
+// edge (searched outward row by row from the edge, no random numbers); the spot itself when none.
+const REACH_IN = 12;
+function nearestTree(w, def, x, y, edge) {
+  for (let d = 0; d <= REACH_IN; d++) {
+    for (let s = 0; s <= d; s++) for (const side of s ? [-1, 1] : [1]) {
+      const along = s * side;
+      const xx = edge === 'E' ? x - d : edge === 'W' ? x + d : x + along, yy = edge === 'N' ? y + d : edge === 'S' ? y - d : y + along;
+      if (w.inb(xx, yy) && passable(w, w.idx(xx, yy), def)) return [xx, yy];
+    }
+  }
+  return [x, y];
 }

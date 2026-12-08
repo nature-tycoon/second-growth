@@ -39,6 +39,7 @@ addStrings({
   'Let go (Esc, or click empty ground)': 'Soltar (Esc, o hacé clic en el suelo)',
   'Next animal (N)': 'Siguiente animal (N)', 'Eye level (F)': 'A ras del suelo (F)', 'Stop watching (Esc)': 'Dejar de mirar (Esc)', 'Hide the controls (H)': 'Esconder los controles (H)',
   'Eye level': 'A ras del suelo', 'Show the controls': 'Mostrar los controles',
+  Watch: 'Mirar', 'Watch pace': 'Ritmo de observación', Paused: 'En pausa', 'Normal speed': 'Velocidad normal', 'Watch this animal: the camera follows it, at watch pace': 'Mirar este animal: la cámara lo sigue, a ritmo de observación',
   "Flocks cross the property on their way somewhere else. They don't live here, so they don't count toward your species.": 'Las bandadas cruzan la finca de camino a otro lugar. No viven aquí, así que no cuentan entre tus especies.',
   'Canada goose': 'Ganso canadiense', 'Barn swallow': 'Golondrina común', 'Great egret': 'Garza blanca',
   'White stork': 'Cigüeña blanca', 'Black vulture': 'Zopilote negro', 'Blue-crowned hanging parrot': 'Lorículo de corona azul',
@@ -53,6 +54,7 @@ addStrings({
   'Pecking for food': 'Picoteando para buscar comida', 'Resting on a perch': 'Descansando en una rama',
   'Preening feathers': 'Arreglándose las plumas', 'Bathing at the water’s edge': 'Bañándose a la orilla del agua',
   'Visiting a nest site': 'Visitando un sitio de anidación', 'Soaring over open ground': 'Planeando sobre terreno abierto', 'Circling down to a carcass': 'Bajando en círculos hacia un cadáver', 'Hopping between feeding spots': 'Saltando entre sitios de alimentación',
+  'Off to gather nest material': 'Va a buscar material para el nido', 'Off to find food for its chicks': 'Va a buscar comida para sus pichones', 'Gathering nest material': 'Juntando material para el nido', 'Finding food for its chicks': 'Buscando comida para sus pichones', 'Carrying nest material home': 'Llevando material al nido', 'Carrying food to its chicks': 'Llevando comida a sus pichones', 'Inside its nest hole': 'Dentro de su hueco de anidar', 'Building its nest': 'Construyendo su nido', 'Sitting on its eggs': 'Empollando sus huevos', 'Feeding its chicks': 'Alimentando a sus pichones',
   'This bird is passing over the map. It does not live on the property or count toward its resident population.': 'Esta ave está pasando sobre el mapa. No vive en la finca ni cuenta en su población residente.',
   // ---------------------------------------------------------------- loading screen
   'Loading Second Growth': 'Cargando Second Growth', 'From salmon creeks to the Serengeti': 'De las quebradas de salmones al Serengueti',
@@ -154,7 +156,7 @@ addStrings({
   Gone: 'Se fue', "This animal has moved on, or didn't make it.": 'Este animal se fue, o no sobrevivió.',
   Killed: 'Cazado', "A hunter caught this animal. Its carcass lies here while it's eaten, then breaks down.": 'Un depredador cazó a este animal. Su cadáver queda aquí mientras se lo comen, y luego se descompone.',
   Died: 'Murió', 'This animal died here. Its carcass lies here while scavengers eat it, then breaks down.': 'Este animal murió aquí. Su cadáver queda aquí mientras los carroñeros se lo comen, y luego se descompone.',
-  'Leaving the property': 'Saliendo de la finca', Hunting: 'Cazando', Flying: 'Volando', Wandering: 'Caminando', 'Resting / foraging': 'Descansando / comiendo',
+  'Leaving the property': 'Saliendo de la finca', Hunting: 'Cazando', Flying: 'Volando', Wandering: 'Caminando', 'Lying down, chewing the cud': 'Echado, rumiando', 'Lying down': 'Echado', 'Dozing on three legs': 'Dormitando sobre tres patas', 'Lying flat, asleep': 'Tumbado de lado, dormido', 'Resting / foraging': 'Descansando / comiendo',
   'Stalking prey': 'Acechando a su presa', 'Chasing prey': 'Persiguiendo a su presa', 'Circling over prey': 'Volando en círculos sobre su presa', 'Giving up the chase': 'Abandonando la persecución',
   Playing: 'Jugando', 'Running from danger': 'Huyendo del peligro', 'Fleeing the fire': 'Huyendo del fuego', Feeding: 'Comiendo', Drinking: 'Bebiendo',
   'Following mother': 'Siguiendo a su madre', 'With a bachelor group': 'En un grupo de machos', 'With a family herd': 'Con su grupo familiar', 'Approaching a rival': 'Acercándose a un rival', 'Watching an approaching neighbour': 'Observando a un vecino que se acerca',
@@ -446,6 +448,7 @@ addStrings({
 addPatterns([
   [/^(\d+) birds$/, '$1 aves'],
   [/^Locked on (.+)$/, 'Siguiendo a $1'],
+  [/^a month every (\d+) s$/, 'un mes cada $1 s'],
   [/^(\d+) adults have gone at least (\d+) days without a meal\. Restore connected prey habitat; these adults cannot breed until they feed and may move away\.$/, '$1 adultos llevan al menos $2 días sin comer. Restaurá hábitats conectados para las presas; estos adultos no pueden tener crías hasta comer y pueden irse.'],
   [/^Predators here: (\d+)\. Potential hunters: (.+)\. Successful catches reduce this population; habitat and shelter help survivors recover\.$/, 'Depredadores aquí: $1. Cazadores posibles: $2. Las capturas reducen esta población; el hábitat y los refugios ayudan a los sobrevivientes a recuperarse.'],
   [/^Mulch establishment protection: (\d+) days remaining\.$/, 'Protección de abono y hojarasca: quedan $1 días.'],
