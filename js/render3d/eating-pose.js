@@ -27,7 +27,7 @@ export function dabbleTip(def, a, time) {
 // eating. `w` is the world (to tell a browsed shrub from a tree).
 export function mealHead(a, w, time) {
   const bite = Math.sin(time * 6 + a.id * 1.3);
-  if (a.prey && a.move === 'fly' && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle')) return pluckHead(a, time);
+  if (a.prey && a.move === 'fly' && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle')) return a.prey.gulp && a.state === 'feed' ? gulpHead(a, time) : pluckHead(a, time);
   if (a.state === 'feed') return 0.85 + 0.15 * bite - (Math.sin(time * 1.7 + a.id) > 0.85 ? 0.35 : 0);
   // cropping and browsing: the head stays down and chews, a slow small nod (about 0.4 Hz), not a bob
   // every second (Cole, 2026-11-22: deer and elk heads down)
@@ -50,7 +50,7 @@ export function mealHead(a, w, time) {
 const PLUCK = 1.7, LOOK = 9;
 export function pluckTug(a, time) {
   const t = time + a.id * 2.3;
-  if ((t % LOOK) < 1.3 || a.state !== 'feed') return false;
+  if ((t % LOOK) < 1.3 || a.state !== 'feed' || a.prey?.gulp) return false;
   const u = (t / PLUCK) % 1;
   return u > 0.55 && u < 0.7;
 }
@@ -59,6 +59,24 @@ function pluckHead(a, time) {
   if ((t % LOOK) < 1.3 || a.state !== 'feed') return -0.15 + 0.1 * Math.sin(t * 2.2); // (looking round)
   const u = (t / PLUCK) % 1;
   return u < 0.55 ? 0.95 + 0.05 * Math.sin(t * 14) : u < 0.7 ? 0.25 : 0.25 + 0.7 * (u - 0.7) / 0.3;
+}
+
+// An owl swallowing light prey whole (sim/bird-behavior.js gulps; a.prey.gulp): drawn by how far
+// through its meal it is (gulpU, 0 to 1), so the catch is gone just as the meal ends. It grips and
+// bends to it (to GRIP), picks it up head first and throws its head back two or three times to work
+// it down (to TOSS), then a last gulp with its head up and a shake, and looks up. No plucking, no
+// feathers or fur (pluckTug). The catch is drawn hanging from its bill (actors-common.js drawCatch).
+export const GULP_GRIP = 0.3, GULP_TOSS = 0.85;
+export const gulpU = a => a.state === 'feed' && a.prey?.T > 0 ? Math.min(1, Math.max(0, 1 - a.feedT / a.prey.T)) : 0;
+export const gulpTosses = a => 2 + (a.id % 2);
+function gulpHead(a, time) {
+  const u = gulpU(a);
+  if (u < GULP_GRIP) return 0.85 + 0.08 * Math.sin(time * 9 + a.id); // (gripping, bent to it)
+  if (u < GULP_TOSS) {
+    const f = ((u - GULP_GRIP) / (GULP_TOSS - GULP_GRIP) * gulpTosses(a)) % 1;
+    return f < 0.3 ? 0.1 - 0.8 * f / 0.3 : f < 0.5 ? -0.7 : -0.7 + 0.8 * (f - 0.5) / 0.5; // (a toss: up fast, a beat, down to level)
+  }
+  return u < 0.97 ? -0.45 + 0.06 * Math.sin(time * 30) : 0; // (the gulp: head up, a shake)
 }
 
 // A jay or squirrel at an acorn (sim/acorn-caching.js, state 'stash'): picking one up, head down,

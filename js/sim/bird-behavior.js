@@ -177,15 +177,23 @@ const bodyLen = d => d.sprite.len || d.sprite.size || 10;
 export const preyWeight = (def, preyDef) => def.kg && preyDef.kg ? preyDef.kg / def.kg : (bodyLen(preyDef) / bodyLen(def)) ** 3;
 export const liftable = (def, preyDef, prey) => !!prey.juvenile ||
   (Array.isArray(def.carries) ? def.carries.includes(preyDef.key) : preyWeight(def, preyDef) <= LIFT);
-const OWLS = new Set(['owl']);
+// An owl (trait gulps) swallows light prey whole: a vole, a mouse, a frog or a small bird, up to GULP
+// of its own weight (preyWeight); it tears bigger prey (a squirrel, a rabbit) as hawks do. Hawks,
+// eagles and falcons pluck and tear everything. Before 2026-12-07 owls went by the prey's length
+// alone (14 or less) and were drawn tearing either way (render3d/eating-pose.js gulpHead).
+const GULP = 0.25;
+export const gulps = (def, preyDef) => !!trait(def, 'gulps') && preyDef.move !== 'swim' && preyWeight(def, preyDef) <= GULP;
 function eatTime(def, preyDef) {
-  // an owl swallows small prey whole; hawks, eagles and falcons pluck and tear it
-  if (OWLS.has(def.sprite.kind) && (preyDef.sprite.len || preyDef.sprite.size || 10) <= 14) return 1.5 + simRandom() * 1.5;
+  // (an owl's meal of anything 14 long or less stays short, as before: tearing a squirrel in a longer
+  // meal would have the owl hunt less often, decision 0014; only the drawing changed)
+  if (gulps(def, preyDef) || trait(def, 'gulps') && bodyLen(preyDef) <= 14) return 1.5 + simRandom() * 1.5;
   // (2–4 sim-days plus a little for bigger prey: a few seconds on screen, short of the time a meal lasts, 0014)
   return 2 + simRandom() * 2 + (preyDef.sprite.len || preyDef.sprite.size || 10) / 8;
 }
 function eatHere(a, def, preyDef) {
   a.state = 'feed'; a.feedT = eatTime(def, preyDef); a.feedAt = [a.x, a.y]; a.carry = null;
+  // (swallowed whole, and the meal's length, for the drawing: a gulp is drawn by how far through it is)
+  if (a.prey) { a.prey.gulp = gulps(def, preyDef); a.prey.T = a.feedT; }
   // (a talon bird with no list of its own ate in about a day before it carried: its hunger runs on
   // through the longer meal, so it kills no less often than the balance assumed, decision 0014)
   if (a.prey && !Array.isArray(def.carries)) a.prey.hungerRuns = true;

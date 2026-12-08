@@ -40,7 +40,7 @@ Read the record for an area before changing it. Each record in [docs/decisions/]
 - [0009](docs/decisions/0009-seasonal-dormancy.md) Seasonal dormancy
 - [0010](docs/decisions/0010-game-trails.md) Game trails and curved journeys (`sim/animal-course.js`)
 - [0011](docs/decisions/0011-grazing-pressure.md) Grazing pressure (`sim/grazing.js`)
-- [0012](docs/decisions/0012-raptors-soar-and-carry.md) Raptors soar and carry (`sim/bird-behavior.js`; soarers steer `SOAR_LOOK` ahead so they never fly tail first); talon birds without a `carries` list go by weight (`talons`, `preyWeight`), mantle and pluck at a held catch (`mantlePose`, `pluckHead`)
+- [0012](docs/decisions/0012-raptors-soar-and-carry.md) Raptors soar and carry (`sim/bird-behavior.js`; soarers steer `SOAR_LOOK` ahead so they never fly tail first); talon birds without a `carries` list go by weight (`talons`, `preyWeight`), mantle and pluck at a held catch (`mantlePose`, `pluckHead`); owls gulp light prey whole (`gulps`, `gulpHead`); a plucked meal leaves a fading ring of feathers or fur (`render3d/feather-rings.js`)
 - [0013](docs/decisions/0013-home-ranges-and-water.md) Home ranges and water (`sim/home-range.js`)
 - [0014](docs/decisions/0014-activity-budget.md) Hunters' activity budget
 - [0015](docs/decisions/0015-landscape-of-fear.md) Landscape of fear (`sim/predation-risk.js`)

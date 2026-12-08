@@ -20,6 +20,7 @@ import { SlothBridges } from './sloth-bridge.js';
 import { ActorView, animalViewRadius, pixelsPerUnit, perspectiveScale } from './actor-view.js';
 import { carcassDecay, fitCarcass, Remains } from './carcass-decay.js';
 import { HeldAcorns } from './held-acorns.js';
+import { FeatherRings } from './feather-rings.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
@@ -104,6 +105,7 @@ export class Actors {
     this.silhouettes = new AnimalShadows(scene, this.shadowMat);
     this.remains = new Remains(scene); // kills' bones, bared as they're eaten and rot
     this.acorns = new HeldAcorns(scene); // acorns jays and squirrels carry and bury (held-acorns.js)
+    this.feathers = new FeatherRings(scene); // feathers or fur left where a raptor ate (feather-rings.js)
     this.decayOn = true; // (the Carcass decay setting: off, a kill lies whole and sinks away at the end)
     // The selected animal's marker: a thin ring with a faint glow lying flat on the ground under
     // it (or on the water, the branch or the seabed it's at), so nothing is drawn over the animal
@@ -273,6 +275,7 @@ export class Actors {
     if (!this.clean) this.pollinators?.draw(F); // (bees and butterflies at the flowers: pollinators.js)
     F.end();
     this.silhouettes.end(); this.acorns.end();
+    this.feathers.update(game, this.pose, pixelsPerUnit(camera, viewportHeight), !!persp);
     for (const id of this.people.keys()) if (!pseen.has(id)) this.people.delete(id);
 
     this.shadows.count = sh;
@@ -453,7 +456,7 @@ export class Actors {
   }
 
   clear() {
-    this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end(); this.acorns.begin(); this.acorns.end();
+    this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end(); this.acorns.begin(); this.acorns.end(); this.feathers.clear();
     this.slothBridges?.clear();
   }
 }

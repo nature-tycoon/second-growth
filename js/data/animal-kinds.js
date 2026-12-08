@@ -79,6 +79,8 @@
 //   talons        a bird that takes prey in its feet (raptors, owls): with no `carries` list of its own,
 //                 it carries off prey up to 0.6 of its weight to a perch and eats heavier prey where it
 //                 fell, mantled over it (bird-behavior.js carryCatch, liftable)
+//   gulps         a talon bird that swallows light prey whole (owls): up to a quarter of its weight, a
+//                 few tosses of the head and a gulp, no plucking (bird-behavior.js gulps; eating-pose.js gulpHead)
 //
 //   rests         how a grazer takes its rest bouts (sim/lying-rest.js, decision 0066): 'cud' lies down
 //                 to chew the cud (ruminants), 'stand' dozes on three legs and lies only briefly
@@ -141,7 +143,7 @@ export const KIND_TRAITS = {
   heron: { perches: false, sitsInCrowns: false, wades: true }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true },
   secretary: { groundFeed: true, flightStyle: 'soar', flightBout: 'still' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
   macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss', flightStyle: 'bound' },
-  owl: { nestHole: true, scaresSmallBirds: true, talons: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, talons: true, flightStyle: 'soar' },
+  owl: { nestHole: true, scaresSmallBirds: true, talons: true, gulps: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, talons: true, flightStyle: 'soar' },
   vulture: { flightStyle: 'soar', flightBout: 'soar' },
 };
 
@@ -154,4 +156,4 @@ export const FLIGHT_BOUTS = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'w
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps';
