@@ -5,13 +5,17 @@
 // phases come in order and end in their month; ducks bring no food; the cuckoo builds none; only
 // resident adult females nest. Births are untouched (the population tick draws game.rng, never the
 // nests' simRandom). A save keeps the nest as a copy; an alarm drops the load.
+// cud-and-squirrels s4: a duck leads her brood off the nest and onto water within the chick phase
+// (leadsBrood); colonial birds (herons) nest together, one slot each on a tree, the platforms standing
+// into the next spring.
 //   node tools/bird-nest-check.mjs [--report]
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
 const { Game } = await import('../js/game.js');
 const { ToolActions } = await import('../js/tool-actions.js');
 const { isMale } = await import('../js/data/animals.js');
-const { DAYS_PER_MONTH } = await import('../js/config.js');
+const { DAYS_PER_MONTH, isWater } = await import('../js/config.js');
+const { trait } = await import('../js/data/animal-kinds.js');
 const N = await import('../js/sim/bird-nests.js');
 const { hollisRestorePlan } = await import('./hollis-restore-plan.mjs');
 const { wealdRewildPlan } = await import('./weald-rewild-plan.mjs');
@@ -29,7 +33,7 @@ function spring(map, seed) {
   const { g, plan, d0 } = grown(map, seed, 3), wl = g.wildlife, w = g.world;
   while (g.month !== 10) { plan.day(g.day); g.dailyTick(); for (let k = 0; k < 10; k++) wl.update(0.1); }
   const by = new Map(); // agent id → what it did
-  const out = { nests: 0, byType: {}, bad: [], seen: by, saveCopy: null, alarm: null };
+  const out = { nests: 0, byType: {}, bad: [], seen: by, saveCopy: null, alarm: null, colony: new Map() };
   const days = 7 * DAYS_PER_MONTH;
   for (let d = 0; d < days; d++) {
     plan.day(g.day); g.dailyTick();
@@ -42,8 +46,15 @@ function spring(map, seed) {
         if (!a.nest || a.leaving || !N.nestPhase(a.nest, t)) continue;
         let o = by.get(a.id);
         if (!o) by.set(a.id, o = { key: def.key, type: a.nest.type, phases: [], loads: new Set(), sat: 0, inside: 0, atNest: 0, nests: new Set(), nester: N.nester(g, a, def), male: isMale(def, a), site: N.nestSiteOk(w, a.nest.i, a.nest.type, def), month: g.month });
+        if (!o.nests.has(a.nest.start) && o.nests.size) o.phases.push('|'); // (a new year's nest)
         o.nests.add(a.nest.start);
         const p = N.nestPhase(a.nest, t);
+        if (a.nest.k != null) out.colony.set(a.id, a.nest);
+        if (trait(def, 'leadsBrood') && p?.phase === 'chicks') {
+          o.broodT = (o.broodT || 0) + 1;
+          if (N.withBrood(a) && isWater(w.terrain[w.idx(Math.floor(a.x), Math.floor(a.y))])) o.broodWater = (o.broodWater || 0) + 1;
+          if (a.state === 'fly' && a.birdGoal?.kind === 'gather') out.bad.push(`${def.key} ${a.id} gathering food for ducklings`);
+        }
         if (p && o.phases[o.phases.length - 1] !== p.phase) o.phases.push(p.phase);
         const load = N.nestLoad(a);
         if (load && p) o.loads.add(`${p.phase}:${load}`);
@@ -64,7 +75,7 @@ function spring(map, seed) {
 }
 
 const results = {};
-for (const [map, seed] of [['pnw', 7], ['weald', 12]]) { // (weald 12: two female woodpeckers by year 3, so a hole nester shows)
+for (const [map, seed] of [['pnw', 7], ['weald', +(process.env.WEALD_SEED || 13)]]) { // (weald 13: a female woodpecker by year 3, so a hole nester shows; 12 until heronries shifted the nests' random stream)
   const { g, out } = spring(map, seed);
   results[map] = out;
   const all = [...out.seen.values()];
@@ -78,7 +89,9 @@ for (const [map, seed] of [['pnw', 7], ['weald', 12]]) { // (weald 12: two femal
     assert.ok(o.nester && !o.male, `${map} ${o.key}: a nest on a bird that doesn't nest (male or young)`);
     assert.ok(o.site, `${map} ${o.key}: a ${o.type} nest on a site that doesn't suit it`);
     const order = ['build', 'sit', 'chicks', 'empty'];
-    assert.ok(o.phases.every((p, k) => k === 0 || order.indexOf(p) > order.indexOf(o.phases[k - 1])), `${map} ${o.key}: phases out of order ${o.phases}`);
+    // (in order within each year's nest; a heronry's platform stands empty from last spring into this one)
+    const years = o.phases.join(',').split('|').map(y => y.split(',').filter(Boolean));
+    assert.ok(years.every(ph => ph.every((p, k) => k === 0 || order.indexOf(p) > order.indexOf(ph[k - 1]))), `${map} ${o.key}: phases out of order ${o.phases}`);
     assert.equal(g.catalog.animal[o.key].nestType === false, false, `${map} ${o.key}: built a nest with nestType false`);
     // (a load in the air as the phase turns lands a moment after it: a twig on the first day of sitting)
     for (const l of o.loads) assert.ok(['build:twig', 'chicks:food', 'sit:twig', 'empty:food'].includes(l), `${map} ${o.key}: carried ${l}`);
@@ -88,6 +101,18 @@ for (const [map, seed] of [['pnw', 7], ['weald', 12]]) { // (weald 12: two femal
   const story = all.filter(o => o.loads.has('build:twig') && o.sat > 0 && o.loads.has('chicks:food'));
   assert.ok(story.length >= 1, `${map}: no bird carried twigs, sat and fed chicks`);
   if (map === 'pnw') assert.ok(all.some(o => o.type === 'platform' && o.sat > 0), 'pnw: no stick platform sat on');
+  // ducks: every brood that hatched with time to go was led onto water
+  const ducks = all.filter(o => o.broodT > 20 && o.sat > 0); // (a hen a hawk kept off her eggs all month leads no brood)
+  if (report) for (const o of ducks) console.log('  brood', o.key, 'on water', ((o.broodWater || 0) / o.broodT).toFixed(2));
+  assert.ok(ducks.length === 0 || ducks.some(o => o.broodWater / o.broodT > 0.3), `${map}: no duck took her brood onto the water`);
+  // heronries: one slot per platform on a tree, and this spring's together (within a few tiles of each other)
+  const col = [...out.colony.values()], keys = new Set(), w = g.world, start = Math.max(...col.map(n => n.start));
+  for (const n of col) assert.ok(Number.isInteger(n.k) && n.k >= 0 && n.k < N.COLONY_SLOTS, `${map}: platform slot ${n.k}`);
+  for (const n of col) if (n.start === start) { const key = `${n.i}:${n.k}`; assert.ok(!keys.has(key), `${map}: two platforms in one slot ${key}`); keys.add(key); }
+  const now = col.filter(n => n.start === start);
+  if (report) console.log('  colony', now.map(n => `${n.i % w.w},${n.i / w.w | 0}#${n.k}`).join(' '));
+  if (map === 'pnw') assert.ok(now.length >= 2, `pnw: fewer than two heron platforms (${now.length})`);
+  for (const n of now) assert.ok(now.some(m => m !== n && Math.abs(m.i % w.w - n.i % w.w) <= 2 && Math.abs((m.i / w.w | 0) - (n.i / w.w | 0)) <= 2) || now.length < 2, `${map}: a heron nested away from the colony`);
   if (map === 'weald') {
     assert.ok(all.some(o => o.type === 'hole' && o.inside > 0), 'weald: no hole nester went inside to sit');
     assert.ok(!all.some(o => o.key === 'cuckoo'), 'weald: the cuckoo built a nest');

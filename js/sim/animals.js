@@ -27,6 +27,7 @@ import { WildlifeIntent } from './wildlife-intent.js';
 import { WildlifeWater } from './wildlife-water.js';
 import { WildlifeMove } from './wildlife-move.js';
 import { markGrazeWalk, grazeWalking, GRAZE_PACE } from './graze-walk.js';
+import { broodWalking, BROOD_PACE } from './bird-nests.js';
 import { Animal, standable } from './wildlife-shared.js';
 import { isAnimalState } from './animal-states.js';
 import { acornArrive, cacheUpdate } from './acorn-caching.js';
@@ -143,7 +144,7 @@ export class Wildlife {
           else a.drinkT = 0;
         }
       }
-      const sp = paceNow(def, a) * dt * (grazeWalking(a) ? GRAZE_PACE : a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up, unless grazing on a few steps (graze-walk.js); waders step slowly
+      const sp = paceNow(def, a) * dt * (grazeWalking(a) ? GRAZE_PACE : broodWalking(a) ? BROOD_PACE : a.follow ? 1.3 : a.wade ? 0.3 : 1); // herd members trot to keep up, unless grazing on a few steps (graze-walk.js); waders step slowly
       if (a.state !== 'hunt' && a.state !== 'flee' && a.state !== 'play' && a.state !== 'walk' && a.run) a.run = null;
       if (a.restPose && a.state !== 'idle') wake(a); // (up: a resting grazer that runs, walks or anything else, lying-rest.js)
       if (a.dash && a.state !== 'walk') a.dash = null; // (a longtom's dash ends with its escape swim)

@@ -250,6 +250,7 @@ export default function buildSumatraAnimals(def) {
     const w = habW({ MARSH: 1, POND: 0.8, CREEK: 0.8, RIVER: 0.6, RIPARIAN: 0.7 });
     def({ key: 'stork', name: "Storm's stork", sci: 'Ciconia stormi', group: 'Birds', move: 'fly',
       speed: 1, hr: 50, max: 4, sources: ['S'], mig: 0.2, breed: [7, 8], litter: [2, 2], life: 18, mature: 3,
+      colonial: false, // (nests alone, deep in swamp forest, unlike its colonial kin)
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distForest[i], 3, 0.3),
       req: g => Math.min(1, g.fishIndex / 10) * Math.min(1, g.forestTiles / 700),
       sprite: { scale: 0.76, kind: 'heron', size: 26, color: '#1a1a1a', breast: '#f2f2ee', head: '#1a1a1a', flight: '#141414', bill: '#d8281e', stork: true, show: 0.85 },

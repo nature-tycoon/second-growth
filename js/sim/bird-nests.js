@@ -17,9 +17,18 @@
 // 'platform' of sticks high in a tall tree, 'hole' in a snag, a big trunk or a nest box, 'ground'
 // a scrape or bowl (near water for waterfowl and waders), 'bank' a burrow in a creek bank;
 // false for a bird that builds none (the cuckoo lays in other birds' nests).
+//
+// Two kinds of nester go further (idea batch cud-and-squirrels s4):
+//   leadsBrood (ducks)   the ducklings leave the nest about LEAVE after hatching: the hen walks
+//                        them to the nearest water and paddles about with them there; the brood
+//                        itself is drawing only (render3d/bird-nests.js), births stay as they were
+//   colonial (herons, egrets, storks)  nest together, up to COLONY_SLOTS platforms a tree in one
+//                        tall stand near water (a heronry); the platforms stand the year round
+//                        (COLONY_STAY) and the birds come back to the same stand while it stands
 import { trait, NEST_TYPES } from '../data/animal-kinds.js';
 import { isMale, preyFor } from '../data/animals.js';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, F, isWater, lifeAge } from '../config.js';
+import { passable } from './animal-terrain.js';
 import { treeTrunk, shrubSpot } from './ground-obstacles.js';
 import { simRandom } from './sim-random.js';
 import { hold, flyTo, nearby, isBird, birdAlarm } from './bird-behavior.js';
@@ -29,6 +38,11 @@ export { NEST_TYPES };
 // phases over the nest month, in calendar days from its start
 export const BUILD = 3.5, SIT = 6.5;
 export const EMPTY = 3; // months the empty nest stays after fledging, fading through the last
+export const COLONY_STAY = 11; // months a colony's empty platform stands: till the next spring's (nest.stay)
+export const COLONY_SLOTS = 4; // platforms one tree in a heronry holds
+const COLONY_REACH = 80; // tiles a colonial bird will go to join its colony (herons fly 10 km and more from a heronry to feed)
+export const LEAVE = 0.4; // days after hatching a duck's brood leaves the nest (about a day, on the month's scale)
+export const BROOD_PACE = 0.3; // a hen's pace walking or paddling with her brood, of her own (animals.js)
 const BUSY = { build: 0.85, sit: 0.9, chicks: 0.85 }; // share of decisions given to the nest
 const CARRIES = new Set(['cup', 'platform']); // nest builders that carry twigs and grass to it
 
@@ -65,7 +79,7 @@ export function nestPhase(nest, t) {
   if (k < BUILD) return { phase: 'build', u: k / BUILD };
   if (k < SIT) return { phase: 'sit', u: (k - BUILD) / (SIT - BUILD) };
   if (k < DAYS_PER_MONTH) return { phase: 'chicks', u: (k - SIT) / (DAYS_PER_MONTH - SIT) };
-  const u = (k - DAYS_PER_MONTH) / (EMPTY * DAYS_PER_MONTH);
+  const u = (k - DAYS_PER_MONTH) / ((nest.stay || EMPTY) * DAYS_PER_MONTH);
   return u < 1 ? { phase: 'empty', u } : null;
 }
 
@@ -91,11 +105,13 @@ export function nester(game, a, def) {
 
 // Where on the tile the bird stands at its nest: just off a tree's trunk for a cup (in a fork) or a
 // hole (on the bark), on the trunk's top for a platform, a little off the middle on the ground.
-function nestSpot(w, i, type, side) {
+function nestSpot(w, i, type, side, slot = 0) {
   const x = i % w.w, y = i / w.w | 0, t = w.tree[i] && treeTrunk(w, x, y);
   if (t && (type === 'cup' || type === 'hole' || type === 'platform')) {
-    const off = type === 'platform' ? 0 : t[2] + 0.1; // (render3d/bird-nests.js draws the cup here; chicks sit between it and the bark)
-    return [t[0] + Math.cos(side) * off, t[1] + Math.sin(side) * off];
+    const off = type === 'platform' ? colonyOff(slot) : t[2] + 0.1; // (render3d/bird-nests.js draws the cup here; chicks sit between it and the bark)
+    // (a heronry's outer platform kept on its own tile: the bird is at its nest only there, atNest)
+    const keep = (v, lo) => type === 'platform' && slot > 0 ? Math.min(lo + 0.92, Math.max(lo + 0.08, v)) : v;
+    return [keep(t[0] + Math.cos(side) * off, x), keep(t[1] + Math.sin(side) * off, y)];
   }
   if (type === 'cup' && !w.tree[i] && w.shrub[i]) { // (in the bush as flora.js draws it, a little off its middle)
     const [bx, by] = shrubSpot(x, y, w.catalog.plants[w.shrub[i]], false);
@@ -111,10 +127,73 @@ function nestSpot(w, i, type, side) {
 }
 
 // The record of this year's nest: tile, type, where on it, its side of the trunk, and how many chicks.
-function makeNest(w, def, a, i, start) {
-  const type = nestType(def), side = ((a.id * 2.399) % (Math.PI * 2)), [x, y] = nestSpot(w, i, type, side);
+// In a colony, slot is which of the tree's platforms it is (k: 0 on top, the others round the crown
+// a little lower, render3d colonyUp) and it stands till next spring (stay).
+function makeNest(w, def, a, i, start, slot = null) {
+  const type = nestType(def), side = slot != null ? (i * 0.7 + slot * 2.4) % (Math.PI * 2) : ((a.id * 2.399) % (Math.PI * 2));
+  const [x, y] = nestSpot(w, i, type, side, slot || 0);
   const [l0, l1] = def.litter || [2, 3];
-  return { i, type, start, x, y, side, n: Math.min(4, Math.max(1, l0 + (a.id % (l1 - l0 + 1)))) };
+  const nest = { i, type, start, x, y, side, n: Math.min(4, Math.max(1, l0 + (a.id % (l1 - l0 + 1)))) };
+  if (slot != null) { nest.k = slot; nest.stay = COLONY_STAY; }
+  return nest;
+}
+// How far from the trunk a colony's platform is, in tiles (the first on the top, the rest round it).
+export const colonyOff = k => k ? 0.2 + 0.07 * k : 0;
+
+// Colonies: the platforms standing now (any colonial bird's but a's own), by tile, as the set of
+// slots taken there.
+function colonyTaken(wl, a, t) {
+  const taken = new Map();
+  for (const b of wl.agents) {
+    if (b === a || !b.nest || b.nest.k == null || b.leaving || !nestPhase(b.nest, t)) continue;
+    let set = taken.get(b.nest.i);
+    if (!set) taken.set(b.nest.i, set = new Set());
+    set.add(b.nest.k);
+  }
+  return taken;
+}
+const freeSlot = set => { for (let k = 0; k < COLONY_SLOTS; k++) if (!set?.has(k)) return k; return -1; };
+// A few tall trees together (a stand to found a colony in).
+function tallStand(w, i) {
+  const x = i % w.w, y = i / w.w | 0;
+  let n = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!w.inb(x + dx, y + dy)) continue;
+    const j = w.idx(x + dx, y + dy);
+    if (w.tree[j] && w.treeG[j] > 0.85) n++;
+  }
+  return n >= 3;
+}
+// Where a colonial bird nests: its own tree again while it stands and has room, if it stands in a
+// colony; else a tree in the biggest colony in reach (one already holding platforms first, then a
+// tall tree beside them), a lone platform's bird too, so colonies gather; else its own lone tree
+// again; else it starts a colony in a tall stand near water. [tile, slot], or null.
+function colonySite(wl, a, ok, t) {
+  const w = wl.game.world, taken = colonyTaken(wl, a, t);
+  const near = (i, j) => Math.abs(i % w.w - j % w.w) <= 2 && Math.abs((i / w.w | 0) - (j / w.w | 0)) <= 2;
+  const size = i => { let n = 0; for (const [j, set] of taken) if (near(i, j)) n += set.size; return n; };
+  const own = a.nest?.k != null ? a.nest.i : -1; // (last spring's platform: not the old breed-month perch, nestSite)
+  const ownOk = own >= 0 && ok(own) && freeSlot(taken.get(own)) >= 0;
+  if (ownOk && size(own) > 0) return [own, freeSlot(taken.get(own))];
+  let best = -1, score = Infinity;
+  for (const s of taken.keys()) {
+    const sx = s % w.w, sy = s / w.w | 0;
+    if (Math.hypot(sx + 0.5 - a.x, sy + 0.5 - a.y) > COLONY_REACH) continue;
+    const big = size(s);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (!w.inb(sx + dx, sy + dy)) continue;
+      const j = w.idx(sx + dx, sy + dy);
+      if (!ok(j) || freeSlot(taken.get(j)) < 0) continue;
+      // (the bigger colony, then a tree that already has platforms, then beside them; a full tree is passed over)
+      const v = -4 * big + Math.hypot(sx + dx + 0.5 - a.x, sy + dy + 0.5 - a.y) * 0.05 + (taken.has(j) ? 0 : 2) + simRandom();
+      if (v < score) { score = v; best = j; }
+    }
+  }
+  if (best < 0 && ownOk) return [own, freeSlot(taken.get(own))];
+  const room = j => ok(j) && freeSlot(taken.get(j)) >= 0; // (never a fifth platform on a full tree)
+  if (best < 0) best = nearby(wl, a, j => room(j) && w.distWater[j] <= 8 && tallStand(w, j), 16);
+  if (best < 0) best = nearby(wl, a, room);
+  return best < 0 ? null : [best, freeSlot(taken.get(best))];
 }
 
 // A bird at its own nest (on the nest's tile).
@@ -139,22 +218,34 @@ export function nestChoose(wl, a, def) {
   if (!nest || nest.start !== start) {
     if (t - start >= BUILD) return false; // (too late to start one this year)
     const suit = wl.suit[a.sp];
-    const ok = j => nestSiteOk(w, j, type, def) && suit[j] > 0.05;
-    const i = a.nestSite != null && a.nestSite >= 0 && ok(a.nestSite) ? a.nestSite : nearby(wl, a, ok);
-    if (i < 0) return false;
-    a.nestSite = i;
-    nest = a.nest = makeNest(w, def, a, i, start);
+    if (trait(def, 'colonial') && type === 'platform') { // (a heronry: colonySite)
+      const site = colonySite(wl, a, j => nestSiteOk(w, j, type, def) && (suit[j] > 0.05 || w.distWater[j] <= 6), t);
+      if (!site) return false;
+      a.nestSite = site[0];
+      nest = a.nest = makeNest(w, def, a, site[0], start, site[1]);
+    } else {
+      const ok = j => nestSiteOk(w, j, type, def) && suit[j] > 0.05;
+      const i = a.nestSite != null && a.nestSite >= 0 && ok(a.nestSite) ? a.nestSite : nearby(wl, a, ok);
+      if (i < 0) return false;
+      a.nestSite = i;
+      nest = a.nest = makeNest(w, def, a, i, start);
+    }
   }
   const p = nestPhase(nest, t);
-  if (!p || p.phase === 'empty' || simRandom() > BUSY[p.phase]) return false;
+  if (!p || p.phase === 'empty') return false;
+  const brood = trait(def, 'leadsBrood');
+  // (a duck's brood, out of the nest: she keeps with it whatever else she'd do, bar a hawk about)
+  if (brood && p.phase === 'chicks' && t - start - SIT >= LEAVE) return leadBrood(wl, a, w, nest);
+  if (simRandom() > BUSY[p.phase]) return false;
   const here = atNest(a, w), carrier = CARRIES.has(type);
-  const feeds = !(trait(def, 'floats') && type === 'ground'); // (ducklings leave the nest and feed themselves)
+  const feeds = !brood && !(trait(def, 'floats') && type === 'ground'); // (ducklings leave the nest and feed themselves)
   // (a stay never runs past the phase's end: the animals' clock runs at least as fast as the
   // calendar's, decision 0021, so a sitter is up when the chicks hatch)
   const left = Math.max(0.3, (p.phase === 'build' ? BUILD : p.phase === 'sit' ? SIT : DAYS_PER_MONTH) - (t - start));
   if (p.phase === 'sit') return toNest(wl, a, w, nest, here, Math.min(left, 4 + simRandom() * 3), null, type === 'hole');
   if (p.phase === 'build' && !carrier) return toNest(wl, a, w, nest, here, Math.min(left, 1.5 + simRandom() * 2), null, false);
-  if (p.phase === 'chicks' && !feeds) return toNest(wl, a, w, nest, here, Math.min(left, 2 + simRandom() * 2), null, false);
+  // (brooding them in the nest till they leave: LEAVE after hatching for a duck)
+  if (p.phase === 'chicks' && !feeds) return toNest(wl, a, w, nest, here, Math.min(brood ? Math.max(0.1, SIT + LEAVE - (t - start)) : left, 2 + simRandom() * 2), null, false);
   // off to fetch a twig (or food) a few tiles away, then back with it (gatherDone)
   const load = p.phase === 'build' ? 'twig' : 'food';
   // (round the nest, not wherever a long flight left it: far off, it goes home first)
@@ -165,6 +256,50 @@ export function nestChoose(wl, a, def) {
   a.birdGoal.load = load;
   return true;
 }
+// A duck with her brood (leadsBrood): down from a tree hole first, then on foot to the nearest
+// water, the ducklings in a line behind her; on the water she paddles a few tiles at a time with
+// them close round her, or rests. A walk or paddle is a path (state 'walk', birdGoal 'brood', at
+// BROOD_PACE); a rest is a 'brood' stay. Where no water is in reach she keeps them at the nest.
+function leadBrood(wl, a, w, nest) {
+  const x = Math.floor(a.x), y = Math.floor(a.y), i = w.idx(x, y);
+  const wet = j => isWater(w.terrain[j]) && w.feature[j] !== F.CULVERT;
+  if (a.state === 'fly' || a.bird?.cling || a.bird?.inside || w.tree[i] && a.bird?.nest) {
+    // (off the tree to the ground beside it: a wood duck's young jump from the hole after her)
+    const j = nearby(wl, a, k => !wet(k) && !w.tree[k] && !w.fire[k] && w.struct[k] < 0, 2, 1);
+    if (j >= 0) { flyTo(a, w, j, 'brood'); return true; }
+  }
+  if (wet(i)) {
+    if (simRandom() < 0.45) { hold(wl, a, 'brood', 0.6 + simRandom() * 1.2); return true; }
+    const sx = nest.x, sy = nest.y; // (paddling about, not far from where they came down to the water)
+    if (wl.pathTo(a, (j, jx, jy) => wet(j) && Math.hypot(jx - x, jy - y) >= 2 && Math.hypot(jx + 0.5 - sx, jy + 0.5 - sy) < 14, 160, null, wet)) {
+      if (a.path.length > 5) a.path = a.path.slice(a.path.length - 5); // (a short paddle: the end of the path is its first steps)
+      return broodWalk(a);
+    }
+    hold(wl, a, 'brood', 0.6 + simRandom() * 1.2);
+    return true;
+  }
+  // (put up away from them by a hawk: back down on the water nearest the nest, where she'd lead them)
+  if (Math.hypot(a.x - nest.x, a.y - nest.y) > 3) {
+    const j = nearby(wl, { x: nest.x, y: nest.y }, wet, 6);
+    if (j >= 0) { flyTo(a, w, j, 'brood'); return true; }
+  }
+  if (wl.pathTo(a, j => wet(j), 700, null, j => !w.fire[j] && w.struct[j] < 0 && passable(w, j, a))) return broodWalk(a);
+  return toNest(wl, a, w, nest, atNest(a, w), 1 + simRandom(), null, false);
+}
+function broodWalk(a) {
+  a.bird = null; a.flying = false; a.alt = 0; a.birdGround = true; a.birdGoal = { kind: 'brood' };
+  return true;
+}
+// With her brood: walking or paddling them (a path), or a rest (on her way: the drawing trails
+// them after her: render3d/bird-nests.js).
+export const withBrood = a => a.state === 'bird' ? a.bird?.kind === 'brood' : (a.state === 'walk' || a.state === 'fly') && a.birdGoal?.kind === 'brood'; // (not a stale goal on an idle hen just loaded)
+export const broodWalking = a => a.state === 'walk' && a.birdGoal?.kind === 'brood';
+// Arriving with the brood (birdArrive): a short stop, then on (the next choice leads on).
+export function broodArrive(wl, a) {
+  hold(wl, a, 'brood', 0.2 + simRandom() * 0.4);
+  a.birdGround = !isWater(wl.game.world.terrain[wl.game.world.idx(Math.floor(a.x), Math.floor(a.y))]);
+}
+
 function gatherTile(w, i, load) {
   if (w.fire[i] || isWater(w.terrain[i]) || w.struct[i] >= 0 || w.feature[i] === F.SNAG) return false;
   // twigs and grass from the ground or a shrub, food from the ground or a crown
@@ -233,7 +368,11 @@ export function nestStatus(a, game) {
   if (a.state === 'fly' && a.birdGoal?.kind === 'gather') return load === 'twig' ? 'Off to gather nest material' : 'Off to find food for its chicks';
   if (a.state === 'bird' && a.bird?.kind === 'gather') return load === 'twig' ? 'Gathering nest material' : 'Finding food for its chicks';
   if (a.state === 'fly' && a.birdGoal?.kind === 'nest' && load) return load === 'twig' ? 'Carrying nest material home' : 'Carrying food to its chicks';
-  if (a.state === 'bird' && a.bird?.nest) return insideNest(a) ? 'Inside its nest hole' : p.phase === 'build' ? 'Building its nest'
+  if (withBrood(a)) {
+    const w = game.world, wet = isWater(w.terrain[w.idx(Math.floor(a.x), Math.floor(a.y))]);
+    return wet ? a.state === 'walk' ? 'Swimming with her ducklings' : 'Resting on the water with her ducklings' : 'Leading her ducklings to water';
+  }
+  if (a.state === 'bird' && a.bird?.nest) return insideNest(a) ? 'Inside its nest hole' : p.phase === 'build' ? a.nest.k != null ? 'Building its nest in the heronry' : 'Building its nest'
     : p.phase === 'sit' ? 'Sitting on its eggs' : 'Feeding its chicks';
   return null;
 }

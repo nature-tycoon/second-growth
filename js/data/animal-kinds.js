@@ -31,6 +31,10 @@
 //                 'cup' in a tree fork or shrub, 'platform' of sticks high in a tall tree, 'hole' in
 //                 a snag, big trunk or nest box (any nestHole bird), 'ground' a scrape or bowl (near
 //                 water for waterfowl and waders), 'bank' a burrow in a creek bank; false for none
+//   leadsBrood    a bird whose downy young leave the nest within a day of hatching and follow
+//                 her to water in a line, then swim close behind her (ducks; sim/bird-nests.js)
+//   colonial      a bird that nests in a colony: several stick platforms in one tall stand near
+//                 water, the same stand year after year (herons, egrets, storks; sim/bird-nests.js)
 //   flocks        a sociable bird, gathering with its own kind (bird-behavior.js)
 //   bathes        false: a bird that doesn't bathe in puddles and pools (bird-behavior.js)
 //   trunkFeed     a bird that forages on tree trunks, clinging upright, pecking and drumming
@@ -147,9 +151,9 @@ export const KIND_TRAITS = {
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
   hummer: { ...smallBird, bathes: false, nestType: 'cup' },
   woodpecker: { ...smallBird, nestHole: true, trunkFeed: true, flightStyle: 'bound' },
-  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl', nestType: 'ground' },
+  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl', nestType: 'ground', leadsBrood: true },
   booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightBout: 'aerial', nestType: 'ground' },
-  heron: { perches: false, sitsInCrowns: false, wades: true, nestType: 'platform' }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true, nestType: 'ground' },
+  heron: { perches: false, sitsInCrowns: false, wades: true, nestType: 'platform', colonial: true }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true, nestType: 'ground' },
   secretary: { groundFeed: true, flightStyle: 'soar', flightBout: 'still', nestType: 'platform' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
   macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss', flightStyle: 'bound' },
   owl: { nestHole: true, scaresSmallBirds: true, talons: true, gulps: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, talons: true, flightStyle: 'soar', nestType: 'platform' },
@@ -167,4 +171,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial';

@@ -1489,7 +1489,7 @@ export class Renderer {
     const at = performance.now();
     this.gpuTimer.poll(); this.gpuTimer.begin();
     this.gl.render(this.scene, cam);
-    drawLookThrough(this.gl, this.scene, cam, this.actors.fauna, focus.uFocusAmt.value, this.flora.lookNear());
+    drawLookThrough(this.gl, this.scene, cam, this.actors.fauna, focus.uFocusAmt.value, [...this.flora.lookNear(), ...this.actors.nests.lookMeshes()]); // (the followed bird's nest too: bird-nests.js)
     this.gpuTimer.end();
     this.submitMs = performance.now() - at;
     this.lap('submit'); // (reported as cpu_submit_ms, as before)

@@ -13,7 +13,7 @@ import { trait } from '../data/animal-kinds.js';
 import { fruitAt } from './primate-behavior.js';
 import { simRandom } from './sim-random.js';
 import { flightBout, longFlight, onWater } from './bird-flight.js';
-import { nestType, nestSiteOk, gatherArrive, gatherDone, nestArrive, nestStayOver, nestBusy } from './bird-nests.js';
+import { nestType, nestSiteOk, gatherArrive, gatherDone, nestArrive, nestStayOver, nestBusy, broodArrive } from './bird-nests.js';
 
 export const isBird = def => def?.move === 'fly' && (def.group === 'Birds' || def.group === 'Seabirds');
 // What a bird does when it lands, from its traits (js/data/animal-kinds.js). trunk: it forages on
@@ -406,6 +406,7 @@ export function birdArrive(wl, a) {
   if (goal.kind === 'fruit') { if (fruitAt(wl.game, i)) fruitMeal(wl, a); return; }
   if (goal.kind === 'gather') { gatherArrive(wl, a, goal); return; } // (a twig or food for the nest: bird-nests.js)
   if (goal.kind === 'nest' && nestArrive(wl, a, goal)) return;
+  if (goal.kind === 'brood') { broodArrive(wl, a); return; } // (a duck with her ducklings: bird-nests.js)
   hold(wl, a, goal.kind, undefined, goal.water, a.clingSide);
 }
 export function birdUpdate(wl, a, def, dt) {
