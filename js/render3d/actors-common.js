@@ -14,6 +14,7 @@ import { canopyTile } from './canopy-support.js';
 import { isCanopyWalker } from './canopy-walker-profile.js';
 import { animalViewRadius } from './actor-view.js';
 import { carrying } from '../sim/acorn-caching.js';
+import { insideNest, nestLoad } from '../sim/bird-nests.js';
 import { wingsOpen } from './actors-fly.js';
 import { gulpU, GULP_GRIP, GULP_TOSS } from './eating-pose.js';
 
@@ -158,6 +159,7 @@ export function beginAnimal(A, fr, a) {
   if (a.state === 'dormant') return null;
   let def = drawDef(animalDef(a, game.catalog), a, game.month, game.day); // Adult sex traits and seasonal plumage.
   if (roostingNow(a, def, A.nightOut)) return null; // (a bat by day: in its roost until dusk)
+  if (insideNest(a)) return null; // (sitting inside its nest hole: bird-nests.js)
   if (isCanopyWalker(def)) {
     let walker = A.walkerModels.get(def);
     if (!walker) {
@@ -314,6 +316,12 @@ export function finishAnimal(A, c) {
   if (st.revealBounds) { st.revealMatrix ||= new THREE.Matrix4(); st.revealMatrix.copy(F.m); }
   // (after the reads of F.m above, which must still hold this animal's own instance)
   if (a.acorn && !a.leaving && mo.mouth && A.acorns) drawAcorn(A, a, def, st, sc, mo, ground);
+  // (a twig for the nest or food for the chicks in the bill: sim/bird-nests.js)
+  const load = mo.mouth && A.nests && nestLoad(a);
+  if (load) {
+    mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+    A.nests.bit(mouthAt.x, mouthAt.y, mouthAt.z, st.yaw, (def.sprite.len || def.sprite.size || 10) * sc * (load === 'twig' ? 0.45 : 0.12), load);
+  }
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)
   if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)

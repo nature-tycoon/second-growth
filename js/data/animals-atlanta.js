@@ -166,7 +166,8 @@ export default function buildAtlantaAnimals(def) {
 
   // ------------------------------------------------------------------ Mammals
   {
-    // squirrels travel through the treetops (move: 'tree'): a gap in the canopy is a wall
+    // squirrels travel through the treetops (move: 'tree'), leaping a gap of up to about 3 m between
+    // crowns and coming down to run over a wider one (crownLeap: canopy-links.js)
     def({ key: 'graysquirrel', name: 'Eastern gray squirrel', sci: 'Sciurus carolinensis', group: 'Mammals', move: 'tree',
       speed: 1.4, hr: 10, max: 24, sources: ['N', 'E', 'W', 'S'], mig: 0.4, breed: [0, 5], litter: [2, 3], life: 5, mature: 0.6,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? 0.4 + 0.6 * net(W, i, 20) : 0),
@@ -175,7 +176,7 @@ export default function buildAtlantaAnimals(def) {
       hint: 'Trees, ideally with crowns that touch. Oaks for acorns.' });
   }
   {
-    def({ key: 'flyingsquirrel', name: 'Southern flying squirrel', sci: 'Glaucomys volans', group: 'Mammals', move: 'tree',
+    def({ key: 'flyingsquirrel', crownLeap: 45, crossesGround: false, name: 'Southern flying squirrel', sci: 'Glaucomys volans', group: 'Mammals', move: 'tree',
       speed: 1.3, hr: 14, max: 14, sources: ['N', 'S'], mig: 0.3, breed: [1, 6], litter: [2, 4], life: 5, mature: 0.6,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? net(W, i, 80) : 0) * near(W.distNest[i], 6, 0.3),
       req: g => Math.min(1, stat(g, 'canopyLargest') / 70),

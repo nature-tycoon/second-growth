@@ -8,6 +8,7 @@ import { predationCatchChance, preyCover } from './ecological-pressure.js';
 import { animalRadius } from './animal-positioning.js';
 import { huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
 import { birdChoose, carryCatch, birdAlarm } from './bird-behavior.js';
+import { nestChoose, insideNest } from './bird-nests.js';
 import { climberChoose, fullTrees } from './climbers.js';
 import { acornChoose } from './acorn-caching.js';
 import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
@@ -52,7 +53,7 @@ export class WildlifeIntent {
     const preySet = new Set(diet.map(k => this.game.catalog.animal[k].index));
     const stalker = a.move !== 'fly' && huntStyle(def).closeIn > 0;
     for (const b of this.agents) {
-      if (!preySet.has(b.sp) || b.leaving || (only && !only(b))) continue;
+      if (!preySet.has(b.sp) || b.leaving || insideNest(b) || (only && !only(b))) continue; // (a bird inside its nest hole is out of reach: bird-nests.js)
       if (!canHuntPrey(this, a, def, b) || this.huntBlocked(a, def, b)) continue;
       // (one it just let go counts as twice as far for a few days: it goes after another if there is one, decision 0026)
       let d = ((b.x - a.x) ** 2 + (b.y - a.y) ** 2) * (b.id === a.huntCool && a.age < a.huntCoolUntil ? 4 : 1);
@@ -346,6 +347,9 @@ export class WildlifeIntent {
         if (this.pathTo(a, (j, x, y) => y < y0 - 14 - (a.id % 9) && map[j] > 0.2, 12000)) { a.trip = null; return; }
       }
     }
+    // (in its nest month a nesting bird builds, sits and feeds its chicks before it wades, fishes or
+    // forages; a hungry hunter hunts first, and a hawk about comes first: bird-nests.js)
+    if (a.move === 'fly' && !a.leaving && nestChoose(this, a, def)) return;
     // (a dipper keeps to its creek: it wades, or flies low along the water to the next rock: wildlife-water.js)
     if (a.move === 'fly' && trait(def, 'fastWater') && !a.leaving && (birdAlarm(this, a, def) || this.alongCreek(a, def))) return; // (a hawk about comes first: birdAlarm)
     if (a.move === 'fly' && wader(def) && !a.leaving) {

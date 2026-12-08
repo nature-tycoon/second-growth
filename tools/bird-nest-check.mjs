@@ -1,0 +1,123 @@
+// Birds' nests in spring (sim/bird-nests.js, idea batch grazing-necks s5). A seeded PNW and Sussex
+// farm, restored for a few years, then run through a spring at about watch pace (three animal-days
+// to a calendar day): nesters make a nest of their kind's type on a site that suits it in their nest
+// month, carriers fly in twigs, then sit, then fly in food; a hole nester goes inside to sit; the
+// phases come in order and end in their month; ducks bring no food; the cuckoo builds none; only
+// resident adult females nest. Births are untouched (the population tick draws game.rng, never the
+// nests' simRandom). A save keeps the nest as a copy; an alarm drops the load.
+//   node tools/bird-nest-check.mjs [--report]
+import assert from 'node:assert/strict';
+globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+const { Game } = await import('../js/game.js');
+const { ToolActions } = await import('../js/tool-actions.js');
+const { isMale } = await import('../js/data/animals.js');
+const { DAYS_PER_MONTH } = await import('../js/config.js');
+const N = await import('../js/sim/bird-nests.js');
+const { hollisRestorePlan } = await import('./hollis-restore-plan.mjs');
+const { wealdRewildPlan } = await import('./weald-rewild-plan.mjs');
+const report = process.argv.includes('--report');
+
+function grown(map, seed, years) {
+  const g = new Game(); g.newGame(1987, undefined, undefined, map, seed);
+  const plan = map === 'pnw' ? hollisRestorePlan(g, ToolActions) : wealdRewildPlan(g, ToolActions);
+  for (let d = 0; d < years * 120; d++) { plan.day(d); g.dailyTick(); for (let k = 0; k < 10; k++) g.wildlife.update(0.1); }
+  return { g, plan, d0: years * 120 };
+}
+
+// One spring (the calendar's months 10 to 4: January to July) at about watch pace.
+function spring(map, seed) {
+  const { g, plan, d0 } = grown(map, seed, 3), wl = g.wildlife, w = g.world;
+  while (g.month !== 10) { plan.day(g.day); g.dailyTick(); for (let k = 0; k < 10; k++) wl.update(0.1); }
+  const by = new Map(); // agent id → what it did
+  const out = { nests: 0, byType: {}, bad: [], seen: by, saveCopy: null, alarm: null };
+  const days = 7 * DAYS_PER_MONTH;
+  for (let d = 0; d < days; d++) {
+    plan.day(g.day); g.dailyTick();
+    for (let k = 0; k < 30; k++) {
+      wl.update(0.1);
+      if (k % 3) continue;
+      const t = N.calendar(g);
+      for (const a of wl.agents) {
+        const def = g.catalog.animals[a.sp];
+        if (!a.nest || a.leaving || !N.nestPhase(a.nest, t)) continue;
+        let o = by.get(a.id);
+        if (!o) by.set(a.id, o = { key: def.key, type: a.nest.type, phases: [], loads: new Set(), sat: 0, inside: 0, atNest: 0, nests: new Set(), nester: N.nester(g, a, def), male: isMale(def, a), site: N.nestSiteOk(w, a.nest.i, a.nest.type, def), month: g.month });
+        o.nests.add(a.nest.start);
+        const p = N.nestPhase(a.nest, t);
+        if (p && o.phases[o.phases.length - 1] !== p.phase) o.phases.push(p.phase);
+        const load = N.nestLoad(a);
+        if (load && p) o.loads.add(`${p.phase}:${load}`);
+        if (a.state === 'bird' && a.bird?.nest) { o.atNest++; if (p?.phase === 'sit') o.sat++; }
+        if (N.insideNest(a)) o.inside++;
+        if (N.insideNest(a) && p?.phase !== 'sit') out.bad.push(`${def.key} ${a.id} inside its hole in ${p?.phase}`);
+        // a save mid-errand keeps its own copy of the nest
+        if (!out.saveCopy && p?.phase === 'build') {
+          const s = wl.serialize(), b = s.agents.find(x => x.id === a.id);
+          out.saveCopy = { same: b.nest === a.nest, equal: JSON.stringify(b.nest) === JSON.stringify(a.nest) };
+        }
+      }
+    }
+  }
+  for (const o of by.values()) out.byType[o.type] = (out.byType[o.type] || 0) + 1;
+  out.nests = by.size;
+  return { g, out };
+}
+
+const results = {};
+for (const [map, seed] of [['pnw', 7], ['weald', 12]]) { // (weald 12: two female woodpeckers by year 3, so a hole nester shows)
+  const { g, out } = spring(map, seed);
+  results[map] = out;
+  const all = [...out.seen.values()];
+  if (report) {
+    console.log(`${map}: ${out.nests} nests`, out.byType);
+    for (const o of all) console.log(' ', o.key.padEnd(12), o.type.padEnd(8), o.phases.join('>'), [...o.loads].join(','), 'sat', o.sat, 'inside', o.inside);
+  }
+  assert.ok(out.nests >= 4, `${map}: only ${out.nests} nests in a spring`);
+  assert.deepEqual(out.bad, [], `${map}: ${out.bad.slice(0, 3)}`);
+  for (const o of all) {
+    assert.ok(o.nester && !o.male, `${map} ${o.key}: a nest on a bird that doesn't nest (male or young)`);
+    assert.ok(o.site, `${map} ${o.key}: a ${o.type} nest on a site that doesn't suit it`);
+    const order = ['build', 'sit', 'chicks', 'empty'];
+    assert.ok(o.phases.every((p, k) => k === 0 || order.indexOf(p) > order.indexOf(o.phases[k - 1])), `${map} ${o.key}: phases out of order ${o.phases}`);
+    assert.equal(g.catalog.animal[o.key].nestType === false, false, `${map} ${o.key}: built a nest with nestType false`);
+    // (a load in the air as the phase turns lands a moment after it: a twig on the first day of sitting)
+    for (const l of o.loads) assert.ok(['build:twig', 'chicks:food', 'sit:twig', 'empty:food'].includes(l), `${map} ${o.key}: carried ${l}`);
+    if (o.type === 'ground' && (o.key === 'mallard' || o.key === 'woodduck')) assert.ok(![...o.loads].some(l => l.endsWith('food')), `${map}: a duck fed its ducklings`);
+  }
+  // the whole story shows on at least one carrier: twigs in, sitting, food in
+  const story = all.filter(o => o.loads.has('build:twig') && o.sat > 0 && o.loads.has('chicks:food'));
+  assert.ok(story.length >= 1, `${map}: no bird carried twigs, sat and fed chicks`);
+  if (map === 'pnw') assert.ok(all.some(o => o.type === 'platform' && o.sat > 0), 'pnw: no stick platform sat on');
+  if (map === 'weald') {
+    assert.ok(all.some(o => o.type === 'hole' && o.inside > 0), 'weald: no hole nester went inside to sit');
+    assert.ok(!all.some(o => o.key === 'cuckoo'), 'weald: the cuckoo built a nest');
+  }
+  assert.ok(out.saveCopy && !out.saveCopy.same && out.saveCopy.equal, `${map}: a save shares the nest record`);
+}
+
+// A new decision mid-carry (a scare, a hunt or anything else goes through chooseTarget or bolt,
+// which clear a.bird and a.birdGoal) drops the load with the errand: nothing stays in the bill.
+{
+  const { g, plan } = grown('pnw', 7, 3), wl = g.wildlife;
+  while (g.month !== 0) { plan.day(g.day); g.dailyTick(); for (let k = 0; k < 10; k++) wl.update(0.1); }
+  let found = null;
+  for (let s = 0; s < 3000 && !found; s++) {
+    if (s % 30 === 0) { plan.day(g.day); g.dailyTick(); }
+    wl.update(0.1);
+    found = wl.agents.find(a => N.nestLoad(a) === 'twig' && a.state === 'fly');
+  }
+  assert.ok(found, 'no bird seen carrying a twig in March');
+  // a hawk overhead: the real escape (animal-life.js bolt, which birdAlarm and flee go through)
+  const { bolt } = await import('../js/sim/animal-life.js');
+  bolt(wl, found, { id: -1, x: found.x + 1, y: found.y }, 1, 1, 0, 5);
+  assert.equal(N.nestLoad(found), null, 'a load outlived its errand');
+  for (let k = 0; k < 20; k++) wl.update(0.1);
+  assert.ok(N.nestLoad(found) !== 'twig' || found.birdGoal?.kind === 'gather' || found.bird?.kind === 'gather', 'a twig came back without a new errand');
+}
+
+// Nest months: one before the first breed month, or the first breed month for a migrant only there then.
+assert.equal(N.nestMonth({ breed: [1, 2] }), 0);
+assert.equal(N.nestMonth({ breed: [11, 0] }), 10);
+assert.equal(N.nestMonth({ breed: [1, 2], season: [1, 2, 3] }), 1);
+assert.equal(N.nestMonth({ breed: [] }), -1);
+console.log('bird-nest-check: ok');

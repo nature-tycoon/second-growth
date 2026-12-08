@@ -27,6 +27,10 @@
 //   groundFeed    a bird that feeds on the ground (bird-behavior.js)
 //   perches       false: a bird that never picks a tree to perch in (bird-behavior.js)
 //   nestHole      a bird that nests in a cavity: a tree hole or a nest box (bird-behavior.js)
+//   nestType      the nest it builds in spring (sim/bird-nests.js, drawn by render3d/bird-nests.js):
+//                 'cup' in a tree fork or shrub, 'platform' of sticks high in a tall tree, 'hole' in
+//                 a snag, big trunk or nest box (any nestHole bird), 'ground' a scrape or bowl (near
+//                 water for waterfowl and waders), 'bank' a burrow in a creek bank; false for none
 //   flocks        a sociable bird, gathering with its own kind (bird-behavior.js)
 //   bathes        false: a bird that doesn't bathe in puddles and pools (bird-behavior.js)
 //   trunkFeed     a bird that forages on tree trunks, clinging upright, pecking and drumming
@@ -46,7 +50,11 @@
 //                 (or on the ground for a ground monkey), most of it through the midday heat, and
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
 //   crossesGround  a climber that comes down and walks over open ground to the next tree when its
-//                 canopy is only a lone tree or a few: primates (canopy-links.js groundCrossing)
+//                 canopy is only a lone tree or a few: primates, tree squirrels (canopy-links.js groundCrossing)
+//   crownLeap     a small climber that leaps the gap between two crowns up to this many metres across
+//                 (tree squirrels about 3; a flying squirrel glides far further) and climbs down and
+//                 runs over the ground for a wider one (canopy-links.js crossingLimits, crossGap);
+//                 drawn in an arc, legs stretched and tail streaming (canopy-motion.js, actors-climb.js leapPose)
 //   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
 //                 turned to it, for a moment before it drops: buzzards (animal-life.js circle phase;
 //                 drawn beating hard, body raised: actors-fly.js flightPose)
@@ -88,7 +96,8 @@
 // Traits set on a species only (no kind default):
 //   wallow        { size, rut }: it wears a wallow in damp ground, `size` how big a dish (1 for an
 //                 elk), `rut` only in the rut (the bulls' wallows) (wallows.js, decision 0034)
-//   leaps         a canopy walker that leaps the gap between crowns in an arc (canopy-motion.js)
+//   leaps         a canopy walker that leaps the gap between crowns in an arc (canopy-motion.js; tree
+//                 squirrels by kind, the leaping monkeys by species)
 //   ranges        a hunter whose range runs over the neighbouring land too: while none live here,
 //                 one crosses the farm now and then, hunts a few days and moves on (wildlife-population.js)
 //   tumbles       soaring or gliding, now and then it rolls right over and comes up level (a raven;
@@ -133,18 +142,18 @@ export const KIND_TRAITS = {
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
-  squirrel: { caches: 4 },
+  squirrel: { caches: 4, crownLeap: 3, leaps: true, crossesGround: true }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
-  songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound' },
-  hummer: { ...smallBird, bathes: false },
+  songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
+  hummer: { ...smallBird, bathes: false, nestType: 'cup' },
   woodpecker: { ...smallBird, nestHole: true, trunkFeed: true, flightStyle: 'bound' },
-  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl' },
-  booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightBout: 'aerial' },
-  heron: { perches: false, sitsInCrowns: false, wades: true }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true },
-  secretary: { groundFeed: true, flightStyle: 'soar', flightBout: 'still' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
+  duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl', nestType: 'ground' },
+  booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightBout: 'aerial', nestType: 'ground' },
+  heron: { perches: false, sitsInCrowns: false, wades: true, nestType: 'platform' }, crane: { perches: false, sitsInCrowns: false, groundFeed: true, wades: true, nestType: 'ground' },
+  secretary: { groundFeed: true, flightStyle: 'soar', flightBout: 'still', nestType: 'platform' }, hornbill: { ...nibble, nestHole: true, eatsFruit: 'toss', flightStyle: 'soar' },
   macaw: { nestHole: true, flocks: true, eatsFruit: 'chew' }, toucan: { nestHole: true, eatsFruit: 'toss', flightStyle: 'bound' },
-  owl: { nestHole: true, scaresSmallBirds: true, talons: true, gulps: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, talons: true, flightStyle: 'soar' },
-  vulture: { flightStyle: 'soar', flightBout: 'soar' },
+  owl: { nestHole: true, scaresSmallBirds: true, talons: true, gulps: true, flightStyle: 'soar', flightBout: 'still' }, raptor: { scaresSmallBirds: true, talons: true, flightStyle: 'soar', nestType: 'platform' },
+  vulture: { flightStyle: 'soar', flightBout: 'soar', nestType: 'platform' },
 };
 
 // The species' own value, else its kind's default (undefined when neither sets it).
@@ -152,6 +161,8 @@ export const trait = (def, name) => def[name] ?? KIND_TRAITS[def.sprite?.kind]?.
 
 // flightBout's values (contracts.js checks them; js/sim/bird-flight.js acts on them).
 export const FLIGHT_BOUTS = ['perch', 'still', 'soar', 'waterfowl', 'aerial', 'wade'];
+// nestType's values (contracts.js checks them; js/sim/bird-nests.js acts on them).
+export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 

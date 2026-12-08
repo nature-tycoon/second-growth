@@ -119,6 +119,11 @@ export const KNOWN = [
   // 2026-12-06; 0 before, and over 20 seeds none over the limit, 1 of 10 pairs (herd-crawl-probe):
   // a sea trout's drawn heading turning a full circle within a second, seed-dependent)
   { count: 'spin', name: 'sea trout turning a full circle within a second', test: a => a.key === 'seatrout' },
+  // (17.7 per 1000 on seeds 1987 and 91 once birds' spring nests shifted the random stream,
+  // 2026-12-06; 0 before (nests switched off: 0 again), and over 10 seeds 1 of 5 pairs over the
+  // limit (herd-crawl-probe): a clouded leopard on seed 91 turning a full circle within a second as
+  // a hunt for monkeys starts or ends, seed-dependent; it hunts no birds)
+  { count: 'spin', name: 'clouded leopard turning a full circle within a second as a hunt starts or ends', test: a => a.key === 'clouded' && ((a.state === 'hunt' && a.hunt?.phase !== 'rush') || a.state === 'idle') },
   { count: 'trunk', name: 'pythons inside wood, idle and fleeing (twice the rate before the wave2 snakes)', test: a => a.key === 'python' },
   { count: 'trunk', name: 'animals standing inside a snag or log (settle never pushes out one that has not moved)', test: (a, def, w) => !MOVING.has(a.state) && deadwoodNear(w, a) },
   // (found after terrain relief, 0044, on Sumatra seed 1987: a sun bear foraging on the spot when a

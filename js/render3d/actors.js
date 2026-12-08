@@ -21,6 +21,7 @@ import { ActorView, animalViewRadius, pixelsPerUnit, perspectiveScale } from './
 import { carcassDecay, fitCarcass, Remains } from './carcass-decay.js';
 import { HeldAcorns } from './held-acorns.js';
 import { FeatherRings } from './feather-rings.js';
+import { BirdNests, nestSpot } from './bird-nests.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
@@ -56,7 +57,8 @@ function drawnHeight(A, c) {
     c.afloat = c.y > ground; // (not sat on the bed of water too shallow to float in)
   }
   else if ((def.move === 'ground' || def.move === 'semi') && !def.reef && mo.eye && inside && w.distWater[i] <= 2) wadeOrSwim(A, c);
-  else if (def.move === 'fly' && a.bird?.kind === 'trunk' && inside && (c.cling = A.trunkCling(game, w, i, a, def, sc))) c.y = c.cling.y;
+  else if (def.move === 'fly' && (a.bird?.kind === 'trunk' || a.bird?.cling) && inside && (c.cling = A.trunkCling(game, w, i, a, def, sc))) c.y = c.cling.y; // (a woodpecker on a trunk, a hole nester at its hole)
+  else if (def.move === 'fly' && a.bird?.nest && a.nest && inside && a.nest.i === i && (c.nestAt = nestSpot(A.flora, game, w, a.nest, def))?.sitY != null) c.y = c.nestAt.sitY; // (sitting in its nest: bird-nests.js)
   else if (def.move === 'fly' && !a.birdGround && inside && w.tree[crownTile(A, c)] && w.treeG[crownTile(A, c)] > 0.5 && (a.bird?.kind === 'nest' || trait(def, 'sitsInCrowns') !== false)) crownPerch(A, c);
   else if (def.move === 'fly' && !a.birdGround && inside && w.feature[crownTile(A, c)] === FEAT.SNAG) snagPerch(A, c);
   else if (def.move === 'fly' && a.bird?.kind === 'nest' && inside && w.feature[i] === FEAT.NESTBOX) c.y += 0.65;
@@ -106,6 +108,7 @@ export class Actors {
     this.remains = new Remains(scene); // kills' bones, bared as they're eaten and rot
     this.acorns = new HeldAcorns(scene); // acorns jays and squirrels carry and bury (held-acorns.js)
     this.feathers = new FeatherRings(scene); // feathers or fur left where a raptor ate (feather-rings.js)
+    this.nests = new BirdNests(scene); // birds' nests in spring, and the twig or food in a parent's bill (bird-nests.js)
     this.decayOn = true; // (the Carcass decay setting: off, a kill lies whole and sinks away at the end)
     // The selected animal's marker: a thin ring with a faint glow lying flat on the ground under
     // it (or on the water, the branch or the seabed it's at), so nothing is drawn over the animal
@@ -166,7 +169,7 @@ export class Actors {
     this.lastT = time; this.frameNo++;
     const persp = perspectiveScale(camera, viewportHeight);
     F.begin(pixelsPerUnit(camera, viewportHeight), persp && { x: camera.position.x, y: camera.position.y, z: camera.position.z, scale: persp });
-    this.silhouettes.begin(); this.acorns.begin();
+    this.silhouettes.begin(); this.acorns.begin(); this.nests.begin();
     // the prey a hunter is rushing right now (a longtom skips away from it), and every hunter out
     // hunting (a school of chromis or anthias drops into the coral when one comes near)
     const chased = new Set(), hunters = this.hunters || (this.hunters = []);
@@ -210,6 +213,11 @@ export class Actors {
       finishAnimal(this, c);
     }
     for (const id of this.pose.keys()) if (!seen.has(id)) this.pose.delete(id);
+    // the nests (a few pixels across at least: nearby, or zoomed in)
+    if (!hide) {
+      const ppu = pixelsPerUnit(camera, viewportHeight);
+      this.nests.draw(this, game, w, persp ? (x, y, z) => persp / Math.max(0.1, Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z)) : () => ppu, time);
+    }
     for (const bridge of bridges) { canopySites.add(bridge.source); canopySites.add(bridge.target); }
     this.flora?.showCanopySites(canopySites);
     this.perchBough.end();
@@ -274,7 +282,7 @@ export class Actors {
     }
     if (!this.clean) this.pollinators?.draw(F); // (bees and butterflies at the flowers: pollinators.js)
     F.end();
-    this.silhouettes.end(); this.acorns.end();
+    this.silhouettes.end(); this.acorns.end(); this.nests.end();
     this.feathers.update(game, this.pose, pixelsPerUnit(camera, viewportHeight), !!persp);
     for (const id of this.people.keys()) if (!pseen.has(id)) this.people.delete(id);
 
@@ -456,7 +464,7 @@ export class Actors {
   }
 
   clear() {
-    this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end(); this.acorns.begin(); this.acorns.end(); this.feathers.clear();
+    this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end(); this.acorns.begin(); this.acorns.end(); this.feathers.clear(); this.nests.begin(); this.nests.end();
     this.slothBridges?.clear();
   }
 }

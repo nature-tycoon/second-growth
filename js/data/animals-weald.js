@@ -230,6 +230,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ SHRUB: 1, MEADOW: 0.8, YOUNG_FOREST: 0.7, RIPARIAN: 0.8, MARSH: 0.6 });
     def({ key: 'cuckoo', name: 'Cuckoo', sci: 'Cuculus canorus', group: 'Birds', move: 'fly',
+      nestType: false, // (lays in other birds' nests)
       speed: 3, hr: 60, max: 4, sources: ['S', 'E'], mig: 0.35, breed: [1, 2], litter: [1, 1], life: 5,
       season: [1, 2, 3, 4],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.5),
@@ -296,6 +297,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ CREEK: 1, POND: 0.9, RIVER: 0.8, MARSH: 0.5 });
     def({ key: 'kingfisher', groundFeed: false, name: 'Kingfisher', sci: 'Alcedo atthis', group: 'Birds', move: 'fly',
+      nestType: 'bank', // (digs a burrow in a creek bank)
       speed: 3.5, hr: 40, max: 3, sources: ['S'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.2),
       req: g => Math.min(1, g.fishIndex / 4),
@@ -356,6 +358,7 @@ export default function buildWealdAnimals(def) {
     const w = habW({ MEADOW: 1, FARM: 0.7, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.7, MARSH: 0.5 });
     // (it soars on long fingered wings, rolling and tumbling, rather than bounding like a small bird)
     def({ key: 'raven', flightStyle: 'soar', flightBout: 'soar', tumbles: true, name: 'Raven', sci: 'Corvus corax', group: 'Birds', move: 'fly',
+      nestType: 'platform', // (a stick nest high in a tall tree)
       speed: 3, hr: 400, max: 2, sources: ['N', 'W'], mig: 0.25, breed: [0, 1], litter: [2, 4], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]],
       // (scavengers: where the herds die out on the land, there are carcasses)

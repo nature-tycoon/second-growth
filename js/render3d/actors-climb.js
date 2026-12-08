@@ -219,6 +219,7 @@ export function branchPose(A, rec) {
         .applyQuaternion(canopyRotation(st.yaw + branchYaw, branchPitch, branchRoll, A.holdRotation));
       ax = st.branchPoint.x - A.holdOffset.x; az = st.branchPoint.z - A.holdOffset.z;
       y = st.branchPoint.y + motion.lift - A.holdOffset.y; st.canopyY = y;
+      leapPose(rec, def, st);
     } else {
       // (letting go, it keeps facing the way it faced on the wood, then turns at its own pace)
       if (st.branchPoint && walkerDown(mo, a)) { st.yaw += st.branchYaw || 0; st.branchYaw = 0; }
@@ -226,6 +227,21 @@ export function branchPose(A, rec) {
     }
   } else st.branch = null;
   rec.ax = ax; rec.az = az; rec.y = y; rec.branchPitch = branchPitch; rec.branchRoll = branchRoll; rec.branchYaw = branchYaw;
+}
+
+// A small leaper (crownLeap: tree squirrels) in the air between two crowns: the body stretched
+// out as a pouncing cat's (the fly slot's leap, forelegs reaching for the far branch and hind legs
+// trailing), nose up as it springs and down as it lands, its tail streaming out behind
+// (animal-model.js leapTail). Eased in and out over a few frames, so it never snaps.
+function leapPose(rec, def, st) {
+  if (!trait(def, 'crownLeap')) return;
+  const t = st.canopyLeap ? st.canopyLeap.t : null;
+  st.leapIn = (st.leapIn || 0) + ((t != null ? 1 : 0) - (st.leapIn || 0)) * Math.min(1, (rec.frameDt || 1 / 30) * 14);
+  if (st.leapIn < .01) return;
+  const u = t ?? (st.crownLeapU ?? 1);
+  if (t != null) st.crownLeapU = t; // (not st.leapU: scene.js puffs dust at a pounce's)
+  rec.poseFly = -st.leapIn * (.6 + .4 * Math.sin(Math.PI * u));
+  rec.posePitch = (rec.posePitch || 0) + st.leapIn * (.5 - u) * .5;
 }
 
 // the trunk it climbs, easing down out of the trees and back up, a walker monkey's weight on

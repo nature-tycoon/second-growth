@@ -45,6 +45,7 @@ import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { track } from '../analytics.js';
 import { animalThumb } from './thumbnails.js';
 import { densest } from './opening-plan.js';
+import { insideNest } from '../sim/bird-nests.js';
 
 const SHOT = { follow: 16, eye: 18, wide: 11 }; // seconds a shot lasts
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; // (as the thumbstick shows)
@@ -58,10 +59,10 @@ const LAPSE = { zoom: 1.25, glide: 3, turn: 0.05, ease: 4 };
 // How worth watching an animal is right now: what it's doing, weighted.
 // (a night animal in its roost by day isn't drawn: roostingNow)
 function interest(a, def, out) {
-  if (a.leaving || dormancyStatus(a) || roostingNow(a, def, out)) return 0;
+  if (a.leaving || dormancyStatus(a) || roostingNow(a, def, out) || insideNest(a)) return 0; // (nor a bird inside its nest hole: bird-nests.js)
   let s = a.state === 'hunt' ? (a.hunt?.phase === 'rush' ? 9 : 6) : a.state === 'carry' ? 6 : a.state === 'fish' ? (['dive', 'under', 'touch'].includes(a.fishing?.phase) ? 7 : 4.5) : a.state === 'feed' ? (a.prey ? 6 : 2.5)
     : a.state === 'spar' ? 6 : a.state === 'flee' ? 4 : a.state === 'play' ? 4 : a.drinkT > 0 ? 3.5 : a.bugleT > 0 ? 4
-    : a.state === 'forage' ? 2 : a.bird?.kind === 'trunk' || a.bird?.kind === 'fruit' ? 3 : a.bird?.kind === 'soar' ? 2.5 : a.state === 'walk' || a.state === 'fly' ? 1.5 : 1;
+    : a.state === 'forage' ? 2 : a.bird?.kind === 'trunk' || a.bird?.kind === 'fruit' || a.bird?.nest || a.bird?.kind === 'gather' || a.birdGoal?.load ? 3 : a.bird?.kind === 'soar' ? 2.5 : a.state === 'walk' || a.state === 'fly' ? 1.5 : 1;
   if (a.mom != null && a.follow) s += 1.5; // a young one at its mother's side
   return s;
 }

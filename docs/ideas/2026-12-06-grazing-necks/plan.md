@@ -38,7 +38,7 @@ Branch `claude/ideas-grazing-necks`, cut from the tip of `claude/ideas-weald-fix
 | [x] 1 Longhorn stalls and neck bob | 1, 2 | opus | M |
 | [x] 2 One neck for every grazer | 3, 4 | opus | L |
 | [x] 3 Raptors: tucked legs, eating a kill | 5, 6 | opus | M |
-| [ ] 4 Squirrels leap between crowns | 8 | opus | M |
-| [ ] 5 Bird nests in spring | 7 | opus | L |
+| [x] 4 Squirrels leap between crowns | 8 | opus | M |
+| [x] 5 Bird nests in spring | 7 | opus | L |
 
 All sequential in this checkout on the batch branch.
