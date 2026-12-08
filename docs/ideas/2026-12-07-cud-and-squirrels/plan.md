@@ -38,12 +38,16 @@ Source: Cole's answers in [../2026-12-06-grazing-necks/open.md](../2026-12-06-gr
 
 | Session | Changes | Model | Size |
 |---|---|---|---|
-| [ ] 1 Serengeti buffalo check | 1 | sonnet | S |
-| [ ] 2 Lie and chew the cud | 2 | opus | M |
-| [ ] 3 Raptor meals: feather rings and owl gulps | 3, 4 | opus | M |
-| [ ] 4 Nests: ducklings, heronries, lens | 5, 6, 7 | opus | M |
+| [x] 1 Serengeti buffalo check | 1 | sonnet | S |
+| [x] 2 Lie and chew the cud | 2 | opus | M |
+| [x] 3 Raptor meals: feather rings and owl gulps | 3, 4 | opus | M |
+| [x] 4 Nests: ducklings, heronries, lens | 5, 6, 7 | opus | M |
 | [ ] 5 PNW Douglas squirrel climbs | 8 | opus | M |
 | [ ] 6 Grey squirrels in Sussex | 9 | opus | M |
 | [ ] 7 Pine martens | 10 | opus | L |
 
 All sequential in this checkout on the batch branch.
+
+## Status (2026-12-07 evening)
+
+Sessions 1–4 done. Session 5 (Douglas squirrel) stopped partway on the weekly usage limit (resets 2026-12-10, 10am Mountain). Its unfinished edits are left uncommitted in the checkout (`js/data/animals-pnw.js`, `animal-kinds.js`, `animal-behavior.js`, `animals-atlanta.js`, `contracts.js`, `tools/climber-cap-check.mjs`, decisions 0030 and 0041). Resume by messaging session 5 (`cud-s5-douglas`) to finish, then sessions 6 and 7.
