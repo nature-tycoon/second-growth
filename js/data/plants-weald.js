@@ -137,19 +137,21 @@ export default function buildWealdPlants(def, mix, get) {
     desc: 'Evergreen and prickly in the shade of the old oaks. Winter cover for roosting birds and berries for thrushes.' });
 
   // ---------- Trees ----------
-  def({ key: 'oak', leafOut: 6, name: 'Pedunculate oak', sci: 'Quercus robur', layer: 2, cached: true, masting: true, heightM: 28, moist: [0.2, 0.85], light: [0.55, 1],
+  // barkStrip: how much grey squirrels go for its bark in May-July, 0..1 (sim/bark-stripping.js); oak and
+  // the smooth-barked field maple and hornbeam most (beech, the worst hit in English woods, isn't on this clay)
+  def({ key: 'oak', barkStrip: 1, leafOut: 6, name: 'Pedunculate oak', sci: 'Quercus robur', layer: 2, cached: true, masting: true, heightM: 28, moist: [0.2, 0.85], light: [0.55, 1],
     grow: 0.0028, spread: 0.006, radius: 4, life: 600, mast: 1, cost: 26,
     look: { type: 'oak', leaf: '#4e7a38', fall: '#a8782e', deciduous: true, bark: '#5e564a' },
     desc: 'The tree of the Weald. Oaks feed more kinds of insect than any other British tree, and the old ones live 600 years or more. Jays bury the acorns; the seedlings only survive the grazers where thorns protect them, and once they are big enough, they shade out the thorns.' });
-  def({ key: 'ash', leafOut: 8, name: 'Ash', sci: 'Fraxinus excelsior', layer: 2, heightM: 28, moist: [0.35, 0.9], light: [0.4, 1], soil: 0.2,
+  def({ key: 'ash', barkStrip: 0.3, leafOut: 8, name: 'Ash', sci: 'Fraxinus excelsior', layer: 2, heightM: 28, moist: [0.35, 0.9], light: [0.4, 1], soil: 0.2,
     grow: 0.004, spread: 0.012, radius: 5, life: 200, browse: 0.5, cost: 20,
     look: { type: 'ash', leaf: '#5a8a46', fall: '#c8c060', deciduous: true, bark: '#8a8880' },
     desc: 'A tall, airy tree with winged seeds. Ash dieback, a fungus from Asia, is killing most of Britain\'s ash; a few resistant trees survive.' });
-  def({ key: 'fieldmaple', name: 'Field maple', sci: 'Acer campestre', layer: 2, heightM: 15, moist: [0.15, 0.8], light: [0.3, 1],
+  def({ key: 'fieldmaple', barkStrip: 0.8, name: 'Field maple', sci: 'Acer campestre', layer: 2, heightM: 15, moist: [0.15, 0.8], light: [0.3, 1],
     grow: 0.0038, spread: 0.009, radius: 4, life: 250, browse: 0.6, cost: 18,
     look: { type: 'maple', leaf: '#5a8a40', fall: '#e8c030', deciduous: true, bark: '#6a5e4e' },
     desc: 'A small, round-crowned hedgerow tree that turns butter-yellow in autumn.' });
-  def({ key: 'hornbeam', name: 'Hornbeam', sci: 'Carpinus betulus', layer: 2, heightM: 22, moist: [0.3, 0.85], light: [0.1, 1], soil: 0.2,
+  def({ key: 'hornbeam', barkStrip: 0.7, name: 'Hornbeam', sci: 'Carpinus betulus', layer: 2, heightM: 22, moist: [0.3, 0.85], light: [0.1, 1], soil: 0.2,
     grow: 0.0034, spread: 0.008, radius: 4, life: 300, browse: 0.5, cost: 20,
     look: { type: 'maple', leaf: '#4e7e3c', fall: '#c89a3a', deciduous: true, bark: '#8a8c88' },
     desc: 'Grey fluted trunks in the old Wealden woods. Coppiced for centuries for firewood and charcoal.' });
@@ -157,11 +159,11 @@ export default function buildWealdPlants(def, mix, get) {
     grow: 0.0036, spread: 0.008, radius: 3, life: 100, browse: 0.7, cost: 16,
     look: { type: 'understory', leaf: '#5a8a44', flower: '#f6d8e0', bloom: [1, 2], crownBloom: true, bloomTint: 0.6, berry: '#c8c040', fruit: [6, 7], fall: '#b8983a', deciduous: true, bark: '#5a4e44' },
     desc: 'Wild apple, pink-white in spring. Badgers, foxes, deer and the pigs all come for the windfalls.' });
-  def({ key: 'service', name: 'Wild service tree', sci: 'Sorbus torminalis', layer: 2, heightM: 20, moist: [0.3, 0.8], light: [0.25, 1], soil: 0.3,
+  def({ key: 'service', barkStrip: 0.4, name: 'Wild service tree', sci: 'Sorbus torminalis', layer: 2, heightM: 20, moist: [0.3, 0.8], light: [0.25, 1], soil: 0.3,
     grow: 0.003, spread: 0.006, radius: 4, life: 250, browse: 0.7, cost: 24,
     look: { type: 'ash', leaf: '#4e7e3a', flower: '#f6f2e6', bloom: [2], fall: '#c8402a', deciduous: true, bark: '#6a5a4a' },
     desc: 'A rare tree of the Weald clay and a sign of ancient woodland. Its brown "chequer" berries were once sold in Sussex markets.' });
-  def({ key: 'birch', name: 'Silver birch', sci: 'Betula pendula', layer: 2, heightM: 22, moist: [0.15, 0.8], light: [0.6, 1],
+  def({ key: 'birch', barkStrip: 0.3, name: 'Silver birch', sci: 'Betula pendula', layer: 2, heightM: 22, moist: [0.15, 0.8], light: [0.6, 1],
     grow: 0.0058, spread: 0.014, radius: 7, life: 80, browse: 0.4, beaverFood: true, cost: 14,
     look: { type: 'alder', leaf: '#7aa452', fall: '#e8c83c', deciduous: true, bark: '#ece8e0' },
     desc: 'A pioneer with white bark. Its tiny winged seeds blow into open ground, and it lives fast and dies young.' });

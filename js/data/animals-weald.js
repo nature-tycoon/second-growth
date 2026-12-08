@@ -493,13 +493,32 @@ export default function buildWealdAnimals(def) {
       hint: 'Ponds and slow water connected to the river.' });
   }
 
+  // ------------------------------------------------------------------ Later arrivals
+  // (defined last: saves store each animal's species by its place in this list, so a species added
+  // later goes at the end or old farms reload with every animal after it shifted one along)
+  {
+    // The same species as Atlanta's (animals-atlanta.js): the same model, climbing and acorn caching.
+    // It comes in from the woods round about on its own once the farm has woodland with oaks and other
+    // seed trees, and in May-July strips bark from young broadleaves (stripsBark: its daily odds;
+    // sim/bark-stripping.js). No cull: wire tree guards spare a young tree.
+    const mastTree = (W, i) => W.catalog.plants[W.tree[i]]?.barkStrip ? 1 : 0.6; // (oak, maple, hornbeam: acorns, keys, nutlets)
+    def({ key: 'greysquirrel', stripsBark: 0.15, name: 'Grey squirrel', sci: 'Sciurus carolinensis', group: 'Mammals', move: 'tree',
+      speed: 1.4, hr: 12, max: 16, sources: ['N', 'E', 'W', 'S'], mig: 0.4, breed: [11, 3], litter: [2, 3], life: 5, mature: 0.6, // (litters in February and June)
+      suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 && !W.catalog.plants[W.tree[i]].conifer ? (0.4 + 0.6 * Math.min(1, W.nbCanopy[i])) * mastTree(W, i) : 0),
+      // (enough wood to hold them: a few hedgerow oaks don't; the woods growing up through the scrub do)
+      req: g => Math.min(1, Math.max(0, (g.forestTiles - 300) / 400)),
+      sprite: { kind: 'squirrel', len: 16, color: '#8c8780', belly: '#e4dfd4', show: 1.35 },
+      desc: 'Brought over from North America in the 1870s and let go on country estates, the grey squirrel is now in every wood in southern England, and the native red squirrel has been gone from Sussex for decades. Greys bury acorns and forget some, planting oaks, but in early summer they strip the bark off young oaks and maples for the sap beneath, stunting them or killing their tops.',
+      hint: 'They come by themselves once there is woodland with oaks. Wire tree guards keep them off young trees.' });
+  }
+
   return {
     groups: ['The herd', 'Mammals', 'Birds', 'Insects', 'Reptiles & amphibians', 'Fish'],
     names: {
       longhorn: ['longhorn', 'longhorns'], pony: ['Exmoor pony', 'Exmoor ponies'], tamworth: ['Tamworth pig', 'Tamworth pigs'], tauros: ['Tauros', 'Tauros cattle'],
       fallow: ['fallow deer', 'fallow deer'], reddeer: ['red deer', 'red deer'], roedeer: ['roe deer', 'roe deer'], bison: ['bison', 'bison'],
       beaver: ['beaver', 'beavers'], fox: ['fox', 'foxes'], badger: ['badger', 'badgers'], hare: ['brown hare', 'brown hares'], rabbit: ['rabbit', 'rabbits'],
-      vole: ['field vole', 'field voles'], dormouse: ['dormouse', 'dormice'], bat: ['barbastelle', 'barbastelles'],
+      vole: ['field vole', 'field voles'], greysquirrel: ['grey squirrel', 'grey squirrels'], dormouse: ['dormouse', 'dormice'], bat: ['barbastelle', 'barbastelles'],
       nightingale: ['nightingale', 'nightingales'], turtledove: ['turtle dove', 'turtle doves'], cuckoo: ['cuckoo', 'cuckoos'], jay: ['jay', 'jays'],
       woodpigeon: ['woodpigeon', 'woodpigeons'], woodpecker: ['great spotted woodpecker', 'great spotted woodpeckers'], stork: ['white stork', 'white storks'],
       heron: ['grey heron', 'grey herons'], kingfisher: ['kingfisher', 'kingfishers'], mallard: ['mallard', 'mallards'], buzzard: ['buzzard', 'buzzards'],
@@ -511,7 +530,7 @@ export default function buildWealdAnimals(def) {
     // how far each keeps from people on the trails and safari tracks (0..1)
     shy: {
       longhorn: 0, pony: 0.05, tamworth: 0, tauros: 0.2, fallow: 0.6, reddeer: 0.6, roedeer: 0.6, bison: 0.3, beaver: 0.7, fox: 0.6, badger: 0.8,
-      hare: 0.4, rabbit: 0.2, vole: 0.05, dormouse: 0.6, bat: 0.05, nightingale: 0.3, turtledove: 0.6, cuckoo: 0.4, jay: 0.5, woodpigeon: 0.1,
+      hare: 0.4, rabbit: 0.2, vole: 0.05, greysquirrel: 0.1, dormouse: 0.6, bat: 0.05, nightingale: 0.3, turtledove: 0.6, cuckoo: 0.4, jay: 0.5, woodpigeon: 0.1,
       woodpecker: 0.3, stork: 0.3, heron: 0.5, kingfisher: 0.4, mallard: 0.15, buzzard: 0.4, kite: 0.3, peregrine: 0.5, raven: 0.5, barnowl: 0.4,
       tawnyowl: 0.4, emperor: 0.2, dungbeetle: 0, bumblebee: 0, toad: 0.1, newt: 0.2, grasssnake: 0.5, seatrout: 0.3, roach: 0.1,
     },

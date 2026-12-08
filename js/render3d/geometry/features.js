@@ -271,4 +271,14 @@ export function treeGuard(lod = 0) {
   if (!lod) parts.push(at(prep(new THREE.BoxGeometry(0.014, H + 0.06, 0.014), 0x7a6450), R + 0.012, (H + 0.06) / 2 - 0.03, 0)); // (the stake)
   return merge(parts);
 }
+// Grey squirrels' bark stripping (sim/bark-stripping.js): a ragged patch of bare wood part way round
+// the trunk, pale cream when fresh. A unit open band (radius 1, y 0..1), scaled to the trunk where it's
+// drawn; v turns the patch to one of three sides, so neighbouring trees don't all show it the same way.
+export function barkStrip(v = 0) {
+  const g = new THREE.CylinderGeometry(1, 1, 1, 10, 2, true, v * 2.1, 3.6);
+  const pos = g.attributes.position, r = mulberry32(31 + v);
+  for (let k = 0; k < pos.count; k++) if (Math.abs(pos.getY(k)) > 0.4) pos.setY(k, pos.getY(k) * (0.55 + r() * 0.6)); // (torn, uneven edges)
+  g.translate(0, 0.5, 0);
+  return prep(g, 0xf2e6c8);
+}
 export function treeGuardFar() { return at(prep(new THREE.CylinderGeometry(0.085, 0.085, 0.3, 6, 1, true), 0xb8bfbb), 0, 0.15, 0); }

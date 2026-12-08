@@ -125,6 +125,9 @@
 //                 default FISH_DEPTH): at least its drawn body's height, so it never shows its back
 //   neckDip       false: a grazer that doesn't lower its neck to the grass (an elephant takes it with its
 //                 trunk); it keeps the old nod (render3d/animals/neck-dip.js)
+//   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
+//                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
+//                 England, not at home in America (sim/bark-stripping.js, decision 0067)
 //   antlerYear    [cast, clean, spread]: an antlered male's year, in days of the game year (0 = 1 March,
 //                 ten a month): he casts on `cast`, regrows in velvet and is clean and hard on `clean`,
 //                 each animal up to `spread` days later (young ones later still). Drawing, and whether

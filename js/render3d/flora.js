@@ -706,6 +706,14 @@ export class Flora {
           const x2 = cb * x1 + sb * pz, z2 = -sb * x1 + cb * pz;
           return [tx + x2, ty + ca * y1 - sa * z2, tz + sa * y1 + ca * z2];
         };
+        // a band of bark grey squirrels stripped (sim/bark-stripping.js): fresh and pale this summer, a
+        // darker scar for two years after; up the stem below the crown, where they strip pole-stage trees
+        if (inside && w.stripped[i] && !p.conifer) {
+          const s = w.stripped[i], v = Math.floor(hash2(x, y, 15) * 3), tone = (s === 3 ? 1.25 : s === 2 ? 0.85 : 0.6) * dim;
+          const trunkH = (shapeDef.trunkH ?? shapeDef.height * (shapeDef.fork ?? 0.62)) + (shapeDef.lift ?? 0), up = 0.4 + 0.3 * hash2(x, y, 16);
+          const r = (shapeDef.trunkR ?? 0.06) * (1 - 0.45 * up) * 1.05, tall = Math.min(trunkH * (0.16 + 0.1 * hash2(x, y, 17)), trunkH * (0.92 - up)); // (follows the stem's taper, below the first limb)
+          this.pool(`barkstrip:${v}`, () => G.barkStrip(v), this.bark, {}, null, 'lo').add(...onTree(0, up * trunkH, 0), r * sx, tall * sy, r * sz, rot, [tone, tone * 0.97, tone * 0.92], ex, ez);
+        }
         const bark = rgb(p.look.bark).map(c => c * dim);
         const key = `${p.look.type}:${p.key}:${v}:${shapeDef.lift ?? 0}`;
         const build = (lod = 0) => G.treeParts(shapeDef, 500 + v * 13 + p.id, lod);

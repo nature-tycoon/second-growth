@@ -42,7 +42,7 @@ check('Every climber on every map takes at most two of its kind to a tree; only 
   for (const b of BIOME_LIST) for (const d of mapCatalog(b.id).animals) {
     if (d.move !== 'tree') { assert.equal(d.behavior.climb, null, `${b.id}/${d.key}`); continue; }
     assert.equal(d.behavior.climb.cap, 2, `${b.id}/${d.key}`);
-    assert.equal(d.behavior.climb.ground > 0, ['graysquirrel', 'squirrel'].includes(d.key), `${b.id}/${d.key}`);
+    assert.equal(d.behavior.climb.ground > 0, ['graysquirrel', 'squirrel', 'greysquirrel'].includes(d.key), `${b.id}/${d.key}`);
   }
 });
 check('Six flying squirrels put in one tree of a nine-tree grove spread out, two to a tree', () => {
@@ -54,7 +54,7 @@ check('Six flying squirrels put in one tree of a nine-tree grove spread out, two
   for (let k = 0; k < 400; k++) { g.wildlife.update(0.05); const m = mostInATree(g, 'flyingsquirrel'); worst = Math.max(worst, m); over += m > 2; }
   assert.ok(worst <= 3 && over < 40, `two to a tree, a third only briefly (most ${worst}, over two in ${over}/400 samples)`);
 });
-for (const [label, key, map, tree] of [['Gray squirrels', 'graysquirrel', 'atlanta', 'whiteoak'], ['Douglas squirrels (PNW, in Douglas firs)', 'squirrel', 'pnw', 'fir']])
+for (const [label, key, map, tree] of [['Gray squirrels', 'graysquirrel', 'atlanta', 'whiteoak'], ['Douglas squirrels (PNW, in Douglas firs)', 'squirrel', 'pnw', 'fir'], ['Grey squirrels (Sussex, in oaks)', 'greysquirrel', 'weald', 'oak']])
 check(`${label} spend part of their time on the ground, drawn there, and in the trees, drawn up in them`, () => {
   const { g, out } = grove(key, 4, map, tree), w = g.world;
   const actors = new Actors(new THREE.Scene()), right = new THREE.Vector3(1, 0, 0);

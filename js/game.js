@@ -581,7 +581,7 @@ export class Game {
         a[i] = id;
       }
     }
-    for (let i = 0; i < w.n; i++) if (!w.tree[i]) w.guard[i] = 0; // (a guard only with its tree: a tree this version no longer has took it with it)
+    for (let i = 0; i < w.n; i++) if (!w.tree[i]) { w.guard[i] = 0; w.stripped[i] = 0; } // (a guard only with its tree: a tree this version no longer has took it with it)
     if (!data.world.arrays.lean?.b) assignGrowthLeans(w); // (a farm saved before leaning trees: growth leans from the land as it stands, no storm ones)
     else for (let i = 0; i < w.n; i++) if (!w.tree[i]) w.lean[i] = 0;
     w.structures = data.world.structures;

@@ -18,7 +18,7 @@ import { LAYER_NAMES } from '../data/plants.js';
 import { many, isMaleVariant, animalDef } from '../data/animals.js';
 import { passageGuide } from '../sim/bird-passage.js';
 import { CATEGORIES, PLANT_TABS, BRUSH_SIZES, listPrice } from '../tools.js';
-import { guardOffer } from '../sim/tree-guard.js';
+import { guardOffer, barkOffer } from '../sim/tree-guard.js';
 import { nestStatus } from '../sim/bird-nests.js';
 import { plantSuit, plantLimits } from '../sim/plants.js';
 import { disturbanceTileNote } from '../sim/disturbance.js';
@@ -973,7 +973,8 @@ export class UI {
     if (!tool) return;
     if (campaignOn(g)) this.buildToolbar(); // (the Habitat group may only now have a tool open)
     if (this.state.cat === 'features') this.renderToolPanel();
-    this.toast({ text: guardOffer(listPrice(g, tool)), kind: 'info', date: g.dateString(), life: 24000, loc: { x: j % w.w + 0.5, y: Math.floor(j / w.w) + 0.5 },
+    this.toast({ text: (g.flags.guardWhy === 'bark' ? barkOffer : guardOffer)(listPrice(g, tool)), // (squirrels, not beavers, may have brought it: sim/bark-stripping.js)
+      kind: 'info', date: g.dateString(), life: 24000, loc: { x: j % w.w + 0.5, y: Math.floor(j / w.w) + 0.5 },
       action: { label: 'Tree guard', run: () => { this.state.cat = ''; this.openCategory('features'); this.selectTool('guard'); } } });
   }
 
