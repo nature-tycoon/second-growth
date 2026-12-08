@@ -503,12 +503,12 @@ function surfacePatch(m, targets, from, at, o) {
     const g = h.object.geometry, P = g.attributes.position, f = [h.face.a, h.face.b, h.face.c];
     tri.set(A.fromBufferAttribute(P, f[0]), B.fromBufferAttribute(P, f[1]), C.fromBufferAttribute(P, f[2])).getBarycoord(h.point, bc);
     const w = [bc.x, bc.y, bc.z], mix = att => [0, 1, 2].map(k => f.reduce((sum, v, j) => sum + att.getComponent(v, k) * w[j], 0));
-    return { p: h.point.clone(), nrm: V(...mix(g.attributes.normal)).normalize(), col: g.attributes.color ? new THREE.Color(...mix(g.attributes.color)) : col('#808080') };
+    return { p: h.point.clone(), nrm: V(...mix(g.attributes.normal)).normalize(), col: g.attributes.color ? new THREE.Color(...mix(g.attributes.color)) : col('#808080'), coat: g.attributes.aCoat && [0, 1, 2].map(k => f.reduce((sum, v, j) => sum + g.attributes.aCoat.getComponent(v, k) * w[j], 0)).concat(g.attributes.aCoat.getW(f[0])) };
   };
   const mid = hit(at);
   if (!mid) return;
-  const N = mid.nrm, X = V(0, 1, 0).cross(N).normalize(), Y = N.clone().cross(X).normalize(); // (X across, Y up the surface)
-  const rings = m.seg(o.rings ?? 4), segs = m.seg(o.segs ?? 12), mark = col(o.color ?? '#ffffff'), pos = [], nrm = [], u = [], cols = [], idx = [], k = [];
+  const N = mid.nrm, X = (Math.abs(N.y) > 0.95 ? V(-1, 0, 0) : V(0, 1, 0)).cross(N).normalize(), Y = N.clone().cross(X).normalize(); // (X across, Y up the surface; on a surface facing straight up, Y runs back toward the tail)
+  const rings = m.seg(o.rings ?? 4), segs = m.seg(o.segs ?? 12), mark = col(o.color ?? '#ffffff'), pos = [], nrm = [], u = [], cols = [], idx = [], k = [], coats = [];
   for (let i = 0; i <= rings; i++) for (let j = 0; j < (i ? segs : 1); j++) {
     const f = i / rings, a = j / segs * Math.PI * 2, q = mid.p.clone().addScaledVector(X, Math.cos(a) * f * o.r[0]).addScaledVector(Y, Math.sin(a) * f * o.r[1]);
     const h = i ? hit(q.toArray()) : mid, bump = (1 - f * f) ** 2;
@@ -516,6 +516,7 @@ function surfacePatch(m, targets, from, at, o) {
     const v = h.p.clone().addScaledVector(h.nrm, (o.eps ?? 0.02) * (1 - f * 0.5) + (o.lift ?? 0) * bump);
     pos.push(v.x, v.y, v.z); nrm.push(h.nrm.x, h.nrm.y, h.nrm.z); u.push(f, a, cols.length); k.push(bump);
     cols.push(h.col.clone().lerp(mark, (o.strength ?? 0) * bump));
+    if (h.coat) coats.push(...h.coat);
   }
   const at0 = (i, j) => i ? 1 + (i - 1) * segs + (j % segs) : 0;
   for (let j = 0; j < segs; j++) idx.push(0, at0(1, j), at0(1, j + 1));
@@ -528,6 +529,44 @@ function surfacePatch(m, targets, from, at, o) {
   for (let v = 0; v < nm.count; v++) { const q = V(nm.getX(v), nm.getY(v), nm.getZ(v)).lerp(V(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]), 1 - k[v]).normalize(); nm.setXYZ(v, q.x, q.y, q.z); }
   const unitG = new THREE.BufferGeometry(); unitG.setAttribute('position', new THREE.Float32BufferAttribute(u, 3));
   m.add(g, new THREE.Matrix4(), uu => cols[Math.round(uu.z)], { ...o, paintGeo: unitG });
+  // (on a surface marked per pixel, the patch carries the surface's own coat coordinates, so spots and stripes run on over it)
+  if (coats.length === pos.length / 3 * 4) m.parts[m.parts.length - 1].setAttribute('aCoat', new THREE.BufferAttribute(new Float32Array(coats), 4));
+}
+
+// A tail that grows out of the rump, for every tailed mammal (model-pass s1, 2026-12-08): the body
+// running on, never a part pushed into it. pts[0] is the tail's root inside the body, wider than the
+// tail (rad[0]), so no end shows as it sways; it sways about the point where its line leaves the body's
+// surface (found by casting along it); and there, on the close-up model, the body itself swells softly
+// round the root (surfacePatch: the body's own colour, facing and coat at its rim), so the fur runs on
+// from the croup into the tail with no crease or step. o.fillet: [across, along the back, lift] in
+// tail radii (default [2.2, 3, 0.45]; 0 for none), its middle o.rise radii above the exit (default 0.6),
+// where the root's fur runs on up over the croup. o.root: for a tail whose pts[0] is on the rump's
+// surface, how far in toward the body's middle to root it (a point added there, 1.2 times as wide).
+// Other o as tube(). Returns the pivot it sways about.
+function rumpTail(m, pts, rad, paint, o = {}) {
+  const body = m.bodyGeo, fil = o.fillet ?? [2.2, 3, 0.45];
+  if (o.root && body) {
+    if (!body.boundingBox) body.computeBoundingBox();
+    const c = body.boundingBox.getCenter(V(0, 0, 0)), a = V(...pts[0]), d = c.sub(a).normalize();
+    pts = [a.addScaledVector(d, o.root).toArray(), ...pts];
+    rad = [Array.isArray(rad[0]) ? rad[0].map(v => v * 1.2) : rad[0] * 1.2, ...rad];
+  }
+  const r = Math.max(...[].concat(rad[1] ?? rad[0]));
+  let exit = null;
+  if (body) {
+    const mesh = new THREE.Mesh(body, RAY_MAT);
+    for (let i = 0; i + 1 < pts.length && !exit; i++) {
+      const a = V(...pts[i]), d = V(...pts[i + 1]).sub(a), len = d.length();
+      RAY.set(a, d.normalize()); RAY.far = len;
+      exit = RAY.intersectObject(mesh, false)[0]?.point ?? null;
+      RAY.far = Infinity;
+    }
+  }
+  const pivot = o.pivot ?? (exit ? exit.toArray() : pts[0]);
+  tube(m, pts, rad, paint, { ...o, part: P.TAIL, pivot });
+  if (exit && fil && m.close) surfacePatch(m, [body], pts[0], [exit.x, exit.y + r * (o.rise ?? 0.6), exit.z],
+    { r: [r * fil[0], r * fil[1]], lift: r * fil[2], rings: 4, segs: 12, eps: 0.004 * r });
+  return pivot; // (for a switch or tuft hung on the tail: it sways with it)
 }
 
 // Long hair hanging off a limb or a flank: thin tapering locks falling from points along a line
@@ -755,6 +794,7 @@ function quadruped(m, s, o) {
     rz0: H * 0.42 * W * (o.rumpW ?? 1), rz1: H * 0.41 * W, sag: H * (o.sag ?? 0.04), shoulderBulk: o.shoulderBulk ?? 0, fine: coat.coat ? o.coatFine ?? 1 : o.fine && !o.detail ? 2 : o.fine || false, // (a per-pixel coat needs only a smooth outline; coatFine: false keeps a small animal's plain one)
     tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0, hump: o.hump ?? 0, // (rumpW: the hindquarters that much narrower side to side, a bison's)
   }, coat);
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk as built and painted, for a tail grown out of it: rumpTail)
   if (o.extra) o.extra(m, { L, H, leg, by, W, coat });
   // legs: upper and lower segment, swinging from the hip
   const lc = o.legColor || shade(s.color, -0.2);
@@ -937,4 +977,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

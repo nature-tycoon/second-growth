@@ -1,5 +1,5 @@
 // Quadruped proportions and specialist big-mammal model builders.
-import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
+import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
 
 // Common palm civet: long, low and slim on short dark legs, grizzled grey-brown with faint rows of
 // dark spots and stripes down the back and flanks, a dark mask with white patches above and below
@@ -54,7 +54,7 @@ function civet(s) {
     tail: (m, b) => {
       const base = [-L * 0.42, b.by, 0], o = { part: P.TAIL, pivot: base };
       const p1 = [-L * 0.72, b.by - H * 0.42, 0], p2 = [-L * 1.05, b.by - H * 0.62, 0], p3 = [-L * 1.32, b.by - H * 0.45, 0];
-      tube(m, [base, p1, p2, p3], [H * 0.17, H * 0.15, H * 0.12, H * 0.07], u => tmp.copy(dk).multiplyScalar(1.1 + u.y * 0.25), { ...o, seg: 8, sub: 3 });
+      rumpTail(m, [base, p1, p2, p3], [H * 0.17, H * 0.15, H * 0.12, H * 0.07], u => tmp.copy(dk).multiplyScalar(1.1 + u.y * 0.25), { seg: 8, sub: 3 });
     },
   };
 }
@@ -131,8 +131,10 @@ function cattle(s, L, H0, leg0, by0) {
     tail: (m, b) => {
       // from the top of the rump, hanging close to the buttocks, a dark switch at the end
       const top = (bison ? 0.14 : 0.03) + 0.52 * (bison ? 0.72 : 0.98) * 0.62, base = [-L * 0.43, b.by + H * top, 0], end = [-L * 0.47, b.by - H * (bison ? 0.45 : 0.75), 0];
-      m.limb(base, end, H * 0.045, H * 0.025, s.color, { part: P.TAIL, pivot: base });
-      m.ell([end[0], end[1] - H * 0.08, 0], [H * 0.05, H * 0.13, H * 0.05], s.dark, { part: P.TAIL, pivot: base, lo: true });
+      // (grown out of the tail head, rumpTail: the switch hangs from where the tail leaves the rump)
+      const mid = [base[0] - L * 0.035, base[1] - H * 0.18, 0], o = { seg: 7, sub: 2, capRings: 2, root: H * 0.08, fillet: [2, 3.2, 0.5] };
+      const pivot = rumpTail(m, [base, mid, end], [H * 0.05, H * 0.04, H * 0.025], s.color, o);
+      m.ell([end[0], end[1] - H * 0.08, 0], [H * 0.05, H * 0.13, H * 0.05], s.dark, { part: P.TAIL, pivot, lo: true });
     },
   };
 }
@@ -821,8 +823,8 @@ const MAMMALS = {
         // a flat tail hanging from just under the rump's top down over the white rump: dark on the
         // outer side (all black on a black-tailed deer), white underneath against the rump
         const ty = 0.3 - (1 - dp), base = [-L * 0.44, b.by + H * ty, 0], pale = col('#f2ede4'), dark = col(s.tailTop || s.color); // (ty: under the rump's top, lower on a shallower body)
-        tube(m, [base, [-L * 0.47, b.by + H * (ty - 0.18 * tl), 0], [-L * (0.47 + 0.008 * tl), b.by + H * (ty - 0.38 * tl), 0]], [[H * 0.06 * tw, H * 0.085 * tw], [H * 0.055 * tw, H * 0.075 * tw], [H * 0.035 * tw, H * 0.04 * tw]],
-          u => tmp.copy(pale).lerp(dark, smooth(-0.45, 0.05, u.y) * (1 - fr * smooth(0.5, 0.85, Math.abs(u.z)))), { part: P.TAIL, pivot: base, sub: 3, seg: 8, capRings: 2, up: [-1, 0, 0] });
+        rumpTail(m, [base, [-L * 0.47, b.by + H * (ty - 0.18 * tl), 0], [-L * (0.47 + 0.008 * tl), b.by + H * (ty - 0.38 * tl), 0]], [[H * 0.06 * tw, H * 0.085 * tw], [H * 0.055 * tw, H * 0.075 * tw], [H * 0.035 * tw, H * 0.04 * tw]],
+          u => tmp.copy(pale).lerp(dark, smooth(-0.45, 0.05, u.y) * (1 - fr * smooth(0.5, 0.85, Math.abs(u.z)))), { sub: 2, seg: 8, capRings: 2, root: H * 0.06, fillet: [1.8, 2.6, 0.4] });
       } : (m, b) => {
         const pale = col(s.rump || shade(s.belly, 0.4)), dark = s.tailTop && col(s.tailTop);
         const top = dark ? u => tmp.copy(dark).lerp(pale, smooth(0, 0.3, u.x)) : pale;
@@ -946,14 +948,19 @@ const MAMMALS = {
         for (const side of [1, -1]) m.ell([hp[0] + hr[0] * 0.95, hp[1] - hr[1] * 0.2, side * hr[2] * 0.42], [hr[0] * 0.3, hr[1] * 0.1, hr[2] * 0.12], black, { ...hd, lo: true }); // dark muzzle line
       } : null,
       tail: (m, b) => {
-        const o = { part: P.TAIL, pivot: [-L * 0.42, b.by + H * 0.15, 0] };
+        // grown out of the rump below the topline (rumpTail), narrow at the root, bushing out along
+        // its length and carried low: a coyote's hangs to the hocks, a fox's brush runs longer and
+        // straighter; the tip painted on (black, or the red fox's white tailTip), never a ball
+        const tipC = col(s.tailTip || (fox ? '#1e1a18' : s.dark)), y = b.by, o = { sub: 2, seg: 9, capRings: 2 };
         if (fox) {
-          const brush = u => u.x < -0.75 ? black : u.y > 0.55 ? black : u.y < -0.4 ? rust : grad(s.color, s.belly)(u);
-          m.ell([-L * 0.62, b.by - H * 0.02, 0], [L * 0.28, H * 0.26, H * 0.26], grizzle(brush), { ...o, rot: [0, 0, 0.5] });
+          const brush = u => u.x > 0.78 ? black : u.y > 0.55 ? black : u.y < -0.4 ? rust : grad(s.color, s.belly)(u);
+          rumpTail(m, [[-L * 0.4, y + H * 0.1, 0], [-L * 0.47, y + H * 0.08, 0], [-L * 0.58, y - H * 0.06, 0], [-L * 0.72, y - H * 0.26, 0], [-L * 0.84, y - H * 0.4, 0], [-L * 0.9, y - H * 0.44, 0]],
+            [H * 0.17, H * 0.14, H * 0.2, H * 0.25, H * 0.22, H * 0.1], grizzle(brush), { ...o, seg: 7 });
           return;
         }
-        m.ell([-L * 0.58, b.by - H * 0.1, 0], [L * 0.24, H * 0.2, H * 0.2], grad(s.color, s.belly), { ...o, rot: [0, 0, 0.75] });
-        m.ell([-L * 0.72, b.by - H * 0.42, 0], [H * 0.17, H * 0.14, H * 0.14], s.dark, { ...o, lo: true });
+        const fur = grad(s.color, s.belly), tail = (u, p) => tmp.copy(fur(u)).lerp(tipC, smooth(0.5, 0.82, u.x));
+        rumpTail(m, [[-L * 0.4, y + H * 0.12, 0], [-L * 0.47, y + H * 0.1, 0], [-L * 0.54, y - H * 0.1, 0], [-L * 0.6, y - H * 0.38, 0], [-L * 0.65, y - H * 0.66, 0], [-L * 0.67, y - H * 0.88, 0]],
+          [H * 0.17, H * 0.14, H * 0.17, H * 0.19, H * 0.15, H * 0.05], tail, o);
       },
     };
   },
@@ -1102,26 +1109,31 @@ const MAMMALS = {
       },
       tail: (m, b) => {
         const base = [-L * 0.42, b.by + H * 0.15, 0], o = { part: P.TAIL, pivot: base };
-        if (s.bobtail) { m.ell([-L * 0.47, b.by + H * 0.22, 0], [H * 0.2, H * 0.12, H * 0.12], s.color, { ...o, rot: [0, 0, 0.5] }); return; }
+        if (s.bobtail) {
+          // a bobcat's short tail: out of the rump below the topline, curving down, black on top at the tip, white under it
+          const bob = u => u.y < -0.2 ? col(s.belly) : u.x > 0.35 && u.y > 0.1 ? col(s.dark) : col(s.color);
+          rumpTail(m, [[-L * 0.39, b.by + H * 0.16, 0], [-L * 0.46, b.by + H * 0.17, 0], [-L * 0.52, b.by + H * 0.1, 0], [-L * 0.55, b.by - H * 0.02, 0]], [H * 0.13, H * 0.11, H * 0.1, H * 0.07], bob, { sub: 2, seg: 9, capRings: 2 });
+          return;
+        }
         if (plain) {
           // a cougar's: long and of even width, sloping back and down from the rump in one easy line,
           // its dark tip low behind the hind feet
           // (it starts inside the rump, a little wider, and leaves the back of it below the top line,
           // so it grows out of the body without a mound over the root)
           const r = H * 0.09, tip = (u, p) => tmp.copy(col(s.color)).lerp(dk, smooth(-L * 0.78, -L * 0.84, p.x));
-          tube(m, [[-L * 0.38, b.by + H * 0.02, 0], [-L * 0.46, b.by - H * 0.05, 0], [-L * 0.52, b.by - H * 0.24, 0], [-L * 0.6, b.by - H * 0.52, 0], [-L * 0.7, b.by - H * 0.83, 0], [-L * 0.8, b.by - H * 1.03, 0], [-L * 0.87, b.by - H * 1.08, 0]],
-            [r * 1.5, r * 1.3, r * 1.08, r, r, r, r * 0.92], tip, { ...o, sub: 5, seg: 14 });
+          rumpTail(m, [[-L * 0.38, b.by + H * 0.02, 0], [-L * 0.46, b.by - H * 0.05, 0], [-L * 0.52, b.by - H * 0.24, 0], [-L * 0.6, b.by - H * 0.52, 0], [-L * 0.7, b.by - H * 0.83, 0], [-L * 0.8, b.by - H * 1.03, 0], [-L * 0.87, b.by - H * 1.08, 0]],
+            [r * 1.5, r * 1.3, r * 1.08, r, r, r, r * 0.92], tip, { sub: 5, seg: 14 });
           return;
         }
         const tl = s.clouds ? 1.45 : s.spotted ? 0.85 : s.stocky ? 0.72 : 1;
         const r = H * (s.clouds ? 0.18 : lion ? 0.065 : 0.105);
         const end = [-L * (0.42 + 0.53 * tl), b.by - H * (s.clouds ? 0.32 : 0.2), 0];
         const paint = s.clouds ? ring(4.5, 0.85) : s.spotted ? ring(3, 0.65) : s.cheetah ? ring(4, 0.65) : s.color;
-        tube(m, [base, [-L * (0.42 + 0.15 * tl), b.by - H * 0.08, 0],
+        const pivot = rumpTail(m, [base, [-L * (0.42 + 0.15 * tl), b.by - H * 0.08, 0],
           [-L * (0.42 + 0.32 * tl), b.by - H * 0.35, 0],
           [-L * (0.42 + 0.45 * tl), b.by - H * 0.36, 0], end],
-          [r, r * 0.98, r * 0.9, r * 0.8, r * 0.65], paint, { ...o, sub: 5, seg: 12 });
-        if (lion) m.ell(end, [r * 1.9, r * 1.05, r * 1.15], s.dark, { ...o, rot: [0, 0, 0.35] });
+          [r, r * 0.98, r * 0.9, r * 0.8, r * 0.65], paint, { sub: 4, seg: 12, root: H * 0.1 });
+        if (lion) m.ell(end, [r * 1.9, r * 1.05, r * 1.15], s.dark, { ...o, pivot, rot: [0, 0, 0.35] });
 
       },
     };
@@ -1173,7 +1185,7 @@ const MAMMALS = {
       },
       tail: (m, b) => {
         const base = [-L * 0.4, b.by - H * 0.06, 0];
-        tube(m, [base, [-L * 0.57, b.by - H * 0.12, 0], [-L * 0.77, b.by - H * 0.24, 0], [-L * 0.97, b.by - H * 0.23, 0]], [[H * 0.22, H * 0.28], [H * 0.13, H * 0.2], [H * 0.07, H * 0.12], [H * 0.018, H * 0.025]], s.color, { part: P.TAIL, pivot: base, sub: 8, seg: 14, capRings: 6, capLen: 1.9 });
+        rumpTail(m, [base, [-L * 0.57, b.by - H * 0.12, 0], [-L * 0.77, b.by - H * 0.24, 0], [-L * 0.97, b.by - H * 0.23, 0]], [[H * 0.22, H * 0.28], [H * 0.13, H * 0.2], [H * 0.07, H * 0.12], [H * 0.018, H * 0.025]], s.color, { sub: 8, seg: 14, capRings: 6, capLen: 1.9 });
       },
     };
   },
@@ -1205,10 +1217,10 @@ const MAMMALS = {
         // (the body running on: rooted well inside the rump as wide as the rump's end, then bushy past
         // the middle, a little darker than the body, carried low and drooping)
         const base = [-L * 0.3, b.by - H * 0.04, 0];
-        tube(m, [base, [-L * 0.47, b.by - H * 0.03, 0], [-L * 0.6, b.by - H * 0.12, 0], [-L * 0.74, b.by - H * 0.3, 0], [-L * 0.87, b.by - H * 0.5, 0], [-L * 0.96, b.by - H * 0.6, 0]],
+        rumpTail(m, [base, [-L * 0.47, b.by - H * 0.03, 0], [-L * 0.6, b.by - H * 0.12, 0], [-L * 0.74, b.by - H * 0.3, 0], [-L * 0.87, b.by - H * 0.5, 0], [-L * 0.96, b.by - H * 0.6, 0]],
           [[H * 0.26, H * 0.24], [H * 0.21, H * 0.19], [H * 0.22, H * 0.21], [H * 0.29, H * 0.28], [H * 0.27, H * 0.26], [H * 0.21, H * 0.21]], // (ending in a long rounded cap, below: no nub)
           (u, p) => tailC.copy(col(s.color)).lerp(col(shade(s.color, -0.12)), smooth(-L * 0.45, -L * 0.65, p.x)), // (the coat's colour at the root, so no seam, darkening along it)
-          { part: P.TAIL, pivot: base, sub: 8, seg: 14 });
+          { sub: 8, seg: 14 });
       },
     };
   },
@@ -1399,8 +1411,8 @@ const MAMMALS = {
         const hair = u => tmp.copy(dark).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(u.y * 7 + u.x * 3)));
         // (the fan is the tail's own top, broad side to side and bay fading into the dark hair: a ball there read as stuck on)
         const fan = u => u.x < -0.5 ? tmp.copy(light).lerp(dark, smooth(-0.85, -0.55, u.x)) : hair(u);
-        tube(m, [[base[0] + H * 0.06, base[1] + H * 0.02, 0], [-L * 0.5, b.by + H * 0.05, 0], [-L * 0.53, b.by - H * 0.45, 0], [-L * 0.53, b.by - H * 0.95, 0]], [[H * 0.07, H * 0.12], [H * 0.1, H * 0.12], [H * 0.12, H * 0.085], [H * 0.05, H * 0.035]], fan, { ...o, up: [1, 0, 0], sub: 5, seg: 10 });
-      } : (m, b) => { const base = [-L * 0.46, b.by + H * 0.25, 0]; m.limb(base, [-L * 0.55, b.by - H * 0.35, 0], H * 0.04, H * 0.03, s.color, { part: P.TAIL, pivot: base }); m.ell([-L * 0.56, b.by - H * 0.45, 0], [H * 0.06, H * 0.13, H * 0.06], s.dark, { part: P.TAIL, pivot: base, lo: true }); },
+        rumpTail(m, [[base[0] + H * 0.06, base[1] + H * 0.02, 0], [-L * 0.5, b.by + H * 0.05, 0], [-L * 0.53, b.by - H * 0.45, 0], [-L * 0.53, b.by - H * 0.95, 0]], [[H * 0.07, H * 0.12], [H * 0.1, H * 0.12], [H * 0.12, H * 0.085], [H * 0.05, H * 0.035]], fan, { up: [1, 0, 0], sub: 5, seg: 10 });
+      } : (m, b) => { const pivot = rumpTail(m, [[-L * 0.46, b.by + H * 0.25, 0], [-L * 0.52, b.by - H * 0.05, 0], [-L * 0.55, b.by - H * 0.35, 0]], [H * 0.045, H * 0.035, H * 0.03], s.color, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 }); m.ell([-L * 0.56, b.by - H * 0.45, 0], [H * 0.06, H * 0.13, H * 0.06], s.dark, { part: P.TAIL, pivot, lo: true }); },
     };
   },
   // Wildebeest: a front-heavy antelope with high shoulders and a sloping back, a long, broad,
@@ -1482,9 +1494,8 @@ const MAMMALS = {
         m.noseAt = at(1.0, 0.12).slice(0, 2); m.browAt = at(0.2, -0.02).slice(0, 2); // (review tools)
       },
       tail: (m, b) => {
-        const base = [-L * 0.46, b.by + H * 0.08, 0];
-        m.limb(base, [-L * 0.52, b.by - H * 0.3, 0], H * 0.04, H * 0.035, s.color, { part: P.TAIL, pivot: base });
-        m.limb([-L * 0.52, b.by - H * 0.3, 0], [-L * 0.53, b.by - H * 0.75, 0], H * 0.06, H * 0.03, s.dark, { part: P.TAIL, pivot: base }); // long black switch
+        const pivot = rumpTail(m, [[-L * 0.46, b.by + H * 0.08, 0], [-L * 0.5, b.by - H * 0.1, 0], [-L * 0.52, b.by - H * 0.3, 0]], [H * 0.045, H * 0.04, H * 0.035], s.color, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 });
+        m.limb([-L * 0.52, b.by - H * 0.3, 0], [-L * 0.53, b.by - H * 0.75, 0], H * 0.06, H * 0.03, s.dark, { part: P.TAIL, pivot }); // long black switch
       },
     };
   },
@@ -1571,8 +1582,7 @@ const MAMMALS = {
       },
       tail: (m, b) => {
         // a thin tail to the hocks ending in a black switch
-        const pivot = [-L * 0.45, b.by + H * 0.1, 0];
-        m.limb(pivot, [-L * 0.5, b.by - H * 0.3, 0], H * 0.035, H * 0.025, s.color, { part: P.TAIL, pivot });
+        const pivot = rumpTail(m, [[-L * 0.45, b.by + H * 0.1, 0], [-L * 0.48, b.by - H * 0.1, 0], [-L * 0.5, b.by - H * 0.3, 0]], [H * 0.04, H * 0.03, H * 0.025], s.color, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 });
         m.limb([-L * 0.5, b.by - H * 0.3, 0], [-L * 0.51, b.by - H * 0.62, 0], H * 0.045, H * 0.018, s.dark, { part: P.TAIL, pivot });
       },
     };
@@ -1590,7 +1600,7 @@ const MAMMALS = {
         const ring = u => (Math.sin(u.y * 14) > 0 ? col('#2a241e') : col('#4a4034'));
         for (const side of [1, -1]) { const b0 = [hp[0] - hr[0] * 0.2, hp[1] + hr[1] * 0.8, side * hr[2] * 0.3], b1 = [b0[0] - H * 0.14, b0[1] + H * 0.36, side * hr[2] * 0.4], b2 = [b1[0] + H * 0.02, b1[1] + H * 0.14, side * hr[2] * 0.3]; m.limb(b0, b1, H * 0.035, H * 0.026, ring, hd); m.limb(b1, b2, H * 0.026, H * 0.01, '#2a241e', { ...hd, caps: false }); }
       },
-      tail: (m, b) => m.ell([-L * 0.47, b.by + H * 0.1, 0], [H * 0.05, H * 0.14, H * 0.05], s.dark, { part: P.TAIL, pivot: [-L * 0.45, b.by + H * 0.2, 0] }),
+      tail: (m, b) => rumpTail(m, [[-L * 0.45, b.by + H * 0.2, 0], [-L * 0.475, b.by + H * 0.05, 0], [-L * 0.48, b.by - H * 0.06, 0]], [H * 0.05, H * 0.05, H * 0.03], s.dark, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 }),
     };
   },
   // Impala: reddish and two-toned, the ram with long lyre-shaped horns, black tufts on the rump.
@@ -1617,7 +1627,7 @@ const MAMMALS = {
           tube(m, pts, [H * 0.052, H * 0.047, H * 0.034, H * 0.018, H * 0.003], (u, p) => Math.sin((p.y - hp[1]) / H * 85) > 0.3 ? col('#40362c') : col('#25211c'), { ...hd, sub: 8, seg: 10 });
         }
       } : null,
-      tail: (m, b) => m.ell([-L * 0.48, b.by + H * 0.12, 0], [H * 0.05, H * 0.16, H * 0.07], s.belly, { part: P.TAIL, pivot: [-L * 0.45, b.by + H * 0.2, 0] }),
+      tail: (m, b) => rumpTail(m, [[-L * 0.45, b.by + H * 0.2, 0], [-L * 0.48, b.by + H * 0.06, 0], [-L * 0.49, b.by - H * 0.06, 0]], [[H * 0.05, H * 0.07], [H * 0.06, H * 0.075], [H * 0.04, H * 0.05]], s.belly, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 }),
     };
   },
   // Cape buffalo: heavy and black, with a massive boss of horn that sweeps down and hooks up.
@@ -1636,7 +1646,7 @@ const MAMMALS = {
           m.limb(b0, b1, H * 0.09, H * 0.065, '#8c826e', hd); m.limb(b1, b2, H * 0.065, H * 0.015, '#5a5446', { ...hd, caps: false });
         }
       },
-      tail: (m, b) => { const base = [-L * 0.46, b.by + H * 0.15, 0]; m.limb(base, [-L * 0.52, b.by - H * 0.5, 0], H * 0.035, H * 0.03, s.color, { part: P.TAIL, pivot: base }); m.ell([-L * 0.52, b.by - H * 0.56, 0], [H * 0.05, H * 0.1, H * 0.05], s.dark, { part: P.TAIL, pivot: base, lo: true }); },
+      tail: (m, b) => { const pivot = rumpTail(m, [[-L * 0.46, b.by + H * 0.15, 0], [-L * 0.5, b.by - H * 0.15, 0], [-L * 0.52, b.by - H * 0.5, 0]], [H * 0.045, H * 0.035, H * 0.03], s.color, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 }); m.ell([-L * 0.52, b.by - H * 0.56, 0], [H * 0.05, H * 0.1, H * 0.05], s.dark, { part: P.TAIL, pivot, lo: true }); },
     };
   },
   // Warthog: a wide flat face with warts and curling tusks, a bristly mane, and the tail held straight up.
@@ -1665,7 +1675,7 @@ const MAMMALS = {
       H, leg, hip: -0.16, shoulder: 0.16, chest: 1.1, haunch: 0.8, legR0: H * 0.13, legR1: H * 0.065, legColor: shade(s.color, -0.1), neckR: H * 0.32, dots: [s.dark, 6, 0.26], // (heavy shoulders, but slender legs)
       head: [L * 0.54, by + H * 0.35], headR: [H * 0.36, H * 0.3, H * 0.28], snout: H * 0.28, muzzle: '#2a2420',
       ears: 'round', ear: H * 0.26, earColor: shade(s.color, -0.1),
-      tail: (m, b) => { const base = [-L * 0.44, b.by, 0]; m.limb(base, [-L * 0.55, b.by - H * 0.4, 0], H * 0.07, H * 0.09, s.dark, { part: P.TAIL, pivot: base }); },
+      tail: (m, b) => rumpTail(m, [[-L * 0.44, b.by + H * 0.05, 0], [-L * 0.5, b.by - H * 0.15, 0], [-L * 0.55, b.by - H * 0.4, 0]], [H * 0.075, H * 0.08, H * 0.09], s.dark, { sub: 2, seg: 7, capRings: 2, root: H * 0.1 }),
     };
   },
   // Black rhino: a broad shoulder saddle, tapered pillar legs and a browsing lip.
@@ -1695,9 +1705,8 @@ const MAMMALS = {
         }
       },
       tail: (m, b) => {
-        const base = [-L * 0.45, b.by + H * 0.14, 0];
-        tube(m, [base, [-L * 0.52, b.by - H * 0.08, 0], [-L * 0.52, b.by - H * 0.29, 0]], [H * 0.04, H * 0.029, H * 0.014], s.color, { part: P.TAIL, pivot: base, sub: 6 });
-        m.ell([-L * 0.52, b.by - H * 0.31, 0], [H * 0.028, H * 0.06, H * 0.028], s.dark, { part: P.TAIL, pivot: base, lo: true });
+        const pivot = rumpTail(m, [[-L * 0.45, b.by + H * 0.14, 0], [-L * 0.52, b.by - H * 0.08, 0], [-L * 0.52, b.by - H * 0.29, 0]], [H * 0.04, H * 0.029, H * 0.014], s.color, { sub: 4, root: H * 0.08 });
+        m.ell([-L * 0.52, b.by - H * 0.31, 0], [H * 0.028, H * 0.06, H * 0.028], s.dark, { part: P.TAIL, pivot, lo: true });
       },
     };
   },
@@ -1730,9 +1739,8 @@ const MAMMALS = {
         }
       },
       tail: (m, b) => {
-        const base = [-L * 0.46, b.by, 0];
-        tube(m, [base, [-L * 0.51, b.by - H * 0.42, 0], [-L * 0.53, b.by - H * 0.9, 0]], [H * 0.035, H * 0.025, H * 0.018], s.color, { part: P.TAIL, pivot: base, sub: 6 });
-        m.ell([-L * 0.53, b.by - H * 1.0, 0], [H * 0.05, H * 0.14, H * 0.045], '#1e1612', { part: P.TAIL, pivot: base });
+        const pivot = rumpTail(m, [[-L * 0.46, b.by, 0], [-L * 0.51, b.by - H * 0.42, 0], [-L * 0.53, b.by - H * 0.9, 0]], [H * 0.035, H * 0.025, H * 0.018], s.color, { sub: 4, root: H * 0.08 });
+        m.ell([-L * 0.53, b.by - H * 1.0, 0], [H * 0.05, H * 0.14, H * 0.045], '#1e1612', { part: P.TAIL, pivot });
       },
     };
   },
@@ -1774,9 +1782,8 @@ const MAMMALS = {
         }
       },
       tail: (m, b) => {
-        const base = [-L * 0.46, b.by + H * 0.2, 0];
-        tube(m, [base, [-L * 0.5, b.by - H * 0.12, 0], [-L * 0.51, b.by - H * 0.5, 0]], [H * 0.035, H * 0.026, H * 0.016], s.color, { part: P.TAIL, pivot: base, sub: 6 });
-        m.ell([-L * 0.51, b.by - H * 0.55, 0], [H * 0.035, H * 0.085, H * 0.03], s.dark, { part: P.TAIL, pivot: base });
+        const pivot = rumpTail(m, [[-L * 0.46, b.by + H * 0.2, 0], [-L * 0.5, b.by - H * 0.12, 0], [-L * 0.51, b.by - H * 0.5, 0]], [H * 0.035, H * 0.026, H * 0.016], s.color, { sub: 4, root: H * 0.08 });
+        m.ell([-L * 0.51, b.by - H * 0.55, 0], [H * 0.035, H * 0.085, H * 0.03], s.dark, { part: P.TAIL, pivot });
       },
     };
   },

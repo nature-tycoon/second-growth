@@ -79,7 +79,7 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
   roots leave the skull (the deer's did after s7's shorter skull).
 - **A tail is the body running on, not a part pushed into it** (newt, weald-fixes s5): a separate tail tube's root is never wider or deeper than the body where it enters; for amphibians and lizards loft trunk and tail as one skin.
 - **Parts grow out of the body.** A tail leaves the rump below the topline, thick at the root, with no
-  mound over it. A neck leaves the top of the chest; no long, drooping neck.
+  mound over it; build it with `rumpTail` (rooted inside, the croup swelling softly into it on the close-up), never an ellipsoid or limb stuck on, and paint a dark or white tip on rather than adding a ball. A neck leaves the top of the chest; no long, drooping neck.
 - **Head carried as the animal carries it,** small moves only. A big move of the head made the neck
   look absurd.
 - **Eyes are the face.** Set them forward where the photos put them, sunk, under a brow ridge (as the
