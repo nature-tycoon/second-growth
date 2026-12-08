@@ -134,6 +134,13 @@ export class WildlifePopulation {
       // The spawning run uses qualifying creek tiles, rather than the ordinary capacity rule.
       if (def.special === 'salmon') { st.salmonHabitat = salmonHabitat; K = salmonHabitat / def.hr; }
       st.K = Math.min(def.max, K);
+      // fewer where a predator it dreads lives (greys in a pine marten's wood keep to the ground and
+      // breed less), on top of what it kills: the whole cut once one is here (a marten's range is
+      // bigger than the farm)
+      if (def.fewerWith) for (const pk in def.fewerWith) {
+        const p = this.game.catalog.animal[pk];
+        if (p && this.state[p.index].pop > 0) st.K *= 1 - def.fewerWith[pk];
+      }
       if (def.index % 6 === 5) yield;
     }
     this.sharePrey();

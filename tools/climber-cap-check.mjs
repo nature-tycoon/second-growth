@@ -38,11 +38,11 @@ function grove(key, n = 6, map = 'atlanta', tree = 'whiteoak') {
   return { g, out };
 }
 
-check('Every climber on every map takes at most two of its kind to a tree; only tree squirrels go down (not the flying squirrel)', () => {
+check('Every climber on every map takes at most two of its kind to a tree; only tree squirrels and the pine marten go down (not the flying squirrel)', () => {
   for (const b of BIOME_LIST) for (const d of mapCatalog(b.id).animals) {
     if (d.move !== 'tree') { assert.equal(d.behavior.climb, null, `${b.id}/${d.key}`); continue; }
     assert.equal(d.behavior.climb.cap, 2, `${b.id}/${d.key}`);
-    assert.equal(d.behavior.climb.ground > 0, ['graysquirrel', 'squirrel', 'greysquirrel'].includes(d.key), `${b.id}/${d.key}`);
+    assert.equal(d.behavior.climb.ground > 0, ['graysquirrel', 'squirrel', 'greysquirrel', 'pinemarten'].includes(d.key), `${b.id}/${d.key}`);
   }
 });
 check('Six flying squirrels put in one tree of a nine-tree grove spread out, two to a tree', () => {

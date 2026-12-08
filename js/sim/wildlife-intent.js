@@ -4,6 +4,7 @@
 
 import { T, isWater, clamp, DAYS_PER_YEAR, lifeAge } from '../config.js';
 import { cap, preyFor, isMaleVariant } from '../data/animals.js';
+import { huntHunger } from '../data/animal-activity.js';
 import { predationCatchChance, preyCover } from './ecological-pressure.js';
 import { animalRadius } from './animal-positioning.js';
 import { huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
@@ -45,6 +46,9 @@ const travelCorridor = (w, a, def, map, j) => !w.fire[j] && passable(w, j, a) &&
   (map[j] > 0.04 || (a.move !== 'ground' && isWater(w.terrain[j])) ||
     (a.move === 'ground' && !def.reef && !isWater(w.terrain[j])));
 
+// A climbing hunter up in the canopy whose prey is on the ground goes down for it (startHunt).
+const climbDown = (a, b) => a.move === 'tree' && b.move !== 'tree';
+
 export class WildlifeIntent {
   startHunt(a, def, diet = preyFor(def, this.game), reach = 12, only = null) {
     if (!canStartHunt(a) || !diet) return false;
@@ -54,15 +58,19 @@ export class WildlifeIntent {
     const stalker = a.move !== 'fly' && huntStyle(def).closeIn > 0;
     for (const b of this.agents) {
       if (!preySet.has(b.sp) || b.leaving || insideNest(b) || (only && !only(b))) continue; // (a bird inside its nest hole is out of reach: bird-nests.js)
-      if (!canHuntPrey(this, a, def, b) || this.huntBlocked(a, def, b)) continue;
+      if (!canHuntPrey(this, a, def, b) || this.huntBlocked(a, def, b, climbDown(a, b) ? 'ground' : a.move)) continue;
       // (one it just let go counts as twice as far for a few days: it goes after another if there is one, decision 0026)
-      let d = ((b.x - a.x) ** 2 + (b.y - a.y) ** 2) * (b.id === a.huntCool && a.age < a.huntCoolUntil ? 4 : 1);
+      const raw = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      if (raw >= reach * reach) continue; // (the weightings below rank prey; none of them stretches the reach)
+      let d = raw * (b.id === a.huntCool && a.age < a.huntCoolUntil ? 4 : 1);
       // A cat that stalks needs cover to get close: prey out on open short grass counts as up to
       // twice as far, so it hunts where the grass, brush or trees let it creep in (decision 0037).
       if (stalker && d < bd) d *= (2 - stalkCoverAt(this.game.world, a, b)) ** 2;
       // A hunter keeps an eye out for the kind of prey it last caught (a search image), so prey that
       // has become rare here is passed over for the common kind: other kinds count as 1.5× as far.
       if (a.searchImage != null && b.sp !== a.searchImage && diet.length > 1) d *= 2.25;
+      // (prey it seeks out first, huntsFirst: a pine marten after grey squirrels in its woods, counts as half as far)
+      if (def.huntsFirst?.includes(this.game.catalog.animals[b.sp].key)) d *= 0.25;
       if (d < bd) { bd = d; best = b; }
     }
     if (best) {
@@ -72,6 +80,8 @@ export class WildlifeIntent {
       const perched = a.move === 'fly' && !a.flying;
       if (a.move === 'fly') { a.flying = !huntStyle(def).grounded; if (!a.flying) a.alt = 0; }
       a.forage = null; a.forageGoal = null;
+      // (a climber up in the trees goes down the trunk after prey on the ground: a pine marten)
+      if (climbDown(a, best)) { a.move = 'ground'; a.gapTo = null; a.climb = null; }
       beginHunt(this, a, def, best);
       if (perched) a.hunt.perch = true; // (a raptor watching from a perch drops straight on its prey)
       // (a second try at prey it just let go starts with a stalk or an approach, not a sprint from standing: decision 0026)
@@ -82,11 +92,13 @@ export class WildlifeIntent {
 
   // The way to this prey is shut: the next step toward it is ground the hunter can't cross, or (for
   // water hunters: caiman, anaconda, giant otter, which strike from the water's edge) too far from water.
-  huntBlocked(a, def, b) {
+  // (mode: how the hunter moves now; a climber may be up in the canopy or down on the ground)
+  huntBlocked(a, def, b, mode = a.move) {
     if (a.move === 'fly') return false;
     const w = this.game.world, x = Math.floor(a.x + Math.sign(b.x - a.x) * 0.3), y = Math.floor(a.y + Math.sign(b.y - a.y) * 0.3);
     if (!w.inb(x, y)) return false;
     const j = w.idx(x, y);
+    if (def.move === 'tree') return !passable(w, j, { key: def.key, move: mode });
     // (snakes that hunt on land, the boa and rat and garter snakes, aren't held to the water; huntsAshore
     // says the same for the garter snake in its own data)
     return !passable(w, j, def) || (a.move === 'semi' && !def.huntsAshore && def.behavior.activity?.atWater !== false && w.distWater[j] > 2);
@@ -156,6 +168,9 @@ export class WildlifeIntent {
     }
     if (!canHuntPrey(this, a, def, b)) { a.state = 'idle'; a.wait = 1; endHunt(a); return; }
     if (a.move === 'fly' && !huntStyle(def).grounded && a.alt < 1) a.alt = Math.min(1, a.alt + dt * 2); // (a soaring hawk starts from higher up)
+    // (a climbing hunter on the ground goes up the trunk after prey in the trees, as a pine marten
+    // follows a grey squirrel up: from a tree tile it climbs and the chase goes on through the crowns)
+    if (def.move === 'tree' && a.move === 'ground' && b.move === 'tree' && passable(this.game.world, this.game.world.idx(Math.floor(a.x), Math.floor(a.y)), { key: def.key, move: 'tree' })) a.move = 'tree';
     // (the way is shut, say the prey has taken to the water: it lets it go, easing off if running)
     if (a.hunt?.phase !== 'ease' && this.huntBlocked(a, def, b)) { letGo(this, a, def, b, sp); return; }
     // approach, stalk or circle, then rush (animal-life.js); the catch is decided on contact
@@ -322,6 +337,12 @@ export class WildlifeIntent {
     if (restChoose(this, a, def)) return; // grazers lie down to chew the cud, horses doze, pigs lie flat (lying-rest.js)
     if (finishCrossing(this, a, def)) return; // (a primate on the ground part way to the next tree goes on to it: canopy-links.js)
     if (acornChoose(this, a, def)) return; // jays and squirrels in the acorn months carry one off to bury (acorn-caching.js)
+    // (a hungry climbing hunter, a pine marten, goes hunting before it thinks about which tree to be in:
+    // on the ground climberChoose would always send it back up or off on a forage hop)
+    // Up in the canopy it looks first for prey up there with it (grey squirrels), then goes down.
+    if (def.move === 'tree' && !a.leaving && a.hunger >= huntHunger(def) && preyFor(def, this.game) &&
+      (a.move === 'tree' && this.paced() && this.startHunt(a, def, preyFor(def, this.game), 10, b => b.move === 'tree') ||
+        this.paced() && this.startHunt(a, def, preyFor(def, this.game), 24) || prowl(this, a, def))) return; // (it ranges wide through its wood at night: 24 tiles)
     if (climberChoose(this, a, def)) return; // climbers: room in the tree, and squirrels down to the ground (climbers.js)
     // A newly formed family supersedes an old independent roaming trip.
     if (def.herd && a.trip != null && (this.herdLeader(a) !== a || def.familyHerd && inRut(this.game) && isMaleVariant(def, a))) a.trip = null;

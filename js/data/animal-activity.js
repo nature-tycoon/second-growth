@@ -1,3 +1,4 @@
+import { trait } from './animal-kinds.js';
 // How a hunter shares its time between hunting, resting and its own activities (decision 0014).
 // hungry: sim-days after a meal ends before it hunts in earnest; search: days after which it starts
 // moving toward prey; rest: the chance a fed animal lies up at a decision, for `bout` days; digest:
@@ -16,7 +17,7 @@ export function activityProfileFor(def) {
   // Big cats rest most of the day and hunt every few days (lions rest 18–20 hours a day).
   if (BIG_CATS.has(def.key)) return { ...DEFAULT, hungry: 8, search: 6, rest: 0.8, fed: 8, bout: [1.5, 3], digest: 2, seek: true };
   if (def.key === 'cheetah') return { ...DEFAULT, hungry: 6, search: 4, rest: 0.6, fed: 6, bout: [1, 2.5], digest: 1.5, seek: true };
-  if (MID.has(def.key)) return { ...DEFAULT, hungry: 7, search: 5, rest: 0.55, fed: 7, bout: [1, 2.5], digest: 1, seek: true };
+  if (MID.has(def.key) || trait(def, 'midHunter')) return { ...DEFAULT, hungry: 7, search: 5, rest: 0.55, fed: 7, bout: [1, 2.5], digest: 1, seek: true };
   // Raptors and owls: a fed red-tail circles high for long spells; others sit on a perch.
   if (def.move === 'fly' && ['raptor', 'owl'].includes(def.sprite.kind))
     return { ...DEFAULT, hungry: 7, search: 5, rest: 0.4, fed: 7, bout: [1, 2], digest: 1, soar: def.soar ? 0.7 : 0, seek: true };

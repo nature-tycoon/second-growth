@@ -3877,6 +3877,18 @@
         "sha256": "398cbd6c04350a4642b95377049ed4dd9a16bc5c901455e5ee94f7e86ebb069d"
       }
     },
+    "pine-marten": {
+      "file": "pine-marten.webp",
+      "width": 1200,
+      "height": 900,
+      "sha256": "c625950f31150d52f248afbcc1fecf9ff24a19e8a58e9b612be4fb752c0f4544",
+      "card": {
+        "file": "pine-marten-card.webp",
+        "width": 480,
+        "height": 360,
+        "sha256": "1439d4f4c90780066fe261e1c02fec09c542a1e9a07a1340f6b77d68d936914c"
+      }
+    },
     "pink-ipe": {
       "file": "pink-ipe.webp",
       "width": 1200,

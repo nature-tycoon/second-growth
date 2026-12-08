@@ -1173,7 +1173,42 @@ const MAMMALS = {
       },
       tail: (m, b) => {
         const base = [-L * 0.4, b.by - H * 0.06, 0];
-        tube(m, [base, [-L * 0.57, b.by - H * 0.12, 0], [-L * 0.77, b.by - H * 0.24, 0], [-L * 0.97, b.by - H * 0.23, 0]], [[H * 0.22, H * 0.28], [H * 0.13, H * 0.2], [H * 0.07, H * 0.12], [H * 0.018, H * 0.025]], s.color, { part: P.TAIL, pivot: base, sub: 8, seg: 14 });
+        tube(m, [base, [-L * 0.57, b.by - H * 0.12, 0], [-L * 0.77, b.by - H * 0.24, 0], [-L * 0.97, b.by - H * 0.23, 0]], [[H * 0.22, H * 0.28], [H * 0.13, H * 0.2], [H * 0.07, H * 0.12], [H * 0.018, H * 0.025]], s.color, { part: P.TAIL, pivot: base, sub: 8, seg: 14, capRings: 6, capLen: 1.9 });
+      },
+    };
+  },
+  // Pine marten (Sussex): a slim, long-backed mustelid about the size of a cat, on longer legs than an
+  // otter's, rich chestnut brown with darker legs, a creamy-yellow bib from the chin down the throat to
+  // between the forelegs, a short pointed face, rounded pale-edged ears standing up off the head, and a
+  // long bushy tail carried low behind it (fitted to Wikimedia photos: docs/ideas/2026-12-07-cud-and-squirrels/s7.md).
+  marten: s => {
+    // (photos: the back rises in a low arch over the loins, the legs are about as long as the body is
+    // deep, the head is small and wedge-shaped with big upright round ears, the tail full and drooping)
+    const L = s.len, H = L * 0.3, leg = L * 0.2, by = leg + H * 0.5, bib = col(s.bib).clone(), out = col('#000000').clone(), tailC = col('#000000').clone();
+    // the bib: soft-edged, under the chest and throat only (the belly behind it stays brown)
+    const bibAt = (u, p) => smooth(L * 0.16, L * 0.34, p.x) * smooth(-0.1, -0.45, u.y);
+    const fur = base => (u, p) => out.copy(base(u)).multiplyScalar(0.95 + hash3(Math.round(p.x / H * 20), Math.round(p.y / H * 18), Math.round(p.z / H * 18)) * 0.1).lerp(bib, bibAt(u, p) * 0.92);
+    return {
+      H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 12, wide: 0.9, legR0: H * 0.14, legR1: H * 0.07, legColor: s.dark,
+      // (the neck leaves the top of the chest and narrows evenly into the head, the chest pulled back under it: no bulge at the throat)
+      front: 0.38, neckPath: [[L * 0.24, by - H * 0.02, 0], [L * 0.37, by + H * 0.18, 0], [L * 0.47, by + H * 0.37, 0]], neckRadii: [[H * 0.4, H * 0.32], [H * 0.32, H * 0.27], [H * 0.25, H * 0.22]], neckSub: 6, neckSeg: 14,
+      hip: 0.06, shoulder: 0.0, haunch: 0.92, chest: 0.86, rumpW: 0.92, tuck: 0.3, sag: 0, arch: 0.08, paws: true, paw: 1.25, thighBack: H * 0.12, thighTaper: 0.7, thighZ: 0.8, thighUp: 0.08, // (the hind thigh tapers up into a rounded rump, no shelf)
+      legMotion: 0.45, bobMotion: 0.03,
+      coat: fur,
+      head: [L * 0.53, by + H * 0.45], headR: [H * 0.3, H * 0.25, H * 0.25], snout: H * 0.24, noseSize: 0.8,
+      muzzleTaper: 0.85, muzzleBlend: 0.75, bridge: 0.95, muzzleDepth: 0.46, muzzleWidth: 0.5, // (a short, pointed face: the muzzle runs on from the head to the nose, no bulb)
+      // the throat and chin pale like the bib, the rest of the head the coat's brown
+      headPaint: u => out.copy(col(s.color)).lerp(bib, smooth(-0.25, -0.6, u.y) * 0.9),
+      ears: 'round', ear: H * 0.24, earWidth: 1.45, earUp: 0.78, earSide: 0.6, earFwd: -0.25, earColor: s.color, earInner: shade(s.color, 0.05), earRim: '#efdcb4', earCup: 0.35, earTurn: 0.15,
+      eyeR: H * 0.045, eyeOut: 0.8, eyeFwd: 0.52,
+      tail: (m, b) => {
+        // (the body running on: rooted well inside the rump as wide as the rump's end, then bushy past
+        // the middle, a little darker than the body, carried low and drooping)
+        const base = [-L * 0.3, b.by - H * 0.04, 0];
+        tube(m, [base, [-L * 0.47, b.by - H * 0.03, 0], [-L * 0.6, b.by - H * 0.12, 0], [-L * 0.74, b.by - H * 0.3, 0], [-L * 0.87, b.by - H * 0.5, 0], [-L * 0.96, b.by - H * 0.6, 0]],
+          [[H * 0.26, H * 0.24], [H * 0.21, H * 0.19], [H * 0.22, H * 0.21], [H * 0.29, H * 0.28], [H * 0.27, H * 0.26], [H * 0.21, H * 0.21]], // (ending in a long rounded cap, below: no nub)
+          (u, p) => tailC.copy(col(s.color)).lerp(col(shade(s.color, -0.12)), smooth(-L * 0.45, -L * 0.65, p.x)), // (the coat's colour at the root, so no seam, darkening along it)
+          { part: P.TAIL, pivot: base, sub: 8, seg: 14 });
       },
     };
   },

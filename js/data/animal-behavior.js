@@ -44,6 +44,7 @@ export function behaviorFor(def) {
   if (INSECTS.has(k)) forage = ['insects'];
   if (['squirrel', 'rodent', 'agouti', 'peccary', 'raccoon'].includes(k)) forage = ['fruit', 'seeds', 'insects'];
   if (k === 'bear') forage = ['fruit', 'insects'];
+  if (trait(def, 'berryMeal')) forage = ['fruit']; // (a hunter that tops up on berries in season)
   if (k === 'sloth' || ['howler', 'congo', 'langur'].includes(def.key)) forage = ['leaves'];
   if (k === 'monkey' || k === 'orangutan') forage = forage.length ? forage : ['fruit'];
   if (k === 'bat') forage = s.batType === 'fruit' || s.batType === 'fox' ? ['fruit'] : ['insects'];

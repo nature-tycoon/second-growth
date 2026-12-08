@@ -348,8 +348,8 @@ export function assertSeedMix(m, plant, path = 'mix') {
 }
 
 const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
-const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches browseShare crownLeap groundForage stripsBark';
-const ANIMAL_FIELDS = keys(`key name sci desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
+const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches browseShare crownLeap groundForage stripsBark berryMeal';
+const ANIMAL_FIELDS = keys(`key name sci desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
 
 /** @param {AnimalSpec} a */
@@ -489,6 +489,7 @@ export function assertCatalog(catalog) {
     if (!catalog.animalGroups.includes(a.group)) fail(`${q}.group`, 'a declared animal group');
     seen.add(a.key);
     for (const key of ['prey', 'challengePrey', 'carries', 'needs']) if (a[key] != null) references(a[key], catalog.animal, `${q}.${key}`);
+    if (a.fewerWith) references(Object.keys(a.fewerWith), catalog.animal, `${q}.fewerWith`);
     for (const k of a.carries || []) if (!a.prey?.includes(k) && !a.challengePrey?.includes(k)) fail(`${q}.carries`, `${k} to be something it hunts`);
   }
   for (const [edge, values] of Object.entries(map.seedRain || {})) { choice(edge, `${path}.seedRain`, ['N', 'E', 'S', 'W']); references(values, catalog.plant, `${path}.seedRain.${edge}`); }
