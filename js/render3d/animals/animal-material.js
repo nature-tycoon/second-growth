@@ -405,9 +405,27 @@ const COAT_GLSL = `
   // coho's, evenly spread), 2 a clownfish's bands (mid, edged in dark), 3 the humphead's squiggles on
   // its face (mid), 4 the blue tang's palette (dark), 5 a stripe along the flank (dark; A.y: 0 a bass's
   // ragged band, 1 a thin line, 2 widening toward the tail), 6 the hawkfish's checks (mid), 7 the
-  // parrotfish's scales edged in mid, 8 a blacktip's pale flank band (mid). (Flank bars: coatBars.)
+  // parrotfish's scales edged in mid, 8 a blacktip's pale flank band (mid), 9 a pangolin's armour (below). (Flank bars: coatBars.)
   vec3 coatFish(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
     float t = (1.0 - u.x) * 0.5, ang = atan(u.z, u.y), a = abs(ang), kind = A.x;
+    if (kind > 8.5) {
+      // a pangolin's scales (model-pass-2 s6): staggered rows of broad plates, each row's free rear
+      // edges lying over the row behind. u.x counts rows back from the nose (tube's along), A.y plates
+      // per radian round (a whole number round the body, so the rows meet underneath). The top plate is
+      // the frontmost one covering the point; it brightens toward its free edge, which is pale (mid), and
+      // the plate ahead casts a dark line just behind its edge (dark). Too small to draw: their average.
+      float sx = u.x, sa = ang * A.y, f = floor(sx), lx = 0.5, d = 1.0, id = 0.5, r = f;
+      for (int k = 0; k < 2; k++) {
+        float q = f + float(k), off = mod(q, 2.0) * 0.5, j = floor(sa - off + 0.5);
+        float dd = length(vec2((sx - q) / 0.85, (sa - off - j) / 0.6));
+        if (dd < 1.0) { r = q; d = dd; lx = (sx - q) / 0.85; id = coatHash(vec3(q, j, 5.0)); break; }
+      }
+      float po = mod(r - 1.0, 2.0) * 0.5, pj = floor(sa - po + 0.5), dp = length(vec2((sx - r + 1.0) / 0.85, (sa - po - pj) / 0.6));
+      vec3 plate = base * (0.74 + 0.36 * smoothstep(-0.7, 0.85, lx)) * (0.88 + 0.24 * id);
+      plate = mix(plate, mid, 0.32 * smoothstep(0.72, 0.97, d) * smoothstep(0.05, 0.45, lx));
+      plate = mix(plate, dark, 0.6 * (1.0 - smoothstep(1.0, 1.16, dp)));
+      return mix(base * 0.86, plate, coatDetail(sx) * coatDetail(sa));
+    }
     if (kind < 0.5) {
       vec2 g = vec2(u.x * 13.0, ang * 3.2), cell = floor(g);
       float dens = A.y > 0.5 ? 0.95 : 0.96 - t * 0.1, on = step((dens - 0.86) * 7.0, coatHash(vec3(cell, 7.0)));

@@ -1,7 +1,7 @@
 // Primate, sloth and pangolin models.
 import { canopyWalkerBends } from '../canopy-walker-profile.js';
 import * as THREE from 'three';
-import { P, SCALE, SPH_HI, col, eyes, grad, hash3, locks, loftBody, pinna, place, rumpTail, sculpt, shade, smooth, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
+import { P, SPH_HI, col, eyes, grad, hash3, locks, loftBody, pinna, pixelCoat, place, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
 
 // Sumatran orangutan, clambering over the top of the canopy: no branch of its own (it's drawn on
 // an actual woody branch), with long forward arms, bent elbows and short tucked legs.
@@ -95,6 +95,9 @@ function orangutan(m, s) {
 
 // Sunda pangolin: an arched body and a long, thick, tapering tail, all armoured in big overlapping
 // scales like a pine cone; a small pointed head, short legs, and big curved claws on the forefeet.
+// (model-pass-2 s6, after the armadillo's one-sculpt shell: one smooth skin each for the body, the tail
+// and the head, the scales drawn on them per pixel (coatFish kind 9), where hundreds of little
+// ellipsoids were; the rows counted back from the nose so they run on from body to tail and head)
 function pangolin(m, s) {
   const L = s.len;
   // the spine from nose to tail tip: [x, y, half-height, half-width]
@@ -104,28 +107,26 @@ function pangolin(m, s) {
     for (let k = 1; k < SP.length; k++) if (x >= SP[k][0]) { const a = SP[k - 1], b = SP[k], t = (x - b[0]) / (a[0] - b[0]); return b.map((v, n) => v + (a[n] - v) * t); }
     return SP[SP.length - 1];
   };
-  const skin = col(shade(s.belly, -0.3)), belly = col(s.belly), sc = col(s.color);
-  // the soft body underneath, pale on the belly and the bare pointed face
-  for (let x = SP[0][0]; x > SP[SP.length - 1][0]; x -= L * 0.06) {
-    const [, y, ry, rz] = at(x), part = x < -L * 0.4 ? { part: P.TAIL, pivot: [-L * 0.4, L * 0.2, 0] } : x > L * 0.36 ? { part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] } : {};
-    m.ell([x, y, 0], [L * 0.07, ry * 0.97, rz * 0.97], u => (x > L * 0.38 ? skin : u.y < -0.25 ? belly : tmp.copy(sc).multiplyScalar(0.55)), { ...part, lo: true });
-  }
-  // scales: staggered rings of raised, overlapping plates, their free rear edges lifted and catching the light
-  let row = 0;
-  for (let x = L * 0.47; x > SP[SP.length - 1][0] + L * 0.04; row++) {
-    const [, y, ry, rz] = at(x), ahead = at(x + L * 0.02), slope = Math.atan2(ahead[1] - y, L * 0.02);
-    const head = x > L * 0.36, tail = x < -L * 0.4, r = Math.max(ry, rz);
-    const w = Math.max(L * 0.045, r * 0.62), range = head ? 1.15 : tail ? 2.5 : 2.05, n = Math.max(3, Math.round(2 * range * r / (w * 0.85)));
-    const o = tail ? { part: P.TAIL, pivot: [-L * 0.4, L * 0.2, 0] } : head ? { part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] } : {};
-    for (let j = 0; j < n; j++) {
-      const th = -range + (2 * range) * (j + (row % 2 ? 0.75 : 0.25)) / n, tint = 0.8 + hash3(row, j, 9) * 0.3;
-      const c = [x, y + Math.cos(th) * ry * 0.92, Math.sin(th) * rz * 0.92];
-      m.add(SCALE, place(c, [th, 0, slope - 0.22], [w * 0.72, w * 0.16, w * 0.56]), u => tmp.copy(sc).multiplyScalar(tint * (0.62 + 0.5 * smooth(0.5, -0.9, u.x)) * (u.y > 0 ? 1 : 0.7)), o);
-    }
-    x -= w * 0.62;
-  }
+  // scale rows back from the nose: a row every 0.42 of the local radius (plates about as long as wide)
+  const ROW = [], dx = L * 0.005;
+  for (let x = SP[0][0], n = 0; x >= SP[SP.length - 1][0] - dx; x -= dx) { ROW.push(n); const [, , ry, rz] = at(x); n += dx / Math.max(L * 0.016, 0.42 * (ry + rz) / 2); }
+  const rowAt = c => { const i = (SP[0][0] - c.x) / dx, k = Math.max(0, Math.min(ROW.length - 2, Math.floor(i))); return ROW[k] + (ROW[k + 1] - ROW[k]) * Math.max(0, Math.min(1, i - k)); };
+  const skin = col(shade(s.belly, -0.3)).clone().lerp(col('#8a6e66'), 0.55), belly = col(s.belly), sc = col(s.color), out = col('#000').clone(); // (the bare face a pinkish grey-brown)
+  const scales = paint => pixelCoat('fish', paint, [9, 16 / (2 * Math.PI), 0, 0, 0, 0, 0, 0], shade(s.color, -0.55), shade(s.belly, 0.05)); // (coatFish 9; one coat for every piece, so one slot)
+  const pts = (x0, x1, n) => Array.from({ length: n }, (_, i) => { const x = x0 + (x1 - x0) * i / (n - 1), [, y, ry, rz] = at(x); return { p: [x, y, 0], r: [ry, rz] }; });
+  const lay = (P0, paint, o) => tube(m, P0.map(q => q.p), P0.map(q => q.r), paint, { up: [0, 1, 0], along: rowAt, ...o });
+  // the body: scaled down the sides, the soft pale belly bare
+  const body = scales(u => out.copy(sc).lerp(belly, smooth(-0.35, -0.6, u.y)));
+  body.coatFade = u => smooth(-0.62, -0.38, u.y);
+  lay(pts(L * 0.42, -L * 0.46, 8), body, { sub: 4, seg: 16, capRings: 3 });
+  // the tail: as thick as the body where it leaves it (rooted inside), scaled all round
+  lay(pts(-L * 0.32, SP[SP.length - 1][0], 8), scales(solid(s.color)), { sub: 4, seg: 14, capRings: 3, part: P.TAIL, pivot: [-L * 0.4, L * 0.2, 0] });
+  // the head: small, pointed, bare and pale on the face, the scales coming forward over the crown
+  const face = scales((u, p) => out.copy(skin).lerp(sc, Math.max(smooth(L * 0.43, L * 0.39, p.x) * smooth(-0.75, -0.45, u.y), smooth(0.15, 0.45, u.y) * smooth(L * 0.5, L * 0.45, p.x))));
+  face.coatFade = (u, p) => Math.max(smooth(L * 0.43, L * 0.39, p.x) * smooth(-0.75, -0.45, u.y), smooth(0.15, 0.45, u.y) * smooth(L * 0.5, L * 0.45, p.x)); // (the neck scaled all round but the throat, the crown forward to the eyes)
+  lay(pts(L * 0.34, SP[0][0], 6), face, { sub: 4, seg: 12, capRings: 2, part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] });
   const hd = { part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] };
-  eyes(m, [L * 0.5, L * 0.18, 0], 0, L * 0.015, L * 0.055, L * 0.012, P.HEAD, hd.pivot);
+  eyes(m, [L * 0.5, L * 0.18, 0], 0, L * 0.02, L * 0.07, L * 0.012, P.HEAD, hd.pivot); // (small, on the head's surface)
   m.ell([L * 0.625, L * 0.115, 0], [L * 0.015, L * 0.014, L * 0.016], '#2a1a16', { ...hd, lo: true }); // nose
   // legs: short and stout; long, curved claws on the forefeet, folded under as it walks on its knuckles
   const claw = '#d8c8a4', leg = shade(s.color, -0.2);

@@ -1,37 +1,74 @@
 // Quadruped proportions and specialist big-mammal model builders.
 import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, crest, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube, YOUNG_STRIPES } from './model-core.js';
 
-// Common palm civet: long, low and slim on short dark legs, grizzled grey-brown with faint rows of
-// dark spots and stripes down the back and flanks, a dark mask with white patches above and below
-// the eyes, and a long plain dark tail carried low.
+// White-nosed coati (sprite coati) and Virginia opossum (sprite opossum), on the raccoon's shaped head
+// (model-pass-2 s6; they had a snout tube stuck on a ball): one sculpted head running out into a long
+// muzzle, everything on it painted. The coati: a long, slim, upturned snout (the tip bent up,
+// faceDrop), dark brown with white marks above and below the eye, a white band round the muzzle
+// behind the dark nose and a pale chin and throat; small round pale-rimmed ears; a long, faintly ringed
+// tail held up. The opossum: a long pointed white face, a grey crown and a soft dark ring round each
+// black eye, a pink nose; thin, bare black ears with pale tips; grizzled grey with dark legs and pale
+// toes; a bare tail, dark at the root and pinkish-white beyond.
 function longSnoutedMammal(s) {
   const L = s.len, coati = !!s.coati, H = L * (coati ? 0.37 : 0.4), leg = L * (coati ? 0.23 : 0.18), by = leg + H * 0.5;
-  const pale = coati ? s.belly : '#e4ddd0';
+  const hp = [L * (coati ? 0.47 : 0.48), by + H * (coati ? 0.12 : 0.15)], hr = [H * 0.3, H * (coati ? 0.26 : 0.25), H * (coati ? 0.27 : 0.26)], snout = H * (coati ? 0.42 : 0.4);
+  const eyeFwd = coati ? 0.55 : 0.6, ey = 0.26, er = H * (coati ? 0.044 : 0.046);
+  const fur = col(s.color).clone(), dark = col(s.dark).clone(), pale = col(coati ? '#e8e0cc' : '#f0ece6').clone(), belly = col(s.belly).clone(), out = col('#000').clone();
+  const blob = (qx, a, x0, a0, kx, ka) => Math.exp(-(((qx - x0) / kx) ** 2 + ((a - a0) / ka) ** 2));
+  const face = (u, p) => {
+    const qx = (p.x - hp[0]) / hr[0], a = Math.atan2(Math.abs(u.z), u.y), ea = Math.atan2(0.78, ey); // (a: round the head from the top; ea: the eye's)
+    const neck = smooth(-0.35, -0.85, qx); // (the coat comes up the neck to behind the ears: no pale collar)
+    if (coati) {
+      out.copy(fur).lerp(dark, 0.75 * smooth(0.1, 0.9, qx) * (1 - neck)); // (the face darkening forward onto the snout)
+      out.lerp(pale, 0.85 * Math.max(blob(qx, a, eyeFwd - 0.05, ea - 0.42, 0.28, 0.2), blob(qx, a, eyeFwd + 0.05, ea + 0.42, 0.32, 0.18), blob(qx, a, eyeFwd - 0.5, ea - 0.05, 0.18, 0.2) * 0.7)); // (white above, below and behind the eye)
+      out.lerp(pale, 0.6 * smooth(1.4, 1.72, qx) * smooth(2.2, 1.9, qx) * smooth(0.3, 0.95, a)); // (the white band round the muzzle behind the nose, the bridge left dark)
+      return out.lerp(belly.clone().lerp(pale, 0.4), smooth(1.9, 2.3, a) * (1 - 0.3 * neck)); // (the chin and throat pale)
+    }
+    out.copy(pale).lerp(fur, 0.8 * smooth(0.5, 0.15, a) * smooth(0.6, -0.1, qx)); // (a grey crown running back from between the eyes)
+    out.lerp(dark, 0.85 * blob(qx, a, eyeFwd - 0.05, ea, 0.5, 0.36)); // (a soft dark patch round the eye)
+    return out.lerp(fur, neck * smooth(2.3, 1.7, a));
+  };
   return {
     H, leg, wide: 0.9, hip: 0.08, haunch: 1.07, legR0: H * 0.17, legR1: H * 0.085,
-    smoothLegs: true, paws: true, legColor: coati ? s.dark : '#ad8e82', neckR: H * 0.24,
-    head: [L * 0.49, by + H * 0.16], headR: [H * 0.32, H * 0.26, H * 0.26],
-    headColor: coati ? s.color : pale, muzzle: pale, snout: H * 0.19, nose: false,
-    ears: 'round', ear: H * (coati ? 0.22 : 0.32), earColor: coati ? s.dark : '#3b302e', eyeR: H * 0.055,
-    face: (m, hp, hr, hd) => {
-      const tip = [hp[0] + H * (coati ? 0.65 : 0.59), hp[1] - H * (coati ? 0.22 : 0.12), 0];
-      tube(m, [[hp[0] + hr[0] * 0.55, hp[1] - H * 0.04, 0], [hp[0] + H * 0.4, hp[1] - H * 0.08, 0], tip],
-        [[H * 0.15, H * 0.16], [H * 0.09, H * 0.09], [H * 0.04, H * 0.04]], pale, hd);
-      m.ell(tip, [H * 0.048, H * 0.038, H * 0.055], coati ? '#241c17' : '#bf8b85', hd);
-      if (coati) for (const side of [-1, 1]) m.ell([hp[0] + H * 0.09, hp[1] - H * 0.03, side * H * 0.23], [H * 0.15, H * 0.045, H * 0.035], pale, hd);
+    smoothLegs: true, paws: true, legColor: s.dark, neckR: H * 0.24,
+    coat: base => (u, p) => tmp.copy(base(u)).multiplyScalar(0.9 + hash3(Math.round(p.x / H * 24), Math.round(p.y / H * 22), Math.round(p.z / H * 22)) * 0.2), // (grizzled)
+    head: hp, headR: hr, snout, muzzleDepth: coati ? 0.4 : 0.42, muzzleWidth: coati ? 0.38 : 0.4, muzzleTaper: 1.3, muzzleBlend: 0.45, bridge: 0.85,
+    cheeks: 0.1, crown: 0.04, skullUnder: 0.8, jawDepth: 0.85, headPaint: face,
+    noseColor: coati ? '#1e1612' : '#d39a96', noseSize: coati ? 0.62 : 0.66,
+    ...(coati ? { faceDrop: { ang: -0.16, at: 1.4, to: hp[0] + hr[0] * 0.78 + snout * 1.3, ramp: 1 } } : {}), // (the coati's snout tip turned up)
+    eyeR: er, eyeFwd, eyeUp: ey, eyeOut: 0.78, eyeColor: coati ? '#1c120c' : '#0a0807', headSeg: [18, 15],
+    ears: 'round', ear: H * (coati ? 0.17 : 0.24), earWidth: coati ? 1.15 : 0.95, earUp: 0.72, earSide: 0.6, earFwd: -0.3, earTurn: 0.35, earCup: coati ? 0.35 : 0.3,
+    earColor: coati ? shade(s.color, -0.15) : '#2a2524', earInner: coati ? '#b39a80' : '#3b3130', ...(coati ? { earRim: '#e2d8c4' } : { earTip: '#e6d9d2', earTipAt: 0.72 }),
+    face: (m, hp, hr, hd, sn) => {
+      eyeGlints(m, hd, er);
+      const nx = sn[0] + snout * 1.1;
+      if (!coati && m.close) whiskers(m, hd, H, nx, sn, '#ece6dc', 1.35, 3); // (an opossum's long pale whiskers, close up only; a coati's are short and dark, not drawn)
+      mouthLine(m, hd, H, nx, sn, coati ? '#241c17' : '#8a6c68');
     },
     tail: (m, b) => {
-      const base = [-L * 0.42, b.by + H * 0.1, 0], o = { part: P.TAIL, pivot: base, sub: 6, seg: 12 };
-      if (coati) tube(m, [base, [-L * 0.59, b.by + H * 0.42, 0], [-L * 0.68, b.by + H * 1.02, 0], [-L * 0.83, b.by + H * 1.26, 0]],
+      const base = [-L * 0.4, b.by + H * 0.1, 0], o = { sub: 6, seg: 12, capRings: 3 };
+      if (coati) rumpTail(m, [base, [-L * 0.59, b.by + H * 0.42, 0], [-L * 0.68, b.by + H * 1.02, 0], [-L * 0.83, b.by + H * 1.26, 0]],
         [H * 0.12, H * 0.11, H * 0.085, H * 0.05], pixelCoat('rings', solid(s.color), [4.5, 0.19, 0, 0.08, 2, 2, -2, 0], s.dark), o); // (coatRings)
-      else tube(m, [base, [-L * 0.59, b.by - H * 0.28, 0], [-L * 0.78, b.by - H * 0.42, 0], [-L * 0.98, b.by - H * 0.18, 0]],
-        [H * 0.065, H * 0.05, H * 0.032, H * 0.012], '#bd9a90', o);
+      else rumpTail(m, [base, [-L * 0.59, b.by - H * 0.28, 0], [-L * 0.78, b.by - H * 0.42, 0], [-L * 0.98, b.by - H * 0.18, 0]],
+        [H * 0.08, H * 0.055, H * 0.034, H * 0.012], u => out.copy(dark).lerp(col('#d6bcb2'), smooth(-0.55, -0.2, u.x)), { ...o, seg: 8 }); // (bare: dark at the root, pinkish-white beyond)
     },
   };
 }
 
 function civet(s) {
   const L = s.len, H = L * 0.3, leg = L * 0.15, by = leg + H * 0.5, dk = col(s.dark);
+  const hp = [L * 0.5, by + H * 0.22], hr = [H * 0.4, H * 0.34, H * 0.34], snout = H * 0.42, eyeFwd = 0.5, ey = 0.3;
+  const fur = col(s.color).clone(), mask = col(s.dark).clone(), pale = col('#e4ded2').clone(), out = col('#000').clone();
+  const blob = (qx, a, x0, a0, kx, ka) => Math.exp(-(((qx - x0) / kx) ** 2 + ((a - a0) / ka) ** 2));
+  // the face: a dark mask from the forehead down over the eyes and the whole muzzle, a pale patch
+  // under each eye and a pale spot over it, a pale smudge on the muzzle's side; soft-edged, fur not paint
+  const face = (u, p) => {
+    const qx = (p.x - hp[0]) / hr[0], a = Math.atan2(Math.abs(u.z), u.y), ea = Math.atan2(0.76, ey);
+    out.copy(fur).multiplyScalar(0.92 + hash3(Math.round(p.x / H * 24), Math.round(p.y / H * 22), Math.round(p.z / H * 22)) * 0.14);
+    out.lerp(mask, 0.95 * smooth(-0.4, 0.15, qx) * smooth(2.5, 2.1, a)); // (the mask, the throat left grey)
+    const spots = Math.max(blob(qx, a, eyeFwd + 0.05, ea + 0.42, 0.34, 0.19), blob(qx, a, eyeFwd - 0.1, ea - 0.44, 0.24, 0.16) * 0.9, blob(qx, a, eyeFwd + 1.05, ea + 0.15, 0.28, 0.22) * 0.65);
+    return out.lerp(pale, Math.min(1, 1.2 * spots));
+  };
   return {
     H, leg, wide: 0.92, hip: 0.04, shoulder: 0.0, chest: 0.95, legR0: H * 0.19, legR1: H * 0.09, legColor: s.dark, neckR: H * 0.3, paws: true, fine: true,
     coat: base => u => {
@@ -43,13 +80,17 @@ function civet(s) {
       }
       return c;
     },
-    head: [L * 0.5, by + H * 0.22], headR: [H * 0.4, H * 0.34, H * 0.34], snout: H * 0.42, muzzle: shade(s.dark, 0.1), mask: true,
+    // (model-pass-2 s6: the raccoon's shaped head, the mask painted soft where a dark ball sat over the
+    // eyes and pale ellipsoids were stuck on above and below them)
+    head: hp, headR: hr, snout, muzzleDepth: 0.44, muzzleWidth: 0.42, muzzleTaper: 1.1, muzzleBlend: 0.45, bridge: 0.8,
+    cheeks: 0.1, crown: 0.05, skullUnder: 0.8, jawDepth: 0.85, headPaint: face, noseColor: '#2a1d1b', noseSize: 0.66,
+    eyeR: H * 0.06, eyeFwd, eyeUp: ey, eyeOut: 0.76, eyeColor: '#1a100b', headSeg: [18, 15],
     ears: 'point', ear: H * 0.26, earOut: 0.3, earW: 0.5, earBack: 0.15, earColor: s.dark,
-    face: (m, hp, hr, hd) => {
-      for (const side of [1, -1]) {
-        m.ell([hp[0] + hr[0] * 0.5, hp[1] - hr[1] * 0.1, side * hr[2] * 0.72], [hr[0] * 0.3, hr[1] * 0.16, hr[2] * 0.2], s.belly, { ...hd, lo: true }); // under the eye
-        m.ell([hp[0] + hr[0] * 0.45, hp[1] + hr[1] * 0.58, side * hr[2] * 0.4], [hr[0] * 0.22, hr[1] * 0.12, hr[2] * 0.2], s.belly, { ...hd, lo: true }); // over the eye
-      }
+    face: (m, hp, hr, hd, sn) => {
+      eyeGlints(m, hd, H * 0.06);
+      const nx = sn[0] + snout * 1.1;
+      if (m.close) whiskers(m, hd, H, nx, sn, '#e2ddd2', 1.4, 3); // (long pale whiskers, close up only)
+      mouthLine(m, hd, H, nx, sn, '#141210');
     },
     tail: (m, b) => {
       const base = [-L * 0.42, b.by, 0], o = { part: P.TAIL, pivot: base };
@@ -494,28 +535,42 @@ function mouseDeer(s) {
 
 // Compact facial and foot shapes for the river mammals. Every detail shares the
 // existing head or leg pivot, so it remains attached during movement and swimming.
-function riverMammalFace(m, s, hp, hr, H, hd, raccoon = false) {
-  const tip = raccoon ? [hp[0] + H * 0.475, hp[1] - H * 0.06, 0]
-    : [hp[0] + hr[0] * 0.78 + H * 0.245, hp[1] - hr[1] * 0.26, 0];
-  if (raccoon) {
-    // One tapered snout: separate pale jaw/cheek blobs made a protruding lip.
-    tube(m, [[hp[0] + H * 0.1, hp[1] - H * 0.015, 0], [hp[0] + H * 0.3, hp[1] - H * 0.045, 0], [hp[0] + H * 0.44, hp[1] - H * 0.06, 0]],
-      [[H * 0.21, H * 0.2], [H * 0.13, H * 0.11], [H * 0.055, H * 0.05]], u => col(u.y > 0.25 ? shade(s.belly, -0.08) : s.belly), { ...hd, sub: 8, seg: 16 });
-    m.ell(tip, [H * 0.045, H * 0.04, H * 0.053], '#241b17', hd);
-  } else {
-    m.ell(tip, [H * 0.043, H * 0.028, H * 0.062], '#241b17', hd);
-    m.ell([tip[0] - H * 0.07, tip[1] - H * 0.065, 0], [H * 0.13, H * 0.026, H * 0.11], s.belly, hd);
-  }
+function riverMammalFace(m, s, hp, hr, H, hd) {
+  const tip = [hp[0] + hr[0] * 0.78 + H * 0.245, hp[1] - hr[1] * 0.26, 0];
+  m.ell(tip, [H * 0.043, H * 0.028, H * 0.062], '#241b17', hd);
+  m.ell([tip[0] - H * 0.07, tip[1] - H * 0.065, 0], [H * 0.13, H * 0.026, H * 0.11], s.belly, hd);
   for (const side of [-1, 1]) {
-    if (raccoon) tube(m, [[hp[0] + H * 0.3, hp[1] - H * 0.12, side * H * 0.105], [hp[0] + H * 0.42, hp[1] - H * 0.1, side * H * 0.055]], [H * 0.0025, H * 0.001], '#4b4237', { ...hd, sub: 3, seg: 4 });
-    else m.ell([tip[0] - H * 0.065, tip[1] - H * 0.018, side * H * 0.068], [H * 0.075, H * 0.035, H * 0.055], s.belly, hd);
+    m.ell([tip[0] - H * 0.065, tip[1] - H * 0.018, side * H * 0.068], [H * 0.075, H * 0.035, H * 0.055], s.belly, hd);
     for (let i = 0; i < 3; i++) {
-      const root = [tip[0] - H * (0.08 + i * 0.025), tip[1] - H * 0.015, side * H * (raccoon ? 0.075 + i * 0.015 : 0.11)];
+      const root = [tip[0] - H * (0.08 + i * 0.025), tip[1] - H * 0.015, side * H * 0.11];
       tube(m, [root, [root[0] - H * 0.06, root[1] + H * (0.025 - i * 0.02), side * H * 0.23], [root[0] - H * 0.15, root[1] + H * (0.05 - i * 0.045), side * H * 0.36]], [H * 0.0035, H * 0.0025, H * 0.0008], '#c7bca7', { ...hd, sub: 2, seg: 4 });
     }
     const ear = [hp[0] - hr[0] * 0.38, hp[1] + hr[1] * 0.88, side * hr[2] * 0.7];
-    pinnaAt(m, ear, [H * 0.045, H * (raccoon ? 0.115 : 0.065), H * 0.07], [0, 0, 0.15], s.color, { ...hd, shape: 'round', cup: 0.4, inner: raccoon ? s.belly : shade(s.color, -0.22), rim: raccoon ? s.belly : null });
+    pinnaAt(m, ear, [H * 0.045, H * 0.065, H * 0.07], [0, 0, 0.15], s.color, { ...hd, shape: 'round', cup: 0.4, inner: shade(s.color, -0.22), rim: null });
   }
+}
+
+// A small highlight on each eye, up and forward of the pupil, so the eye reads from a distance
+// (the raccoon's; its kin on the same face share it).
+function eyeGlints(m, hd, er) {
+  const e = m.eyeAt, first = m.parts.length;
+  for (const side of [1, -1]) m.ell([e[0] + er * 0.5, e[1] + er * 0.62, side * (e[2] + er * 0.62)], [er * 0.13, er * 0.13, er * 0.13], '#fff8ec', { ...hd, lo: true, gloss: 2 });
+  for (let i = first; i < m.parts.length; i++) m.parts[i].userData = { ...m.parts[i].userData, eye: true };
+}
+
+// Whiskers off the muzzle's sides (nx: where the nose ends), three a side; len stretches them (an opossum's long ones).
+function whiskers(m, hd, H, nx, sn, color, len = 1, seg = 4) {
+  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const root = [nx - H * (0.1 + i * 0.03), sn[1] - H * 0.035, side * H * (0.06 + i * 0.012)];
+    tube(m, [root, [root[0] - H * 0.06 * len, root[1] + H * (0.02 - i * 0.02) * len, side * H * (0.06 + i * 0.012 + (0.14 - i * 0.012) * len)], [root[0] - H * 0.15 * len, root[1] + H * (0.04 - i * 0.045) * len, side * H * (0.06 + i * 0.012 + (0.26 - i * 0.012) * len)]], [H * 0.0035, H * 0.0025, H * 0.0008], color, { ...hd, sub: 2, seg });
+  }
+}
+
+// The mouth laid on the shaped head: a short soft line down from the nose, then back along each side under the muzzle.
+function mouthLine(m, hd, H, nx, sn, color = '#3a3430') {
+  const mf = [sn[0] + H * 0.05, sn[1], 0], ny = sn[1] - H * 0.035, cy = sn[1] - H * 0.07;
+  surfaceStrip(m, [m.headGeo], mf, [[nx + H * 0.005, ny, 0], [nx - H * 0.005, cy, 0]], { ...hd, width: H * 0.008, strength: 0.4, color });
+  for (const side of [1, -1]) surfaceStrip(m, [m.headGeo], mf, [[nx - H * 0.005, cy, 0], [nx - H * 0.05, cy - H * 0.01, side * H * 0.035], [nx - H * 0.11, cy - H * 0.01, side * H * 0.06]], { ...hd, width: H * 0.008, strength: [0.4, 0.35, 0], color });
 }
 
 // A raccoon's eye: big and dark (a deep brown iris round a round black pupil, the iris filling what
@@ -525,6 +580,46 @@ function raccoonEye() {
   const paint = u => (u.y > 0.9 ? pupil : u.y > 0 ? o.copy(pupil).lerp(iris, smooth(0.92, 0.75, u.y)) : pupil);
   paint.gaze = [0.62, 0.04, 0.78];
   return paint;
+}
+
+// European badger (Meles meles; sprite badger), on the raccoon's shaped head (model-pass-2 s6), from
+// what real badgers look like: a low, heavy, broad body on short black legs, the back grizzled grey
+// and the underside and legs black; a long wedge of a head carried low, white, with a black stripe
+// each side from just behind the nose back through the eye and over the ear, fading onto the grey
+// neck, the throat and chin black; small round ears set low in the stripe, tipped white; a short
+// pale grey tail. Nothing stuck on: the stripes are painted round the head (angle from the top, a).
+function badgerBuild(s) {
+  const L = s.len, H = L * 0.37, leg = L * 0.18, by = leg + H * 0.5;
+  const hp = [L * 0.5, by + H * 0.04], hr = [H * 0.34, H * 0.28, H * 0.31], snout = H * 0.3, er = H * 0.04;
+  const white = col('#ebe7de').clone(), black = col(s.dark).clone(), grey = col(s.color).clone(), throat = col(s.belly).clone(), out = col('#000').clone();
+  const face = (u, p) => {
+    const qx = (p.x - hp[0]) / hr[0], a = Math.atan2(Math.abs(u.z), u.y);
+    // (the stripe's middle and half width along the head: high over the ear, through the eye, narrowing toward the nose)
+    const c = qx > 0.55 ? 1.18 - 0.16 * smooth(0.55, 2, qx) : 0.84 + 0.34 * smooth(-0.45, 0.55, qx);
+    const w = qx > 0.55 ? 0.34 - 0.15 * smooth(0.55, 2, qx) : 0.34 + 0.05 * smooth(0.55, -0.45, qx);
+    const neck = smooth(-0.6, -1.05, qx);
+    out.copy(white).lerp(grey, neck); // (the neck grey)
+    out.lerp(black, smooth(w + 0.1, w - 0.07, Math.abs(a - c)) * smooth(-1.2, -0.8, qx)); // (the stripes run a little way onto the neck; soft-edged over a few vertices)
+    return out.lerp(throat, smooth(1.95 - 0.4 * neck, 2.35 - 0.4 * neck, a)); // (under the jaw and the throat black)
+  };
+  return {
+    H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 12, wide: 1.22, legR0: H * 0.185, legR1: H * 0.105, legColor: s.dark,
+    // (low and heavy: a broad, flat back over a full belly, the rump a little higher than the shoulders)
+    hip: 0.1, shoulder: 0, haunch: 1.1, chest: 1.04, arch: 0.05, tuck: 0.05, sag: 0, neckR: H * 0.3,
+    coat: base => (u, p) => tmp.copy(base(u)).multiplyScalar(0.88 + hash3(Math.round(p.x / H * 26), Math.round(p.y / H * 24), Math.round(p.z / H * 24)) * 0.24), // (grizzled: black-tipped grey hairs)
+    legMotion: 0.42, bobMotion: 0.025,
+    foot: (m, foot, r, o) => riverMammalFoot(m, foot, r, o, s.dark),
+    // (a long wedge, the forehead running straight down to a blunt snout with a broad black nose pad)
+    head: hp, headR: hr, snout, muzzleDepth: 0.5, muzzleWidth: 0.46, muzzleTaper: 1, muzzleBlend: 0.5, bridge: 0.95,
+    cheeks: 0.12, crown: 0.06, skullUnder: 0.8, jawDepth: 0.85, headPaint: face, noseColor: '#141110', noseSize: 0.72,
+    eyeR: er, eyeFwd: 0.56, eyeUp: 0.24, eyeOut: 0.74, eyeColor: raccoonEye(), eyeFar: '#0c0908', headSeg: m => (m.close ? [28, 20] : [18, 16]),
+    ears: 'round', ear: H * 0.115, earWidth: 1.3, earUp: 0.54, earSide: 0.8, earFwd: -0.42, earTurn: 0.45, earCup: 0.35,
+    earColor: s.dark, earInner: '#2e2724', earRim: '#efebe3',
+    face: (m, hp, hr, hd, sn) => { eyeGlints(m, hd, er); mouthLine(m, hd, H, sn[0] + snout * 1.1, sn, '#1a1614'); },
+    // a short tail, grey going paler to its tip, growing out of the rump
+    tail: (m, b) => rumpTail(m, [[-L * 0.38, b.by + H * 0.14, 0], [-L * 0.47, b.by + H * 0.12, 0], [-L * 0.55, b.by + H * 0.03, 0], [-L * 0.6, b.by - H * 0.06, 0]],
+      [H * 0.12, H * 0.11, H * 0.085, H * 0.04], u => out.copy(grey).lerp(white, 0.45 * smooth(-0.2, 1, u.x)), { sub: 4, seg: 10, capRings: 3 }),
+  };
 }
 
 // Raccoons (Procyon lotor; crab-eating raccoon with sprite lean), from Commons photos: a hunched,
@@ -570,20 +665,10 @@ function raccoonBuild(s) {
     ears: 'round', ear: H * (lean ? 0.19 : 0.21), earWidth: 1.15, earUp: 0.74, earSide: 0.6, earFwd: -0.32, earTurn: 0.3, earCup: 0.35,
     earColor: shade(s.color, -0.06), earInner: '#cfc7bb', earRim: '#eeeae2',
     face: (m, hp, hr, hd, sn) => {
-      const e = m.eyeAt, first = m.parts.length;
-      // a small highlight on each eye, up and forward of the pupil, so the eye reads from a distance
-      for (const side of [1, -1]) m.ell([e[0] + er * 0.5, e[1] + er * 0.62, side * (e[2] + er * 0.62)], [er * 0.13, er * 0.13, er * 0.13], '#fff8ec', { ...hd, lo: true, gloss: 2 });
-      for (let i = first; i < m.parts.length; i++) m.parts[i].userData = { ...m.parts[i].userData, eye: true };
-      // whiskers off the muzzle's sides, pale
+      eyeGlints(m, hd, er);
       const nx = sn[0] + H * 0.19 * 1.1;
-      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
-        const root = [nx - H * (0.1 + i * 0.03), sn[1] - H * 0.035, side * H * (0.06 + i * 0.012)];
-        tube(m, [root, [root[0] - H * 0.06, root[1] + H * (0.02 - i * 0.02), side * H * 0.2], [root[0] - H * 0.15, root[1] + H * (0.04 - i * 0.045), side * H * 0.32]], [H * 0.0035, H * 0.0025, H * 0.0008], '#d6cfc2', { ...hd, sub: 2, seg: 4 });
-      }
-      // the mouth: a short soft line down from the nose, then back along each side under the muzzle
-      const mf = [sn[0] + H * 0.05, sn[1], 0], ny = sn[1] - H * 0.035, cy = sn[1] - H * 0.07;
-      surfaceStrip(m, [m.headGeo], mf, [[nx + H * 0.005, ny, 0], [nx - H * 0.005, cy, 0]], { ...hd, width: H * 0.008, strength: 0.4, color: '#3a3430' });
-      for (const side of [1, -1]) surfaceStrip(m, [m.headGeo], mf, [[nx - H * 0.005, cy, 0], [nx - H * 0.05, cy - H * 0.01, side * H * 0.035], [nx - H * 0.11, cy - H * 0.01, side * H * 0.06]], { ...hd, width: H * 0.008, strength: [0.4, 0.35, 0], color: '#3a3430' });
+      whiskers(m, hd, H, nx, sn, '#d6cfc2');
+      mouthLine(m, hd, H, nx, sn);
     },
     tail: (m, b) => {
       // bushy (thinner on the crab-eating raccoon), carried low and out behind, the dark rings
@@ -1236,26 +1321,7 @@ const MAMMALS = {
   raccoon: s => {
     if (s.civet) return civet(s);
     if (s.opossum || s.coati) return longSnoutedMammal(s);
-    if (!s.badger) return raccoonBuild(s);
-    const L = s.len, H = L * 0.4, leg = L * 0.2, by = leg + H * 0.5;
-    return {
-      H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 12, wide: 1.05, legR0: H * 0.18, legR1: H * 0.095, legColor: s.dark, neckR: H * 0.25, hip: 0.12, haunch: 1.08,
-      coat: base => (u, p) => tmp.copy(base(u)).multiplyScalar(0.94 + hash3(Math.round(p.x / H * 24), Math.round(p.y / H * 22), Math.round(p.z / H * 22)) * 0.12),
-      legMotion: 0.42, bobMotion: 0.025,
-      foot: (m, foot, r, o) => riverMammalFoot(m, foot, r, o, s.dark),
-      head: [L * 0.49, by + H * 0.23], headR: [H * 0.32, H * 0.27, H * 0.29], snout: H * 0.23, noMuzzle: true, nose: false,
-      // (the mask's edge soft over a vertex or so, so it doesn't stair-step across the head's rings)
-      // (badger: a white head with a black stripe each side from the nose back over the eye to the ear)
-      headPaint: s.badger ? u => { const z = Math.abs(u.z); return tmp.copy(col('#f2efe8')).lerp(col(s.dark), smooth(0.38, 0.5, z) * smooth(0.98, 0.86, z) * smooth(-0.55, -0.3, u.y)); }
-        : u => tmp.copy(col(s.belly)).lerp(col(s.color), smooth(0.4, 0.56, u.y)).lerp(col(s.dark), smooth(0.38, 0.5, Math.abs(u.z)) * smooth(1.15, 0.85, ((u.x - 0.38) / 0.65) ** 2 + ((u.y - 0.23) / 0.37) ** 2)),
-      ears: 'none', eyeR: H * 0.037, eyeOut: 0.89,
-      face: (m, hp, hr, hd) => riverMammalFace(m, s, hp, hr, H, hd, true),
-      tail: s.badger ? (m, b) => { const base = [-L * 0.42, b.by + H * 0.1, 0]; m.ell([-L * 0.5, b.by + H * 0.02, 0], [H * 0.2, H * 0.1, H * 0.09], s.color, { part: P.TAIL, pivot: base }); } // (a short, stubby tail)
-        : (m, b) => {
-        const base = [-L * 0.4, b.by + H * 0.05, 0];
-        tube(m, [base, [-L * 0.57, b.by - H * 0.12, 0], [-L * 0.76, b.by - H * 0.37, 0], [-L * 0.9, b.by - H * 0.4, 0]], [H * 0.17, H * 0.19, H * 0.14, H * 0.045], pixelCoat('rings', solid(s.belly), [2.5, 0.25, 0, 0, 2, 2, -2, 0], s.dark), { part: P.TAIL, pivot: base, sub: 8, seg: 14 }); // (coatRings)
-      },
-    };
+    return s.badger ? badgerBuild(s) : raccoonBuild(s);
   },
   otter: s => {
     const L = s.len, H = L * 0.24, leg = L * 0.105, by = leg + H * 0.5;

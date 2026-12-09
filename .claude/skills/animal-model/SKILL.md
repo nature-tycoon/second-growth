@@ -209,6 +209,8 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
   tail that join into rings by A.w along it, ahead of the dark tip (B.y), as real jaguar, leopard and ocelot
   tails do (`spotRings` in `feline`). A cat's amber eyes: `cougarEye(H, hs, iris, irisIn, out)`, with `eyeFar`
   plain on the usual model so it costs nothing there.
+- Scales and plates per pixel over one smooth skin (model-pass-2 s6, the pangolin): `tube`'s `along(c, tt)` sets the paint's u.x from the ring's centre (rows counted from the nose, spaced by the local radius) so a pattern runs on across body, tail and head; give every piece the same `pixelCoat` numbers (one slot) and vary where it shows with `coatFade`. Reuse a coat kind the map already compiles (the pangolin rides `fish`, as the snakehead does): a new kind or a second slot changes the program key.
+- Small animals' close-ups: a painted eye (`eyeColor` painter) costs ~1.5k triangles each there; for near-black eyes a plain colour plus `eyeGlints` reads the same. Whiskers on the close-up only (`m.close`).
 - Face points for review tools: `motion.faceMarks` (nose, eye, ear root and tip, brow).
 - Before/after pictures and shading cost (nine views, one from behind for tails and rumps): `nice -n 15 node tools/animal-shots.mjs <map:key> <dir> <tag>
   [compare species]`. Take "before" pictures before the first change (or from a detached worktree of

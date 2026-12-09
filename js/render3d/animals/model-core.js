@@ -45,10 +45,8 @@ const SPH = new THREE.SphereGeometry(1, 12, 9);
 const SPH_LO = new THREE.SphereGeometry(1, 7, 5);
 const SPH_HI = new THREE.SphereGeometry(1, 24, 16); // for bodies that carry fine markings
 const SPH_XL = new THREE.SphereGeometry(1, 56, 36); // (a tiger's ruff)
-const SCALE = new THREE.SphereGeometry(1, 6, 3); // one of a pangolin's hundreds of plates (kept light)
 // The close-up model (see Model.close) swaps these spheres for finer ones and gives limbs, tubes
-// and lofts CLOSE times the segments, so outlines stay round when an animal fills the screen. (The
-// pangolin's plates are fine enough already.)
+// and lofts CLOSE times the segments, so outlines stay round when an animal fills the screen.
 const FINER = new Map([[SPH, new THREE.SphereGeometry(1, 20, 14)], [SPH_LO, new THREE.SphereGeometry(1, 12, 8)], [SPH_HI, new THREE.SphereGeometry(1, 36, 24)]]);
 const CLOSE = 1.6;
 
@@ -432,7 +430,7 @@ function tube(m, pts, rad, paint, o = {}) {
   for (const r of rings) for (let j = 0; j <= A; j++) {
     const a = j / A * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
     pos.push(r.c.x + r.nn.x * ca * r.ra + r.bb.x * sa * r.rb, r.c.y + r.nn.y * ca * r.ra + r.bb.y * sa * r.rb, r.c.z + r.nn.z * ca * r.ra + r.bb.z * sa * r.rb);
-    u.push(2 * r.tt - 1, ca, sa);
+    u.push(o.along ? o.along(r.c, r.tt) : 2 * r.tt - 1, ca, sa); // (along: the paint's u.x from the ring's centre instead, a pangolin's scale rows counted from the nose)
   }
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry();
@@ -1126,4 +1124,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
