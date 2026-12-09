@@ -21,12 +21,24 @@ Follows `docs/ideas/2026-12-08-model-pass/` and builds on its unmerged work (war
 - Same rules as batch 1: no new shader/material; far models cost no more; close-up at most ~10% more triangles; perf-guard passes. Before/after images in `shots/s<N>/`, gathered in the review page.
 - Birds: shape and posture only, no new behaviour.
 
+## Added from batch 1's open.md (Cole, 2026-12-08: "fix all the issues, not just what I flagged")
+
+Every follow-up in `docs/ideas/2026-12-08-model-pass/open.md` is folded in below, grouped with similar animals (the badger now goes with the raccoon kin). Items there marked "keep as built" stay as built. Nature notes: warthogs carry the tail hanging at rest and raised as a flag only when running, and kneel on their front knees to graze; howlers roar mostly at dawn; anoles change between green and brown and display the dewlap in the breeding season; wild boar piglets and young tapirs are striped. The monitor tongue flick needs a change to an existing shader: build it only if it adds no new shader program and no measurable cost, else log it.
+
 ## Sessions
 
-| # | Session | Model | Size | Status |
-|---|---|---|---|---|
-| 1 | Rump ends over the hind legs, all quadrupeds | Opus | M | [ ] |
-| 2 | Rhino head, warthog muzzle, badger, spotted cats' spots | Opus | M | [ ] |
-| 3 | Fish colours, all fish | Sonnet | S | [ ] |
-| 4 | Birds differentiated by shape | Opus | L | [ ] |
-| 5 | Sussex plants differentiated (performance-checked) | Opus | L | [ ] |
+| # | Session | Builds | Model | Size | Status |
+|---|---|---|---|---|---|
+| 1 | Rump over hind legs | Buttocks end over the hind legs, all quadrupeds | Opus | M | [ ] running |
+| 2 | Rhinos, elephant, hippo | Rhino head taller and deeper, head photo-fit; fix the failing rhino-toenail assertion in `animal-polish-check`; check elephant and hippo for the too-tall look | Opus | M | [ ] |
+| 3 | Pigs | Warthog muzzle slopes down; warthog tail hangs at rest, flags up at a run; warthog kneels to graze (drawing pose, muzzle-reach checks); Tamworth tail via `rumpTail`; collared peccary `crest`; striped boar piglets and young tapirs (juvenile coat look) | Opus | L | [ ] |
+| 4 | Cats | Spotted cats' body spots back (leopard, cheetah, leopard cat, bobcat); ocelot shape (narrow head, forward eyes, taller ears, slimmer legs), amber eyes, shorter tail; spotted cats' tails spots turning to rings (jaguar, ocelot) | Opus | M | [ ] |
+| 5 | Canids and tails | Coyote and fox bodies onto the newer builder, photo-fitted; remaining tails onto `rumpTail` (small-mammal, canopy-mammal, tiger, elephant builders) | Opus | M | [ ] |
+| 6 | Raccoon kin | Badger (white face, two black eye stripes, white-tipped ears, grey body, black legs), coati, opossum, palm civet onto the raccoon's `headLoft` face; pangolin with the armadillo's one-sculpt shell and scales | Opus | M | [ ] |
+| 7 | Cattle heads | Cattle head photo-fit for longhorn, Tauros, Brahman (long face, Brahman's convex nose) | Opus | S | [ ] |
+| 8 | Reptiles | Caiman and crocodile onto the one-skin lizard loft; monitor and iguana head photo-fit with nostrils; monitor tongue flick riding the head nod (only if cheap); anole green/brown by temperature and spring dewlap display | Opus | L | [ ] |
+| 9 | Primates | Thomas's langur onto the shared monkey head; monkey hands with a thumb; capuchin cream upper arms; howlers roar at dawn, head thrown back (sound exists) | Opus | M | [ ] |
+| 10 | Birds | Birds told apart by shape (size, bill, crest, neck, legs, tail, wings, posture); tawny owl onto the barred owl's single disc and rings | Opus | L | [ ] |
+| 11 | Fish | Roach, sea trout and every fish in their right colours | Sonnet | S | [ ] |
+| 12 | Small fixes | Translate male labels (`maleName`) in Spanish; a domestic herd per map in the perf-guard fixture; motion sweep seed that spawns the anole and green iguana | Sonnet | S | [ ] |
+| 13 | Sussex plants | Plants told apart by form, performance-checked with play-profile | Opus | L | [ ] |
