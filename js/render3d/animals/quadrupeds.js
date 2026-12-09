@@ -1826,7 +1826,7 @@ const MAMMALS = {
       antlers: (m, hp, hr, hd) => {
         // two horns in line, rooted inside the skin: the front one on the nose, curving back; the rear on the forehead
         const h = u => tmp.copy(hornC).lerp(dk, smooth(-0.2, 0.9, u.x) * 0.35);
-        const horn = (t, len, r, sweep) => tube(m, [at(t, 0.05), at(t - sweep * 0.05, -len * 0.3), at(t - sweep * 0.2, -len * 0.68), at(t - sweep * 0.42, -len)],
+        const horn = (t, len, r, sweep) => tube(m, [at(t, 0.16), at(t - sweep * 0.05, -len * 0.3), at(t - sweep * 0.2, -len * 0.68), at(t - sweep * 0.42, -len)],
           [[Lh * r, Lh * r * 0.85], Lh * r * 0.72, Lh * r * 0.38, Lh * 0.004], h, { ...hd, sub: m.close ? 6 : 3, seg: m.close ? 14 : 8, capRings: 1 });
         horn(0.83, hornF, 0.11, hornF);
         if (hornR > 0.15) horn(0.6, hornR, 0.095, hornR * 0.4); // (a shorter one is a nub grown out of the forehead: face())
