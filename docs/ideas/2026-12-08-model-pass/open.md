@@ -2,6 +2,12 @@
 
 All 8 sessions landed on `claude/ideas-model-pass` (b329482b … 1d591c60). Before/after images: `shots/s1`–`s8`, gathered in `review.html` (also published as a private review page). Details per session in `s1.md`–`s8.md`.
 
+## Cole's answers (2026-12-08)
+
+- Brahman close-up cost: accepted.
+- Spotted cats' body markings: restore them (next batch).
+- Next: after Cole's keep/revert review, run his calls plus chosen follow-ups below as the next batch.
+
 ## Decisions for Cole (recommended answer first)
 
 ### Performance
