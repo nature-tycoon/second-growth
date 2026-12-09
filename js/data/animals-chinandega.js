@@ -204,7 +204,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'iguana', name: 'Green iguana', sci: 'Iguana iguana', group: 'Reptiles', move: 'semi',
       speed: 0.7, hr: 8, max: 20, sources: ['S', 'N', 'E'], mig: 0.3, breed: [0, 1], litter: [4, 8], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.35),
-      sprite: { kind: 'monitor', lizard: 'iguana', size: 26, color: '#5a9a3a', belly: '#b8c878' },
+      sprite: { kind: 'monitor', lizard: 'iguana', size: 26, color: '#5a9a3a', dark: '#34502a', belly: '#b8c878' },
       desc: 'Garrobo verde. It eats leaves high in the trees along water, and dives in when danger comes. Hunted for food, it has become rare.',
       hint: 'Trees along the quebrada and the estuary.' });
   }
@@ -213,7 +213,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'ctenosaur', kg: 1, name: 'Black spiny-tailed iguana', sci: 'Ctenosaura similis', group: 'Reptiles', move: 'ground',
       speed: 1.2, hr: 6, max: 20, sources: ['N', 'E', 'W'], mig: 0.4, breed: [0], litter: [4, 8], life: 12, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * (W.distRocks[i] <= 4 || W.distLog[i] <= 4 ? 1 : 0.6),
-      sprite: { kind: 'monitor', lizard: 'ctenosaur', size: 22, color: '#4a4a3a', belly: '#9a9a70' },
+      sprite: { kind: 'monitor', lizard: 'ctenosaur', size: 22, color: '#7a735c', dark: '#2e2b24', belly: '#b0aa88' },
       desc: 'Garrobo negro. It basks on rocks and old fences and is the fastest lizard in the world on land.',
       hint: 'Sunny rocks, logs and shrubs.' });
   }

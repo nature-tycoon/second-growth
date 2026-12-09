@@ -295,7 +295,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1, hr: 18, max: 10, sources: ['S', 'W'], mig: 0.35, breed: [3, 4], litter: [4, 8], life: 15, mature: 2,
       prey: ['woodrat', 'snakehead'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.3),
-      sprite: { kind: 'monitor', size: 32, color: '#3a3a2a', belly: '#d0c060' },
+      sprite: { kind: 'monitor', ocelli: true, size: 32, color: '#2e2e24', belly: '#d0c060' },
       desc: 'A two-metre lizard that swims canals with its tail, eats almost anything, and cleans up dead fish and carrion. It does well wherever there is water.',
       hint: 'Canals, streams and swamp edges.' });
   }

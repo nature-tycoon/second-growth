@@ -241,15 +241,27 @@ const COAT_GLSL = `
     float band = coatOver(y, B.x) * coatIn(y, B.y) * coatOver(x, B.z) * coatIn(x, B.w);
     return mix(mix(base, mid, coatIn(y, B.x) * body), dark, band);
   }
-  // a monitor lizard: pale bands across the back and pale spots over the top, in model space so they
-  // run on from body to neck, tail and legs, over a pale belly (u.y, each part's own up) (A: band
-  // spacing, spot cell, 1 for no bands (the legs); dark: the pale marks, mid: the belly)
+  // a lizard (model-pass s7), in model space so the marks run on from body to neck, tail and legs, over a
+  // pale belly (u.y, each part's own up). A: band spacing, spot cell, 1 on the legs (spots only, no
+  // bands round them), where the head's fine specks begin. B.x the pattern: 0 rows of pale spots across the back with a few scattered (the
+  // Nile monitor), 1 rows of pale eye-rings (the water monitor), each with solid pale bands on the tail
+  // (behind B.y); 2 soft dark bands behind B.y (the spiny-tailed iguana's from the shoulders, the green iguana's on its tail), B.z how dark. dark: the marks, mid: the belly.
   vec3 coatMonitor(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
-    float q = p.x / A.x + sin(p.z / A.x * 2.0) * 0.12, band = mix(0.2, coatIn(abs(fract(q) - 0.5), 0.1), coatDetail(q)) * coatOver(u.y, -0.3) * (1.0 - A.z);
-    vec3 g = p / A.y, cell = floor(g);
-    float d = length(g - cell - 0.5 - (vec3(coatHash(cell), coatHash(cell.yzx + 4.0), coatHash(cell.zxy + 9.0)) - 0.5) * 0.4);
-    float spot = mix(0.08, coatIn(d, 0.3) * step(0.45, coatHash(cell * 1.7)), coatDetail(g.x)) * coatOver(u.y, 0.1);
-    return mix(mix(base, dark, max(band, spot)), mid, coatIn(u.y, -0.5));
+    float q = p.x / A.x + sin(p.z / A.x * 2.0) * 0.12, row = abs(fract(q) - 0.5), legs = A.z;
+    float tail = smoothstep(B.y + A.x * 0.3, B.y - A.x * 0.3, p.x), back = coatOver(u.y, -0.3), mark;
+    if (B.x > 1.5) {
+      float band = 1.0 - smoothstep(0.12, 0.24, row);
+      mark = mix(0.3, band, coatDetail(q)) * coatOver(u.y, -0.45) * (1.0 - legs) * tail * B.z;
+    } else {
+      vec3 g = p / A.y, cell = floor(g);
+      float d = length(g - cell - 0.5 - (vec3(coatHash(cell), coatHash(cell.yzx + 4.0), coatHash(cell.zxy + 9.0)) - 0.5) * 0.3), h = coatHash(cell * 1.7);
+      float spot = coatIn(d, 0.32), ring = spot - coatIn(d, 0.17);
+      float rows = coatIn(row, 0.26) * (B.x > 0.5 ? ring : spot) * step(0.2, h) + spot * step(0.72, h) * (1.0 - B.x);
+      float body = mix(rows, coatIn(row, 0.1), tail) * (1.0 - legs) + spot * step(0.5, h) * legs;
+      body = mix(body, coatIn(d, 0.16) * step(0.35, h), smoothstep(A.w - A.x * 0.15, A.w + A.x * 0.15, p.x)); // (the head ahead of A.w: fine pale specks)
+      mark = mix(0.15, body, coatDetail(g.x)) * back;
+    }
+    return mix(mix(base, dark, mark), mid, coatIn(u.y, -0.5));
   }
   // snakes (A.x: which; A.yzw: the belly; B.xyz: the back; mid: the light markings): the garter
   // snake's stripes and red checks (0), the python's net (1), the boa's saddles (2), the rat snake's
