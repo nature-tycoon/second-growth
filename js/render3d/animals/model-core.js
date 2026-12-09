@@ -570,6 +570,7 @@ function rumpTail(m, pts, rad, paint, o = {}) {
   if (exit) { const t = m.parts[m.parts.length - 1]; t.userData = { ...t.userData, rumpExit: true }; } // (its pivot is on the body's surface: warpRump moves it with that spot)
   if (exit && fil && m.close) surfacePatch(m, [body], pts[0], [exit.x, exit.y + r * (o.rise ?? 0.6), exit.z],
     { r: [r * fil[0], r * fil[1]], lift: r * fil[2], rings: 4, segs: 12, eps: 0.004 * r });
+  if (exit && fil && m.close) { const f = m.parts[m.parts.length - 1]; f.userData = { ...f.userData, rumpFillet: pivot.map(Math.fround).join() }; } // (warpRump moves it with its tail)
   return pivot; // (for a switch or tuft hung on the tail: it sways with it)
 }
 
@@ -989,48 +990,67 @@ function rumpEnd(L, H, leg, cy, hx, o) {
   const hock = o.straight ? hx - r0 * 0.5 - (r0 + r1) * 0.55 : hx - b - r1 * 1.05; // (the back of the hock, or of a pillar leg's knee)
   const x0 = -L * 0.47, xc = hx + L * (o.rumpFrom ?? 0.04), S = xc - x0, end = Math.min(x0 + L * 0.2, hock - L * (o.buttock ?? 0.03));
   const c = Math.min(0.9, 2 * (1 - (xc - end) / S)); // (how much the trunk is squeezed at its very end, easing in from none at xc)
-  return c <= 0 ? null : { xc, S, c, cy, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3 }; // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
+  return c <= 0 ? null : { xc, S, c, cy, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, drop: o.rumpDrop ?? 0.9, legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3 }; // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
 }
-// x after the rump is drawn in, at height y: squeezed toward xc the more the further back (smoothly, so
-// no crease where it starts), the lower half the more (tuck)
-function rumpX(r, x, y) {
-  if (x >= r.xc) return x;
+// [x, y] after the rump is drawn in: squeezed toward xc the more the further back (smoothly, so no
+// crease where it starts), the lower half the more (tuck), and the croup rounding down over the end
+// into the buttock (drop; pulling the top forward too folded the mesh: Cole, "a little too squared off at the top", the pig and badger)
+function rumpXY(r, x, y) {
+  if (x >= r.xc) return [x, y];
   const u = (r.xc - x) / r.S, I = u < 1 ? u ** 3 - u ** 4 / 2 : u - 0.5;
-  const v = Math.max(0, r.cy - y), low = v < r.soft ? v * v / (2 * r.soft) : v - r.soft / 2; // (how far below the middle, eased in so the trunk takes no crease there)
-  return x + r.c * r.S * I + smooth(0, 1, u) * r.tuck * low;
+  const ease = v => (v < r.soft ? v * v / (2 * r.soft) : v - r.soft / 2); // (eased in from the middle, so the trunk takes no crease there)
+  const low = ease(Math.max(0, r.cy - y)), high = Math.max(0, y - r.cy), e = smooth(0, 1, u);
+  return [x + r.c * r.S * I + e * r.tuck * low, y - e * r.drop * high * high / (high + r.soft * 0.5)];
 }
 // the hind thigh drawn in with the rump inside and just under the body, fading out by the knee
-function thighX(r, x, y) { return x + (rumpX(r, x, y) - x) * smooth(r.legLo, r.legHi, y); }
+function thighXY(r, x, y) { const [X, Y] = rumpXY(r, x, y), k = smooth(r.legLo, r.legHi, y); return [x + (X - x) * k, y + (Y - y) * k]; }
 // Draw in the trunk and whatever lies on it (BODY parts), the normals with it, the hind thighs with it
 // so they still make the back of the rump, and carry the tail along (TAIL parts move as one, by what
 // its root moved). Feet, forelegs and head never move.
 function warpRump(parts, r) {
-  const e = 1e-3, n = V(0, 0, 0);
+  const e = 1e-3, n = V(0, 0, 0), trunk = parts[0], key = pv => [pv.getX(0), pv.getY(0), pv.getZ(0)].join();
+  // The rump's back surface at a tail's own height, cast forward from inside the trunk: a tail keeps its
+  // height and slides onto the drawn-in surface, so the croup rounding down never pulls its root down
+  // the buttock (Cole: "their tails come from the middle of their butts").
+  const back = (y, z) => { RAY.set(V(r.xc, y, z), V(-1, 0, 0)); trunk.boundingSphere = trunk.boundingBox = null; return RAY.intersectObject(new THREE.Mesh(trunk, RAY_MAT), false)[0]?.point.x; };
+  const tails = parts.filter(g => g.attributes.aPart.getX(0) === P.TAIL).sort((a, b) => !!b.userData.rumpExit - !!a.userData.rumpExit); // (a rumpTail first: a switch or tuft hung on its pivot moves with it)
+  const anchor = new Map(), moved = new Map();
+  for (const g of tails) {
+    const pv = g.attributes.aPivot, k = key(pv);
+    if (anchor.has(k)) continue;
+    const y = pv.getY(0), z = g.userData.rumpExit ? pv.getZ(0) : 0, x = back(y, z);
+    if (!g.boundingBox) g.computeBoundingBox();
+    const px = g.userData.rumpExit ? pv.getX(0) : Math.max(r.xc - r.S, (g.boundingBox.min.x + g.boundingBox.max.x) / 2);
+    anchor.set(k, { y, z, x, fall: rumpXY(r, px, y)[0] - px }); // (fall: what the warp alone would move it, where no surface is found)
+  }
   for (const g of parts) {
-    const id = g.attributes.aPart.getX(0), W = id === P.BODY ? rumpX : id === P.LEG_BL || id === P.LEG_BR ? thighX : null;
-    if (id === P.TAIL) {
-      // (a rumpTail's pivot is where it leaves the surface, so it moves with that spot; a tail stuck
-      // on some other way, pivot deep inside, moves with its own middle, no further back than the old end)
-      const pv = g.attributes.aPivot;
-      if (!g.boundingBox) g.computeBoundingBox();
-      const px = g.userData.rumpExit ? pv.getX(0) : Math.max(r.xc - r.S, (g.boundingBox.min.x + g.boundingBox.max.x) / 2), dx = rumpX(r, px, pv.getY(0)) - px;
-      if (!dx) continue;
-      for (const a of ['position', 'aExt', 'aPivot']) { const at = g.attributes[a]; for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) + dx); }
-      g.boundingBox = null;
-    } else if (W) for (const [pa, na] of [['position', 'normal'], ['aExt', 'aExtN']]) {
+    const id = g.attributes.aPart.getX(0), W = id === P.BODY && !g.userData.rumpFillet ? rumpXY : id === P.LEG_BL || id === P.LEG_BR ? thighXY : null;
+    if (W) for (const [pa, na] of [['position', 'normal'], ['aExt', 'aExtN']]) {
       const p = g.attributes[pa], nm = g.attributes[na];
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i);
-        if (x >= r.xc || W === thighX && y <= r.legLo) continue;
-        const a = (W(r, x + e, y) - W(r, x - e, y)) / (2 * e), b = (W(r, x, y + e) - W(r, x, y - e)) / (2 * e);
-        p.setX(i, W(r, x, y));
+        if (x >= r.xc || W === thighXY && y <= r.legLo) continue;
+        // (normals by the inverse transpose of the warp's Jacobian [[a, b], [c, d]], length kept)
+        const px1 = W(r, x + e, y), px0 = W(r, x - e, y), py1 = W(r, x, y + e), py0 = W(r, x, y - e);
+        const a = (px1[0] - px0[0]) / (2 * e), c = (px1[1] - px0[1]) / (2 * e), b = (py1[0] - py0[0]) / (2 * e), d = (py1[1] - py0[1]) / (2 * e), det = a * d - b * c;
+        const [X, Y] = W(r, x, y);
+        p.setXY(i, X, Y);
         if (!nm) continue;
         n.fromBufferAttribute(nm, i); const len = n.length();
-        n.set(n.x / a, n.y - b * n.x / a, n.z).setLength(len);
+        n.set((d * n.x - c * n.y) / det, (-b * n.x + a * n.y) / det, n.z).setLength(len);
         nm.setXYZ(i, n.x, n.y, n.z);
       }
     }
   }
+  for (const [k, a] of anchor) { const x = a.x != null ? back(a.y, a.z) : null; moved.set(k, x != null ? x - a.x : a.fall); }
+  // tails, and the fillets swelling round their roots, move as one by what their anchor moved
+  for (const g of parts) {
+    const tail = g.attributes.aPart.getX(0) === P.TAIL, dx = moved.get(tail ? key(g.attributes.aPivot) : g.userData.rumpFillet);
+    if (!dx || !tail && !g.userData.rumpFillet) continue;
+    for (const a of tail ? ['position', 'aExt', 'aPivot'] : ['position', 'aExt']) { const at = g.attributes[a]; for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) + dx); }
+    g.boundingBox = g.boundingSphere = null;
+  }
+  trunk.boundingBox = trunk.boundingSphere = null;
 }
 
 // A face that slopes down (faceDrop; model-pass-2 s3, a warthog's: Cole, "the muzzle sticks straight
