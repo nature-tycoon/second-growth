@@ -37,11 +37,11 @@ All are animal drawing (`render3d/animals/`, records 0018, 0043), done with the 
 
 | # | Session | Model | Size | Status |
 |---|---|---|---|---|
-| 1 | Tail root blend, every tailed mammal | Opus | M | [ ] |
-| 2 | Raccoons cuter, armadillo | Opus | M | [ ] |
-| 3 | Ocelot markings, barred owl patterning | Opus | M | [ ] |
-| 4 | Brahman to new cattle, Exmoor neck | Opus | M | [ ] |
-| 5 | Banded wild boar from Tamworth, warthog | Opus | M | [ ] |
-| 6 | Black and Sumatran rhino | Opus | M | [ ] |
-| 7 | Lizards (anole, iguanas, monitors) | Opus | L | [ ] |
-| 8 | Monkey faces (5 species) | Opus | L | [ ] |
+| 1 | Tail root blend, every tailed mammal | Opus | M | [x] b329482b |
+| 2 | Raccoons cuter, armadillo | Opus | M | [x] aa6bc1d3 |
+| 3 | Ocelot markings, barred owl patterning | Opus | M | [x] e0132f2f |
+| 4 | Brahman to new cattle, Exmoor neck | Opus | M | [x] 410052dd |
+| 5 | Banded wild boar from Tamworth, warthog | Opus | M | [x] 6dbbd968 |
+| 6 | Black and Sumatran rhino | Opus | M | [x] a7420565, eef20de1 |
+| 7 | Lizards (anole, iguanas, monitors) | Opus | L | [x] 3fa3dbd8 |
+| 8 | Monkey faces (5 species) | Opus | L | [x] 1d591c60 |
