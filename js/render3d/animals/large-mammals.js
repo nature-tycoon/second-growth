@@ -121,11 +121,14 @@ function armadillo(m, s) {
 // flared box with the nostrils, eyes and little ears all set on top so it can lie almost
 // hidden in the water. Pinkish skin around the eyes, the mouth and underneath.
 function hippo(m, s) {
-  const L = s.len, H = s.h, leg = s.leg, by = leg + H * 0.5;
+  // (model-pass-2 s2: the barrel drawn a quarter longer than the sprite's len and a little shallower,
+  // belly kept, so it reads long and low as in side-on photos; the old one stood nearly as deep as long.
+  // The head, legs and tail move with it: L is the drawn length, as the rhino's)
+  const L = s.len * 1.25, H = s.h, leg = s.leg, by = leg + H * 0.5;
   const pink = col(s.belly), grey = col(s.color);
   const hide = u => tmp.copy(grey).lerp(pink, smooth(-0.35, -0.85, u.y) * 0.75)
     .multiplyScalar(0.94 + hash3(Math.round(u.x * 16), Math.round(u.y * 8), Math.round(u.z * 8)) * 0.1);
-  loftBody(m, { x0: -L * 0.5, x1: L * 0.34, cy0: by + H * 0.06, cy1: by + H * 0.02, ry0: H * 0.66, ry1: H * 0.62, rz0: H * 0.6, rz1: H * 0.58, sag: H * 0.03, fine: true }, hide);
+  loftBody(m, { x0: -L * 0.5, x1: L * 0.34, cy0: by + H * 0.01, cy1: by - H * 0.02, ry0: H * 0.6, ry1: H * 0.57, rz0: H * 0.6, rz1: H * 0.58, sag: H * 0.03, fine: true }, hide);
   const neck = [L * 0.27, by + H * 0.08, 0], hd = { part: P.HEAD, pivot: neck };
   const face = u => tmp.copy(grey).lerp(pink, smooth(-0.1, -0.8, u.y) * 0.8);
   m.limb(neck, [L * 0.4, by + H * 0.05, 0], H * 0.5, H * 0.42, face, hd);                                      // thick neck
