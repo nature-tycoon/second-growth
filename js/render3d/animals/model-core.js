@@ -653,6 +653,10 @@ function cloudCoat(base, dark, size) {
 // paint coordinate; kind names the shader's pattern, params its numbers (up to four), dark and
 // mid the marks' colours.
 // legs: false leaves the markings off a quadruped's legs (a band along the flank, not round each leg).
+// A youngster's stripes along the back (coatLines: angles round from the spine and half widths, the
+// three 'dark' ones and the pale one all in the stripe colour): four either side, the last low on the flank
+const YOUNG_STRIPES = [0.4, 0.07, 0.78, 0.07, 1.14, 0.065, 1.48, 0.06];
+
 function pixelCoat(kind, base, params, dark, mid = dark, { legs = true } = {}) {
   const paint = (u, p) => base(u, p);
   paint.coat = { kind, params, dark: col(dark).clone(), mid: col(mid).clone(), legs };
@@ -934,6 +938,7 @@ function quadruped(m, s, o) {
   if (o.neckPath || o.neckR) m.neckGeo = m.parts[m.parts.length - 1]; // (the neck as built, for a mane grown out of it: crest)
   const sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28, 0];
   m.skull = true; // (from here to the face, the head part rides the skull: Model.add)
+  const headFrom = m.parts.length; // (faceDrop bends the face from here on)
   if (o.roundHead) { // (a ball for the skull and another for the muzzle, for a species the shaped head doesn't suit)
     m.ell(hp, hr, hc, hd);
     if (!o.noMuzzle) m.ell([sn[0] + o.snout * 0.3, sn[1], 0], [o.snout, hr[1] * 0.55, hr[2] * 0.58], o.muzzle || hc, hd);
@@ -963,6 +968,7 @@ function quadruped(m, s, o) {
   }
   if (o.antlers) { m.hard = true; o.antlers(m, hp, hr, hd); m.hard = false; } // (antlers, horns, ossicones)
   if (o.face) o.face(m, hp, hr, hd, sn); // (a mane or beard laid along the neck passes neck: true)
+  if (o.faceDrop) { const W = bendFace(m.parts.slice(headFrom), hp, hr, o.faceDrop); if (m.eyeAt) m.eyeAt = [...W(m.eyeAt[0], m.eyeAt[1]), m.eyeAt[2]]; } // (a warthog's long face sloping down to its disc; the eye goes with it)
   m.skull = false;
   if (o.tail) o.tail(m, { L, H, leg, by, W, coat, part: P.TAIL });
   if (rump) warpRump(m.parts.slice(firstPart), rump);
@@ -1027,6 +1033,43 @@ function warpRump(parts, r) {
   }
 }
 
+// A face that slopes down (faceDrop; model-pass-2 s3, a warthog's: Cole, "the muzzle sticks straight
+// out like a pig's"): the head as built (skull, eyes, ears, muzzle, disc and every face piece on it)
+// carried nose down about a point on the top line at `at` (a share of the skull's half-length from its
+// middle; -1, the back of the skull: the whole head tipped as one), by `ang` (rad) reached over `ramp`
+// of the length to the face's end `to`, then eased back by `dish` of it toward the tip so the face's
+// top line is dished (concave). A bend in front of the eyes (at > 0, a short ramp) folded the face off
+// the skull at a sharp kink and creased the jaw ("majorly fucked up", Cole 2026-12-08): keep the ramp
+// at 0 and the dish small. Head-part pieces only, so the neck and its mane stay; normals bent with it
+// (their length kept: 0018). Returns the warp, for points kept beside the model (the eye).
+function bendFace(parts, hp, hr, f) {
+  const xs = hp[0] + hr[0] * (f.at ?? 0.15), ys = hp[1] + hr[1], span = Math.max(1e-3, f.to - xs), e = 1e-3;
+  const phi = x => { const t = (x - xs) / span, rp = f.ramp ?? 0; return t <= 0 ? 0 : f.ang * ((rp > 0 ? smooth(0, rp, t) : 1) - (f.dish ?? 0) * smooth(rp, 1, t)); };
+  const W = (x, y) => { const a = -phi(x), c = Math.cos(a), s = Math.sin(a), dx = x - xs, dy = y - ys; return [xs + dx * c - dy * s, ys + dx * s + dy * c]; };
+  const n = V(0, 0, 0);
+  for (const g of parts) {
+    if (g.attributes.aPart.getX(0) !== P.HEAD) continue;
+    for (const [pa, na] of [['position', 'normal'], ['aExt', 'aExtN']]) {
+      const p = g.attributes[pa], nm = g.attributes[na];
+      if (!p) continue;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i);
+        if (x <= xs) continue;
+        const q = W(x, y), qx1 = W(x + e, y), qx0 = W(x - e, y), qy1 = W(x, y + e), qy0 = W(x, y - e);
+        const a = (qx1[0] - qx0[0]) / (2 * e), c = (qx1[1] - qx0[1]) / (2 * e), b = (qy1[0] - qy0[0]) / (2 * e), d = (qy1[1] - qy0[1]) / (2 * e);
+        p.setXY(i, q[0], q[1]);
+        if (!nm) continue;
+        n.fromBufferAttribute(nm, i); const len = n.length();
+        n.set(d * n.x - c * n.y, -b * n.x + a * n.y, n.z * (a * d - b * c)).setLength(len); // (the inverse transpose of the bend's Jacobian)
+        nm.setXYZ(i, n.x, n.y, n.z);
+      }
+      p.needsUpdate = true;
+    }
+    g.boundingBox = null; g.boundingSphere = null;
+  }
+  return W;
+}
+
 // ---------------------------------------------------------------- Sumatra's big three
 // The tiger and elephant are built part by part (not from the generic quadruped), in
 // "sprite pixels" scaled from the sprite's len. Each returns its motion settings.
@@ -1063,4 +1106,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

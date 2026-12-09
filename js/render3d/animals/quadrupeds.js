@@ -1,5 +1,5 @@
 // Quadruped proportions and specialist big-mammal model builders.
-import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, crest, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
+import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, crest, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube, YOUNG_STRIPES } from './model-core.js';
 
 // Common palm civet: long, low and slim on short dark legs, grizzled grey-brown with faint rows of
 // dark spots and stripes down the back and flanks, a dark mask with white patches above and below
@@ -208,7 +208,9 @@ function beardedPig(s, L, H, leg, by) {
   const dk = col(shade(s.color, -0.4)), body = col(s.color), pale = tmp.copy(body).lerp(col(s.beard), 0.6).clone(), disc = col('#3a2e2a');
   const hp = [L * 0.5, by - H * 0.1], hr = [H * 0.36, H * 0.29, H * 0.23], snout = H * 0.32, sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28], end = sn[0] + snout * 1.3;
   const grizzle = (c, u) => c.multiplyScalar(0.92 + hash3(Math.round(u.x * 26), Math.round(u.y * 10), Math.round(u.z * 10)) * 0.14); // (light: heavy noise read as square blocks)
-  const coat = base => u => grizzle(tmp.copy(base(u)).lerp(dk, smooth(0.55, 0.95, u.y) * 0.45), u);
+  const coat0 = base => u => grizzle(tmp.copy(base(u)).lerp(dk, smooth(0.55, 0.95, u.y) * 0.45), u);
+  // (stripes: a piglet's pale stripes along its back and sides, data/animals.js youngLook; drawn per pixel)
+  const coat = s.stripes ? base => pixelCoat('lines', coat0(base), YOUNG_STRIPES, s.stripes, s.stripes, { legs: false }) : coat0;
   // the band: from just behind the disc along the side of the snout, under the eye and back over the cheek to the jowl
   const A = [end - H * 0.08, sn[1] + hr[1] * 0.02], B = [hp[0] - hr[0] * 0.3, hp[1] - hr[1] * 0.36], ab = [B[0] - A[0], B[1] - A[1]], ab2 = ab[0] ** 2 + ab[1] ** 2, w = H * 0.042;
   const face = (u, p) => {
@@ -222,7 +224,8 @@ function beardedPig(s, L, H, leg, by) {
     // (the neck leaves the top of the shoulders and slopes down into the head, as the Tamworth's: no step at the nape)
     neckPath: [[L * 0.2, by + H * 0.1, 0], [L * 0.36, by + H * 0.0, 0], [L * 0.47, by - H * 0.12, 0]], neckRadii: [[H * 0.44, H * 0.3], [H * 0.38, H * 0.27], [H * 0.25, H * 0.2]], neckSub: 4, neckSeg: 12,
     legR0: H * 0.14, legR1: H * 0.06, legColor: shade(s.color, -0.35), hoof: '#141110', coat,
-    neckColor: coat(grad(s.color, s.belly, -0.3, 0.5)), // (the body's own coat, so no seam shows where the neck leaves the shoulders)
+    coatFine: false, // (the stripes per pixel on the adult's plain loft: a piglet costs no more than its mother)
+    neckColor: coat0(grad(s.color, s.belly, -0.3, 0.5)), // (the body's own coat, so no seam shows where the neck leaves the shoulders)
     head: hp, headR: hr, snout, nose: false, disc: [0.38, 0.46], headPaint: face,
     muzzle: (u, p) => face(u, p).lerp(disc, smooth(end - H * 0.03, end - H * 0.005, p.x)),
     ears: 'point', ear: H * 0.2, earOut: 0.3, earW: 0.42, earBack: 0.3, earColor: shade(s.color, -0.3),
@@ -1367,6 +1370,12 @@ const MAMMALS = {
         for (const side of [1, -1]) m.ell([end - H * 0.004, sn[1] - dh * 0.05, side * dw * 0.4], [H * 0.008, dh * 0.3, dw * 0.17], '#2a1a18', { ...hd, lo: true });
       },
       ears: 'point', ear: H * (s.longEars ? 0.3 : 0.22), earOut: s.longEars ? 0.2 : 0.35, earW: s.longEars ? 0.5 : 0.45, earBack: s.longEars ? -0.12 : 0.25, // (a Tamworth's big ears prick up and forward)
+      // (bristleCrest: a collared peccary's mane of long dark bristles from the nape down the spine, longest over
+      // the shoulders, that it raises when alarmed; the shared crest(), as the boar's and warthog's)
+      ...(s.bristleCrest ? { extra: (m, b) => crest(m, [m.bodyGeo], L * 0.36, -L * 0.3, m.close ? 16 : 6, t => H * s.bristleCrest * (1 - 0.6 * t), H * 0.03, shade(s.color, -0.35), { lean: 1.6 }) } : {}),
+      // (curlTail: a pig's thin tail, hanging from high on the rump and curling round at the end, a Tamworth's)
+      ...(s.curlTail ? { tail: (m, b) => rumpTail(m, [[-L * 0.42, b.by + H * 0.22, 0], [-L * 0.5, b.by + H * 0.18, 0], [-L * 0.535, b.by + H * 0.06, 0], [-L * 0.55, b.by - H * 0.1, 0], [-L * 0.54, b.by - H * 0.22, 0], [-L * 0.515, b.by - H * 0.24, 0], [-L * 0.505, b.by - H * 0.15, 0], [-L * 0.52, b.by - H * 0.08, 0]],
+        [H * 0.06, H * 0.035, H * 0.03, H * 0.027, H * 0.024, H * 0.021, H * 0.018, H * 0.01], shade(s.color, -0.05), { sub: m.close ? 3 : 1, seg: m.close ? 6 : 4, capRings: 1, fillet: [1.6, 2.4, 0.35] }) } : {}), // (the usual model's tail lighter: a far pig costs about what it did)
     };
   },
   // Agouti: a big-eyed rodent up on thin legs, rump high and rounded, no visible tail.
@@ -1721,7 +1730,7 @@ const MAMMALS = {
   // the neck and along the back (crest). The thin tail ends in a dark tuft, carried up as a flag.
   warthog: s => {
     const L = s.len, H = s.h, leg = s.leg, by = leg + H * 0.5;
-    const hp = [L * 0.54, by - H * 0.12], hr = [H * 0.42, H * 0.27, H * 0.35], snout = H * 0.34, sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28], end = sn[0] + snout * 1.3;
+    const hp = [L * 0.54, by - H * 0.06], hr = [H * 0.42, H * 0.27, H * 0.35], snout = H * 0.34, sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28], end = sn[0] + snout * 1.3;
     const skin = col(s.color), mane = col(s.mane ?? s.dark), whisk = col('#d6cfc2'), disc = col('#3a302c');
     const hide = base => (u, p) => tmp.copy(base(u, p)).multiplyScalar(0.95 + hash3(Math.round(p.x * 0.8), Math.round(p.y * 0.8), Math.round(p.z * 0.8)) * 0.08); // (bare skin: only a faint mottle)
     const face = (u, p) => {
@@ -1739,6 +1748,10 @@ const MAMMALS = {
       neckSub: 3, neckSeg: 10,
       coat: base => hide(base), neckColor: hide(grad(s.color, s.belly, -0.3, 0.5)), // (the neck in the body's skin: no paler collar)
       head: hp, headR: hr, snout, nose: false, disc: [0.3, 0.56], muzzleWidth: 0.7, headPaint: face,
+      // (the head carried nose down, the long face sloping to a disc angled toward the ground, dished
+      // along its top: built level, it stuck straight out like a pig's, Cole 2026-12-08; model-core bendFace)
+      faceDrop: { at: -0.3, ang: 0.5, dish: 0.25, to: end }, // (the whole head tipped from the poll, the face a little dished)
+      tailFlag: 2.95, // (the tail swung up nearly straight at a run, rad)
       muzzle: (u, p) => face(u, p).lerp(disc, smooth(end - H * 0.03, end - H * 0.005, p.x)),
       eyeUp: 0.62, eyeFwd: 0.08, eyeOut: 0.66, // (high and far back on the head)
       ears: 'point', ear: H * 0.2, earFwd: -0.5, earUp: 0.85, earSide: 0.6, earOut: 0.55, earW: 0.4, earColor: shade(s.color, -0.12),
@@ -1749,8 +1762,9 @@ const MAMMALS = {
         for (const side of [1, -1]) {
           m.ell([end - H * 0.004, sn[1] - dh * 0.05, side * dw * 0.42], [H * 0.008, dh * 0.3, dw * 0.17], '#1a1210', { ...hd, lo: true }); // nostrils, sunk in the disc
           // warts: soft lumps grown out of the face, never balls stuck on (the bigger pair below the eyes, standing out sideways)
-          surfacePatch(m, [m.headGeo], hp, [hp[0] + hr[0] * 0.22, hp[1] + hr[1] * 0.05, side * hr[2]], { r: [H * 0.1, H * 0.065], lift: H * 0.075, rings: m.close ? 4 : 2, segs: m.close ? 10 : 6 });
-          surfacePatch(m, [m.headGeo], [sn[0] + snout * 0.5, sn[1], 0], [sn[0] + snout * 0.62, sn[1] + hr[1] * 0.05, side * hr[2]], { r: [H * 0.05, H * 0.04], lift: H * 0.04, rings: m.close ? 3 : 2, segs: m.close ? 8 : 6 });
+          // (on the head part: without it they stayed in the air when the head went down to graze)
+          surfacePatch(m, [m.headGeo], hp, [hp[0] + hr[0] * 0.22, hp[1] + hr[1] * 0.05, side * hr[2]], { ...hd, r: [H * 0.1, H * 0.065], lift: H * 0.075, rings: m.close ? 4 : 2, segs: m.close ? 10 : 6 });
+          surfacePatch(m, [m.headGeo], [sn[0] + snout * 0.5, sn[1], 0], [sn[0] + snout * 0.62, sn[1] + hr[1] * 0.05, side * hr[2]], { ...hd, r: [H * 0.05, H * 0.04], lift: H * 0.04, rings: m.close ? 3 : 2, segs: m.close ? 8 : 6 });
           // the tusks: the upper pair out of the snout's sides, curving out, up and back over the snout; the lower pair short, in front of them (close up only: a pixel on the usual model)
           tube(m, [[sn[0] + snout * 0.8, sn[1] - hr[1] * 0.2, side * hr[2] * 0.3], [sn[0] + snout * 0.88, sn[1] - hr[1] * 0.1, side * hr[2] * 0.66], [sn[0] + snout * 0.86, sn[1] + hr[1] * 0.38, side * hr[2] * 0.9], [sn[0] + snout * 0.68, sn[1] + hr[1] * 0.78, side * hr[2] * 0.84], [sn[0] + snout * 0.46, sn[1] + hr[1] * 0.92, side * hr[2] * 0.7]],
             [H * 0.04, H * 0.038, H * 0.03, H * 0.018, H * 0.006], '#ece4d0', { ...hd, hard: true, seg: m.close ? 7 : 4, sub: m.close ? 3 : 2, capRings: 1 });
@@ -1760,8 +1774,9 @@ const MAMMALS = {
         crest(m, [m.headGeo], hp[0] - hr[0] * 0.1, hp[0] - hr[0] * 0.4, 2, t => H * (0.12 + 0.08 * t), H * 0.025, mane, { ...hd, lean: 1.4 }); // (the mane starts on the crown, riding the skull)
         crest(m, [m.neckGeo, m.bodyGeo], hp[0] - hr[0] * 0.55, L * 0.3, m.close ? 6 : 2, t => H * (0.2 + 0.06 * t), H * 0.03, mane, { ...hd, neck: true, lean: 1.4 });
       },
-      // the thin tail up from the rump, ending in a dark tuft (a flare in the tube, not a ball)
-      tail: (m, b) => rumpTail(m, [[-L * 0.42, b.by + H * 0.12, 0], [-L * 0.485, b.by + H * 0.3, 0], [-L * 0.505, b.by + H * 0.62, 0], [-L * 0.505, b.by + H * 0.88, 0], [-L * 0.5, b.by + H * 1.06, 0]],
+      // the thin tail hanging from the rump, ending in a dark tuft (a flare in the tube, not a ball);
+      // it goes up as a flag only at a run (motion tailFlag, the shader's uTailFlag)
+      tail: (m, b) => rumpTail(m, [[-L * 0.42, b.by + H * 0.1, 0], [-L * 0.49, b.by + H * 0.02, 0], [-L * 0.515, b.by - H * 0.22, 0], [-L * 0.52, b.by - H * 0.48, 0], [-L * 0.515, b.by - H * 0.66, 0]],
         [H * 0.055, H * 0.03, H * 0.024, H * 0.034, H * 0.008], u => tmp.copy(skin).lerp(mane, smooth(0.25, 0.55, u.x)), { sub: 2, seg: 6, capRings: 1, fillet: [1.6, 2.4, 0.35] }),
     };
   },

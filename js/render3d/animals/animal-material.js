@@ -477,7 +477,7 @@ export function faunaMaterial(motion) {
   const u = {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
-    uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uFlap: { value: motion.flap },
+    uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uTailFlag: { value: motion.tailFlag ?? 0 }, uFlap: { value: motion.flap },
     uHead: { value: motion.head ?? 0.9 },
     uDipA: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.base, ...motion.dip.poll] : [0, 0, 0, 0])) },
     uDipB: { value: new THREE.Vector4(...(motion.dip ? [motion.dip.turn, motion.dip.tuck, motion.dip.stretch, motion.dip.band] : [0, 0, 0, 0])) },
@@ -519,7 +519,7 @@ export function faunaMaterial(motion) {
       ${motion.canopyFeet ? 'attribute vec4 aGripA; attribute vec4 aGripB; attribute vec4 aGripC;' : ''}
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
       uniform vec4 uDipA, uDipB, uDipC, uDipD; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll, the withers' height, the forehand's pitch; the hind hips, the forelegs' splay. neck-dip.js)
-      uniform float uPrimate, uLength, uLeg, uBob, uTail, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
+      uniform float uPrimate, uLength, uLeg, uBob, uTail, uTailFlag, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
       vec3 rotZ(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z); }
@@ -804,6 +804,10 @@ export function faunaMaterial(motion) {
         } else if (tail) {
           // (lying down, the tail laid back along the ground rather than hanging into it: lie-pose.js)
           if (lieH > 0.0) { float lay = -0.35 * lieH, side = 0.5 * lieH; p = aPivot + (p - aPivot) * (1.0 - 0.4 * lieH); p = rotZ(p, aPivot, lay); n = rotZ(n, zero, lay); p = rotY(p, aPivot, side); n = rotY(n, zero, side); } // (shortened: the rest of it curled on the ground)
+          // (a warthog's tail: hanging at rest and walking, up as a flag at a run, gait over a walk's 1:
+          // bent at its root, where it leaves the rump, the root inside the body staying put. uTailFlag the
+          // angle; 0 for every other animal, so no new program)
+          if (uTailFlag > 0.0) { float up = uTailFlag * smoothstep(1.08, 1.3, gait) * smoothstep(-0.01 * uLength, 0.03 * uLength, aPivot.y - p.y); p = rotZ(p, aPivot, -up); n = rotZ(n, zero, -up); }
           float sway = sin(ph * 0.5 + 1.3) * uTail * (0.35 + gait);
           if (uWave > 0.0) {
             // A swimmer's tail rides the body's wave (begin_vertex): it turns with the body's slope at

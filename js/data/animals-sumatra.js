@@ -129,7 +129,8 @@ export default function buildSumatraAnimals(def) {
       breed: [10, 11], litter: [1, 1], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 5, 0.4),
       req: g => Math.min(1, g.forestTiles / 600),
-      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#1c1a1a', belly: '#262222', rim: '#e8e2dc', saddle: '#e6e2da' },
+      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#1c1a1a', belly: '#262222', rim: '#e8e2dc', saddle: '#e6e2da',
+        young: { until: 0.6, color: '#3c2c22', belly: '#4a382c', stripes: '#e2d6c2', saddle: null } }, // (young: a calf is reddish brown with pale stripes, no saddle yet, for its first half year or so)
       desc: 'Black at both ends with a white saddle in between, which breaks up its outline in the moonlit forest. It browses at night and swims well, often walking along the riverbed.',
       hint: 'Forest with streams and swamp. Fences keep it out.' });
   }
@@ -162,7 +163,8 @@ export default function buildSumatraAnimals(def) {
       speed: 1.3, hr: 24, max: 24, minK: 3, groupSize: [3, 7], sources: ['W', 'N', 'E'], mig: 0.35, breed: [9, 10, 11], litter: [3, 5], life: 10, mature: 1.2,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.55),
       sprite: { kind: 'peccary', len: 30, h: 13, leg: 9, color: '#554a42', belly: '#62574e', beard: '#d8ccb8',
-        male: { tusks: true }, maleName: 'adult boar' }, // (a boar's tusks show; a sow's barely do)
+        male: { tusks: true }, maleName: 'adult boar',
+        young: { until: 0.4, color: '#6e5238', belly: '#7a6046', stripes: '#d6c296' } }, // (young: piglets are russet with pale stripes along the back for their first few months) // (a boar's tusks show; a sow's barely do)
       desc: 'Wild pigs with a pale band across the snout. They grow fat on fallen palm fruit and root up the plantation floor, but in the forest they turn the soil and are what tigers eat most.',
       hint: 'Almost anywhere with fallen fruit, palms included.' });
   }

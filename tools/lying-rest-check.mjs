@@ -44,7 +44,7 @@ const frameRun = (g, days, fps, each) => {
 };
 for (const map of ['weald', 'serengeti']) {
   const sh = {};
-  let folded = 0, sunk = 0, worst = 0, flatOff = 0, flat = 0;
+  let folded = 0, sunk = 0, worst = 0, flatOff = 0, flat = 0, kneelT = 0, kneelOn = 0, kneelOdd = 0;
   for (const seed of SEEDS) {
     Math.random = mulberry32(seed);
     const g = restoredGame(map, seed); populate(g, mulberry32(seed + 1)); g.speed = 1;
@@ -55,6 +55,10 @@ for (const map of ['weald', 'serengeti']) {
         const r = sh[a.key] ||= { t: 0, rest: 0, down: 0 };
         r.t++; if (resting(a)) r.rest++;
         const st = actors.pose.get(a.id);
+        if (st && trait(def, 'kneelsToGraze')) { // (on its knees only to crop on the spot: never walking, never with its head up)
+          kneelT++;
+          if (st.kneel > 0.99) { kneelOn++; if (st.gait > 0.4 || !(st.graze > 0.6)) kneelOdd++; }
+        }
         if (!st || !(st.lieF > 0.99 && st.lieH > 0.99)) continue;
         r.down++;
         const d = st.dip; if (!d) continue;
@@ -84,6 +88,11 @@ for (const map of ['weald', 'serengeti']) {
   if (!folded) fail(`${map}: no animal drawn lying down`);
   if (sunk > folded * 0.02) fail(`${map}: hooves in the ground lying down (${sunk} of ${folded * 2}, worst ${worst.toFixed(3)})`);
   if (flatOff) fail(`${map}: a pig lying flat drawn off its spot (${flatOff} of ${flat})`);
+  if (kneelT) { // (the warthog: trait kneelsToGraze, actors-ground.js liePose)
+    console.log(`${map}: kneeling to graze ${(kneelOn / kneelT * 100).toFixed(0)}% of frames, ${kneelOdd} while walking or head up`);
+    if (!kneelOn) fail(`${map}: no kneelsToGraze grazer drawn on its knees`);
+    if (kneelOdd > kneelOn * 0.02) fail(`${map}: on its knees while walking or not grazing (${kneelOdd} of ${kneelOn})`);
+  }
   console.log(`${map}: ${folded} lying frames, hooves under ground ${sunk}, worst ${worst.toFixed(3)}; flat ${flat}`);
 }
 

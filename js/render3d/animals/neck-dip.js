@@ -44,6 +44,7 @@ export const DIP_STRIDE = 0.45;     // the drawn stride shortens by this much at
 export const SPLAY = 0.05;           // the forelegs splayed this far apart at r 1 (rad each)
 export const DIP_MAX = 1.25;         // the furthest r the table reaches (water below the bank): no further, or the neck sweeps into the forelegs
 export const TABLE = 25;             // table steps
+const NODS = 10;                     // nod-up table steps (r 0 to -1)
 export const DIP_ONE = Math.round(TABLE / DIP_MAX); // (the step where r is 1: the muzzle on level ground)
 const PITCHES = [-0.5, -0.25, 0, 0.25, 0.5]; // (the body's pitch on a slope: slopePose holds it within 0.5)
 export const BEND = 0.3;             // the neck curves over this much of its length from the base, then runs straight to the poll
@@ -117,15 +118,15 @@ function lowest(d, pts, r) {
 
 // Measures a built model's dip, or null when it has none (not a grazer, a trunk to graze with, or
 // no head part). `geo` is the usual model's geometry, `eye` its eye (m.eyeAt).
-export function neckDip(def, geo, eye, len) {
+export function neckDip(def, geo, eye, len, headTurn = 0.9) {
   if (trait(def, 'idleEat') !== 'graze' || trait(def, 'neckDip') === false || !eye) return null;
   const pos = geo.attributes.position, part = geo.attributes.aPart, piv = geo.attributes.aPivot;
-  let ground = Infinity, px = null, nose = null, hoof = -Infinity, hind = null, fore = null;
+  let ground = Infinity, px = null, py = null, nose = null, hoof = -Infinity, hind = null, fore = null;
   const head = [];
   for (let i = 0; i < pos.count; i++) {
     const p = part.getX(i), x = pos.getX(i), y = pos.getY(i);
     if (p === HEAD) {
-      px ??= piv.getX(i); head.push(x, y, piv.getZ(i) > SKULL_Z / 2 ? 1 : 0); // (x, y, on the skull; as the shader reads it)
+      px ??= piv.getX(i); py ??= piv.getY(i); head.push(x, y, piv.getZ(i) > SKULL_Z / 2 ? 1 : 0); // (x, y, on the skull; as the shader reads it)
       if (Math.abs(pos.getZ(i)) < len * 0.03 && y < eye[1] && (!nose || x > nose[0])) nose = [x, y]; // (the nose: the furthest forward on the midline below the eye, not a horn tip)
     } else if (p !== TAIL) ground = Math.min(ground, y);
     if (p === 3 || p === 4) hind ??= [piv.getX(i), piv.getY(i)];
@@ -184,6 +185,19 @@ export function neckDip(def, geo, eye, len) {
     }
     d.table.push([lx, ly]); d.lows.push(hs);
   }
+  // the head nodded up instead (the old nod about the head's pivot, the shader's: skull points turned
+  // whole, the neck faded in from behind the pivot), r from 0 to -1, for a grazer on its knees whose
+  // muzzle would go into the ground with the head as it is (reachFor's nod: actors-ground.js liePose)
+  d.nods = [];
+  for (let k = 0; k <= NODS; k++) {
+    const hs = PITCHES.map(() => Infinity);
+    for (let j = 0; j < head.length; j += 3) {
+      const x = head[j], y = head[j + 1], a = k / NODS * headTurn * (head[j + 2] > 0 ? 1 : ss(px - len * 0.12, px + len * 0.02, x));
+      const c = Math.cos(a), sn = Math.sin(a), ox = px + (x - px) * c - (y - py) * sn, oy = py + (x - px) * sn + (y - py) * c;
+      for (let q = 0; q < hs.length; q++) hs[q] = Math.min(hs[q], ox * sp[q] + (oy - ground) * cp[q]);
+    }
+    d.nods.push(hs);
+  }
   d.face0 = face0;
   return d;
 }
@@ -195,14 +209,21 @@ export const dipRamp = g => Math.min(1, Math.max(0, g) / 0.94) ** 1.3;
 
 // How far to dip (r) so the muzzle meets `target`: the height, in model units above the model's
 // ground, that the muzzle should reach, with the body pitched `pitch` (nose up positive).
-export function reachFor(d, target, pitch) {
+export function reachFor(d, target, pitch, nod = false) {
   const n = d.lows.length - 1, f = (Math.min(PITCHES.at(-1), Math.max(PITCHES[0], pitch)) - PITCHES[0]) / (PITCHES[1] - PITCHES[0]);
   const q = Math.min(PITCHES.length - 2, Math.floor(f)), u = f - q;
   // drawn height of the lowest point at table step k, over the model's ground, at this pitch
   const at = k => d.lows[k][q] * (1 - u) + d.lows[k][q + 1] * u;
   // (the first step down to the target; the lowest step when it can't get there)
   let best = 0, bestH = at(0);
-  if (bestH <= target) return 0;
+  if (bestH <= target) {
+    // (nod: with the head as it is the muzzle is already below its target, a grazer on its knees: lift
+    // the head (r below 0, the old nod up) until it's there)
+    if (!nod || bestH > target - 1e-6) return 0;
+    const up = k => d.nods[k][q] * (1 - u) + d.nods[k][q + 1] * u;
+    for (let k = 1; k <= NODS; k++) { const h = up(k); if (h >= target) { const h0 = up(k - 1); return -(k - 1 + (target - h0) / Math.max(1e-6, h - h0)) / NODS; } }
+    return -1;
+  }
   for (let k = 1; k <= n; k++) {
     const h = at(k);
     if (h <= target) { const h0 = at(k - 1), g = (h0 - target) / Math.max(1e-6, h0 - h); return DIP_MAX * (k - 1 + g) / n; }

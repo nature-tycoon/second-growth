@@ -5,7 +5,7 @@
 
 import { behaviorFor } from './animal-behavior.js';
 import { assertAnimalSpec, assertAnimalMetadata, ContractError } from './contracts.js';
-import { H, DAYS_PER_YEAR } from '../config.js';
+import { H, DAYS_PER_YEAR, lifeAge } from '../config.js';
 import { antlerStage, coatStage, ANTLER_LOOKS } from './antler-year.js';
 
 export const habW = obj => {
@@ -99,7 +99,8 @@ export function maleLook(def) {
 // animal on his own days (data/antler-year.js). Without a day (field guide, the sim's own measures)
 // the summer coat and hard antlers.
 export function drawDef(def, a, month = null, day = null) {
-  let look = isMaleVariant(def, a) ? maleLook(def) : def;
+  const young = youngStage(def, a);
+  let look = young ? stageLook(def, young, youngOverrides(def, young)) : isMaleVariant(def, a) ? maleLook(def) : def;
   // Without a calendar (field-guide/model previews), show breeding plumage.
   // Winter only changes drawing; the animal's sex, identity and ecology stay fixed.
   if (month != null && def.sprite.winter && !def.sprite.breedingPlumage.includes(month)) look = winterLook(def, look);
@@ -132,12 +133,34 @@ function coatOverrides(coat, sprite, stage) {
   return o;
 }
 const COAT_TIMING = new Set(['on', 'off', 'spread']);
+// A youngster's coat (sprite.young: { until, ...sprite overrides }; model-pass-2 s3): wild boar piglets'
+// pale stripes along the back, a tapir calf's pale stripes, worn from birth to YOUNG_FADE of `until`
+// (years), then a 'fading' look, the young colours halfway to the adult's (stripes halfway into the
+// coat), until `until`. Drawing only; an animal without an age (field guide) is an adult.
+const YOUNG_FADE = 0.6;
+function youngStage(def, a) {
+  const y = def.sprite.young;
+  if (!y || a.age == null) return null;
+  const t = lifeAge(a) / (y.until * DAYS_PER_YEAR);
+  return t < YOUNG_FADE ? 'young' : t < 1 ? 'fading' : null;
+}
+function youngOverrides(def, stage) {
+  const { until, ...o } = def.sprite.young, s = def.sprite;
+  if (stage === 'fading') {
+    const hex = v => typeof v === 'string' && v[0] === '#';
+    for (const k in o) if (k !== 'stripes' && hex(o[k]) && hex(s[k])) o[k] = mixHex(o[k], s[k], 0.5);
+    if (hex(o.stripes)) o.stripes = mixHex(o.stripes, o.color ?? s.color, 0.5); // (the stripes fade into the coat)
+  }
+  return o;
+}
+const youngLooks = def => def.sprite.young ? ['young', 'fading'].map(st => stageLook(def, st, youngOverrides(def, st))) : [];
 // Every look drawDef can give this species (adult male, winter plumage; with day, the coats and
 // racks its animals can wear over the next few days), so the drawing can prepare their models
 // before the first one is needed.
 export function drawLooks(def, day = null) {
   let looks = def.sprite.male ? [def, maleLook(def)] : [def];
   if (def.sprite.winter) looks = [...looks, ...looks.map(look => winterLook(def, look))];
+  looks.push(...youngLooks(def));
   if (day == null || !(def.sprite.male?.antlers || def.sprite.winterCoat)) return looks;
   // (sample animals' own offsets over the next ten days)
   const out = new Set(looks);

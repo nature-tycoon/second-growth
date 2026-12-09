@@ -28,7 +28,8 @@ export default function buildAmazonAnimals(def) {
       breed: [10, 11], litter: [1, 1], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4),
       req: g => Math.min(1, g.forestTiles / 600),
-      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#3a3432', belly: '#4a4440', rim: '#e8e2dc' },
+      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#3a3432', belly: '#4a4440', rim: '#e8e2dc',
+        young: { until: 0.6, color: '#4c3424', belly: '#5a4232', stripes: '#e2d6c2' } }, // (young: a calf is reddish brown with pale stripes for its first half year or so)
       desc: 'South America\'s largest land mammal, "the gardener of the forest". It swallows fruit whole and plants the seeds far away.',
       hint: 'Forest with water to wallow in. Fences keep it out.' });
   }
@@ -58,7 +59,7 @@ export default function buildAmazonAnimals(def) {
     def({ key: 'peccary', name: 'Collared peccary', sci: 'Pecari tajacu', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 50, max: 16, minK: 3, groupSize: [4, 8], sources: ['N', 'E', 'W'], mig: 0.3, breed: [9, 10], litter: [1, 2], life: 10, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.6),
-      sprite: { kind: 'peccary', len: 26, h: 13, leg: 8, color: '#4a4440', belly: '#5a524a', collar: '#c8c0b0' },
+      sprite: { kind: 'peccary', len: 26, h: 13, leg: 8, color: '#4a4440', belly: '#5a524a', collar: '#c8c0b0', bristleCrest: 0.16 }, // (bristleCrest: the mane of bristles down its back)
       desc: 'A wild pig-like herd animal that roots up seeds and tubers. Jaguars follow the herds.',
       hint: 'Young forest and thickets with fallen fruit.' });
   }

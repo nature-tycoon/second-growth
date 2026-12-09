@@ -103,14 +103,20 @@ export function headPose(A, c) {
 // measured), the body pitched by the difference: nose down while kneeling. A pig, lying down, rolls
 // over onto its side (st.lieR), its legs out straight. The fly slot carries the folds (lieSlot,
 // cockSlot); st.fold how far its hooves are above the drawn body's base (the motion sweep's sunk).
-const RISE = 0.35, DOWN = [0.3, 0.3], UP = [0.2, 0.22], ROLL = [0.35, 0.2], COCK_T = 0.3; // (days)
+// A grazer that kneels to graze (trait kneelsToGraze: the warthog) goes down on its front knees while it
+// crops on the spot, its hind legs straight: the fore fold alone, held at KNEEL (the shin folded back,
+// the upper leg upright), the body pitched nose down by it; reachPose then dips the neck only what's
+// left to the grass. Up again the moment it walks or is stirred (st.kneel, eased on the animals' clock).
+const RISE = 0.35, DOWN = [0.3, 0.3], UP = [0.2, 0.22], ROLL = [0.35, 0.2], COCK_T = 0.3, KNEEL = 0.5, KNEEL_T = [0.08, 0.05]; // (days)
 export function liePose(c) {
   const { a, st, mo, sc, walker, swimming } = c, d = mo.dip;
-  if (!d || !walker || swimming) { st.lieF = st.lieH = st.lieR = st.cock = 0; return; }
+  if (!d || !walker || swimming) { st.lieF = st.lieH = st.lieR = st.cock = st.kneel = 0; return; }
   const dA = Math.max(0, Math.min(1, a.age - (st.lieAge ?? a.age))); st.lieAge = a.age;
   const pose = resting(a) ? a.restPose : null, stirred = a.alertT > 0 || a.state !== 'idle' || c.moving;
   const settled = pose && !stirred && a.wait > RISE && !(a.age < a.restFrom), up = stirred ? 4 : 1;
-  st.lieF ??= 0; st.lieH ??= 0; st.lieR ??= 0; st.cock ??= 0;
+  st.lieF ??= 0; st.lieH ??= 0; st.lieR ??= 0; st.cock ??= 0; st.kneel ??= 0;
+  const kneels = !pose && !stirred && st.graze > 0.6 && trait(c.def, 'kneelsToGraze');
+  st.kneel = kneels ? Math.min(1, st.kneel + dA / KNEEL_T[0]) : Math.max(0, st.kneel - dA * (stirred ? 4 : 1) / KNEEL_T[1]);
   if (settled && pose !== 'doze') {
     st.lieF = Math.min(1, st.lieF + dA / DOWN[0]);
     if (st.lieF > 0.6) st.lieH = Math.min(1, st.lieH + dA / DOWN[1]);
@@ -125,8 +131,8 @@ export function liePose(c) {
     c.poseFly = cockSlot(a.id & 1, st.cock); c.poseRoll += (a.id & 1 ? 0.025 : -0.025) * st.cock; // (the hip on the resting side down a touch)
     return;
   }
-  if (st.lieF < 0.001 && st.lieH < 0.001) return;
-  const R = st.lieR, F = st.lieF * (1 - R), H = st.lieH * (1 - R);
+  if (st.lieF < 0.001 && st.lieH < 0.001 && st.kneel < 0.001) return;
+  const R = st.lieR, F = Math.max(st.lieF * (1 - R), KNEEL * st.kneel), H = st.lieH * (1 - R);
   const [xf, hf] = d.fore, [xh, hh] = d.hip, span = Math.max(1e-3, xf - xh);
   const Df = lieDrop(hf, F), Dh = lieDrop(hh, H), D0 = Dh + (Df - Dh) * (0 - xh) / span;
   c.posePitch += Math.atan2(Dh - Df, span);
@@ -156,7 +162,7 @@ export function reachPose(A, c) {
   if (Number.isFinite(drawn)) level = Math.max(level, drawn);
   if (sim != null) level = Math.max(level, sim);
   // (eased: the point under the muzzle crossing a water's edge mustn't drop the head in one frame)
-  const want = reachFor(d, (level - c.y) / sc, c.posePitch + (st.pitch || 0));
+  const want = reachFor(d, (level - c.y) / sc, c.posePitch + (st.pitch || 0), st.kneel > 0); // (on its knees the head may have to come up a little instead: liePose)
   st.dipFull = st.dipFull == null ? want : st.dipFull + (want - st.dipFull) * Math.min(1, c.k * 2);
   st.dipR = st.dipFull * dipRamp(st.graze);
   c.headSlot = DIP_SLOT + st.dipR;

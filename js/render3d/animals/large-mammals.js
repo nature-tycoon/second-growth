@@ -1,5 +1,5 @@
 // Capybaras, tapirs, armadillos and hippos.
-import { P, SPH_HI, col, eyes, grad, hash3, loftBody, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, stumpLegs, tmp, tube } from './model-core.js';
+import { P, SPH_HI, col, eyes, grad, hash3, loftBody, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, stumpLegs, tmp, tube, YOUNG_STRIPES } from './model-core.js';
 
 // Capybara: a barrel with its rump higher than its shoulders, no neck to speak of, and a huge
 // blunt, boxy head with the eyes, ears and nostrils all set high (so it can swim almost hidden).
@@ -48,7 +48,9 @@ function tapir(m, s) {
   const hide = grad(shade(s.color, 0.08), s.belly, -0.2, 0.5);
   const white = s.saddle ? grad(s.saddle, shade(s.saddle, -0.12), -0.1, 0.6) : null;
   // the saddle's front edge stands just behind the shoulders, leaning back a little toward the belly
-  const body = s.saddle ? (u, p) => (p.x < L * 0.1 - (by + H * 0.3 - p.y) * 0.18 ? white(u) : hide(u)) : hide;
+  const body0 = s.saddle ? (u, p) => (p.x < L * 0.1 - (by + H * 0.3 - p.y) * 0.18 ? white(u) : hide(u)) : hide;
+  // (stripes: a calf's pale stripes along its back and sides, data/animals.js youngLook; drawn per pixel)
+  const body = s.stripes ? pixelCoat('lines', body0, YOUNG_STRIPES, s.stripes, s.stripes, { legs: false }) : body0;
   loftBody(m, { x0: -L * 0.47, x1: L * 0.32, cy0: by + H * 0.08, cy1: by - H * 0.02, ry0: H * 0.6, ry1: H * 0.44, rz0: H * 0.48, rz1: H * 0.35, sag: H * 0.05, fine: !!s.saddle }, body);
   const neck = [L * 0.28, by + H * 0.06, 0], hd = { part: P.HEAD, pivot: neck };
   const hp = [L * 0.48, by - H * 0.08, 0];

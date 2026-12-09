@@ -87,7 +87,7 @@ export function buildSpecies(def, { close = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close ? null : neckDip(def, geo, mo.eye, mo.len); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close ? null : neckDip(def, geo, mo.eye, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge
@@ -158,6 +158,7 @@ function quadrupedModel(m, s, mo) {
   mo.bob = o.H * (o.bobMotion ?? 0.04);
   mo.leg = o.legMotion ?? 0.55;
   mo.sink = o.leg + o.H * 0.45;
+  if (o.tailFlag) mo.tailFlag = o.tailFlag; // (a tail hanging at rest that goes up as a flag at a run: the shader's uTailFlag)
 }
 
 function birdModel(m, s, mo, wades) {

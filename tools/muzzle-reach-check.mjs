@@ -12,6 +12,7 @@ register('./three-loader.mjs', import.meta.url);
 const { buildSpecies } = await import('../js/render3d/animals/animal-model.js');
 const { dipPoint, reachFor, dipRamp, foreDrop, dipFold, DIP_MAX, MAX_STRETCH, PITCH_MAX } = await import('../js/render3d/animals/neck-dip.js');
 const { SKULL_Z } = await import('../js/render3d/animals/model-core.js');
+const { lieDrop } = await import('../js/render3d/animals/lie-pose.js');
 const { createAnimals, maleLook } = await import('../js/data/animals.js');
 const { trait } = await import('../js/data/animal-kinds.js');
 
@@ -24,7 +25,7 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } };
 
 const HEAD = 8;
-let oddZ = 0; // head points whose pivot z is neither 0 (neck) nor SKULL_Z: the shader (> 0.5) and this check would disagree
+let kneelers = 0, oddZ = 0; // head points whose pivot z is neither 0 (neck) nor SKULL_Z: the shader (> 0.5) and this check would disagree
 // the head part's points: x, y, on the skull (1) or the neck (0)
 function headPoints(geo) {
   const pos = geo.attributes.position, part = geo.attributes.aPart, piv = geo.attributes.aPivot, pts = [];
@@ -63,6 +64,24 @@ for (const map of MAPS) {
     if (!d) { if (MUST.includes(id)) ok(false, `${id} has no neck dip`); continue; }
     seen.add(id);
     const L = mo.len, pts = headPoints(geo);
+    // on its knees (trait kneelsToGraze, actors-ground.js liePose): the fore fold at KNEEL pitches it nose
+    // down; the head lifted (nod, the shader's old nod about the head's pivot) or dipped puts the muzzle
+    // on the grass, not in it, and the face still about upright
+    if (trait(def, 'kneelsToGraze')) {
+      kneelers++;
+      const span = d.fore[0] - d.hip[0], Df = lieDrop(d.fore[1], 0.5), D0 = Df * (0 - d.hip[0]) / span, pitch = Math.atan2(-Df, span);
+      const rk = reachFor(d, D0, pitch, true), pv = geo.attributes.aPivot, part = geo.attributes.aPart;
+      let hx = null, hy = null; for (let i = 0; i < pv.count && hx == null; i++) if (part.getX(i) === HEAD) { hx = pv.getX(i); hy = pv.getY(i); }
+      const turn = (x, y, z) => { // (as drawn: the head nodded up by -rk, or dipped; then the body pitched)
+        let q = [x, y];
+        if (rk < 0) { const a = -rk * (mo.head ?? 0.9) * (z ? 1 : Math.min(1, Math.max(0, (x - (hx - L * 0.12)) / (L * 0.14)))), c = Math.cos(a), sn = Math.sin(a); q = [hx + (x - hx) * c - (y - hy) * sn, hy + (x - hx) * sn + (y - hy) * c]; }
+        else q = dipPoint(d, x, y, rk, [0, 0], false, z > 0);
+        return q[0] * Math.sin(pitch) + (q[1] - d.ground) * Math.cos(pitch);
+      };
+      let lowK = Infinity; for (let k = 0; k < pts.length; k += 3) lowK = Math.min(lowK, turn(pts[k], pts[k + 1], pts[k + 2]));
+      ok(Math.abs(lowK - D0) < 2 * NEAR * L, `${id} on its knees: muzzle ${(lowK - D0).toFixed(2)} off the grass (r ${rk.toFixed(2)})`);
+      ok(rk > -1, `${id} on its knees: the head can't lift far enough (r ${rk.toFixed(2)})`);
+    }
     // level ground: the muzzle on the grass
     const r = reachFor(d, 0, 0), flat = low(d, pts, r);
     ok(Math.abs(flat) < NEAR * L, `${id} muzzle ${flat.toFixed(2)} off level ground (r ${r.toFixed(2)})`);
@@ -130,6 +149,7 @@ for (const map of MAPS) {
   }
 }
 for (const id of MUST) ok(seen.has(id), `${id} not measured`);
+ok(kneelers > 0, 'no grazer kneels to graze (trait kneelsToGraze: the warthog)');
 // (the shader's bend must be dipPoint's: the same blend edges, weights and order. animal-material.js)
 {
   const glsl = (await import('node:fs')).readFileSync(new URL('../js/render3d/animals/animal-material.js', import.meta.url), 'utf8');
