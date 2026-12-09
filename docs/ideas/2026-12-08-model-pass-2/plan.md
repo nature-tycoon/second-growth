@@ -29,10 +29,10 @@ Every follow-up in `docs/ideas/2026-12-08-model-pass/open.md` is folded in below
 
 | # | Session | Builds | Model | Size | Status |
 |---|---|---|---|---|---|
-| 1 | Rump over hind legs | Buttocks end over the hind legs, all quadrupeds | Opus | M | [ ] running |
-| 2 | Rhinos, elephant, hippo | Rhino head taller and deeper, head photo-fit; fix the failing rhino-toenail assertion in `animal-polish-check`; check elephant and hippo for the too-tall look | Opus | M | [ ] |
-| 3 | Pigs | Warthog muzzle slopes down; warthog tail hangs at rest, flags up at a run; warthog kneels to graze (drawing pose, muzzle-reach checks); Tamworth tail via `rumpTail`; collared peccary `crest`; striped boar piglets and young tapirs (juvenile coat look) | Opus | L | [ ] |
-| 4 | Cats | Spotted cats' body spots back (leopard, cheetah, leopard cat, bobcat); ocelot shape (narrow head, forward eyes, taller ears, slimmer legs), amber eyes, shorter tail; spotted cats' tails spots turning to rings (jaguar, ocelot) | Opus | M | [ ] |
+| 1 | Rump over hind legs | Buttocks end over the hind legs, all quadrupeds | Opus | M | [x] 08f1fa32, cf70df7d |
+| 2 | Rhinos, elephant, hippo | Rhino head taller and deeper, head photo-fit; fix the failing rhino-toenail assertion in `animal-polish-check`; check elephant and hippo for the too-tall look | Opus | M | [x] 9d64fc00 |
+| 3 | Pigs | Warthog muzzle slopes down; warthog tail hangs at rest, flags up at a run; warthog kneels to graze (drawing pose, muzzle-reach checks); Tamworth tail via `rumpTail`; collared peccary `crest`; striped boar piglets and young tapirs (juvenile coat look) | Opus | L | [x] 7d91feb9, 88e65790 |
+| 4 | Cats | Spotted cats' body spots back (leopard, cheetah, leopard cat, bobcat); ocelot shape (narrow head, forward eyes, taller ears, slimmer legs), amber eyes, shorter tail; spotted cats' tails spots turning to rings (jaguar, ocelot) | Opus | M | [x] c8010ced |
 | 5 | Canids and tails | Coyote and fox bodies onto the newer builder, photo-fitted; remaining tails onto `rumpTail` (small-mammal, canopy-mammal, tiger, elephant builders) | Opus | M | [ ] |
 | 6 | Raccoon kin | Badger (white face, two black eye stripes, white-tipped ears, grey body, black legs), coati, opossum, palm civet onto the raccoon's `headLoft` face; pangolin with the armadillo's one-sculpt shell and scales | Opus | M | [ ] |
 | 7 | Cattle heads | Cattle head photo-fit for longhorn, Tauros, Brahman (long face, Brahman's convex nose) | Opus | S | [ ] |
