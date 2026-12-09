@@ -35,7 +35,7 @@ Every follow-up in `docs/ideas/2026-12-08-model-pass/open.md` is folded in below
 | 4 | Cats | Spotted cats' body spots back (leopard, cheetah, leopard cat, bobcat); ocelot shape (narrow head, forward eyes, taller ears, slimmer legs), amber eyes, shorter tail; spotted cats' tails spots turning to rings (jaguar, ocelot) | Opus | M | [x] c8010ced |
 | 5 | Canids and tails | Coyote and fox bodies onto the newer builder, photo-fitted; remaining tails onto `rumpTail` (small-mammal, canopy-mammal, tiger, elephant builders) | Opus | M | [x] a5b40b55 |
 | 6 | Raccoon kin | Badger (white face, two black eye stripes, white-tipped ears, grey body, black legs), coati, opossum, palm civet onto the raccoon's `headLoft` face; pangolin with the armadillo's one-sculpt shell and scales | Opus | M | [x] 3f081f88 |
-| 7 | Cattle heads | Cattle head photo-fit for longhorn, Tauros, Brahman (long face, Brahman's convex nose) | Opus | S | [ ] |
+| 7 | Cattle heads | Cattle head photo-fit for longhorn, Tauros, Brahman (long face, Brahman's convex nose) | Opus | S | [x] 1c5ac21c |
 | 8 | Reptiles | Caiman and crocodile onto the one-skin lizard loft; monitor and iguana head photo-fit with nostrils; monitor tongue flick riding the head nod (only if cheap); anole green/brown by temperature and spring dewlap display | Opus | L | [ ] |
 | 9 | Primates | Thomas's langur onto the shared monkey head; monkey hands with a thumb; capuchin cream upper arms; howlers roar at dawn, head thrown back (sound exists) | Opus | M | [ ] |
 | 10 | Birds | Birds told apart by shape (size, bill, crest, neck, legs, tail, wings, posture); tawny owl onto the barred owl's single disc and rings | Opus | L | [ ] |
