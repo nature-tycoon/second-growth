@@ -100,7 +100,7 @@ export function maleLook(def) {
 // the summer coat and hard antlers.
 export function drawDef(def, a, month = null, day = null) {
   const young = youngStage(def, a);
-  let look = young ? stageLook(def, young, youngOverrides(def, young)) : isMaleVariant(def, a) ? maleLook(def) : def;
+  let look = young ? stageLook(def, young, () => youngOverrides(def, young)) : isMaleVariant(def, a) ? maleLook(def) : def;
   // Without a calendar (field-guide/model previews), show breeding plumage.
   // Winter only changes drawing; the animal's sex, identity and ecology stay fixed.
   if (month != null && def.sprite.winter && !def.sprite.breedingPlumage.includes(month)) look = winterLook(def, look);
@@ -122,7 +122,7 @@ function stageLook(look, stage, overrides) {
   let byStage = stageVariants.get(look);
   if (!byStage) stageVariants.set(look, byStage = new Map());
   let v = byStage.get(stage);
-  if (!v) { v = { ...look, key: look.key + ':' + stage, sprite: { ...look.sprite, ...overrides } }; byStage.set(stage, v); }
+  if (!v) { v = { ...look, key: look.key + ':' + stage, sprite: { ...look.sprite, ...(typeof overrides === 'function' ? overrides() : overrides) } }; byStage.set(stage, v); } // (overrides may be a function: worked out only on the first call)
   return v;
 }
 // The winter coat's colours, or halfway to them while moulting.
@@ -153,7 +153,7 @@ function youngOverrides(def, stage) {
   }
   return o;
 }
-const youngLooks = def => def.sprite.young ? ['young', 'fading'].map(st => stageLook(def, st, youngOverrides(def, st))) : [];
+const youngLooks = def => def.sprite.young ? ['young', 'fading'].map(st => stageLook(def, st, () => youngOverrides(def, st))) : [];
 // Every look drawDef can give this species (adult male, winter plumage; with day, the coats and
 // racks its animals can wear over the next few days), so the drawing can prepare their models
 // before the first one is needed.
