@@ -116,6 +116,21 @@ function civet(s) {
 //                  hanging in a dewlap from the throat to the brisket (`dewlap`), long ears hanging down
 //                  (`earDrop`), short horns out from the poll and curving up; `cape`, a bull's darker grey
 //                  over the neck, hump and shoulders and on the thighs
+// A cow's head for horseHead (rows as WILDEBEEST_HEAD's: [t, top behind the face's front line, depth,
+// half-width across the top, across the bottom], shares of the head's length), from a Commons profile
+// of a Tauros cow (File:Aurochs in Milovice 6.jpg) and head-on Brahman and longhorn photos (model-pass-2
+// s7): the poll the highest point, a broad flat forehead widest at the eyes a third of the way down,
+// a deep jowl and lower jaw under them, a long, nearly straight face narrowing to the middle, then a
+// deep, square muzzle widening a little again to a broad nose. roman: the face bowed forward between
+// the eyes and the nose (a zebu's convex profile), a share of the length.
+function cattleHead(roman = 0) {
+  return [
+    [0.00, 0.05, 0.2, 0.15, 0.1], [0.07, 0.0, 0.36, 0.2, 0.13], [0.17, 0.0, 0.49, 0.22, 0.165], [0.3, 0.0, 0.56, 0.23, 0.18],
+    [0.42, 0.004, 0.54, 0.195, 0.165], [0.54, 0.008, 0.49, 0.168, 0.148], [0.66, 0.008, 0.41, 0.156, 0.138], [0.78, 0.004, 0.33, 0.155, 0.136],
+    [0.88, 0.0, 0.29, 0.162, 0.142], [0.95, 0.004, 0.28, 0.165, 0.145], [1.0, 0.03, 0.25, 0.15, 0.132],
+  ].map(([t, top, ...r]) => [t, top - roman * Math.max(0, Math.sin(Math.PI * (t - 0.3) / 0.62)) * (t > 0.3 && t < 0.92 ? 1 : 0), ...r]);
+}
+
 function cattle(s, L, H0, leg0, by0) {
   const kind = s.horns, bison = kind === 'short', lyre = kind === 'lyre', zebu = kind === 'zebu';
   // (the drawn depth and leg: the old build was as tall as it was long, a box on posts)
@@ -141,6 +156,39 @@ function cattle(s, L, H0, leg0, by0) {
   // the muzzle: a Tauros' white tip and a pale ring round the mouth (the bridge of the nose stays dark); the others the coat's colour, a little paler
   const tipX = head[0] + headR[0] * 0.78 + snout * 1.3, ring = s.muzzle && col(s.muzzle).clone(), mbase = col(bison ? '#1e1814' : shade(s.color, 0.08)).clone();
   const muzzle = ring ? (u, p) => tmp.copy(mbase).lerp(ring, Math.max(smooth(tipX - snout * 0.75, tipX - snout * 0.3, p.x) * smooth(0.5, 0.1, u.y), smooth(tipX - snout * 0.55, tipX - snout * 0.25, p.x)) * 0.9) : mbase; // (the tip white all round)
+  // Cattle (not the bison) draw the head as one loft along the face's own line (horseHead, CATTLE head
+  // rows), never a round skull with a muzzle joined on, which read as a dog's (model-pass-2 s7): the poll
+  // where the old skull's top was, the face hanging down about 56 degrees, as photographed; a zebu's a
+  // little longer and bowed (roman). Eyes, ears, horns and nose are placed on that frame.
+  const F = !bison && horseFrame({ P: [L * 0.5, by + H * (lyre ? 0.46 : 0.37)], ang: -0.98, Lh: H * (zebu ? 0.8 : 0.74), profile: cattleHead(zebu ? 0.025 : 0) });
+  let fit = {};
+  if (F) {
+    const at = F.at, Lh = F.Lh, eyeR = Math.max(0.55, H * 0.045), eyeAt = at(0.35, 0.17, 0.215 - eyeR * 0.3 / Lh); // (on the side of the head, standing out at its widest, as a cow's are head on)
+    const hR = [H * 0.24, H * 0.22, H * 0.18], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28]; // (a skull for the eyes, the neck and the carcass)
+    const ear = s.earDrop ? at(0.12, 0.25, 0.18) : at(0.18, 0.34, 0.17), hcoat = coat(grad(s.color, s.belly || s.color, -0.3, 0.5)), c = col(s.color).clone();
+    const pad = col(ring ? '#4a3e38' : '#2a211c').clone(), fu = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
+    const headPaint = (u, p) => {
+      const [t, b, z] = F.local(p);
+      fu.set(u.x, Math.min(u.y, 0.35), u.z); // (the face the coat's colour: a back stripe stays off it, a longhorn's finching ran down it as a blaze)
+      c.copy(hcoat(fu, p)).lerp(mbase, smooth(0.68, 0.84, t) * 0.8); // (the muzzle a little paler)
+      // a Tauros' pale ring round the mouth and white tip, the bridge staying dark
+      if (ring) c.lerp(ring, Math.max(smooth(0.8, 0.9, t) * smooth(0.13, 0.2, b), smooth(0.92, 0.97, t)) * 0.9);
+      // the broad, bare nose pad over the front of the muzzle, between and above the nostrils
+      return c.lerp(pad, smooth(0.93, 0.97, t) * smooth(0.21, 0.16, b) * smooth(0.15, 0.1, Math.abs(z)) * 0.95);
+    };
+    fit = {
+      head: hP, headR: hR, snout: H * 0.04, nose: false, horse: F, horseTip: 0.06, horseChin: 0.05, headPaint, eyeR, eyeOut: eyeAt[2] / hR[2],
+      // (the ears' roots behind and below the horns at the back of the skull, about level with the eyes; where the tips go stays the breed's)
+      earFwd: (ear[0] - hP[0]) / hR[0], earUp: (ear[1] - hP[1]) / hR[1], earSide: ear[2] / hR[2],
+      // (a cow's ear a broad leaf, narrow at the root, its hollow pale-haired; a zebu's long hanging ones are earDrop's)
+      ...(s.earDrop ? {} : { ear: H * 0.25, earW: 0.46, earShape: 'deer', earInner: col(s.color).clone().lerp(col('#e8dccb'), 0.45) }),
+      face: (m, hp, hr, hd) => {
+        // nostrils at the nose pad's upper corners, sunk so only their face shows
+        for (const side of [1, -1]) m.ell(at(0.985, 0.1, side * 0.075), [Lh * 0.022, Lh * 0.04, Lh * 0.026], '#0c0908', { ...hd, lo: true, rot: [0, side * 0.5, F.ang + 0.3] });
+        m.noseAt = at(1.0, 0.12).slice(0, 2); m.browAt = at(0.2, -0.01).slice(0, 2); // (review tools)
+      },
+    };
+  }
   return {
     tuck: bison ? 0.1 : 0.2, bodyFine: zebu ? (m => m.close ? 1 : false) : undefined, /* (a herd of up to 48: the usual trunk as light as the old buffalo build's) */ keel: s.dewlap ? 0.12 + 0.12 * s.dewlap : 0.12, sag: 0, flatBack: bison ? 0 : 0.45, coat, fine: true,
     H, leg, wide: bison ? 1.1 : lyre ? 0.95 : 1.02, hip: bison ? 0.14 : lyre ? 0.04 : 0.02, shoulder: bison ? 0.06 : 0.04,
@@ -150,7 +198,7 @@ function cattle(s, L, H0, leg0, by0) {
     legColor: bison ? s.dark : s.legs || shade(s.color, -0.12), neckR: H * (bison ? 0.42 : 0.31),
     // (dewlap: a zebu's loose skin hanging under the neck, drawn as the neck itself deeper below and flatter side to
     // side, so it grows out of the throat with no seam, and a deeper brisket between the forelegs: keel)
-    ...(s.dewlap ? dewlapNeck(L, H, by, head, headR, s.dewlap) : {}),
+    ...(s.dewlap ? dewlapNeck(L, H, by, fit.head || head, fit.headR || headR, s.dewlap) : {}),
     neckColor: cape ? (u => tmp.copy(cape).lerp(col(s.color), 0.25 * smooth(0.2, 1, u.x))) : undefined, // (a zebu bull's neck the cape's grey, paling a little toward the head)
     foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.3, r * 0.78, foot[2]], [r * 1.3, r * 0.82, r * 1.05], '#141110', { part: o.part, pivot: o.pivot, lo: true, gloss: 1 }), // (a small blunt hoof, not a ball)
     // (a cow's face: a long deep skull, a broad blunt muzzle)
@@ -159,13 +207,14 @@ function cattle(s, L, H0, leg0, by0) {
     ears: 'point', ear: H * 0.2, earRise: 0.18, earOut: 1.15, earBack: 0.18, earUp: 0.45, earSide: 0.8, earFwd: -0.35, earW: 0.42, earColor: bison ? s.dark : s.color,
     // (earDrop: a zebu's long, broad ears hanging down beside the face, the hollow turned forward)
     ...(s.earDrop ? { ear: H * 0.38 * s.earDrop, earRise: -0.92, earOut: 0.5, earBack: -0.12, earUp: 0.3, earSide: 0.9, earFwd: -0.35, earW: 0.42, earShape: 'deer', earTurn: 0.8, earCup: 0.25, noseSize: 0.95, earInner: '#d6cbc0' } : {}),
+    ...fit,
     extra: bison ? (m, b) => {
       // the beard and long hair under the throat, sunk into the neck
       m.ell([head[0] - headR[0] * 0.55, head[1] - headR[1] * 1.05, 0], [H * 0.14, H * 0.24, H * 0.13], s.mane || s.dark);
     } : null,
     antlers: (m, hp, hr, hd) => {
       for (const side of [1, -1]) {
-        const b0 = [hp[0] - hr[0] * 0.25, hp[1] + hr[1] * 0.75, side * hr[2] * 0.75];
+        const b0 = F ? F.at(0.07, 0.06, side * 0.17) : [hp[0] - hr[0] * 0.25, hp[1] + hr[1] * 0.75, side * hr[2] * 0.75]; // (cattle: at the poll's corners)
         const at = (x, y, z) => [b0[0] + H * x, b0[1] + H * y, side * H * z];
         // longhorn: out sideways from the poll, then down past the face and forward, the tips turning in
         // (hornDrop: how far down, 1 with the tips below the jaw; hornLen: how long; a bull's are short and heavy)
