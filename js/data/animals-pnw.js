@@ -103,7 +103,7 @@ export default function buildPnwAnimals(def) {
       prey: ['vole', 'rabbit'], preyPer: 6,
       ranges: true, // (its range runs over the neighbours' farms too: one passes through now and then while none live here)
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c' },
+      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86 },
       desc: 'An adaptable hunter of voles and rabbits. Keeps rodent numbers in check.',
       hint: 'Open ground with plenty of voles and rabbits.' });
   }

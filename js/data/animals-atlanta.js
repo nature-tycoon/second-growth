@@ -226,7 +226,7 @@ export default function buildAtlantaAnimals(def) {
       speed: 1.8, hr: 140, max: 3, sources: ['N', 'S'], mig: 0.3, breed: [1], litter: [2, 4], life: 7,
       prey: ['cottontail', 'chipmunk'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 3, 0.4),
-      sprite: { kind: 'canine', len: 26, h: 11, leg: 9, color: '#8a8a88', belly: '#f0ece2', dark: '#b8683a', fox: true },
+      sprite: { kind: 'canine', len: 26, h: 11, leg: 9, color: '#8a8a88', belly: '#f0ece2', dark: '#b8683a', fox: true, depth: 0.94 },
       desc: 'The only fox that climbs trees. It hunts rabbits and chipmunks along wooded edges.',
       hint: 'Brushy woods with rabbits and chipmunks to hunt.' });
   }
@@ -342,7 +342,7 @@ export default function buildAtlantaAnimals(def) {
       breed: [1], litter: [1, 2], life: 8,
       prey: ['cottontail', 'chipmunk'], preyPer: 12,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c' },
+      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86 },
       desc: 'An adaptable hunter that follows wooded corridors through the suburbs. Rabbits and small mammals support just a few residents.',
       hint: 'Connected meadow and brushy woodland with plenty of rabbits and chipmunks.' });
   }

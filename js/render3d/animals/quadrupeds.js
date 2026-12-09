@@ -273,6 +273,7 @@ function tiger(m, s) {
   // the body: haunch, a tucked-up loin, the deep chest, the shoulders
   const B = [[-20.5, 21.6, 4.7, 4.3], [-16, 21.3, 6.7, 5.5], [-8, 21.3, 5.8, 5.0], [2, 20.4, 7.4, 5.8], [10.5, 19.9, 8.0, 5.9], [16, 19.9, 6.8, 5.2], [19.5, 20.3, 4.8, 4.2]];
   tube(m, B.map(b => X(b[0], b[1])), B.map(b => [b[2] * k, b[3] * k]), coat, { seg: 24, sub: 8, capRings: 4 }); // (the stripes are drawn per pixel, so the body needs only a smooth outline)
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk, for the tail grown out of it: rumpTail)
 
   for (const side of [1, -1]) {
     // forelegs: the shoulder blade (it rolls with the stride), a thick upper arm back to the elbow,
@@ -343,7 +344,7 @@ function tiger(m, s) {
   // the long, thick tail: down from the rump in a low curve, the end lifting; ringed, black-tipped
   const T = [[-20.5, 24.4], [-25, 19.6], [-28.2, 13.4], [-31.2, 8.4], [-35.2, 5.8], [-39.4, 6.6], [-42.2, 9.4]];
   const tailC = pixelCoat('rings', u => tmp.copy(orange).lerp(white, smooth(-0.3, -0.8, u.y) * 0.6), [10.5, 0.15, 0.1, 0.18, 2, 0.9, -0.35, 0.48], black); // (coatRings)
-  tube(m, T.map(q => X(q[0], q[1])), [1.85, 1.7, 1.6, 1.5, 1.45, 1.4, 1.3].map(r => r * k), tailC, { part: P.TAIL, pivot: X(-20.5, 23.5), seg: 10, sub: 6, capRings: 3 });
+  rumpTail(m, T.map(q => X(q[0], q[1])), [1.85, 1.7, 1.6, 1.5, 1.45, 1.4, 1.3].map(r => r * k), tailC, { seg: 10, sub: 6, capRings: 3, root: 2 * k }); // (grown out of the rump, swaying where it leaves it)
   return { leg: 0.42, bob: 0.35 * k, tail: 0.16, head: 0.5, sink: 24 * k };
 }
 
@@ -378,6 +379,7 @@ function sumatranElephant(m, s) {
   // the barrel: deep, the back arched highest in the middle and sloping away to the rump
   const B = [[-18.5, 30.2, 6.6, 6.2], [-14.5, 30.8, 9.8, 8.8], [-6.5, 31.4, 11.6, 10.0], [2, 31.2, 11.2, 10.2], [10, 31.4, 10.2, 9.6], [15.5, 32.6, 8.0, 7.6]];
   tube(m, B.map(b => X(b[0], b[1])), B.map(b => [b[2] * k * W, b[3] * k * W]), hide, { seg: 32, sub: 10, capRings: 4 });
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the barrel, for the tail grown out of it: rumpTail)
 
   // pillar legs growing out of heavy shoulders and thighs, the hind ones a little bent at the
   // knee, round feet with toenails
@@ -449,8 +451,7 @@ function sumatranElephant(m, s) {
 
   m.skull = false;
   // tail: hanging down the back of the rump to the hocks, a flat tuft of black hair at the end
-  const tb = X(-21, 34.5), to = { part: P.TAIL, pivot: tb };
-  tube(m, [X(-21.5, 35), X(-24.8, 30.5), X(-26.0, 23), X(-26.2, 17.5)], [0.95, 0.75, 0.55, 0.45].map(r => r * k), hide, { ...to, seg: 8, sub: 3, capRings: 2 });
+  const tb = rumpTail(m, [X(-21.5, 35), X(-24.8, 30.5), X(-26.0, 23), X(-26.2, 17.5)], [0.95, 0.75, 0.55, 0.45].map(r => r * k), hide, { seg: 8, sub: 3, capRings: 2, root: 4 * k }), to = { part: P.TAIL, pivot: tb }; // (grown out of the rump; the tuft sways with it)
   for (let j = 0; j < 7; j++) { const zz = (j - 3) * 0.22; m.limb(X(-26.2, 18.6, zz), X(-26.2 + (hash3(j, 2, 1) - 0.5) * 0.6, 13.6 - hash3(j, 1, 2) * 1.2, zz * 2.2), 0.24 * k, 0.07 * k, dk, { ...to, caps: false, seg: 4 }); }
   return { leg: 0.28, bob: 0.6 * k, tail: 0.3, head: 0.35, sink: 36 * k };
 }
@@ -995,34 +996,43 @@ const MAMMALS = {
     };
   },
   canine: s => {
-    const L = s.len, H = s.h, leg = s.leg, by = leg + H * 0.5;
+    // Lean runners, from side-on photos of coyotes and foxes (model-pass-2 s5): a deep but narrow
+    // chest over a tucked waist, slim legs whose thighs run back into the rump (thighBack, stifle),
+    // slim ankles over small oval paws. depth: the body that much shallower than the sprite's h, so the
+    // legs read long (a coyote's) while feet, gait and head size stay; legs: a fox's dark stockings;
+    // brush: a fox's thick tail carried long and low, nearly to the ground
+    const L = s.len, Hs = s.h, H = Hs * (s.depth ?? 1), leg = s.leg, by = leg + H * 0.5;
     // a gray fox: grizzled grey above, rust along the neck and flanks, a white throat, big ears,
     // and a bushy tail with a black stripe down the top and a black tip
-    const fox = !!s.fox, rust = col(s.dark), black = col('#1e1a18'), white = col(s.belly);
+    const fox = !!s.fox, brush = fox || !!s.brush, rust = col(s.dark), black = col('#1e1a18'), white = col(s.belly);
     const grizzle = c => u => tmp.copy(c(u)).multiplyScalar(0.9 + hash3(Math.round(u.x * 20), Math.round(u.y * 10), Math.round(u.z * 10)) * 0.16);
+    const flankRust = b => u => tmp.copy(b(u)).lerp(rust, smooth(-0.18, -0.36, u.y) * smooth(-0.72, -0.5, u.y)); // (soft edged, not a painted band)
     return {
-      H, leg, legR0: H * 0.18, legR1: H * 0.1, neckR: H * 0.28, legColor: fox ? shade(s.dark, -0.1) : shade(s.color, -0.12), paws: true,
-      coat: fox ? b => grizzle(u => u.y < -0.3 && u.y > -0.62 ? rust : b(u)) : null,
-      head: [L * 0.52, by + H * 0.5], headR: [H * 0.34, H * 0.3, H * 0.27], snout: H * (fox ? 0.32 : 0.36),
-      ears: 'point', ear: H * (fox ? 0.46 : 0.38), earW: fox ? 0.38 : 0.32, earOut: 0.15, earBack: 0.05, muzzle: grad(s.color, s.belly, -0.1, 0.4),
+      H, leg, legR0: Hs * 0.15, legR1: Hs * 0.062, neckR: Hs * 0.26, legColor: s.legs || (fox ? shade(s.dark, -0.1) : shade(s.color, -0.12)), paws: true,
+      wide: 0.84, tuck: 0.62, keel: 0.16, chest: 0.98, haunch: 0.86, sag: 0.02, // (a narrow, deep chest over a tucked-up waist)
+      thighBack: H * 0.18, thighZ: 0.75, thighUp: 0.12, thighTaper: 0.6, stifle: 0.72, shoulderTaper: 1, // (the thigh tapering up into the rump, the shoulder into the chest: no rim on the flank)
+      legSub: m => m.close ? 5 : undefined, front: fox ? 0.45 : 0.42, /* (the gray fox's chest kept full: pulled back, its pale belly showed in a jag over the forelegs) */ paw: 1.3, pawH: 0.85, pawW: 0.78, // (small oval paws under slim ankles)
+      coat: fox ? b => grizzle(flankRust(b)) : null,
+      head: [L * 0.52, by + Hs * 0.5], headR: [Hs * 0.34, Hs * 0.3, Hs * 0.27], snout: Hs * (fox ? 0.32 : 0.36),
+      ears: 'point', ear: Hs * (fox ? 0.46 : 0.38), earW: fox ? 0.38 : 0.32, earOut: 0.15, earBack: 0.05, muzzle: grad(s.color, s.belly, -0.1, 0.4),
       face: fox ? (m, hp, hr, hd) => {
         m.ell([hp[0] + hr[0] * 0.35, hp[1] - hr[1] * 0.55, 0], [hr[0] * 0.55, hr[1] * 0.45, hr[2] * 0.75], s.belly, hd); // white throat
         for (const side of [1, -1]) m.ell([hp[0] + hr[0] * 0.95, hp[1] - hr[1] * 0.2, side * hr[2] * 0.42], [hr[0] * 0.3, hr[1] * 0.1, hr[2] * 0.12], black, { ...hd, lo: true }); // dark muzzle line
       } : null,
       tail: (m, b) => {
         // grown out of the rump below the topline (rumpTail), narrow at the root, bushing out along
-        // its length and carried low: a coyote's hangs to the hocks, a fox's brush runs longer and
-        // straighter; the tip painted on (black, or the red fox's white tailTip), never a ball
+        // its length and carried low: a coyote's hangs to the hocks, a fox's brush runs long and low,
+        // its tip near the ground; the tip painted on (black, or the red fox's white tailTip), never a ball
         const tipC = col(s.tailTip || (fox ? '#1e1a18' : s.dark)), y = b.by, o = { sub: 2, seg: 9, capRings: 2 };
-        if (fox) {
-          const brush = u => u.x > 0.78 ? black : u.y > 0.55 ? black : u.y < -0.4 ? rust : grad(s.color, s.belly)(u);
-          rumpTail(m, [[-L * 0.4, y + H * 0.1, 0], [-L * 0.47, y + H * 0.08, 0], [-L * 0.58, y - H * 0.06, 0], [-L * 0.72, y - H * 0.26, 0], [-L * 0.84, y - H * 0.4, 0], [-L * 0.9, y - H * 0.44, 0]],
-            [H * 0.17, H * 0.14, H * 0.2, H * 0.25, H * 0.22, H * 0.1], grizzle(brush), { ...o, seg: 7 });
+        const fur = grad(s.color, s.belly), tail = (u, p) => tmp.copy(fur(u)).lerp(tipC, smooth(0.5, 0.82, u.x));
+        if (brush) {
+          const paint = fox ? grizzle(u => u.x > 0.8 ? black : u.y > 0.55 ? black : u.y < -0.4 ? rust : fur(u)) : (u, p) => tmp.copy(fur(u)).lerp(tipC, smooth(0.78, 0.9, u.x));
+          rumpTail(m, [[-L * 0.4, y + Hs * 0.1, 0], [-L * 0.47, y + Hs * 0.06, 0], [-L * 0.56, y - Hs * 0.12, 0], [-L * 0.67, y - Hs * 0.38, 0], [-L * 0.77, y - Hs * 0.62, 0], [-L * 0.83, y - Hs * 0.74, 0]],
+            [Hs * 0.17, Hs * 0.15, Hs * 0.22, Hs * 0.26, Hs * 0.23, Hs * 0.1], paint, o);
           return;
         }
-        const fur = grad(s.color, s.belly), tail = (u, p) => tmp.copy(fur(u)).lerp(tipC, smooth(0.5, 0.82, u.x));
-        rumpTail(m, [[-L * 0.4, y + H * 0.12, 0], [-L * 0.47, y + H * 0.1, 0], [-L * 0.54, y - H * 0.1, 0], [-L * 0.6, y - H * 0.38, 0], [-L * 0.65, y - H * 0.66, 0], [-L * 0.67, y - H * 0.88, 0]],
-          [H * 0.17, H * 0.14, H * 0.17, H * 0.19, H * 0.15, H * 0.05], tail, o);
+        rumpTail(m, [[-L * 0.4, y + Hs * 0.12, 0], [-L * 0.47, y + Hs * 0.1, 0], [-L * 0.54, y - Hs * 0.1, 0], [-L * 0.6, y - Hs * 0.38, 0], [-L * 0.65, y - Hs * 0.66, 0], [-L * 0.67, y - Hs * 0.88, 0]],
+          [Hs * 0.17, Hs * 0.14, Hs * 0.17, Hs * 0.19, Hs * 0.15, Hs * 0.05], tail, o);
       },
     };
   },

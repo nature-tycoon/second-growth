@@ -1,7 +1,7 @@
 // Primate, sloth and pangolin models.
 import { canopyWalkerBends } from '../canopy-walker-profile.js';
 import * as THREE from 'three';
-import { P, SCALE, SPH_HI, col, eyes, grad, hash3, locks, loftBody, pinna, place, sculpt, shade, smooth, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
+import { P, SCALE, SPH_HI, col, eyes, grad, hash3, locks, loftBody, pinna, place, rumpTail, sculpt, shade, smooth, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
 
 // Sumatran orangutan, clambering over the top of the canopy: no branch of its own (it's drawn on
 // an actual woody branch), with long forward arms, bent elbows and short tucked legs.
@@ -322,6 +322,7 @@ function monkey(m, s, onBranches = false) {
     return c;
   };
   loftBody(m, { x0: -L * 0.34, x1: L * 0.3, cy0: by + L * 0.02, cy1: by + L * 0.1, ry0: L * 0.17, ry1: L * 0.16, rz0: L * 0.14, rz1: L * 0.13, sag: L * (long ? 0.03 : 0.01), fine: mac }, coat);
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk, for the tail grown out of it: rumpTail)
   const hr = L * (mac ? 0.12 : 0.13), hp = mac ? [L * 0.45, by + L * 0.21, 0] : [L * 0.44, by + L * 0.24, 0];
   const neck = [L * 0.2, by + L * 0.1, 0], hd = { part: P.HEAD, pivot: neck };
   tube(m, [neck, [hp[0] - hr * 0.5, hp[1] - hr * 0.3, 0]], [L * 0.095, hr * 0.68], hood ? u => tmp.copy(hood).lerp(col(s.color), smooth(0.35, 0.8, u.y)) : fur, { ...hd, seg: 10, sub: 2, capRings: 2 }); // the neck (a hood's pale throat, dark nape)
@@ -354,18 +355,19 @@ function monkey(m, s, onBranches = false) {
   }
   if (s.shortTail) {
     // a short, thin tail arching up and over like a pig's
-    const to = { part: P.TAIL, pivot: [-L * 0.32, by + L * 0.08, 0] }, a = [-L * 0.33, by + L * 0.1, 0], b = [-L * 0.42, by + L * 0.24, 0], c = [-L * 0.5, by + L * 0.22, 0], d = [-L * 0.54, by + L * 0.12, 0];
-    m.limb(a, b, L * 0.03, L * 0.025, limbC, to); m.limb(b, c, L * 0.025, L * 0.02, limbC, to); m.limb(c, d, L * 0.02, L * 0.014, limbC, to);
+    // (one tube grown out of the rump, rumpTail: no joints between pieces)
+    rumpTail(m, [[-L * 0.3, by + L * 0.08, 0], [-L * 0.37, by + L * 0.15, 0], [-L * 0.43, by + L * 0.24, 0], [-L * 0.5, by + L * 0.22, 0], [-L * 0.54, by + L * 0.12, 0]],
+      [L * 0.04, L * 0.03, L * 0.025, L * 0.02, L * 0.012], limbC, { seg: 7, sub: 3, capRings: 2 });
     return;
   }
   if (s.crest) {
     // a langur's long tail hangs down behind in a loose curve, the tip trailing back
-    const to = { part: P.TAIL, pivot: [-L * 0.3, by + L * 0.05, 0] }, n = 10;
-    let prev = [-L * 0.32, by + L * 0.04, 0];
-    for (let k = 1; k <= n; k++) {
-      const t = k / n, p = [-L * 0.32 - L * 0.22 * t - L * 0.5 * t * t, by + L * 0.04 - by * 0.8 * Math.sin(t * Math.PI * 0.6) / Math.sin(Math.PI * 0.6), 0];
-      m.limb(prev, p, L * 0.04 * (1 - (k - 1) / n * 0.4), L * 0.04 * (1 - k / n * 0.4), limbC, to); prev = p;
+    const n = 10, pts = [[-L * 0.26, by + L * 0.05, 0]], rad = [L * 0.05];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      pts.push([-L * 0.32 - L * 0.22 * t - L * 0.5 * t * t, by + L * 0.04 - by * 0.8 * Math.sin(t * Math.PI * 0.6) / Math.sin(Math.PI * 0.6), 0]); rad.push(L * 0.04 * (1 - t * 0.4));
     }
+    rumpTail(m, pts, rad, limbC, { seg: 7, sub: 2, capRings: 2 }); // (one tube grown out of the rump: no joints between pieces)
     return;
   }
   // the tail rises behind in a long arc and curls at the tip
@@ -374,8 +376,9 @@ function monkey(m, s, onBranches = false) {
     const t = k / n, a = t * Math.PI * 1.25;
     pts.push([-L * 0.32 - Math.sin(a * 0.8) * tl * 0.45 + (t > 0.75 ? (t - 0.75) * tl * 0.6 : 0), by + L * 0.05 + (1 - Math.cos(a * 0.8)) * tl * 0.32, 0]);
   }
-  const to = { part: P.TAIL, pivot: [-L * 0.3, by + L * 0.05, 0] };
-  for (let k = 1; k <= n; k++) m.limb(pts[k - 1], pts[k], L * 0.045 * (1 - (k - 1) / n * 0.5), L * 0.045 * (1 - k / n * 0.5), k > n - 2 && s.hands ? s.hands : limbC, to);
+  // one tube grown out of the rump (rumpTail), the tip in the hands' colour where they're coloured
+  const tipC = s.hands ? col(s.hands).clone() : null, tailC = col(limbC).clone(), tc = u => tipC && u.x > 0.62 ? tmp.copy(tailC).lerp(tipC, smooth(0.62, 0.72, u.x)) : tailC;
+  rumpTail(m, [[-L * 0.26, by + L * 0.05, 0], ...pts], [L * 0.055, ...pts.map((_, k) => L * 0.045 * (1 - k / n * 0.5))], tc, { seg: 7, sub: 2, capRings: 2 });
 }
 
 // Brown-throated three-toed sloth, in its classic pose: hanging under a branch from long arms

@@ -853,7 +853,7 @@ function quadruped(m, s, o) {
     // set in far enough that even thick upper legs stay inside the body's outline
     const z = side * Math.min(H * 0.24, H * 0.42 - o.legR0) * W, hip = [x, by - H * 0.05, z];
     const r0 = o.legR0, r1 = o.legR1, rm = (r0 + r1) * 0.55, hind = part >= P.LEG_BL;
-    const c = part < P.LEG_BL && o.frontLeg ? o.frontLeg : lc, lo = { part, pivot: hip, rings: o.legRings, seg: o.legSeg, sub: o.legSub };
+    const c = part < P.LEG_BL && o.frontLeg ? o.frontLeg : lc, lo = { part, pivot: hip, rings: o.legRings, seg: o.legSeg, sub: typeof o.legSub === 'function' ? o.legSub(m) : o.legSub }; // (legSub may be a function of the model: finer bends on the close-up only)
     let foot = [x, r1, z];
     // The leg starts as the thigh (or shoulder): wide from front to back where it leaves the body,
     // narrowing to the knee, so it grows out of the body instead of hanging under it like a post.

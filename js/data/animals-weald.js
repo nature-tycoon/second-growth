@@ -137,7 +137,7 @@ export default function buildWealdAnimals(def) {
       speed: 2, hr: 220, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [0], litter: [3, 5], life: 6,
       prey: ['rabbit', 'vole', 'hare'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'canine', len: 26, h: 11, leg: 11, color: '#c8642a', belly: '#f2ece2', dark: '#2a1a12', tailTip: '#f4f0e8' },
+      sprite: { kind: 'canine', len: 26, h: 11, leg: 11, color: '#c8642a', belly: '#f2ece2', dark: '#2a1a12', tailTip: '#f4f0e8', legs: '#2a1d16', brush: true, depth: 0.92 },
       desc: 'With no wolves or lynx, the fox is the top predator left here, hunting voles and rabbits in the long grass.',
       hint: 'Rough grassland with voles and rabbits, and scrub to den in.' });
   }

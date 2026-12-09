@@ -1,6 +1,6 @@
 // Rodents, squirrels, rabbits and bears.
 import * as THREE from 'three';
-import { P, SPH_HI, col, grad, hash3, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, tmp } from './model-core.js';
+import { P, SPH_HI, col, grad, hash3, pinna, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, tmp } from './model-core.js';
 
 // A vole is a furry egg with a blunt nose: tiny feet, ears tucked in the fur, a short tail.
 // A chipmunk (stripes) is the same egg, perkier: head up, bold back stripes, a striped face
@@ -12,6 +12,7 @@ function vole(m, s) {
   // (drawn per pixel, coatLines: angles round from the spine, and half widths)
   const fur = chip ? pixelCoat('lines', base, [0, 0.12, 0.49, 0.07, 0.8, 0.06, 0.65, 0.09], dark, pale) : base;
   m.ell([-0.4, 2.9, 0], [4.4, 2.8, 2.7], fur, chip ? { rot: [0, 0, 0.12] } : {});
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the body, for the tail grown out of it: rumpTail)
   const hd = { part: P.HEAD, pivot: [2.2, 3, 0] }, hp = chip ? [3.7, 3.9, 0] : [3.6, 3.1, 0];
   const face = chip ? u => (Math.abs(u.z) > 0.55 && Math.abs(u.y - 0.12) < 0.1 ? dark : Math.abs(u.z) > 0.5 && Math.abs(u.y + 0.12) < 0.1 ? pale : base(u)) : base;
   m.skull = true; // (the whole head rides the skull: model-core Model.add; ears never left behind by a nod)
@@ -30,12 +31,12 @@ function vole(m, s) {
       m.ell([x + 0.4, 0.62, side * 1.35], [0.65, 0.34, 0.42], shade(s.color, -0.25), { part, pivot: hip, lo: true });
     }
   }
-  const tb = { part: P.TAIL, pivot: [-4.4, 2.4, 0] };
+  // the tail grows out of the rump (rumpTail), one tube with no joint
   if (chip) {
-    // flat and furry, raised behind
-    m.limb([-4.3, 2.8, 0], [-6.6, 3.9, 0], 0.8, 0.85, shade(s.color, -0.15), tb);
-    m.limb([-6.6, 3.9, 0], [-8.2, 5.4, 0], 0.85, 0.5, shade(s.color, -0.3), tb);
-  } else m.limb([-4.5, 2.4, 0], [-7.8, 1.3, 0], 0.32, 0.14, shade(s.color, 0.15), tb);
+    // furry, raised behind, darkening toward the tip
+    const t0 = col(shade(s.color, -0.15)).clone(), t1 = col(shade(s.color, -0.3)).clone();
+    rumpTail(m, [[-3.7, 3.0, 0], [-4.6, 3.0, 0], [-6.6, 3.9, 0], [-8.2, 5.4, 0]], [0.75, 0.8, 0.85, 0.5], u => tmp.copy(t0).lerp(t1, smooth(-0.2, 0.6, u.x)), { seg: 7, sub: 3, capRings: 2 });
+  } else rumpTail(m, [[-4.0, 2.5, 0], [-4.8, 2.3, 0], [-6.3, 1.8, 0], [-7.8, 1.3, 0]], [0.4, 0.32, 0.24, 0.14], shade(s.color, 0.15), { seg: 6, sub: 2, capRings: 1 });
   m.skull = false;
 }
 
