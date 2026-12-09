@@ -142,14 +142,15 @@ const COAT_GLSL = `
   // (B.x 1: an ocelot's head, A.yzw its centre x, y and the body depth H: spots on the crown and the back
   // of the cheeks only, two black stripes back across each cheek from the eye, lines from the inner
   // corners of the eyes up over the forehead and the crown, a pair outside them from above the eyes;
-  // places in H, feline's head and eyes for a spotted cat)
+  // places in H, feline's head and eyes for a spotted cat; B.yz the eye's place in H ahead of and above the centre,
+  // B.w how much narrower the head is than the one the marks were placed on, model-pass-2 s4's OCELOT_HEAD)
   vec3 coatSpots(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
     vec3 g = p / A.x, cell = floor(g);
     float d = length(g - cell - 0.5 - (vec3(coatHash(cell), coatHash(cell.yzx + 4.0), coatHash(cell.zxy + 9.0)) - 0.5) * 0.3);
     float spot = mix(0.12, coatIn(d, 0.36), coatDetail(g.x));
     if (B.x > 0.5) {
-      vec3 q = vec3(p.x - A.y, p.y - A.z, abs(p.z)) / A.w;
-      vec2 e = vec2(0.151, 0.092); float er = 0.045;
+      vec3 q = vec3(p.x - A.y, p.y - A.z, abs(p.z) * max(B.w, 1.0)) / A.w;
+      vec2 e = B.y > 0.0 ? B.yz : vec2(0.151, 0.092); float er = 0.045;
       float side = smoothstep(0.12, 0.17, q.z), f = smoothstep(e.x + 1.6 * er, -0.29, q.x), up = smoothstep(e.y - 0.4 * er, e.y + 0.6 * er, q.y);
       float m = side * max(coatStroke(q.xy, e + vec2(-1.1, -0.1) * er, vec2(-0.2, -0.04), 0.55 * er), coatStroke(q.xy, e + vec2(-0.4, -1.9) * er, vec2(-0.165, -0.22), 0.52 * er));
       float lw = 0.034, zIn = 0.13 - 0.062 * f, zOut = 0.218 - 0.062 * f;
@@ -219,8 +220,18 @@ const COAT_GLSL = `
   // rings along a tail (or a tube, or across a sphere: u.x runs -1..1 along it) (A: rings along it,
   // their half width, its growth along it, where they start; B: where they end, where a solid
   // tip starts, and up to where along it they skip the underside below u.y = B.z)
+  // (A.x below 0: a spotted cat's tail, -A.x rows of spots round it that join into rings by A.w along it,
+  // a jaguar's, leopard's or ocelot's: four spots a row, each row turned its own way, a few missing near the root)
   vec3 coatRings(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
-    float t = u.x * 0.5 + 0.5, q = t * A.x, w = A.y + t * A.z;
+    float t = u.x * 0.5 + 0.5, q = t * abs(A.x), w = A.y + t * A.z;
+    if (A.x < 0.0) {
+      float row = floor(q), ar = (atan(u.z, u.y) / 6.2832 + 0.5) * 4.0 + coatHash(vec3(row, 3.0, 7.0));
+      float join = smoothstep(A.w - 0.25, A.w, t), arc = mix(0.26, 0.95, join);
+      vec2 d = vec2(abs(fract(q) - 0.5) / w, abs(fract(ar) - 0.5) / arc);
+      float spot = coatIn(max(d.x, d.y) * 0.5 + length(d) * 0.5, 1.0) * max(join, step(0.2, coatHash(vec3(row, floor(ar), 5.0))));
+      spot = mix(w * (0.4 + 0.6 * join), spot, coatDetail(q)) * coatIn(t, B.x) * max(coatOver(u.y, B.z), step(B.w, t));
+      return mix(base, dark, max(spot, coatOver(t, B.y)));
+    }
     float ring = mix(2.0 * w, coatIn(abs(fract(q) - 0.5), w), coatDetail(q)) * coatOver(t, A.w) * coatIn(t, B.x);
     ring *= max(coatOver(u.y, B.z), step(B.w, t));
     return mix(base, dark, max(ring, coatOver(t, B.y)));

@@ -204,6 +204,10 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
   `headSeg`/`neckSeg` may be a function of the model (`m => m.close ? [26, 22] : null`) to refine the
   close-up only; `neckColor` may be a painter (the neck marked apart from the face); `earSpot` puts a pale
   spot on a dark ear's back.
+- Spotted cats' tails (model-pass-2 s4): `coatRings` with A.x below 0 draws -A.x rows of spots round the
+  tail that join into rings by A.w along it, ahead of the dark tip (B.y), as real jaguar, leopard and ocelot
+  tails do (`spotRings` in `feline`). A cat's amber eyes: `cougarEye(H, hs, iris, irisIn, out)`, with `eyeFar`
+  plain on the usual model so it costs nothing there.
 - Face points for review tools: `motion.faceMarks` (nose, eye, ear root and tip, brow).
 - Before/after pictures and shading cost (nine views, one from behind for tails and rumps): `nice -n 15 node tools/animal-shots.mjs <map:key> <dir> <tag>
   [compare species]`. Take "before" pictures before the first change (or from a detached worktree of

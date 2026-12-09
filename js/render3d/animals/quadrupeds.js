@@ -608,8 +608,9 @@ function riverMammalFoot(m, foot, r, o, color, webbed = false) {
 // filling most of what shows, a small round pupil, a thick black rim all round, and the upper lid
 // drawn straighter and heavier than the lower, so the eye reads almond-shaped under the brow.
 // The iris and pupil face where the cat looks: forward, a little out (n).
-function cougarEye(H, hs) {
-  const iris = col('#b58f3e'), irisIn = col('#6b4b1c'), rim = col('#17100b'), pupil = col('#0b0807'), out = col('#000000').clone();
+// (iris, irisIn: another cat's colours, an ocelot's warmer amber-brown; out: the gaze's turn out to the side)
+function cougarEye(H, hs, irisC = '#b58f3e', irisInC = '#6b4b1c', out0 = 0.5) {
+  const iris = col(irisC).clone(), irisIn = col(irisInC).clone(), rim = col('#17100b'), pupil = col('#0b0807'), out = col('#000000').clone();
   // (u.y: 1 at the middle of the pupil, the sphere turned to look along gaze; see eyes())
   const paint = u => {
     const d = u.y;
@@ -619,7 +620,7 @@ function cougarEye(H, hs) {
     if (d > 0) return out.copy(irisIn).lerp(iris, smooth(0.9, 0.7, d) * smooth(0, 0.35, d));
     return rim;
   };
-  paint.gaze = [1, 0.04, 0.5]; // (ahead, both eyes the same way; out to match the eye's set, or head on they look crossed: 0.3 still read as crossed in the film, Cole 2026-11-27)
+  paint.gaze = [1, 0.04, out0]; // (ahead, both eyes the same way; out to match the eye's set, or head on they look crossed: 0.3 still read as crossed in the film, Cole 2026-11-27)
   return paint;
 }
 
@@ -654,11 +655,16 @@ function plainFace(s, H, L, by) {
 // running along the neck. The cheek stripes, the forehead lines and the crown's spots are drawn per pixel
 // over it (coatSpots' ocelot head): painted on the head's own vertices they came out jagged, and laid on
 // as strips (surfaceStrip) they read as creases once wide enough to see. (The head and
-// neck place and sizes are feline's own for a spotted, non-stocky cat.)
+// neck place and sizes are feline's own for a spotted, non-stocky cat; the head's are OCELOT_HEAD.)
+// An ocelot's head (model-pass-2 s4, against Commons photos): narrower than the shared cat head (hr, shares of
+// H), the eyes further forward and in (eye: feline's eyeFwd, eyeUp, eyeOut), so head on they face forward
+// over the muzzle instead of out from the sides; z: how much narrower than the shared head (the per-pixel
+// face marks, placed for the old head, are stretched by it)
+const OCELOT_HEAD = { hr: [0.36, 0.31, 0.27], eye: [0.6, 0.3, 0.64], er: 0.056, z: 0.34 / 0.27, neck: 0.25 }; // (neck: neckR's share of H, slimmer under the narrower head)
 function ocelotFace(s, H, L, by, neck = false) {
-  const hp = [L * 0.5, by + H * 0.38], hr = [H * 0.36, H * 0.33, H * 0.34], er = Math.max(0.55, H * 0.045);
-  const eye = [hp[0] + hr[0] * 0.42, hp[1] + hr[1] * 0.28, hr[2] * 0.78], sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28];
-  const r = H * 0.3, end = [hp[0] - hr[0] * 0.3, hp[1] - hr[1] * 0.2], root = [L * 0.3 - r * 0.5, Math.min(by + H * 0.12, end[1]) - r * 0.35];
+  const hp = [L * 0.5, by + H * 0.38], hr = OCELOT_HEAD.hr.map(v => v * H), er = H * OCELOT_HEAD.er, [ef, eu, eo] = OCELOT_HEAD.eye;
+  const eye = [hp[0] + hr[0] * ef, hp[1] + hr[1] * eu, hr[2] * eo], sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28];
+  const r = H * OCELOT_HEAD.neck, end = [hp[0] - hr[0] * 0.3, hp[1] - hr[1] * 0.2], root = [L * 0.3 - r * 0.5, Math.min(by + H * 0.12, end[1]) - r * 0.35];
   const base = grad(s.color, s.belly, -0.3, 0.5), dark = col(s.dark).clone(), pale = col('#efe5d2').clone(), out = col('#000').clone();
   return (u, p) => {
     const az = Math.abs(p.z);
@@ -1047,32 +1053,36 @@ const MAMMALS = {
     // (markings drawn per pixel: coatSpots, coatRings)
     const legColor = s.clouds ? felineSpots(s, H, solid(shade(s.color, -0.05)), H * 0.16)
       : s.spotted ? felineSpots(s, H, solid(shade(s.color, 0.05)), H * 0.1)
-      : k ? felineSpots(s, H) : oc ? felineSpots(s, H, solid(shade(s.color, 0.04)), H * 0.066) : null;
+      : k ? felineSpots(s, H) : oc ? felineSpots(s, H, solid(shade(s.color, 0.04)), H * 0.066)
+      : s.rosettes || s.cheetah ? felineSpots(s, H, solid(shade(s.color, 0.03)), H * 0.08) : null; // (a leopard's and a cheetah's legs spotted down to the paws, with the body's coat back)
     // rings round the tail, n of them, a fraction f of the way to the dark colour
     const ring = (n, f) => pixelCoat('rings', solid(s.color), [n, 0.19, 0, 0, 2, 2, -2, 0], tmp.copy(col(s.color)).lerp(dk, f));
     return {
       H, leg, wide: lion && !s.mane ? 0.94 : k ? 0.9 : 1, chest: plain ? 0.84 : 1 - k * 0.03,
       haunchBulk: plain ? 0.3 : undefined, arch: plain ? 0.13 : undefined, tuck: plain ? 0.5 : undefined, shoulderBulk: plain ? 0.06 : undefined, shoulderTaper: plain ? 1 : undefined, thighTaper: plain ? 0.35 : undefined, thighZ: plain ? 0.75 : undefined, pawH: plain ? 1.15 : undefined, pawW: plain ? 0.78 : undefined, // (an athletic cat: a defined haunch, a back rising gently over the loin, legs growing out of the body, compact paws)
       shoulder: lion ? 0.09 : k ? 0.07 : 0.04, haunch: lion ? 0.94 : k ? 0.9 : plain ? 0.82 : 1, sag: lion ? 0.01 : k ? -0.02 : 0.04,
-      legR0: H * (lion ? (s.mane ? 0.19 : 0.18) : k ? 0.205 : s.cheetah ? 0.16 : plain ? 0.2 : 0.22),
-      legR1: H * (lion ? 0.085 : k ? 0.09 : s.cheetah ? 0.09 : plain ? 0.085 : 0.14), // (a plain cat's slim ankle under a full forearm and thigh)
+      legR0: H * (lion ? (s.mane ? 0.19 : 0.18) : k ? 0.205 : s.cheetah ? 0.16 : plain ? 0.2 : oc ? 0.15 : 0.22),
+      legR1: H * (lion ? 0.085 : k ? 0.09 : s.cheetah ? 0.09 : plain ? 0.085 : oc ? 0.075 : 0.14), // (an ocelot's too: slim wrists over broad paws, not tubes) // (a plain cat's slim ankle under a full forearm and thigh)
       // (a plain cat: the hind thigh runs back into the rump, the legs taper to slim ankles over big paws)
-      thighBack: plain ? H * 0.18 : 0, paw: plain ? 1.4 : 1, legSub: plain ? 8 : undefined, stifle: plain ? 0.72 : undefined, legSeg: plain ? 16 : undefined,
-      neckR: H * (lion ? 0.25 : fit ? 0.23 : 0.3 - k * 0.02), jawDepth: fit ? 0.72 : undefined, skullUnder: fit ? 0.75 : undefined, // (a plain cat: a lean throat under a clean jaw) dots: s.cheetah ? [s.dark, 9, 0.2] : s.spotted ? [s.dark, 11, 0.21] : s.bobtail ? [shade(s.color, -0.4), 13, 0.16] : null, coatFine: s.bobtail ? false : undefined, rosettes: s.rosettes,
+      thighBack: plain || oc ? H * 0.18 : 0, paw: plain ? 1.4 : oc ? 1.5 : 1, legSub: plain ? 8 : undefined, stifle: plain || oc ? 0.72 : undefined, legSeg: plain ? 16 : undefined,
+      ...(oc ? { pawH: 1.1, pawW: 0.85, shoulderTaper: 1, thighTaper: 0.35, thighZ: 0.75, noseSize: 0.8, muzzleWidth: 0.5, eyeFar: '#4a3016' } : {}), // (eyeFar: plain amber-brown eyes on the usual model, where a painted eye is a pixel or two) // (an ocelot's legs taper as the cougar's do, to big round forepaws: the photos' paws are broad)
+      neckR: H * (lion ? 0.25 : fit ? 0.23 : oc ? OCELOT_HEAD.neck : 0.3 - k * 0.02), jawDepth: fit ? 0.72 : undefined, skullUnder: fit ? 0.75 : undefined, // (a plain cat: a lean throat under a clean jaw)
+      // (body spots and rosettes per pixel, back from a stray comment that hid them 2026-11-27 to 2026-12-09; coatFine false: the per-pixel coat needs only the plain outline, so no cat costs more triangles than it did plain)
+      dots: s.cheetah ? [s.dark, 9, 0.2] : s.spotted ? [s.dark, 11, 0.21] : s.bobtail ? [shade(s.color, -0.4), 13, 0.16] : null, rosettes: s.rosettes, coatFine: !k && (s.cheetah || s.spotted || s.bobtail || s.rosettes) ? false : undefined, // (not the jaguar: its coat is painted on the vertices, jaguarCoat, and needs the fine loft)
       coat, legColor, fine: s.clouds ? 2 : lion, detail: !!(lion || k || plain), legRings: legColor ? 8 : undefined,
-      rosettes: oc || undefined, coatFine: oc ? false : undefined, neckSeg: oc ? m => m.close ? 14 : null : undefined, // (an ocelot's neck stripes on a finer neck, on the close-up only; its chains drawn per pixel over the plain body outline)
+      neckSeg: oc ? m => m.close ? 14 : null : undefined, // (an ocelot's neck stripes on a finer neck, on the close-up only; its chains drawn per pixel over the plain body outline)
       noseColor: oc ? '#a0645a' : undefined, earColor: oc ? s.dark : plain ? shade(s.dark, -0.15) : null, earSpot: oc ? '#eee5d5' : undefined, // (an ocelot's brick-pink nose)
       paws: true, toes: plain ? 4 : true, // soft, articulated paws
       // (a plain cat carries a slightly smaller head lower and a little further forward, the skull's top
       // about level with the back, as the photos show)
-      head: plain ? [L * 0.55, by + H * 0.14] :  [L * 0.5, by + H * (lion ? 0.3 : 0.38 - k * 0.1)], headR: [H * (lion ? 0.34 : fit ? 0.33 : 0.36) * hs, H * (lion ? 0.31 : fit ? 0.3 : 0.33) * hs, H * (lion ? 0.32 : fit ? 0.24 : 0.34) * hs], snout: H * 0.15 * hs,
-      nose: lion || k || plain ? false : undefined, eyeR: lion ? H * 0.038 : plain ? H * 0.0525 : undefined, // (a plain cat's eyes a little bigger than the shared size, Cole 2026-11-27)
+      head: plain ? [L * 0.55, by + H * 0.14] :  [L * 0.5, by + H * (lion ? 0.3 : 0.38 - k * 0.1)], headR: oc ? OCELOT_HEAD.hr.map(v => v * H) : [H * (lion ? 0.34 : fit ? 0.33 : 0.36) * hs, H * (lion ? 0.31 : fit ? 0.3 : 0.33) * hs, H * (lion ? 0.32 : fit ? 0.24 : 0.34) * hs], snout: H * 0.15 * hs,
+      nose: lion || k || plain ? false : undefined, eyeR: lion ? H * 0.038 : plain ? H * 0.0525 : oc ? H * OCELOT_HEAD.er : undefined, // (a plain cat's eyes a little bigger than the shared size, Cole 2026-11-27)
       // (crown: a cougar's skull is broad across the top with the ears at its corners; head on, the shared head was a pear)
-      ears: lion ? 'none' : s.bobtail ? 'point' : 'round', ear: H * (s.bobtail ? 0.2 : k ? 0.18 : s.rosettes || s.cheetah ? 0.27 : s.clouds ? 0.22 : plain ? 0.185 : 0.24), earTurn: fit ? 0.6 : undefined, earUp: fit ? 0.55 : undefined, earSide: fit ? 0.82 : undefined, crown: fit ? 0.3 : undefined, cheeks: fit ? 0.32 : undefined, pads: fit ? 0.15 : undefined, cleft: fit ? 0.4 : undefined, muzzleTaper: fit ? 0.85 : undefined, muzzleBlend: fit ? 0.6 : undefined, bridge: fit ? 0.75 : undefined, earWidth: plain ? 1.08 : undefined, earInner: plain ? '#b58a6c' : undefined, earOut: 0.2, earBack: 0.1, earW: s.bobtail ? 0.55 : 0.45, tufts: s.bobtail, muzzle: fit ? plainFace(s, H, L, by).muzzle : oc ? ocelotFace(s, H, L, by) : grad(s.color, s.belly, 0.1, 0.4),
+      ears: lion ? 'none' : s.bobtail ? 'point' : 'round', ear: H * (s.bobtail ? 0.2 : k ? 0.18 : oc ? 0.28 : s.rosettes || s.cheetah ? 0.27 : s.clouds ? 0.22 : plain ? 0.185 : 0.24), earTurn: fit ? 0.6 : oc ? 0.15 : undefined, earUp: fit ? 0.55 : undefined, earSide: fit ? 0.82 : undefined, crown: fit ? 0.3 : undefined, cheeks: fit ? 0.32 : undefined, pads: fit ? 0.15 : undefined, cleft: fit ? 0.4 : undefined, muzzleTaper: fit ? 0.85 : undefined, muzzleBlend: fit ? 0.6 : undefined, bridge: fit ? 0.75 : undefined, earWidth: plain ? 1.08 : oc ? 0.72 : undefined, earInner: plain ? '#b58a6c' : oc ? '#dccbb0' : undefined, // (an ocelot's ears tall and rounded, pale inside) earOut: 0.2, earBack: 0.1, earW: s.bobtail ? 0.55 : 0.45, tufts: s.bobtail, muzzle: fit ? plainFace(s, H, L, by).muzzle : oc ? ocelotFace(s, H, L, by) : grad(s.color, s.belly, 0.1, 0.4),
       // (a plain cat, the cougar: ear backs dark, amber eyes, a pinkish-brown nose)
-      eyeColor: fit ? cougarEye(H, hs) : undefined, // (the round head: plain black eyes, Cole 2026-11-27) eyeFwd: fit ? 0.84 : undefined, eyeOut: fit ? 0.4 : plain ? 0.72 : undefined, muzzleDepth: fit ? 0.4 : undefined, brow: fit ? 0.14 : undefined, noseColor: plain ? '#7d5246' : undefined,
+      eyeColor: fit ? cougarEye(H, hs) : oc ? cougarEye(H, hs, '#b07a2c', '#5a3814', 0.3) : undefined, ...(oc ? { eyeFwd: OCELOT_HEAD.eye[0], eyeUp: OCELOT_HEAD.eye[1], eyeOut: OCELOT_HEAD.eye[2] } : {}), // (an ocelot's amber eyes, forward on its narrower head) // (the round head: plain black eyes, Cole 2026-11-27) eyeFwd: fit ? 0.84 : undefined, eyeOut: fit ? 0.4 : plain ? 0.72 : undefined, muzzleDepth: fit ? 0.4 : undefined, brow: fit ? 0.14 : undefined, noseColor: plain ? '#7d5246' : undefined,
       neckColor: oc ? ocelotFace(s, H, L, by, true) : undefined, // (the neck painted apart, so the face's stripes stay on the face)
-      headPaint: fit ? plainFace(s, H, L, by).head : oc ? pixelCoat('spots', ocelotFace(s, H, L, by), [H * 0.05, L * 0.5, by + H * 0.38, H, 1], s.dark) : s.clouds ? felineSpots(s, H, base, H * 0.1) : k ? felineSpots(s, H, undefined, H * 0.09)
+      headPaint: fit ? plainFace(s, H, L, by).head : oc ? pixelCoat('spots', ocelotFace(s, H, L, by), [H * 0.05, L * 0.5, by + H * 0.38, H, 1, OCELOT_HEAD.hr[0] * OCELOT_HEAD.eye[0], OCELOT_HEAD.hr[1] * OCELOT_HEAD.eye[1], OCELOT_HEAD.z], s.dark) : s.clouds ? felineSpots(s, H, base, H * 0.1) : k ? felineSpots(s, H, undefined, H * 0.09)
         : s.rosettes || s.cheetah || s.spotted || s.bobtail ? felineSpots(s, H, base, H * 0.07) : null, // (small solid spots on the head)
       face: (m, hp, hr, hd, sn) => {
         if (plain) {
@@ -1136,7 +1146,7 @@ const MAMMALS = {
         }
         if (lion || k) for (const side of [-1, 1]) tube(m, [[hp[0] + hr[0] * 0.72, hp[1] - hr[1] * 0.58, side * hr[2] * 0.37], [hp[0] + hr[0] * 1.1, hp[1] - hr[1] * 0.57, side * hr[2] * 0.34]], [H * 0.01, H * 0.007], '#443428', { ...hd, sub: 3, seg: 5 });
         // (pale whisker pads; a plain cat's a little smaller and lower, off the cheek under the eye)
-        if (!fit) for (const side of [-1, 1]) m.ell([hp[0] + hr[0] * 0.9, hp[1] - hr[1] * 0.3, side * hr[2] * 0.24], [hr[0] * 0.33, hr[1] * 0.24, hr[2] * 0.34], s.belly || s.color, hd);
+        if (!fit && !oc) for (const side of [-1, 1]) m.ell([hp[0] + hr[0] * 0.9, hp[1] - hr[1] * 0.3, side * hr[2] * 0.24], [hr[0] * 0.33, hr[1] * 0.24, hr[2] * 0.34], s.belly || s.color, hd);
         if (fit) m.ell([hp[0] + hr[0] * 0.74, hp[1] - hr[1] * 0.54, 0], [hr[0] * 0.56, hr[1] * 0.17, hr[2] * 0.46], '#efe7dc', hd); // (a lower jaw that shows under the mouth, long enough to taper back into the jaw's line) // (a cougar's strong, rounded white chin)
         else m.ell([hp[0] + hr[0] * 0.7, hp[1] - hr[1] * 0.65, 0], [hr[0] * 0.4, hr[1] * 0.14, hr[2] * 0.39], s.belly || s.color, hd);
         const markings = s.spotted ? (m, hp, hr, hd) => {
@@ -1188,11 +1198,13 @@ const MAMMALS = {
             [r * 1.5, r * 1.3, r * 1.08, r, r, r, r * 0.92], tip, { sub: 5, seg: 14 });
           return;
         }
-        const tl = s.clouds ? 1.45 : s.spotted ? 0.85 : s.stocky ? 0.72 : 1;
+        const tl = s.clouds ? 1.45 : s.spotted ? 0.85 : s.stocky ? 0.72 : oc ? 0.62 : 1; // (an ocelot's tail shorter than its body, about half its length)
         const r = H * (s.clouds ? 0.18 : lion ? 0.065 : 0.105);
         const end = [-L * (0.42 + 0.53 * tl), b.by - H * (s.clouds ? 0.32 : 0.2), 0];
-        // (an ocelot's: dark rings, open underneath toward the root, and a dark tip)
-        const paint = oc ? pixelCoat('rings', solid(s.color), [7, 0.2, 0.05, 0.06, 2, 0.9, -0.35, 0.7], s.dark) : s.clouds ? ring(4.5, 0.85) : s.spotted ? ring(3, 0.65) : s.cheetah ? ring(4, 0.65) : s.color;
+        // (spots that join into rings toward a dark tip (coatRings with A.x below 0), as on real tails: an
+        // ocelot's soon, open underneath toward the root; a jaguar's about halfway; a leopard's only near the end)
+        const spotRings = (n, w, join, tip, under = -2) => pixelCoat('rings', solid(s.color), [-n, w, 0.06, join, 2, tip, under, under > -2 ? 0.6 : 0], s.dark);
+        const paint = oc ? spotRings(7, 0.2, 0.6, 0.88, -0.35) : k ? spotRings(6, 0.18, 0.6, 0.9) : s.rosettes ? spotRings(8, 0.16, 0.74, 0.93) : s.clouds ? ring(4.5, 0.85) : s.spotted ? ring(3, 0.65) : s.cheetah ? ring(4, 0.65) : s.color;
         const pivot = rumpTail(m, [base, [-L * (0.42 + 0.15 * tl), b.by - H * 0.08, 0],
           [-L * (0.42 + 0.32 * tl), b.by - H * 0.35, 0],
           [-L * (0.42 + 0.45 * tl), b.by - H * 0.36, 0], end],
