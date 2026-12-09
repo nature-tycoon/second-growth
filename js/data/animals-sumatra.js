@@ -54,7 +54,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.2, hr: 30, max: 22, minK: 4, groupSize: [5, 10], sources: ['N', 'E', 'W'], mig: 0.35,
       breed: [8, 9, 10], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.5),
-      sprite: { kind: 'monkey', len: 16, color: '#8a6a44', belly: '#c8b08a', face: '#c89a88', shortTail: true, show: 1.4 },
+      sprite: { kind: 'monkey', faceType: 'macaque', len: 16, color: '#8a6a44', belly: '#c8b08a', face: '#c89a88', skin: '#a07862', cap: '#3e2c1c', shortTail: true, show: 1.4 },
       desc: 'Bold troops that spend as much time on the ground as in the trees, and raid oil palm fruit along the plantation edge. In villages, some are trained to pick coconuts.',
       hint: 'Forest and scrub with fruit. They will forage in the palms too.' });
   }

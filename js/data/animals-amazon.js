@@ -95,7 +95,7 @@ export default function buildAmazonAnimals(def) {
       speed: 0.7, hr: 25, max: 20, minK: 3, groupSize: [4, 8], sources: ['N', 'E'], mig: 0.3, breed: [4, 5, 6], litter: [1, 1], life: 18, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),
       req: g => Math.max(0, Math.min(1, (g.forestTiles - 450) / 300)), // a good stretch of grown forest
-      sprite: { kind: 'monkey', len: 16, color: '#3a1e12', belly: '#2a160c', hands: '#b8501e', show: 1.35 },
+      sprite: { kind: 'monkey', faceType: 'howler', len: 16, color: '#3a1e12', belly: '#2a160c', hands: '#b8501e', skin: '#383030', show: 1.35 },
       desc: 'Its dawn roar carries for kilometres. Howlers only travel through the treetops, so they need an unbroken canopy.',
       hint: 'Connected canopy leading in from the rainforest edge.' });
   }
@@ -106,7 +106,7 @@ export default function buildAmazonAnimals(def) {
       breed: [9], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),
       req: g => Math.min(1, g.forestTiles / 1000),
-      sprite: { kind: 'monkey', len: 18, color: '#18140f', belly: '#221c16', face: '#e8dcc8', long: true, show: 1.3 },
+      sprite: { kind: 'monkey', faceType: 'spider', len: 18, color: '#18140f', belly: '#221c16', face: '#e8dcc8', cheeks: '#e2d8c4', skin: '#3a2c26', rings: '#b08a78', long: true, show: 1.3 },
       desc: 'An acrobat that swings by a grasping tail and eats mostly ripe fruit, spreading more seeds than almost any other animal.',
       hint: 'Tall, fruit-rich forest canopy.' });
   }
