@@ -68,6 +68,10 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - **Hind thighs end inside the rump** (deer): side on, one line runs from the tail down the back of the
   thigh to the hock. No round thigh top showing as a shelf, no rump bulging behind the thigh ("protruding
   butt"), no thigh sticking out past the rump's sides. The thigh tapers up into the rump.
+- **The rump ends over the hind legs** (every quadruped, model-pass-2 s1): side on, the point of the buttock
+  sits just behind the back of the hock, never a shelf behind the thighs. `quadruped()` does it for all
+  (`rumpEnd`); tune with `buttock`, `rumpTuck`, `rumpFrom`, never by moving the legs (feet and gait are the
+  simulation's).
 - **Backs are straight** where the animal's is (deer, antelope): a level topline that rounds off only
   near the withers and rump, not an arch.
 - **Ears pinch in at the root** where they meet the head (deer, and any big-eared animal), broadest in

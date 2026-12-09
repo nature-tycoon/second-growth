@@ -567,6 +567,7 @@ function rumpTail(m, pts, rad, paint, o = {}) {
   }
   const pivot = o.pivot ?? (exit ? exit.toArray() : pts[0]);
   tube(m, pts, rad, paint, { ...o, part: P.TAIL, pivot });
+  if (exit) { const t = m.parts[m.parts.length - 1]; t.userData = { ...t.userData, rumpExit: true }; } // (its pivot is on the body's surface: warpRump moves it with that spot)
   if (exit && fil && m.close) surfacePatch(m, [body], pts[0], [exit.x, exit.y + r * (o.rise ?? 0.6), exit.z],
     { r: [r * fil[0], r * fil[1]], lift: r * fil[2], rings: 4, segs: 12, eps: 0.004 * r });
   return pivot; // (for a switch or tuft hung on the tail: it sways with it)
@@ -818,6 +819,8 @@ function quadruped(m, s, o) {
     tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0, hump: o.hump ?? 0, lump: o.lump ?? 0, lumpAt: o.lumpAt ?? 0.76, // (rumpW: the hindquarters that much narrower side to side, a bison's)
   }, coat);
   m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk as built and painted, for a tail grown out of it: rumpTail)
+  const firstPart = m.parts.length - 1, hx = -L * (o.hindX ?? 0.25); // (hindX: the hind legs that much further back, under a hunched rump: a mouse-deer's)
+  const rump = rumpEnd(L, H, leg, by + H * (o.hip ?? 0.02), hx, o);
   if (o.extra) o.extra(m, { L, H, leg, by, W, coat });
   // legs: upper and lower segment, swinging from the hip
   const lc = o.legColor || shade(s.color, -0.2);
@@ -840,7 +843,6 @@ function quadruped(m, s, o) {
   };
   // (one smooth tube per leg, bending at the joints, rather than straight pieces with a ball at each)
   const smoothLegs = o.smoothLegs ?? true;
-  const hx = -L * (o.hindX ?? 0.25); // (hindX: the hind legs that much further back, under a hunched rump: a mouse-deer's)
   const spots = [[L * 0.26, 1, P.LEG_FL], [L * 0.26, -1, P.LEG_FR], [hx, 1, P.LEG_BL], [hx, -1, P.LEG_BR]];
   for (const [x, side, part] of spots) {
     // set in far enough that even thick upper legs stay inside the body's outline
@@ -963,6 +965,66 @@ function quadruped(m, s, o) {
   if (o.face) o.face(m, hp, hr, hd, sn); // (a mane or beard laid along the neck passes neck: true)
   m.skull = false;
   if (o.tail) o.tail(m, { L, H, leg, by, W, coat, part: P.TAIL });
+  if (rump) warpRump(m.parts.slice(firstPart), rump);
+}
+
+// The rump ends over the hind legs (model-pass-2 s1, 2026-12-08; Cole: "I don't like how the rhino or
+// really any animal's butt protrudes past its hind legs"). Seen side on, the point of the buttock sits
+// about over the back of the hock, and below it the hamstring runs down and forward into the leg; the
+// loft's round end stood 12-17% of the body's length behind the hocks, a shelf over the thighs. So the
+// trunk behind a point a little in front of the hips is drawn in toward it (f) until its end is
+// o.buttock (a share of the length, default 0.03) behind the hock's back line, its lower half the
+// more (o.rumpTuck), so the underside sweeps up into the thigh. The legs never move (feet and gait are
+// the simulation's); the tail and everything on the rump move with it (warpRump). rumpEnd: false keeps
+// the old long rump.
+function rumpEnd(L, H, leg, cy, hx, o) {
+  if (o.rumpEnd === false) return null;
+  const r0 = o.legR0, r1 = o.legR1, b = Math.min(r0 * 0.9, leg * 0.14);
+  const hock = o.straight ? hx - r0 * 0.5 - (r0 + r1) * 0.55 : hx - b - r1 * 1.05; // (the back of the hock, or of a pillar leg's knee)
+  const x0 = -L * 0.47, xc = hx + L * (o.rumpFrom ?? 0.04), S = xc - x0, end = Math.min(x0 + L * 0.2, hock - L * (o.buttock ?? 0.03));
+  const c = Math.min(0.9, 2 * (1 - (xc - end) / S)); // (how much the trunk is squeezed at its very end, easing in from none at xc)
+  return c <= 0 ? null : { xc, S, c, cy, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3 }; // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
+}
+// x after the rump is drawn in, at height y: squeezed toward xc the more the further back (smoothly, so
+// no crease where it starts), the lower half the more (tuck)
+function rumpX(r, x, y) {
+  if (x >= r.xc) return x;
+  const u = (r.xc - x) / r.S, I = u < 1 ? u ** 3 - u ** 4 / 2 : u - 0.5;
+  const v = Math.max(0, r.cy - y), low = v < r.soft ? v * v / (2 * r.soft) : v - r.soft / 2; // (how far below the middle, eased in so the trunk takes no crease there)
+  return x + r.c * r.S * I + smooth(0, 1, u) * r.tuck * low;
+}
+// the hind thigh drawn in with the rump inside and just under the body, fading out by the knee
+function thighX(r, x, y) { return x + (rumpX(r, x, y) - x) * smooth(r.legLo, r.legHi, y); }
+// Draw in the trunk and whatever lies on it (BODY parts), the normals with it, the hind thighs with it
+// so they still make the back of the rump, and carry the tail along (TAIL parts move as one, by what
+// its root moved). Feet, forelegs and head never move.
+function warpRump(parts, r) {
+  const e = 1e-3, n = V(0, 0, 0);
+  for (const g of parts) {
+    const id = g.attributes.aPart.getX(0), W = id === P.BODY ? rumpX : id === P.LEG_BL || id === P.LEG_BR ? thighX : null;
+    if (id === P.TAIL) {
+      // (a rumpTail's pivot is where it leaves the surface, so it moves with that spot; a tail stuck
+      // on some other way, pivot deep inside, moves with its own middle, no further back than the old end)
+      const pv = g.attributes.aPivot;
+      if (!g.boundingBox) g.computeBoundingBox();
+      const px = g.userData.rumpExit ? pv.getX(0) : Math.max(r.xc - r.S, (g.boundingBox.min.x + g.boundingBox.max.x) / 2), dx = rumpX(r, px, pv.getY(0)) - px;
+      if (!dx) continue;
+      for (const a of ['position', 'aExt', 'aPivot']) { const at = g.attributes[a]; for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) + dx); }
+      g.boundingBox = null;
+    } else if (W) for (const [pa, na] of [['position', 'normal'], ['aExt', 'aExtN']]) {
+      const p = g.attributes[pa], nm = g.attributes[na];
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i);
+        if (x >= r.xc || W === thighX && y <= r.legLo) continue;
+        const a = (W(r, x + e, y) - W(r, x - e, y)) / (2 * e), b = (W(r, x, y + e) - W(r, x, y - e)) / (2 * e);
+        p.setX(i, W(r, x, y));
+        if (!nm) continue;
+        n.fromBufferAttribute(nm, i); const len = n.length();
+        n.set(n.x / a, n.y - b * n.x / a, n.z).setLength(len);
+        nm.setXYZ(i, n.x, n.y, n.z);
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- Sumatra's big three

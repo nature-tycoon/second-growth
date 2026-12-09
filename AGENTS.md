@@ -46,7 +46,7 @@ Read the record for an area before changing it. Each record in [docs/decisions/]
 - [0015](docs/decisions/0015-landscape-of-fear.md) Landscape of fear (`sim/predation-risk.js`)
 - [0016](docs/decisions/0016-carcass-decay.md) Carcass decay, drawing only (`render3d/carcass-decay.js`)
 - [0017](docs/decisions/0017-controlled-burn-crown-fires.md) Controlled burns torching into crown fires
-- [0018](docs/decisions/0018-animal-close-up-shading.md) Animal shading, coats, close-up models, eyes, ears, horse heads (`horseHead`), tails grown out of the rump (`rumpTail`) (`render3d/animals/`)
+- [0018](docs/decisions/0018-animal-close-up-shading.md) Animal shading, coats, close-up models, eyes, ears, horse heads (`horseHead`), tails grown out of the rump (`rumpTail`), the rump ending over the hind legs (`rumpEnd`) (`render3d/animals/`)
 - [0019](docs/decisions/0019-bare-soil-close-up.md) Bare soil at eye level (`render3d/terrain-materials.js`)
 - [0020](docs/decisions/0020-watch-mode-and-eye-level.md) Watch mode, eye level, sky, lightning, thunder
 - [0021](docs/decisions/0021-watch-pace.md) Watch pace: two clocks (`ANIMAL_SPEEDS`, `lifeAge`); watching switches to it and says it, the speed from before comes back after (`speedBefore`, `paceWords`); Watch button on the animal inspect panel (`watchAnimal`)

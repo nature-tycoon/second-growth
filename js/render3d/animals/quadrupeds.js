@@ -1236,7 +1236,7 @@ const MAMMALS = {
     const L = s.len, H = L * 0.24, leg = L * 0.105, by = leg + H * 0.5;
     return {
       H, leg, detail: true, fine: true, smoothLegs: true, legSeg: 12, wide: 1.12, legR0: H * 0.18, legR1: H * 0.12, neckR: H * 0.27, sag: 0.015,
-      legMotion: 0.4, bobMotion: 0.018,
+      legMotion: 0.4, bobMotion: 0.018, rumpEnd: false, // (rumpEnd: an otter's long trunk runs on past its short hind legs into the thick tail, no buttock to draw in)
       foot: (m, foot, r, o) => riverMammalFoot(m, foot, r, o, shade(s.color, -0.18), true),
       head: [L * 0.48, by + H * 0.12], headR: [H * 0.34, H * 0.27, H * 0.31], snout: H * 0.18, muzzle: shade(s.belly, 0.1), nose: false,
       ears: 'none', eyeR: H * 0.036, eyeOut: 0.87,
