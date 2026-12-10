@@ -1,5 +1,5 @@
 // Capybaras, tapirs, armadillos and hippos.
-import { P, SPH_HI, col, eyes, grad, hash3, loftBody, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, stumpLegs, tmp, tube, YOUNG_STRIPES } from './model-core.js';
+import { P, SPH_HI, col, eyes, grad, hash3, loftBody, pillarLeg, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, stumpLegs, tmp, tube, YOUNG_STRIPES } from './model-core.js';
 
 // Capybara: a barrel with its rump higher than its shoulders, no neck to speak of, and a huge
 // blunt, boxy head with the eyes, ears and nostrils all set high (so it can swim almost hidden).
@@ -130,7 +130,7 @@ function hippo(m, s) {
   const pink = col(s.belly), grey = col(s.color);
   const hide = u => tmp.copy(grey).lerp(pink, smooth(-0.35, -0.85, u.y) * 0.75)
     .multiplyScalar(0.94 + hash3(Math.round(u.x * 16), Math.round(u.y * 8), Math.round(u.z * 8)) * 0.1);
-  loftBody(m, { x0: -L * 0.5, x1: L * 0.34, cy0: by + H * 0.01, cy1: by - H * 0.02, ry0: H * 0.6, ry1: H * 0.57, rz0: H * 0.6, rz1: H * 0.58, sag: H * 0.03, fine: true }, hide);
+  loftBody(m, { x0: -L * 0.48, x1: L * 0.34, cy0: by + H * 0.01, cy1: by - H * 0.02, ry0: H * 0.6, ry1: H * 0.57, rz0: H * 0.6, rz1: H * 0.58, sag: H * 0.03, fine: true }, hide);
   const neck = [L * 0.27, by + H * 0.08, 0], hd = { part: P.HEAD, pivot: neck };
   const face = u => tmp.copy(grey).lerp(pink, smooth(-0.1, -0.8, u.y) * 0.8);
   m.limb(neck, [L * 0.4, by + H * 0.05, 0], H * 0.5, H * 0.42, face, hd);                                      // thick neck
@@ -148,14 +148,23 @@ function hippo(m, s) {
     m.ell([L * 0.51, by + H * 0.43, side * H * 0.29], [H * 0.03, H * 0.03, H * 0.02], '#140c0a', { ...hd, lo: true, gloss: 2 });
     m.eyeAt = [L * 0.51, by + H * 0.43, H * 0.29]; m.eyePivot = neck;
     pinnaAt(m, [L * 0.39, by + H * 0.48, side * H * 0.2], [H * 0.04, H * 0.08, H * 0.05], [side * -0.4, 0, 0.3], shade(s.color, -0.2), { ...hd, shape: 'round', cup: 0.35 }); // little ears
-    m.ell([L * 0.72, by - H * 0.12, side * H * 0.34], [H * 0.035, H * 0.08, H * 0.03], '#f0e8d8', { ...hd, lo: true }); // a hint of tusk at the lip
+    // the lower tusk: rooted in the heavy jaw near its front corner, rising out through the lip
+    // just behind the muzzle's front, its tip showing against the upper lip (model-pass-3 s3; Cole: "the
+    // hippo's tusks float": it had hung in the air off the lip's corner)
+    tube(m, [[L * 0.668, by - H * 0.27, side * H * 0.21], [L * 0.69, by - H * 0.19, side * H * 0.265], [L * 0.706, by - H * 0.11, side * H * 0.3]], [H * 0.045, H * 0.036, H * 0.014], '#ece4d4', { ...hd, sub: 2, seg: 6, capRings: 1, hard: true });
   }
   m.skull = false;
-  const lc = u => tmp.copy(grey).lerp(pink, 0.25), r0 = H * 0.28, r1 = H * 0.24;
-  stumpLegs(m, [[L * 0.2, H * 0.34, by - H * 0.1, r0, r1, lc], [L * 0.2, -H * 0.34, by - H * 0.1, r0, r1, lc],
-    [-L * 0.3, H * 0.36, by - H * 0.05, r0 * 1.1, r1, lc], [-L * 0.3, -H * 0.36, by - H * 0.05, r0 * 1.1, r1, lc]], shade(s.color, -0.25));
-  const tb = [-L * 0.49, by + H * 0.2, 0];
-  m.ell([-L * 0.53, by + H * 0.02, 0], [H * 0.05, H * 0.16, H * 0.08], s.color, { part: P.TAIL, pivot: tb, rot: [0, 0, -0.3] }); // short flattened tail
+  // short pillar legs (pillarLeg; model-pass-3 s3, Cole: "tube legs"): thick at the top, a plain wrist or
+  // ankle, a broad round foot with four short toes, each with a nail (close up only: a pixel or two at play zoom); the hind ones set back under the rump
+  const lc = (u, p) => tmp.copy(grey).lerp(pink, 0.18 * smooth(leg * 0.9, 0, p.y)).multiplyScalar(0.96), nail = shade(s.color, -0.12); // (the flank's grey, a little pink toward the feet)
+  for (const [x, z, top, r0, part] of [[L * 0.2, H * 0.29, by - H * 0.1, H * 0.26, P.LEG_FL], [L * 0.2, -H * 0.29, by - H * 0.1, H * 0.26, P.LEG_FR],
+    [-L * 0.32, H * 0.3, by - H * 0.05, H * 0.28, P.LEG_BL], [-L * 0.32, -H * 0.3, by - H * 0.05, H * 0.28, P.LEG_BR]]) {
+    const hind = part >= P.LEG_BL, o = { part, pivot: [x, top, z] };
+    const f = pillarLeg(m, x, z, top, leg, r0, H * 0.2, hind, lc, o, { thigh: 1.05, ankle: 0.97, foot: 1.1, wrist: 0.24, hock: 0.3, seg: 8, sub: 1, capRings: 1 });
+    if (m.close) for (const t of [-0.75, -0.25, 0.25, 0.75]) m.ell([f.foot[0] + Math.cos(t) * f.r * 0.9, f.r * 0.2, z + Math.sin(t) * f.r * 0.9], [f.r * 0.1, f.r * 0.14, f.r * 0.16], nail, { ...o, lo: true, rot: [0, -t, 0] });
+  }
+  const tb = [-L * 0.47, by + H * 0.2, 0];
+  m.ell([-L * 0.51, by + H * 0.02, 0], [H * 0.05, H * 0.16, H * 0.08], s.color, { part: P.TAIL, pivot: tb, rot: [0, 0, -0.3] }); // short flattened tail
 }
 
 export { armadillo, capybara, hippo, tapir };

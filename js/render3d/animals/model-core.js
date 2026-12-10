@@ -807,6 +807,37 @@ function horseHead(m, f, paint, o, hd) {
   return F;
 }
 
+// A pillar leg (model-pass-3 s3; Cole: rhinos, elephants and the hippo "still have tube legs"): a heavy
+// column, broad front to back where it leaves the body (the thigh, or the upper arm and elbow), narrowing
+// steadily down the shank to a plain wrist or ankle a fifth of the way up, the round foot hardly broader,
+// flat on the ground. A hind thigh reaches back toward the buttock and its back runs down to a low hock;
+// a foreleg's elbow sits back against the chest. x, z: the leg's line; top: where it starts inside the
+// body; leg: the belly's height; r0, r1: the upper and lower leg's radii. o: thigh (the thigh's or upper
+// arm's half-length front to back, a share of r0), ankle (the waist, a share of r1), foot (the foot's
+// radius, a share of r1), wrist (the waist's height, a share of leg), hock, sub, seg, capRings. Returns the
+// foot's centre on the ground, its radius and the leg's back line at half height (for rumpEnd).
+function pillarLeg(m, x, z, top, leg, r0, r1, hind, paint, lo, o = {}) {
+  const th = o.thigh ?? (hind ? 1.4 : 1.2), an = o.ankle ?? 0.96, fr = r1 * (o.foot ?? 1.06), wy = leg * (o.wrist ?? 0.2), sole = fr * 0.12; // (sole: the last ring's height; the cap below it is as short, so the foot stands flat on the ground)
+  const sh = (r0 + r1) / 2, hk = o.hock ?? 1; // (hock: how far the hind leg's lower half steps back at the hock; an elephant's hardly)
+  // (the first ring sits well up inside the body, drawn in toward the middle and narrower across, so
+  // no rim of the leg's top shows on the flank; the second is where the leg leaves the body)
+  const up = top + r0 * 0.7, zi = z * 0.65;
+  const pts = hind ? [
+    [x - r0 * 0.4, up, zi], [x - r0 * 0.36, leg * 0.86, z], [x - r0 * 0.08 * hk, leg * 0.52, z], [x - r1 * 0.12 * hk, leg * 0.34, z], [x, wy, z], [x + r1 * 0.1, wy * 0.5, z], [x + r1 * 0.14, sole, z],
+  ] : [
+    [x + r0 * 0.1, up, zi], [x - r0 * 0.1, leg * 0.84, z], [x - r0 * 0.02, leg * 0.52, z], [x + r1 * 0.04, leg * 0.34, z], [x + r1 * 0.04, wy, z], [x + r1 * 0.12, wy * 0.5, z], [x + r1 * 0.16, sole, z],
+  ];
+  // (Cole, 2026-12-10: "too bulbous ... if anything they taper towards the foot": the radius falls
+  // steadily from the thigh or elbow to just above the foot, the wrist only a hair narrower, and the
+  // foot spreads only a little, never a bell)
+  const mid = r0 * 0.72 + r1 * 0.28, low = r1 * 1.16;
+  const rad = hind
+    ? [[r0 * th * 0.95, r0 * 0.6], [r0 * th * 0.88, r0 * 0.95], [mid * 1.08, mid], [low * 1.04, low], [r1 * an, r1 * an], [fr * 0.97, fr * 0.95], [fr, fr * 0.96]]
+    : [[r0 * th, r0 * 0.6], [r0 * th * 0.86, r0 * 0.92], [mid * 1.04, mid], [low * 1.02, low], [r1 * an, r1 * an], [fr * 0.97, fr * 0.95], [fr, fr * 0.96]];
+  tube(m, pts, rad, paint, { ...lo, up: [1, 0, 0], sub: o.sub ?? 2, seg: o.seg ?? lo.seg ?? 14, capRings: o.capRings ?? 2, capLen: 0.12 / 0.96 });
+  return { foot: [pts[6][0], 0, z], r: fr, back: pts[2][0] - rad[2][0] };
+}
+
 function quadruped(m, s, o) {
   const L = o.bodyLen ?? s.len, H = o.H, leg = o.leg, W = o.wide ?? 1; // (bodyLen: a drawn length other than the sprite's len, which the simulation reads)
   const by = leg + H * 0.5;
@@ -861,17 +892,10 @@ function quadruped(m, s, o) {
     // depth or shorter, 1 for legs as long as it is deep (deer, antelope, coyote).
     const thigh = o.muscles !== false && !o.straight, lk = smooth(0.5, 0.95, leg / H);
     const rx = r0 + (Math.max(r0 * (hind ? 1.3 : 1.1), H * (hind ? 0.22 : 0.17)) - r0) * lk, rz = Math.max(r0, Math.min(r0 * (1 + 0.1 * lk), H * 0.42 * W - Math.abs(z) * 0.8));
-    if (o.straight) { // pillar legs (elephant, rhino)
-      const knee = [x + (hind ? -r0 * 0.5 : r0 * 0.2), leg * 0.5, z];
-      if (o.legFlare) {
-        // (one column flaring a little into a broad round foot, flat underneath on the ground,
-        // with no ankle and no separate foot: an elephant's)
-        // The knee sits straight over the foot and the leg never narrows below it, so there's no
-        // waist or overhang (a bend there folds the thick tube into a crease).
-        foot = [x, r1 * 0.4, z];
-        tube(m, [hip, [x, leg * 0.5, z], [x, r1 * 1.3, z], foot], [r0, r1 * 1.08, r1 * 1.08, r1 * o.legFlare], c, { ...lo, sub: 6, capLen: 0.36 });
-      } else if (smoothLegs) tube(m, [hip, knee, foot], [r0, rm, r1], c, lo);
-      else { m.limb(hip, knee, r0, rm, c, lo); m.limb(knee, foot, rm, r1, c, lo); }
+    if (o.straight) { // pillar legs (elephant, rhino): thick at the thigh or elbow, tapering to a plain wrist or ankle and a round foot
+      const p = pillarLeg(m, x, z, hip[1], leg, r0, r1, hind, legPaint(c), lo, o.pillar);
+      if (o.foot) o.foot(m, p.foot, p.r, lo, hind);
+      continue;
     } else if (hind) {
       // thigh forward to the stifle, shin back to the hock, then a straight cannon to the foot
       const b = Math.min(r0 * 0.9, leg * 0.14), stifle = [x + b * 0.55, leg * 0.66, z], hock = [x - b, leg * 0.3, z];
@@ -986,7 +1010,7 @@ function quadruped(m, s, o) {
 function rumpEnd(L, H, leg, cy, hx, o) {
   if (o.rumpEnd === false) return null;
   const r0 = o.legR0, r1 = o.legR1, b = Math.min(r0 * 0.9, leg * 0.14);
-  const hock = o.straight ? hx - r0 * 0.5 - (r0 + r1) * 0.55 : hx - b - r1 * 1.05; // (the back of the hock, or of a pillar leg's knee)
+  const hock = o.straight ? hx - r0 * 0.08 - (r0 + r1) * 0.56 : hx - b - r1 * 1.05; // (the back of the hock, or of a pillar leg at half height: pillarLeg's back)
   const x0 = -L * 0.47, xc = hx + L * (o.rumpFrom ?? 0.04), S = xc - x0, end = Math.min(x0 + L * 0.2, hock - L * (o.buttock ?? 0.03));
   const c = Math.min(0.9, 2 * (1 - (xc - end) / S)); // (how much the trunk is squeezed at its very end, easing in from none at xc)
   return c <= 0 ? null : {
@@ -1152,4 +1176,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SKULL_Z, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pillarLeg, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

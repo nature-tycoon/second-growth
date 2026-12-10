@@ -1,5 +1,5 @@
 // Quadruped proportions and specialist big-mammal model builders.
-import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pixelCoat, place, crest, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube, YOUNG_STRIPES } from './model-core.js';
+import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pillarLeg, pixelCoat, place, crest, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube, YOUNG_STRIPES } from './model-core.js';
 
 // White-nosed coati (sprite coati) and Virginia opossum (sprite opossum), on the raccoon's shaped head
 // (model-pass-2 s6; they had a snout tube stuck on a ball): one sculpted head running out into a long
@@ -468,21 +468,18 @@ function sumatranElephant(m, s) {
     return c.lerp(dust, smooth(8, 1, y) * 0.4);
   };
 
-  // the barrel: deep, the back arched highest in the middle and sloping away to the rump
-  const B = [[-18.5, 30.2, 6.6, 6.2], [-14.5, 30.8, 9.8, 8.8], [-6.5, 31.4, 11.6, 10.0], [2, 31.2, 11.2, 10.2], [10, 31.4, 10.2, 9.6], [15.5, 32.6, 8.0, 7.6]];
-  tube(m, B.map(b => X(b[0], b[1])), B.map(b => [b[2] * k * W, b[3] * k * W]), hide, { seg: 32, sub: 10, capRings: 4 });
+  // the barrel: deep, the back arched highest in the middle and sloping away to the rump, the rump
+  // broad and round over the thighs (model-pass-3 s3: it had been narrower than the legs under it)
+  const B = [[-17.0, 30.3, 9.9, 9.2], [-14.5, 30.8, 10.2, 9.4], [-6.5, 31.4, 11.6, 10.0], [2, 31.2, 11.2, 10.2], [10, 31.4, 10.2, 9.6], [15.5, 32.6, 8.0, 7.6]];
+  tube(m, B.map(b => X(b[0], b[1])), B.map(b => [b[2] * k * W, b[3] * k * W]), hide, { seg: 32, sub: 10, capRings: 5, capLen: 0.66 }); // (capLen: the rump's dome ends just behind the thighs, model-pass-3 s3; it had stood a sixth of the length behind them)
   m.bodyGeo = m.parts[m.parts.length - 1]; // (the barrel, for the tail grown out of it: rumpTail)
 
-  // pillar legs growing out of heavy shoulders and thighs, the hind ones a little bent at the
-  // knee, round feet with toenails
-  for (const [x, side, part, zz] of [[12.4, 1, P.LEG_FL, 4.6], [12.4, -1, P.LEG_FR, 4.6], [-15.2, 1, P.LEG_BL, 4.4], [-15.2, -1, P.LEG_BR, 4.4]]) {
+  // pillar legs growing out of heavy shoulders and thighs (pillarLeg: the thigh reaching back into the
+  // rump, a plain wrist or ankle, a broad round foot flat on the ground), toenails set in its front rim
+  for (const [x, side, part, zz] of [[12.4, 1, P.LEG_FL, 4.3], [12.4, -1, P.LEG_FR, 4.3], [-14.8, 1, P.LEG_BL, 4.4], [-14.8, -1, P.LEG_BR, 4.4]]) {
     const z = side * zz * W, hind = part >= P.LEG_BL, o = { part, pivot: X(x, 29, z) };
-    // (the upper leg is broad front to back and flatter across, flowing up into the body)
-    const pts = hind ? [[x + 0.6, 30], [x + 0.6, 25], [x + 0.9, 18], [x - 0.2, 11], [x, 5.5], [x + 0.2, 1.5]] : [[x, 31], [x + 0.2, 24], [x, 17], [x - 0.1, 11], [x, 5.5], [x + 0.3, 1.5]];
-    const rr = hind ? [[6.2, 4.8], [6.2, 4.8], [4.8, 4.5], 3.8, 3.6, 3.95] : [[6.0, 4.6], [5.6, 4.5], [4.5, 4.3], 3.9, 3.75, 4.1];
-    tube(m, pts.map(q => X(q[0], q[1], z)), rr.map(r => (Array.isArray(r) ? [r[0] * k * W, r[1] * k * W] : r * k * W)), legC, { ...o, seg: 16, sub: 7, capRings: 3, capLen: 0.35 });
-    const rf = rr[5] * W;
-    for (const t of hind ? [-0.5, 0, 0.5] : [-0.78, -0.26, 0.26, 0.78]) m.ell(X(x + 0.3 + Math.cos(t) * rf * 0.93, 0.95, z + Math.sin(t) * rf * 0.93), [0.6 * k, 0.7 * k, 0.75 * k], nail, { ...o, lo: true });
+    const f = pillarLeg(m, x * k, z * k, 29.5 * k, 20.5 * k, 4.7 * k * W, 3.75 * k * W, hind, legC, o, { thigh: 1.32, ankle: 0.97, foot: 1.08, hock: 0.3, seg: 16 });
+    for (const t of hind ? [-0.5, 0, 0.5] : [-0.78, -0.26, 0.26, 0.78]) m.ell([f.foot[0] + Math.cos(t) * f.r * 0.9, f.r * 0.22, f.foot[2] + Math.sin(t) * f.r * 0.9], [f.r * 0.1, f.r * 0.15, f.r * 0.17], nail, { ...o, lo: true, rot: [0, -t, 0] });
   }
 
   // head and neck (they dip a little together): a big head, the highest point of the animal
@@ -543,8 +540,8 @@ function sumatranElephant(m, s) {
 
   m.skull = false;
   // tail: hanging down the back of the rump to the hocks, a flat tuft of black hair at the end
-  const tb = rumpTail(m, [X(-21.5, 35), X(-24.8, 30.5), X(-26.0, 23), X(-26.2, 17.5)], [0.95, 0.75, 0.55, 0.45].map(r => r * k), hide, { seg: 8, sub: 3, capRings: 2, root: 4 * k }), to = { part: P.TAIL, pivot: tb }; // (grown out of the rump; the tuft sways with it)
-  for (let j = 0; j < 7; j++) { const zz = (j - 3) * 0.22; m.limb(X(-26.2, 18.6, zz), X(-26.2 + (hash3(j, 2, 1) - 0.5) * 0.6, 13.6 - hash3(j, 1, 2) * 1.2, zz * 2.2), 0.24 * k, 0.07 * k, dk, { ...to, caps: false, seg: 4 }); }
+  const tb = rumpTail(m, [X(-20.5, 35), X(-23.2, 30.5), X(-24.1, 23), X(-24.3, 17.5)], [0.95, 0.75, 0.55, 0.45].map(r => r * k), hide, { seg: 8, sub: 3, capRings: 2, root: 4 * k }), to = { part: P.TAIL, pivot: tb }; // (grown out of the rump; the tuft sways with it)
+  for (let j = 0; j < 7; j++) { const zz = (j - 3) * 0.22; m.limb(X(-24.3, 18.6, zz), X(-24.3 + (hash3(j, 2, 1) - 0.5) * 0.6, 13.6 - hash3(j, 1, 2) * 1.2, zz * 2.2), 0.24 * k, 0.07 * k, dk, { ...to, caps: false, seg: 4 }); }
   return { leg: 0.28, bob: 0.6 * k, tail: 0.3, head: 0.35, sink: 36 * k };
 }
 
@@ -834,9 +831,9 @@ const WILDEBEEST_HEAD = [
 // A rhino's head for horseHead (rows as WILDEBEEST_HEAD's): deep and broad at the poll and cheeks,
 // a saddle on top behind the horns, the eyes low about halfway down, then the nose under the horns
 // narrowing to the muzzle, whose tip curves down into the pointed upper lip.
-const RHINO_HEAD = [ // (model-pass-2 s2, from a Commons side-on photo: half again as deep, deepest under the eye, the back rows shallower so no jowl hangs behind the jaw under the neck)
-  [0.00, 0.0, 0.46, 0.17, 0.15], [0.1, 0.02, 0.64, 0.22, 0.21], [0.24, 0.05, 0.85, 0.235, 0.245], [0.4, 0.06, 0.82, 0.2, 0.215],
-  [0.55, 0.035, 0.7, 0.175, 0.18], [0.7, 0.005, 0.62, 0.155, 0.16], [0.82, -0.005, 0.56, 0.15, 0.155], [0.91, 0.015, 0.5, 0.145, 0.15],
+const RHINO_HEAD = [ // (model-pass-2 s2, from a Commons side-on photo: half again as deep, deepest under the eye. Model-pass-3 s3, Cole: the jaw "juts out well below the neck line": the back rows shallower again, so the underside runs on from the throat to the chin)
+  [0.00, 0.0, 0.4, 0.17, 0.15], [0.1, 0.02, 0.53, 0.22, 0.21], [0.24, 0.05, 0.66, 0.235, 0.24], [0.4, 0.06, 0.72, 0.2, 0.215],
+  [0.55, 0.035, 0.67, 0.175, 0.18], [0.7, 0.005, 0.61, 0.155, 0.16], [0.82, -0.005, 0.56, 0.15, 0.155], [0.91, 0.015, 0.5, 0.145, 0.15],
   [0.97, 0.055, 0.43, 0.12, 0.125], [1.0, 0.11, 0.32, 0.085, 0.09],
 ];
 // Topi and Coke's hartebeest heads for horseHead (rows as WILDEBEEST_HEAD's), from Commons photos:
@@ -1969,18 +1966,18 @@ const MAMMALS = {
     // the eyes: small, low on the side of the head about halfway down it, behind the rear horn
     const eyeR = Lh * 0.038, eyeAt = at(0.44, 0.36, 0.2 - eyeR * 0.4 / Lh);
     const hR = [H * 0.24, H * 0.2, H * 0.17], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28];
-    const nb = [L * 0.32, by + H * 0.08, 0], nh = at(0.25, 0.46), nm = [(nb[0] + nh[0]) / 2, (nb[1] + nh[1]) / 2 + H * 0.03, 0];
+    const nb = [L * 0.32, by + H * 0.08, 0], nh = at(0.24, 0.4), nm = [(nb[0] + nh[0]) / 2, (nb[1] + nh[1]) / 2 + H * 0.03, 0];
     return {
-      H, leg, bodyLen: L, detail: true, fine: true, wide: 1.2, tuck: 0.06, keel: 0.14, sag: 0.05, hip: 0.05, shoulder: 0.07, chest: 1.08, haunch: 1.04, shoulderBulk: 0.1, front: 0.48, // (the chest reaching over the forelegs, so their tops stay inside it)
-      legR0: H * 0.2, legR1: H * 0.105, straight: true, legSeg: 14, legSub: 6, // (thick columns: no hock or wrist shows) legColor: legC, coat: hide, neckColor: hide(solid(s.color)),
+      H, leg, bodyLen: L, detail: true, fine: true, wide: 1.2, rumpWide: 0.26, tuck: 0.06, keel: 0.14, sag: 0.05, hip: 0.05, shoulder: 0.07, chest: 1.08, haunch: 1.04, shoulderBulk: 0.1, front: 0.48, // (the chest reaching over the forelegs, so their tops stay inside it)
+      legR0: H * 0.2, legR1: H * 0.105, straight: true, legSeg: 14, pillar: { sub: 2 }, // (pillarLeg: a heavy thigh or elbow, a plain wrist or ankle, a broad three-toed foot)
+      legColor: legC, coat: hide, neckColor: hide(solid(s.color)), // (model-pass-3 s3: these three sat inside the comment above from batch 1 on, so the hide, folds, hair and mud never drew)
       legMotion: 0.25, bobMotion: 0.018,
-      neckPath: [nb, nm, nh], neckRadii: [[H * 0.36, H * 0.3], [H * 0.34, H * 0.28], [Lh * 0.3, Lh * 0.2]], neckSub: 6, // (ending inside the head, never round it: a thick end ring stood up as a hood)
+      neckPath: [nb, nm, nh], neckRadii: [[H * 0.36, H * 0.3], [H * 0.34, H * 0.28], [Lh * 0.27, Lh * 0.2]], neckSub: 6, // (ending inside the head, never round it: a thick end ring stood up as a hood; its underside meets the jaw's, so the throat runs on into it)
       head: hP, headR: hR, snout: H * 0.04, nose: false, horse: F, horseTip: 0.1, horseChin: 0.3, horseSquare: 2.3, headPaint: head,
       ears: 'none', eyeR, eyeOut: eyeAt[2] / hR[2], eyeColor: deerEye(), eyeFar: '#141110',
-      // three blunt toes round the front of a broad round foot
+      // three blunt toes, hoof-nailed, round the front rim of the broad round foot (pillarLeg's)
       foot: (m, foot, r, o) => {
-        m.ell([foot[0] + r * 0.12, r * 0.6, foot[2]], [r * 1.3, r * 0.6, r * 1.25], legC, o); // (broader than the ankle)
-        for (const t of [-0.8, 0, 0.8]) m.ell([foot[0] + r * 0.2 + Math.cos(t) * r * 1.1, r * 0.3, foot[2] + Math.sin(t) * r * 1.1], [r * 0.42, r * 0.3, r * 0.38], '#3d3933', { ...o, lo: true, rot: [0, -t, 0] });
+        for (const t of [-0.85, 0, 0.85]) m.ell([foot[0] + Math.cos(t) * r * 0.9, r * 0.26, foot[2] + Math.sin(t) * r * 0.9], [r * 0.34, r * 0.28, r * 0.33], '#3d3933', { ...o, lo: true, rot: [0, -t, 0] });
       },
       antlers: (m, hp, hr, hd) => {
         // two horns in line, rooted inside the skin: the front one on the nose, curving back; the rear on the forehead
@@ -2082,12 +2079,13 @@ const MAMMALS = {
     return {
       tuck: 0.1, // (a heavy body: little waist)
       H, leg, bodyLen: L, detail: true, fine: true, wide: 1.16, hip: 0.06, shoulder: 0.14, chest: 1.07, sag: 0.095,
-      legR0: H * 0.22, legR1: H * 0.16, legFlare: 1.2, straight: true, smoothLegs: true, legSeg: 16, coat: hide, legMotion: 0.22, bobMotion: 0.015,
+      legR0: H * 0.22, legR1: H * 0.16, straight: true, legSeg: 16, pillar: { sub: 2, thigh: 1.3, ankle: 0.97, foot: 1.08, hock: 0.3 }, // (pillarLeg: a thick upper leg tapering to a plain wrist and ankle, the round foot hardly broader)
+      coat: hide, legMotion: 0.22, bobMotion: 0.015,
       neckPath: [[L * 0.29, by + H * 0.16, 0], [L * 0.4, by + H * 0.24, 0], [L * 0.5, by + H * 0.26, 0]], neckRadii: [H * 0.36, H * 0.33, H * 0.3],
       head: [L * 0.51, by + H * 0.25], headR: [H * 0.36, H * 0.4, H * 0.32], snout: H * 0.1, noMuzzle: true, nose: false, eyeR: H * 0.04, eyeOut: 0.86, ears: 'none',
       // pale rounded toenails set into the front rim of the flared foot: four in front, three behind
       foot: (m, foot, r, o, hind) => {
-        for (const t of hind ? [-0.5, 0, 0.5] : [-0.75, -0.25, 0.25, 0.75]) m.ell([foot[0] + Math.cos(t) * r * 1.02, r * 0.3, foot[2] + Math.sin(t) * r * 1.02], [r * 0.15, r * 0.2, r * 0.19], '#cfc6b4', { ...o, rot: [0, -t, 0] });
+        for (const t of hind ? [-0.5, 0, 0.5] : [-0.75, -0.25, 0.25, 0.75]) m.ell([foot[0] + Math.cos(t) * r * 0.9, r * 0.22, foot[2] + Math.sin(t) * r * 0.9], [r * 0.1, r * 0.15, r * 0.17], '#cfc6b4', { ...o, rot: [0, -t, 0] }); // (broad, short and flat, set into the rim)
       },
       face: (m, hp, hr, hd) => {
         // The broad trunk root grows out of the forehead; the tip has two fingers.
