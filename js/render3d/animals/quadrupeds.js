@@ -2,16 +2,16 @@
 import { P, SPH, SPH_HI, SPH_XL, cloudCoat, col, ellHi, felineSpots, flat, grad, hash3, horseFrame, jaguarCoat, locks, onProfile, pinna, pinnaAt, pillarLeg, pixelCoat, place, crest, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube, YOUNG_STRIPES } from './model-core.js';
 
 // White-nosed coati (sprite coati) and Virginia opossum (sprite opossum), on the raccoon's shaped head
-// (model-pass-2 s6; they had a snout tube stuck on a ball): one sculpted head running out into a long
-// muzzle, everything on it painted. The coati: a long, slim, upturned snout (the tip bent up,
-// faceDrop), dark brown with white marks above and below the eye, a white band round the muzzle
+// (model-pass-2 s6; they had a snout tube stuck on a ball): one sculpted head running out into a
+// muzzle, everything on it painted (model-pass-3 s4, Cole: both snouts far too long, the coati's thin
+// and upturned: shorter and fuller). The coati: a full snout, the nose gently tipped up (faceDrop), dark brown with white marks above and below the eye, a white band round the muzzle
 // behind the dark nose and a pale chin and throat; small round pale-rimmed ears; a long, faintly ringed
-// tail held up. The opossum: a long pointed white face, a grey crown and a soft dark ring round each
+// tail held up. The opossum: a pointed white face (s4: shorter), a grey crown and a soft dark ring round each
 // black eye, a pink nose; thin, bare black ears with pale tips; grizzled grey with dark legs and pale
 // toes; a bare tail, dark at the root and pinkish-white beyond.
 function longSnoutedMammal(s) {
   const L = s.len, coati = !!s.coati, H = L * (coati ? 0.37 : 0.4), leg = L * (coati ? 0.23 : 0.18), by = leg + H * 0.5;
-  const hp = [L * (coati ? 0.47 : 0.48), by + H * (coati ? 0.12 : 0.15)], hr = [H * 0.3, H * (coati ? 0.26 : 0.25), H * (coati ? 0.27 : 0.26)], snout = H * (coati ? 0.42 : 0.4);
+  const hp = [L * (coati ? 0.47 : 0.48), by + H * (coati ? 0.12 : 0.15)], hr = [H * 0.3, H * (coati ? 0.26 : 0.25), H * (coati ? 0.27 : 0.26)], snout = H * (coati ? 0.3 : 0.29); // (model-pass-3 s4, Cole: both far too long; were 0.42 and 0.4)
   const eyeFwd = coati ? 0.55 : 0.6, ey = 0.26, er = H * (coati ? 0.044 : 0.046);
   const fur = col(s.color).clone(), dark = col(s.dark).clone(), pale = col(coati ? '#e8e0cc' : '#f0ece6').clone(), belly = col(s.belly).clone(), out = col('#000').clone();
   const blob = (qx, a, x0, a0, kx, ka) => Math.exp(-(((qx - x0) / kx) ** 2 + ((a - a0) / ka) ** 2));
@@ -21,7 +21,7 @@ function longSnoutedMammal(s) {
     if (coati) {
       out.copy(fur).lerp(dark, 0.75 * smooth(0.1, 0.9, qx) * (1 - neck)); // (the face darkening forward onto the snout)
       out.lerp(pale, 0.85 * Math.max(blob(qx, a, eyeFwd - 0.05, ea - 0.42, 0.28, 0.2), blob(qx, a, eyeFwd + 0.05, ea + 0.42, 0.32, 0.18), blob(qx, a, eyeFwd - 0.5, ea - 0.05, 0.18, 0.2) * 0.7)); // (white above, below and behind the eye)
-      out.lerp(pale, 0.6 * smooth(1.4, 1.72, qx) * smooth(2.2, 1.9, qx) * smooth(0.3, 0.95, a)); // (the white band round the muzzle behind the nose, the bridge left dark)
+      out.lerp(pale, 0.6 * smooth(1.2, 1.45, qx) * smooth(1.85, 1.62, qx) * smooth(0.3, 0.95, a)); // (the white band round the muzzle behind the nose, the bridge left dark)
       return out.lerp(belly.clone().lerp(pale, 0.4), smooth(1.9, 2.3, a) * (1 - 0.3 * neck)); // (the chin and throat pale)
     }
     out.copy(pale).lerp(fur, 0.8 * smooth(0.5, 0.15, a) * smooth(0.6, -0.1, qx)); // (a grey crown running back from between the eyes)
@@ -32,10 +32,11 @@ function longSnoutedMammal(s) {
     H, leg, wide: 0.9, hip: 0.08, haunch: 1.07, legR0: H * 0.17, legR1: H * 0.085,
     smoothLegs: true, paws: true, legColor: s.dark, neckR: H * 0.24,
     coat: base => (u, p) => tmp.copy(base(u)).multiplyScalar(0.9 + hash3(Math.round(p.x / H * 24), Math.round(p.y / H * 22), Math.round(p.z / H * 22)) * 0.2), // (grizzled)
-    head: hp, headR: hr, snout, muzzleDepth: coati ? 0.4 : 0.42, muzzleWidth: coati ? 0.38 : 0.4, muzzleTaper: 1.3, muzzleBlend: 0.45, bridge: 0.85,
+    head: hp, headR: hr, snout, muzzleDepth: coati ? 0.5 : 0.47, muzzleWidth: coati ? 0.5 : 0.45, muzzleTaper: coati ? 0.75 : 1.05, muzzleBlend: coati ? 0.55 : 0.5, // (s4: a fuller muzzle, the coati's hardly narrowing to its nose)
+     bridge: 0.85,
     cheeks: 0.1, crown: 0.04, skullUnder: 0.8, jawDepth: 0.85, headPaint: face,
-    noseColor: coati ? '#1e1612' : '#d39a96', noseSize: coati ? 0.62 : 0.66,
-    ...(coati ? { faceDrop: { ang: -0.16, at: 1.4, to: hp[0] + hr[0] * 0.78 + snout * 1.3, ramp: 1 } } : {}), // (the coati's snout tip turned up)
+    noseColor: coati ? '#1e1612' : '#d39a96', noseSize: coati ? 0.74 : 0.7,
+    ...(coati ? { faceDrop: { ang: -0.07, at: 1.3, to: hp[0] + hr[0] * 0.78 + snout * 1.3, ramp: 1 } } : {}), // (the coati's nose only gently tipped up; s4, was -0.16)
     eyeR: er, eyeFwd, eyeUp: ey, eyeOut: 0.78, eyeColor: coati ? '#1c120c' : '#0a0807', headSeg: [18, 15],
     ears: 'round', ear: H * (coati ? 0.17 : 0.24), earWidth: coati ? 1.15 : 0.95, earUp: 0.72, earSide: 0.6, earFwd: -0.3, earTurn: 0.35, earCup: coati ? 0.35 : 0.3,
     earColor: coati ? shade(s.color, -0.15) : '#2a2524', earInner: coati ? '#b39a80' : '#3b3130', ...(coati ? { earRim: '#e2d8c4' } : { earTip: '#e6d9d2', earTipAt: 0.72 }),
@@ -57,7 +58,7 @@ function longSnoutedMammal(s) {
 
 function civet(s) {
   const L = s.len, H = L * 0.3, leg = L * 0.15, by = leg + H * 0.5, dk = col(s.dark);
-  const hp = [L * 0.5, by + H * 0.22], hr = [H * 0.4, H * 0.34, H * 0.34], snout = H * 0.42, eyeFwd = 0.5, ey = 0.3;
+  const hp = [L * 0.5, by + H * 0.22], hr = [H * 0.4, H * 0.34, H * 0.34], snout = H * 0.37, eyeFwd = 0.5, ey = 0.3;
   const fur = col(s.color).clone(), mask = col(s.dark).clone(), pale = col('#e4ded2').clone(), out = col('#000').clone();
   const blob = (qx, a, x0, a0, kx, ka) => Math.exp(-(((qx - x0) / kx) ** 2 + ((a - a0) / ka) ** 2));
   // the face: a dark mask from the forehead down over the eyes and the whole muzzle, a pale patch
@@ -632,13 +633,13 @@ function raccoonEye() {
 
 // European badger (Meles meles; sprite badger), on the raccoon's shaped head (model-pass-2 s6), from
 // what real badgers look like: a low, heavy, broad body on short black legs, the back grizzled grey
-// and the underside and legs black; a long wedge of a head carried low, white, with a black stripe
+// and the underside and legs black; a short, broad wedge of a head carried low, white, with a black stripe
 // each side from just behind the nose back through the eye and over the ear, fading onto the grey
 // neck, the throat and chin black; small round ears set low in the stripe, tipped white; a short
 // pale grey tail. Nothing stuck on: the stripes are painted round the head (angle from the top, a).
 function badgerBuild(s) {
   const L = s.len, H = L * 0.37, leg = L * 0.18, by = leg + H * 0.5;
-  const hp = [L * 0.5, by + H * 0.04], hr = [H * 0.34, H * 0.28, H * 0.31], snout = H * 0.3, er = H * 0.04;
+  const hp = [L * 0.5, by + H * 0.04], hr = [H * 0.34, H * 0.28, H * 0.32], snout = H * 0.24, er = H * 0.04;
   const white = col('#ebe7de').clone(), black = col(s.dark).clone(), grey = col(s.color).clone(), throat = col(s.belly).clone(), out = col('#000').clone();
   const face = (u, p) => {
     const qx = (p.x - hp[0]) / hr[0], a = Math.atan2(Math.abs(u.z), u.y);
@@ -657,9 +658,10 @@ function badgerBuild(s) {
     coat: base => (u, p) => tmp.copy(base(u)).multiplyScalar(0.88 + hash3(Math.round(p.x / H * 26), Math.round(p.y / H * 24), Math.round(p.z / H * 24)) * 0.24), // (grizzled: black-tipped grey hairs)
     legMotion: 0.42, bobMotion: 0.025,
     foot: (m, foot, r, o) => riverMammalFoot(m, foot, r, o, s.dark),
-    // (a long wedge, the forehead running straight down to a blunt snout with a broad black nose pad)
-    head: hp, headR: hr, snout, muzzleDepth: 0.5, muzzleWidth: 0.46, muzzleTaper: 1, muzzleBlend: 0.5, bridge: 0.95,
-    cheeks: 0.12, crown: 0.06, skullUnder: 0.8, jawDepth: 0.85, headPaint: face, noseColor: '#141110', noseSize: 0.72,
+    // (a short, broad wedge, the forehead running straight down to a blunt snout with a broad black nose pad)
+    head: hp, headR: hr, snout, muzzleDepth: 0.54, muzzleWidth: 0.56, muzzleTaper: 0.6, muzzleBlend: 0.6, bridge: 1.35, // (s4, Cole: too narrow and long; now a short, broad, blunt wedge, the bridge run smoothly into it (snout was 0.3, width 0.46, bridge 0.95))
+   
+    cheeks: 0.12, crown: 0.06, skullUnder: 0.8, jawDepth: 0.85, headPaint: face, noseColor: '#141110', noseSize: 0.85,
     eyeR: er, eyeFwd: 0.56, eyeUp: 0.24, eyeOut: 0.74, eyeColor: raccoonEye(), eyeFar: '#0c0908', headSeg: m => (m.close ? [28, 20] : [18, 16]),
     ears: 'round', ear: H * 0.115, earWidth: 1.3, earUp: 0.54, earSide: 0.8, earFwd: -0.42, earTurn: 0.45, earCup: 0.35,
     earColor: s.dark, earInner: '#2e2724', earRim: '#efebe3',

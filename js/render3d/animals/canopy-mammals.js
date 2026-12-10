@@ -121,10 +121,14 @@ function pangolin(m, s) {
   lay(pts(L * 0.42, -L * 0.46, 8), body, { sub: 4, seg: 16, capRings: 3 });
   // the tail: as thick as the body where it leaves it (rooted inside), scaled all round
   lay(pts(-L * 0.32, SP[SP.length - 1][0], 8), scales(solid(s.color)), { sub: 4, seg: 14, capRings: 3, part: P.TAIL, pivot: [-L * 0.4, L * 0.2, 0] });
-  // the head: small, pointed, bare and pale on the face, the scales coming forward over the crown
-  const face = scales((u, p) => out.copy(skin).lerp(sc, Math.max(smooth(L * 0.43, L * 0.39, p.x) * smooth(-0.75, -0.45, u.y), smooth(0.15, 0.45, u.y) * smooth(L * 0.5, L * 0.45, p.x))));
-  face.coatFade = (u, p) => Math.max(smooth(L * 0.43, L * 0.39, p.x) * smooth(-0.75, -0.45, u.y), smooth(0.15, 0.45, u.y) * smooth(L * 0.5, L * 0.45, p.x)); // (the neck scaled all round but the throat, the crown forward to the eyes)
-  lay(pts(L * 0.34, SP[0][0], 6), face, { sub: 4, seg: 12, capRings: 2, part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] });
+  // the head: small, pointed and smooth; the scales come forward over the crown and the back of the
+  // head to between the eyes, the snout, face and throat bare (model-pass-3 s4, Cole: the head read as
+  // ridged, and should be scaled on top: the crown's scales ran out behind the eyes in a ragged edge and
+  // a 12-sided skin showed its facets as ridges down the face; now 16 sides close up)
+  const shell = (u, p) => Math.max(smooth(L * 0.43, L * 0.39, p.x) * smooth(-0.75, -0.45, u.y), smooth(L * 0.48, L * 0.445, p.x) * smooth(-0.45, -0.15, u.y), smooth(0.15, 0.42, u.y) * smooth(L * 0.545, L * 0.505, p.x)); // (neck, back of the head down to the cheek, crown)
+  const face = scales((u, p) => out.copy(skin).lerp(sc, shell(u, p)));
+  face.coatFade = shell; // (where the scales show)
+  lay(pts(L * 0.34, SP[0][0], 6), face, { seg: m.close ? 16 : 12, capRings: 2, part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] });
   const hd = { part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] };
   eyes(m, [L * 0.5, L * 0.18, 0], 0, L * 0.02, L * 0.07, L * 0.012, P.HEAD, hd.pivot); // (small, on the head's surface)
   m.ell([L * 0.625, L * 0.115, 0], [L * 0.015, L * 0.014, L * 0.016], '#2a1a16', { ...hd, lo: true }); // nose
