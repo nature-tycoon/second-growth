@@ -1637,7 +1637,7 @@ const MAMMALS = {
     const noseDark = col('#3a2e2a').clone(), zebraFace = () => bands(14, 0.17, 0.8, (u, p) => tmp.copy(light).lerp(noseDark, smooth(0.76, 0.9, F.local(p)[0])));
     return {
       H: Hb, leg, bodyLen: L, wide: plain ? 0.92 : 1, front: plain ? 0.41 : 0.45, /* (Cole: the chest "a little bulbous under its neck") */ detail: true, fine: 2, smoothLegs: true, legSeg: 14, legR0: H * (plain ? 0.155 : 0.14), legR1: H * (plain ? 0.074 : 0.065), shoulder: 0.08, chest: plain ? 0.93 : 0.97, // (plain: an Exmoor, deep-chested on short, stout legs)
-      legMotion: 0.36, bobMotion: 0.022, rumpDrop: 0.3, // (rumpDrop: a horse's croup runs on nearly level to the tail; the shared drop slanted it: Cole, 2026-12-09, "the pony's rump is slanted")
+      legMotion: 0.36, bobMotion: 0.022, rumpDrop: 0.3, rumpTop: 1, // (rumpDrop: a horse's croup runs on nearly level to the tail; the shared drop slanted it: Cole, 2026-12-09, "the pony's rump is slanted"; rumpTop: the whole rump drawn in, as model-pass-3 s1 left it: bodyLen already gives the length, and the long croup stood out behind the thighs)
       // (the neck rises steeply to the back of the head, between the poll and the throat latch, so the jowl stands out in front of it)
       neckPath: neck, neckRadii: plain ? [[H * 0.28, H * 0.21], [H * 0.215, H * 0.175], [H * 0.165, H * 0.135]] /* (an Exmoor's neck thick and crested, deepest mid-neck: Cole, 2026-12-08, "slightly thicker") */ : [[H * 0.28, H * 0.21], [H * 0.19, H * 0.16], [H * 0.15, H * 0.125]], neckSub: 8,
       foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.25, r * 0.68, foot[2]], [r * 1.15, r * 0.68, r * 1.0], '#141414', o),

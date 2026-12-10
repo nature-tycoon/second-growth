@@ -1014,8 +1014,9 @@ function rumpEnd(L, H, leg, cy, hx, o) {
   const x0 = -L * 0.47, xc = hx + L * (o.rumpFrom ?? 0.04), S = xc - x0, end = Math.min(x0 + L * 0.2, hock - L * (o.buttock ?? 0.03));
   const c = Math.min(0.9, 2 * (1 - (xc - end) / S)); // (how much the trunk is squeezed at its very end, easing in from none at xc)
   return c <= 0 ? null : {
-    xc, S, c, cy, H, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, drop: o.rumpDrop ?? 0.9, legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3, // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
+    xc, S, c, cy, H, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, drop: o.rumpDrop ?? (o.straight ? 0.9 : 0.3), legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3, // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
     wide: o.rumpWide ?? 0.16, keep: o.thighKeep ?? 0.15, reach: o.thighReach ?? 0.75, // (rumpWide: the upper rump that much broader across, two round haunches rather than a ridge; thighKeep: how much of the thigh's front moves forward with its back)
+    top: o.rumpTop ?? (o.straight ? 1 : 0), // (rumpTop: the share of the squeeze the croup takes; the rest of the rump keeps its length and only the buttock below draws in over the hock, so the back swoops down to the tail: model-pass-3 s6, Cole, "stubby and ends really sharply rather than swooping to the rear"; pillar-legged animals keep the full squeeze)
   };
 }
 // [x, y] after the rump is drawn in: squeezed toward xc the more the further back (smoothly, so no
@@ -1026,7 +1027,8 @@ function rumpXY(r, x, y) {
   const u = (r.xc - x) / r.S, I = u < 1 ? u ** 3 - u ** 4 / 2 : u - 0.5;
   const ease = v => (v < r.soft ? v * v / (2 * r.soft) : v - r.soft / 2); // (eased in from the middle, so the trunk takes no crease there)
   const low = ease(Math.max(0, r.cy - y)), high = Math.max(0, y - r.cy), e = smooth(0, 1, u);
-  return [x + r.c * r.S * I + e * r.tuck * low, y - e * r.drop * high * high / (high + r.soft * 0.5)];
+  const k = 1 + (r.top - 1) * smooth(r.cy - r.H * 0.45, r.cy + r.H * 0.15, y); // (the croup squeezed less than the buttock below it)
+  return [x + k * r.c * r.S * I + e * r.tuck * low, y - e * r.drop * high * high / (high + r.soft * 0.5)];
 }
 // how much broader across the rump is drawn, by place (model-pass-3 s1; Cole: lion and cougar rumps
 // "narrow and pinched at the top" from three-quarters behind): the upper half behind the hips spreads

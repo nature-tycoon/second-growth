@@ -35,6 +35,6 @@ Rule for every session: side, 3/4 rear and 3/4 front before/after for every spec
 
 | # | Session | Builds | Model | Size | Status |
 |---|---|---|---|---|---|
-| 6 | Body line | Cougar, canids, deer, wildebeest (and others the shared rump made stubby): back to the pre-batch-2 length and the swoop from back to tail, keeping the better butt; else revert their rumps. Tiger stays as it is | Opus | M | [ ] |
+| 6 | Body line | Cougar, canids, deer, wildebeest (and others the shared rump made stubby): back to the pre-batch-2 length and the swoop from back to tail, keeping the better butt; else revert their rumps. Tiger stays as it is | Opus | M | [x] |
 | 7 | Big legs and rhino head | Elephants, hippo, rhinos: legs slim down to the ankle (s3 made them chunky), rhino legs not sweeping back; finish the rhino head so the jaw doesn't jut below the neck line; bear legs shaped, not tubes sticking out at the back | Opus | L | [ ] |
 | 8 | Cattle head, neck and back | Full head sitting on a longer neck, not shoved into it; level back, no hump (hump only on the Brahman); African buffalo on the same head, adapted | Opus | M | [ ] |

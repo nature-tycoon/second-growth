@@ -88,6 +88,9 @@ necks, snouts too long, cattle heads harsh and angular. The causes, and what to 
   sits just behind the back of the hock, never a shelf behind the thighs. `quadruped()` does it for all
   (`rumpEnd`); the thigh moves forward whole rather than being squeezed (`thighKeep`) and the upper rump is broadened (`rumpWide`); tune with `buttock`, `rumpTuck`, `rumpFrom`, `rumpDrop` (low for a level croup), never by moving the legs (feet and gait are the
   simulation's).
+  But the croup keeps its length (`rumpTop` 0, model-pass-3 s6): only the buttock below draws in; the back
+  runs long and swoops down over the croup to the tail. Shortening the whole rump made the cougar, canids,
+  deer and wildebeest stubby (Cole: "ends really sharply rather than swooping to the rear").
 - **Backs are straight** where the animal's is (deer, antelope): a level topline that rounds off only
   near the withers and rump, not an arch.
 - **Ears pinch in at the root** where they meet the head (deer, and any big-eared animal), broadest in
