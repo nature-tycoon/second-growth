@@ -10,7 +10,7 @@ Branch: `claude/ideas-model-pass` (builds on batches 1 and 2, unmerged). Cole's 
 - Coyotes and foxes lost their chest and look all neck; coyote hips too tucked, torso too skinny at the hips.
 - Opossum snout too long; coati snout too long, upturned and thin; civet muzzle a little long; badger snout too narrow and long; pangolin head ridged, should be scaled on top.
 - Cattle heads too narrow and angular ("a droid", scary not cute); should be more triangular.
-- Sea trout has X's all over it.
+- Sea trout has X's all over it. Cole, 2026-12-10: no X's at all; real sea trout have dots.
 - "You make things worse when you try to mirror a photo." Causes and rules now in `.claude/skills/animal-model/SKILL.md`, "Photo fitting traps"; every brief points to it.
 
 Rule for every session: side, 3/4 rear and 3/4 front before/after for every species the change reaches; the after must beat the before on every view; keep mass unless Cole asked for less. Same budgets as batch 2.
@@ -21,4 +21,4 @@ Rule for every session: side, 3/4 rear and 3/4 front before/after for every spec
 | 2 | Canid bodies | Chest back, neck shorter-looking, hips and waist not tucked | Opus | M | [ ] |
 | 3 | Big three | Rhino jaw/head under the neck line; hippo tusks seated; pillar legs with wrist and feet; rumps not overhanging | Opus | L | [ ] |
 | 4 | Small snouts | Opossum, coati, civet, badger snouts; pangolin head scales | Opus | M | [ ] |
-| 5 | Cattle heads and sea trout | Broader, softer triangular cattle heads; sea trout spots sparse, X's only a few on the back | Opus | M | [ ] |
+| 5 | Cattle heads and sea trout | Broader, softer triangular cattle heads; sea trout: no X spots at all, round black dots instead (Cole, 2026-12-10) | Opus | M | [ ] |
