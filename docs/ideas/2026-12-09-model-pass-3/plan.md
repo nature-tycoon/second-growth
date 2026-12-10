@@ -22,3 +22,14 @@ Rule for every session: side, 3/4 rear and 3/4 front before/after for every spec
 | 3 | Big three | Rhino jaw/head under the neck line; hippo tusks seated; pillar legs with wrist and feet; rumps not overhanging | Opus | L | [x] |
 | 4 | Small snouts | Opossum, coati, civet, badger snouts; pangolin head scales | Opus | M | [x] |
 | 5 | Cattle heads and sea trout | Broader, softer triangular cattle heads; sea trout: no X spots at all, round black dots instead (Cole, 2026-12-10) | Opus | M | [x] |
+
+## Second review (Cole, 2026-12-10)
+
+- Bear legs are just tubes and stick out oddly at the back.
+- African buffalo: give it the new cattle head (Claude recommended yes, adapted: heavier, horn boss, ears drooping under the horns).
+- Cougar, canids and deer look stubby since batch 2: the body ends sharply instead of swooping down to the rear. The butt itself is better. If it can't be fixed properly, revert those animals' rumps to before batch 2.
+
+| # | Session | Builds | Model | Size | Status |
+|---|---|---|---|---|---|
+| 6 | Body line | Cougar, canids, deer (and others the shared rump made stubby): back to the pre-batch-2 length and the swoop from back to tail, keeping the better butt; else revert their rumps | Opus | M | [ ] |
+| 7 | Bear legs and buffalo head | Bear legs shaped like s3's pillars, not tubes; African buffalo on the soft triangle cattle head | Opus | M | [ ] |
