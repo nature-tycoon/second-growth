@@ -926,7 +926,7 @@ function quadruped(m, s, o) {
   const hc = o.headPaint || (o.headColor ? grad(o.headColor, s.belly || o.headColor, -0.4, 0.5) : coat);
   const hd = { part: P.HEAD, pivot: neck, fine: o.detail };
   const nc = typeof o.neckColor === 'function' ? o.neckColor : o.neckColor ? solid(o.neckColor) : hc; // (a painter: the neck marked apart from the face, an ocelot's)
-  if (o.neckPath) tube(m, o.neckPath, o.neckRadii, nc, { ...hd, seg: o.neckSeg ?? 16, sub: o.neckSub ?? 6 });
+  if (o.neckPath) tube(m, o.neckPath, o.neckRadii, nc, { ...hd, seg: (typeof o.neckSeg === 'function' ? o.neckSeg(m) : o.neckSeg) ?? 16, sub: o.neckSub ?? 6, capRings: o.neckCaps ?? 3 }); // (neckSeg may be a function of the model, as legSub: a lighter far neck)
   else if (o.neckR) {
     // rooted low and back in the chest, deep and flattened from side to side where it leaves the
     // shoulders, narrowing up to the head (a straight pipe of one width read as a head on a stick)

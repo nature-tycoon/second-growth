@@ -18,7 +18,7 @@ Rule for every session: side, 3/4 rear and 3/4 front before/after for every spec
 | # | Session | Builds | Model | Size | Status |
 |---|---|---|---|---|---|
 | 1 | Hindquarters | Muscular thighs that make up the rump on the shared builder; cat rumps full in 3/4; tiger rump smaller; zebra length and thighs; pony rump level; bears' rump | Opus | L | [x] |
-| 2 | Canid bodies | Chest back, neck shorter-looking, hips and waist not tucked | Opus | M | [ ] |
+| 2 | Canid bodies | Chest back, neck shorter-looking, hips and waist not tucked | Opus | M | [x] |
 | 3 | Big three | Rhino jaw/head under the neck line; hippo tusks seated; pillar legs with wrist and feet; rumps not overhanging | Opus | L | [ ] |
 | 4 | Small snouts | Opossum, coati, civet, badger snouts; pangolin head scales | Opus | M | [ ] |
 | 5 | Cattle heads and sea trout | Broader, softer triangular cattle heads; sea trout: no X spots at all, round black dots instead (Cole, 2026-12-10) | Opus | M | [ ] |

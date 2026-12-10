@@ -1132,24 +1132,28 @@ const MAMMALS = {
     };
   },
   canine: s => {
-    // Lean runners, from side-on photos of coyotes and foxes (model-pass-2 s5): a deep but narrow
-    // chest over a tucked waist, slim legs whose thighs run back into the rump (thighBack, stifle),
+    // Lean runners, from side-on photos of coyotes and foxes (model-pass-2 s5; chest and hips restored
+    // model-pass-3 s2): a deep chest running out in front of the forelegs over a mild waist, slim legs whose thighs run back into the rump (thighBack, stifle),
     // slim ankles over small oval paws. depth: the body that much shallower than the sprite's h, so the
     // legs read long (a coyote's) while feet, gait and head size stay; legs: a fox's dark stockings;
     // brush: a fox's thick tail carried long and low, nearly to the ground
-    const L = s.len, Hs = s.h, H = Hs * (s.depth ?? 1), leg = s.leg, by = leg + H * 0.5;
+    const L = s.len, Hs = s.h, dp = s.depth ?? 1, H = Hs * dp, leg = s.leg, by = leg + H * 0.5;
     // a gray fox: grizzled grey above, rust along the neck and flanks, a white throat, big ears,
     // and a bushy tail with a black stripe down the top and a black tip
     const fox = !!s.fox, brush = fox || !!s.brush, rust = col(s.dark), black = col('#1e1a18'), white = col(s.belly);
     const grizzle = c => u => tmp.copy(c(u)).multiplyScalar(0.9 + hash3(Math.round(u.x * 20), Math.round(u.y * 10), Math.round(u.z * 10)) * 0.16);
+    const neckFur = grad(s.color, s.belly, -0.1, 0.45);
     const flankRust = b => u => tmp.copy(b(u)).lerp(rust, smooth(-0.18, -0.36, u.y) * smooth(-0.72, -0.5, u.y)); // (soft edged, not a painted band)
     return {
       H, leg, legR0: Hs * 0.15, legR1: Hs * 0.062, neckR: Hs * 0.26, legColor: s.legs || (fox ? shade(s.dark, -0.1) : shade(s.color, -0.12)), paws: true,
-      wide: 0.84, tuck: 0.62, keel: 0.16, chest: 0.98, haunch: 0.86, sag: 0.02, // (a narrow, deep chest over a tucked-up waist)
-      thighBack: H * 0.18, thighZ: 0.75, thighUp: 0.12, thighTaper: 0.6, stifle: 0.72, shoulderTaper: 1, // (the thigh tapering up into the rump, the shoulder into the chest: no rim on the flank)
-      legSub: m => m.close ? 5 : undefined, front: fox ? 0.45 : 0.42, /* (the gray fox's chest kept full: pulled back, its pale belly showed in a jag over the forelegs) */ paw: 1.3, pawH: 0.85, pawW: 0.78, // (small oval paws under slim ankles)
+      wide: 0.92, tuck: 0.34, rumpTuck: 0.3, keel: 0.2, chest: 0.97 / dp, haunch: 0.95 / dp, sag: 0.02, // (a deep chest and brisket in front of the forelegs, full whatever depth is, over a mild waist into full hips: batch 2's lean build lost the chest and tucked the hips, Cole)
+      thighBack: H * 0.18, thighZ: 0.75, thighUp: 0.06, thighTaper: 0.6, stifle: 0.72, shoulderTaper: 1, // (the thigh tapering up into the rump, the shoulder into the chest: no rim on the flank)
+      legSub: m => m.close ? 5 : undefined, front: 0.47, /* (the chest's front, the brisket, out ahead of the forelegs) */ paw: 1.3, pawH: 0.85, pawW: 0.78, // (small oval paws under slim ankles)
       coat: fox ? b => grizzle(flankRust(b)) : null,
       head: [L * 0.52, by + Hs * 0.5], headR: [Hs * 0.34, Hs * 0.3, Hs * 0.27], snout: Hs * (fox ? 0.32 : 0.36),
+      neckPath: [[L * 0.3, by + Hs * 0.02, 0], [L * 0.4, by + Hs * 0.27, 0], [L * 0.52 - Hs * 0.1, by + Hs * 0.44, 0]], neckRadii: [[Hs * 0.34, Hs * 0.2], [Hs * 0.3, Hs * 0.22], [Hs * 0.25, Hs * 0.21]], neckSub: 3, neckCaps: 2, neckSeg: m => m.close ? 14 : 10, /* (the neck rooted inside the chest and rising out of its top, so the throat runs down into the brisket: a pipe off the shoulders read as all neck, Cole) */
+      // (the gray fox's neck: grizzled grey above, the white throat below, rust soft along its sides; the flank's band painted round the neck read as a collar)
+      neckColor: fox ? grizzle(u => tmp.copy(neckFur(u)).lerp(rust, 0.75 * smooth(0.35, 0.85, Math.abs(u.z)) * smooth(0.55, 0.05, u.y))) : undefined,
       ears: 'point', ear: Hs * (fox ? 0.46 : 0.38), earW: fox ? 0.38 : 0.32, earOut: 0.15, earBack: 0.05, muzzle: grad(s.color, s.belly, -0.1, 0.4),
       face: fox ? (m, hp, hr, hd) => {
         m.ell([hp[0] + hr[0] * 0.35, hp[1] - hr[1] * 0.55, 0], [hr[0] * 0.55, hr[1] * 0.45, hr[2] * 0.75], s.belly, hd); // white throat
