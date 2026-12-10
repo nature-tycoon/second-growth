@@ -325,8 +325,12 @@ function snake(m, s) {
 //   stripe: a dark line along the side (snook's thin lateral line; bass's broad blotchy band)
 //   bars: faint vertical bars (bluegill); ear: the dark gill-cover flap; jaw: a big mouth line back under the eye
 //   catfish: a broad flat head with barbels, long low fins and a rounded tail
+//   coho: a spawning salmon's dark green head, red flanks and hooked jaw
+//   lowerFin: colour of the pectoral and anal fins, and adds a pair of pelvics (roach, piranha)
+//   noAdipose: no little fleshy fin before the tail (a trout has one, a carp-family fish doesn't)
+//   spotsX: the spots are small X shapes, above the lateral line (a sea trout's)
 function fish(m, s) {
-  const S = s.size, cy = S * 0.2, coho = !!s.head, cat = !!s.catfish, D = (s.deep === 2 ? 2.2 : s.deep ? 1.7 : 1) * (cat ? 0.85 : 1);
+  const S = s.size, cy = S * 0.2, coho = !!s.coho, cat = !!s.catfish, D = (s.deep === 2 ? 2.2 : s.deep ? 1.7 : 1) * (cat ? 0.85 : 1);
   const X = s.needle ? 2 : s.short ? 0.78 : s.long ? 1.18 : 1, bx = S * 0.44 * X;
   const back = s.back || (coho ? '#2f4a38' : '#66784a'), flank = s.flank || (coho ? '#c5403a' : '#c6bd86'), belly = s.belly || (coho ? '#9a6a60' : '#ece6d2');
   const red = col('#b8322a'), dk = col(s.stripeColor || shade(back, -0.45));
@@ -347,7 +351,7 @@ function fish(m, s) {
   // markings, the blue tang's dark "palette" (a band from the eye to the tail along the upper flank,
   // with a blue window in it), a bass's ragged band of blotches, a snook's line, the cleaner wrasse's
   // stripe widening toward the tail, the hawkfish's red checks, the parrotfish's pink-rimmed scales
-  const marks = s.spots ? ['fish', [0, coho ? 1 : 0], s.spots] : s.bars ? ['bars', [0, 15, 0, 0.45, 0.32, -0.35], dk] : s.bands ? ['fish', [2], '#141210', s.bands]
+  const marks = s.spots ? ['fish', [0, coho ? 1 : s.spotsX ? 2 : 0], s.spots] : s.bars ? ['bars', [0, 15, 0, 0.45, 0.32, -0.35], dk] : s.bands ? ['fish', [2], '#141210', s.bands]
     : s.lines ? ['fish', [3], s.lines] : s.palette ? ['fish', [4], s.palette] : s.stripe ? ['fish', [5, { band: 0, line: 1, cleaner: 2 }[s.stripe] ?? 1], dk]
     : s.grid ? ['fish', [6], s.grid] : s.scales ? ['fish', [7], s.scales] : null;
   // one smooth body from the tail stock to the snout (no seam where a head would join): a thin
@@ -415,7 +419,7 @@ function fish(m, s) {
       prev = pt;
     }
     const pe = surf(ex - S * 0.12, -0.45, side, 1);
-    m.ell([pe[0] - S * 0.03, pe[1], pe[2] + side * S * 0.01], [S * 0.07, S * 0.012, S * 0.03], shade(flank, -0.1), { rot: [side * 0.5, 0.3 * side, -0.4] }); // pectoral
+    m.ell([pe[0] - S * 0.03, pe[1], pe[2] + side * S * 0.01], [S * 0.07, S * 0.012, S * 0.03], s.lowerFin || shade(flank, -0.1), { rot: [side * 0.5, 0.3 * side, -0.4] }); // pectoral
   }
   // the tail that sweeps side to side: forked, or rounded on a catfish
   const tailC = s.tailRed ? '#9a2a22' : s.finColor || shade(s.back || (coho ? back : '#7a8452'), -0.05), tailCol = s.tailColor || tailC;
@@ -472,7 +476,7 @@ function fish(m, s) {
     if (s.longAnal) { // a long, low anal fin, mirroring the dorsal
       const ribbon = flat(sh => { sh.moveTo(0.5, 0); sh.quadraticCurveTo(0.35, 1, 0.1, 1); sh.lineTo(-0.4, 1); sh.quadraticCurveTo(-0.5, 0.6, -0.5, 0); sh.lineTo(0.5, 0); });
       m.add(ribbon, place([-bx * 0.42, cy - S * 0.12 * D * 0.86, 0], [Math.PI, 0, 0], [bx * 0.85, S * 0.09, S * 0.011]), s.analColor || tailC);
-    } else m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D * 0.9, 0], [Math.PI, 0, 0], [S * 0.11, S * 0.08, S * 0.01]), shade(flank, -0.15));
+    } else m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D * 0.9, 0], [Math.PI, 0, 0], [S * 0.11, S * 0.08, S * 0.01]), s.lowerFin || shade(flank, -0.15));
   } else if (s.rearFins || s.needle) {
     // the arapaima's (and a longtom's) dorsal and anal fins sit far back, just in front of the tail, like a paddle
     const ribbon = flat(sh => { sh.moveTo(0.5, 0); sh.quadraticCurveTo(0.3, 0.9, 0.0, 1); sh.quadraticCurveTo(-0.45, 0.9, -0.5, 0); sh.lineTo(0.5, 0); });
@@ -482,9 +486,11 @@ function fish(m, s) {
   } else {
     // dorsal, adipose and anal fins
     m.add(fin, place([S * 0.02, cy + S * 0.12 * D, 0], [0, 0, 0], [S * 0.13, S * 0.1, S * 0.01]), tailC);
-    m.ell([-bx * 0.68, cy + S * 0.075, 0], [S * 0.035, S * 0.025, S * 0.008], tailC, { lo: true });
-    m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D, 0], [Math.PI, 0, 0], [S * 0.09, S * 0.07, S * 0.01]), shade(flank, -0.15));
+    if (!s.noAdipose) m.ell([-bx * 0.68, cy + S * 0.075, 0], [S * 0.035, S * 0.025, S * 0.008], tailC, { lo: true });
+    m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D, 0], [Math.PI, 0, 0], [S * 0.09, S * 0.07, S * 0.01]), s.lowerFin || shade(flank, -0.15));
   }
+  if (s.lowerFin) for (const side of [1, -1]) // the pelvics, under the belly between the pectorals and the anal fin
+    m.add(fin, place([0, cy - S * 0.12 * D, side * S * 0.025], [Math.PI + side * 0.35, 0, 0], [S * 0.08, S * 0.07, S * 0.008]), s.lowerFin);
 }
 
 // A smooth fish body lofted along x: deepest at tm (0 = tail end, 1 = snout), easing off to a thin

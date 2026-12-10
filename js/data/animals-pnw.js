@@ -370,7 +370,7 @@ export default function buildPnwAnimals(def) {
       speed: 1.8, hr: 3, max: 30, sources: ['S'], mig: 0, breed: [], life: 3, special: 'salmon',
       // coho need cool water: streamside shade matters
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0) * Math.max(0, Math.min(1, (W.waterQ[i] - 0.34) / 0.35)),
-      sprite: { kind: 'fish', size: 20, color: '#c8403a', spots: '#2a2a1a', head: '#3a5a3a' },
+      sprite: { kind: 'fish', size: 20, color: '#c8403a', coho: true, spots: '#2a2a1a', head: '#3a5a3a' },
       desc: 'Returns each fall from the Pacific to spawn in the creek of its birth, then dies, feeding the whole forest.',
       hint: 'A shaded creek with open fish passage to the river. Watch for them in October.' });
   }

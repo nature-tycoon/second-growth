@@ -41,7 +41,7 @@ export default function buildReefAnimals(def) {
     speed: 0.8, hr: 5, max: 30, minK: 2, groupSize: [2, 5], sources: ['E', 'W'], mig: 0.4, breed: [8, 9, 10], litter: [2, 4], life: 10, mature: 1,
     suit: (W, i) => Math.max(reef[W.habitat[i]] * (0.6 + 0.4 * coral(W, i)), has(W, i, 'ground', 'halimeda') ? 0.7 : 0), // (it grazes Halimeda too)
     req: g => Math.min(1, g.forestTiles / 120),
-    sprite: { kind: 'fish', size: 9, back: '#2450d0', flank: '#3060e0', belly: '#4a7ae8', finColor: '#1c2c8a', tailColor: '#f0cc20', palette: '#141830', spiny: true, longAnal: true, tailShape: 'truncate', deep: true, short: true, swim: 0.35, show: 3.91 },
+    sprite: { kind: 'fish', size: 9, back: '#2450d0', flank: '#3060e0', belly: '#4a7ae8', finColor: '#1c2c8a', tailColor: '#f0cc20', palette: '#141830', finEdge: '#10122a', spiny: true, longAnal: true, tailShape: 'truncate', deep: true, short: true, swim: 0.35, show: 3.91 },
     desc: 'Royal blue with a lemon-yellow tail. Surgeonfish like this one graze algae off the reef all day, keeping it clear for young corals.',
     hint: 'Living coral reef.' });
   def({ key: 'parrotfish', reef: true, name: 'Steephead parrotfish', sci: 'Chlorurus microrhinos', group: 'Fish', move: 'ground',

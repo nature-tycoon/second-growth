@@ -339,7 +339,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1, hr: 10, max: 8, minK: 2, sources: ['S'], mig: 0.15, breed: [6, 7], litter: [2, 3], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
       req: g => Math.min(1, g.cleanWater / 50) * Math.min(1, g.forestTiles / 500),
-      sprite: { kind: 'fish', size: 22, back: '#5a5a3a', flank: '#d8a83a', belly: '#e8d8a0', long: true, rearFins: true, finColor: '#c8402a', tailShape: 'round' },
+      sprite: { kind: 'fish', size: 22, back: '#5a5a3a', flank: '#d8a83a', belly: '#e8d8a0', long: true, rearFins: true, scales: '#8a6420', finColor: '#c8402a', tailShape: 'round' },
       desc: 'The "dragon fish", with big shining scales and chin barbels. The fathers carry the eggs and young in their mouths. Prized and poached for aquariums, it lives in blackwater peat swamps.',
       hint: 'Clean, still blackwater: rewetted peat pools and blocked canals.' });
   }
@@ -349,7 +349,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.2, hr: 6, max: 30, minK: 2, groupSize: [2, 4], sources: ['S'], mig: 0.45, breed: [5, 6, 7], litter: [4, 8], life: 8, mature: 1.5,
       breathesAir: true, // (Channa: gulps air, and crosses wet ground between swamp pools)
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]),
-      sprite: { kind: 'fish', size: 20, back: '#2a3a30', flank: '#6a7a60', belly: '#d8dcc8', long: true, spots: '#1a2018', tailShape: 'round' },
+      sprite: { kind: 'fish', size: 20, back: '#1e2a34', flank: '#56646a', belly: '#e4e6de', long: true, spots: '#10161a', noAdipose: true, tailShape: 'round' },
       desc: 'Toman: a big predatory fish that can breathe air, so it lives even in murky canals and swamp pools. Both parents guard their bright orange fry.',
       hint: 'Canals, ponds and swamp water.' });
   }
@@ -359,7 +359,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.4, hr: 8, max: 18, minK: 2, groupSize: [2, 4], sources: ['S'], mig: 0.35, breed: [8, 9], litter: [3, 6], life: 15, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * (W.connected[i] ? 1 : 0.2),
       req: g => Math.min(1, g.cleanWater / 30),
-      sprite: { kind: 'fish', size: 18, back: '#4a5a4a', flank: '#b8a878', belly: '#e8e0c8', finColor: '#c8603a', tailShape: 'fork', show: 1.3 },
+      sprite: { kind: 'fish', size: 18, back: '#4a5a4a', flank: '#b8a878', belly: '#e8e0c8', scales: '#6c5c34', noAdipose: true, finColor: '#c8603a', tailShape: 'fork', show: 1.3 },
       desc: 'Ikan kelah: a big, bronze-scaled river fish that swims up clear forest streams to eat fallen fruit and seeds. It vanishes when streams run muddy and bare.',
       hint: 'Clear, shaded streams connected to the river.' });
   }

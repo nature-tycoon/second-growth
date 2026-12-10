@@ -479,7 +479,7 @@ export default function buildWealdAnimals(def) {
     def({ key: 'seatrout', name: 'Sea trout', sci: 'Salmo trutta', group: 'Fish', move: 'swim',
       speed: 1.8, hr: 4, max: 16, minK: 1, groupSize: [1, 2], sources: ['S'], mig: 0.3, breed: [8, 9], litter: [2, 4], life: 6, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0) * Math.max(0, Math.min(1, (W.waterQ[i] - 0.34) / 0.35)),
-      sprite: { kind: 'fish', size: 18, color: '#c8ccd0', spots: '#2a2a2a', head: '#8a9098' },
+      sprite: { kind: 'fish', size: 18, color: '#c8ccd0', back: '#36506a', flank: '#c8d0d6', belly: '#f4f4ee', spots: '#1c2024', spotsX: true, finColor: '#6c7a86' },
       desc: 'A silver, sea-going brown trout. It runs up the Adur from the sea in autumn to spawn in clean gravel in the stream, if weirs and culverts don\'t stop it, and unlike a salmon it lives to come back another year.',
       hint: 'A shaded, clean stream with open passage down to the river.' });
   }
@@ -488,7 +488,7 @@ export default function buildWealdAnimals(def) {
     def({ key: 'roach', name: 'Roach', sci: 'Rutilus rutilus', group: 'Fish', move: 'swim',
       speed: 1.2, hr: 2, max: 30, groupSize: [3, 5], sources: ['S'], mig: 0.3, breed: [1, 2], litter: [3, 6], life: 6, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.4),
-      sprite: { kind: 'fish', size: 11, color: '#b8c0c4', head: '#8a949a', finColor: '#c8402a' },
+      sprite: { kind: 'fish', size: 11, color: '#b8c0c4', back: '#3a6a68', flank: '#c4ccce', belly: '#eeeee6', finColor: '#6e7468', tailColor: '#a86048', lowerFin: '#e05a26', eye: '#e0381c', noAdipose: true },
       desc: 'A silvery shoaling fish with red fins and eyes, in the ponds and the slow river. Food for herons, kingfishers and otters.',
       hint: 'Ponds and slow water connected to the river.' });
   }
