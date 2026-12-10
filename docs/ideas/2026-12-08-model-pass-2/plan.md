@@ -41,4 +41,4 @@ Every follow-up in `docs/ideas/2026-12-08-model-pass/open.md` is folded in below
 | 10 | Birds | Birds told apart by shape (size, bill, crest, neck, legs, tail, wings, posture); tawny owl onto the barred owl's single disc and rings | Opus | L | [x] 000cec61 |
 | 11 | Fish | Roach, sea trout and every fish in their right colours | Sonnet | S | [x] 45d03b2b |
 | 12 | Small fixes | Translate male labels (`maleName`) in Spanish; a domestic herd per map in the perf-guard fixture; motion sweep seed that spawns the anole and green iguana | Sonnet | S | [x] b7641f1d |
-| 13 | Sussex plants | Plants told apart by form, performance-checked with play-profile | Opus | L | [ ] |
+| 13 | Sussex plants | Plants told apart by form, performance-checked with play-profile | Opus | L | [x] c0417364 |
