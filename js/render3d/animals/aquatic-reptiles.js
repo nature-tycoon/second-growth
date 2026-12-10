@@ -328,7 +328,7 @@ function snake(m, s) {
 //   coho: a spawning salmon's dark green head, red flanks and hooked jaw
 //   lowerFin: colour of the pectoral and anal fins, and adds a pair of pelvics (roach, piranha)
 //   noAdipose: no little fleshy fin before the tail (a trout has one, a carp-family fish doesn't)
-//   spotsX: the spots are small X shapes, above the lateral line (a sea trout's)
+//   spotsHigh: round dots, most over the back and upper flank, a few just below the lateral line (a sea trout's)
 function fish(m, s) {
   const S = s.size, cy = S * 0.2, coho = !!s.coho, cat = !!s.catfish, D = (s.deep === 2 ? 2.2 : s.deep ? 1.7 : 1) * (cat ? 0.85 : 1);
   const X = s.needle ? 2 : s.short ? 0.78 : s.long ? 1.18 : 1, bx = S * 0.44 * X;
@@ -351,7 +351,7 @@ function fish(m, s) {
   // markings, the blue tang's dark "palette" (a band from the eye to the tail along the upper flank,
   // with a blue window in it), a bass's ragged band of blotches, a snook's line, the cleaner wrasse's
   // stripe widening toward the tail, the hawkfish's red checks, the parrotfish's pink-rimmed scales
-  const marks = s.spots ? ['fish', [0, coho ? 1 : s.spotsX ? 2 : 0], s.spots] : s.bars ? ['bars', [0, 15, 0, 0.45, 0.32, -0.35], dk] : s.bands ? ['fish', [2], '#141210', s.bands]
+  const marks = s.spots ? ['fish', [0, coho ? 1 : s.spotsHigh ? 2 : 0], s.spots] : s.bars ? ['bars', [0, 15, 0, 0.45, 0.32, -0.35], dk] : s.bands ? ['fish', [2], '#141210', s.bands]
     : s.lines ? ['fish', [3], s.lines] : s.palette ? ['fish', [4], s.palette] : s.stripe ? ['fish', [5, { band: 0, line: 1, cleaner: 2 }[s.stripe] ?? 1], dk]
     : s.grid ? ['fish', [6], s.grid] : s.scales ? ['fish', [7], s.scales] : null;
   // one smooth body from the tail stock to the snout (no seam where a head would join): a thin

@@ -403,7 +403,7 @@ const COAT_GLSL = `
     return mix(mix(mix(base, mid, B.z + 0.5 * B.x), dark, A.w * 1.5), mix(plate, dark, coatIn(c.x, A.w)), detail); // (too small to draw: the plates' average tone)
   }
   // fish, by u (u.x -1 tail .. 1 nose, u.yz round the body; A.x: which): 0 spots in dark (A.y: 1 for a
-  // coho's, evenly spread; 2 a sea trout's small X shapes, above the lateral line), 2 a clownfish's bands (mid, edged in dark), 3 the humphead's squiggles on
+  // coho's, evenly spread; 2 a sea trout's round dots, most above the lateral line), 2 a clownfish's bands (mid, edged in dark), 3 the humphead's squiggles on
   // its face (mid), 4 the blue tang's palette (dark), 5 a stripe along the flank (dark; A.y: 0 a bass's
   // ragged band, 1 a thin line, 2 widening toward the tail), 6 the hawkfish's checks (mid), 7 the
   // parrotfish's scales edged in mid, 8 a blacktip's pale flank band (mid), 9 a pangolin's armour (below). (Flank bars: coatBars.)
@@ -431,9 +431,10 @@ const COAT_GLSL = `
       vec2 g = vec2(u.x * 13.0, ang * 3.2), cell = floor(g);
       float dens = A.y > 0.5 ? 0.95 : 0.96 - t * 0.1, on = step((dens - 0.86) * 7.0, coatHash(vec3(cell, 7.0)));
       vec2 d = g - cell - 0.5 - (vec2(coatHash(vec3(cell, 1.0)), coatHash(vec3(cell, 2.0))) - 0.5) * 0.5;
-      if (A.y > 1.5) { // two crossed strokes
-        float x = abs(d.x), y = abs(d.y * 0.8), cross = coatIn(abs(x - y), 0.09) * coatIn(max(x, y), 0.27);
-        return mix(base, dark, mix(0.07, cross * on, coatDetail(g.x)) * coatOver(u.y, -0.08));
+      if (A.y > 1.5) { // a sea trout's (model-pass-3 s5, Cole: "no X's at all; real sea trout have dots"): round
+        // black dots, many over the back and upper flank, thinning out just below the lateral line, none on the belly
+        float many = mix(0.1, 0.55, smoothstep(-0.3, 0.15, u.y)), spot = step(1.0 - many, coatHash(vec3(cell, 7.0)));
+        return mix(base, dark, mix(0.07, coatIn(length(vec2(d.x, d.y * 0.85)), 0.19) * spot, coatDetail(g.x)) * coatOver(u.y, -0.42));
       }
       return mix(base, dark, mix(0.08, coatIn(length(vec2(d.x, d.y * 0.8)), 0.2) * on, coatDetail(g.x)) * coatOver(u.y, -0.35));
     }
