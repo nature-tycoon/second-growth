@@ -44,7 +44,7 @@ export default function buildSumatraAnimals(def) {
       breed: [5, 6], litter: [1, 1], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i),
       req: g => Math.max(0, Math.min(1, (g.forestTiles - 150) / 250)),
-      sprite: { kind: 'monkey', len: 15, color: '#8a8884', belly: '#e8e6e0', face: '#ece8e0', crest: '#3a3836', long: true, show: 1.35 },
+      sprite: { kind: 'monkey', faceType: 'langur', thumb: 0.6, len: 15, color: '#8a8884', belly: '#e8e6e0', face: '#ece8e0', skin: '#2a2624', crest: '#3a3836', long: true, show: 1.35 },
       desc: 'A grey leaf monkey with a punk crest and a white face, found only in northern Sumatra. It eats young leaves, so it settles into young forest sooner than the fruit eaters.',
       hint: 'Young or old forest canopy, especially along streams.' });
   }

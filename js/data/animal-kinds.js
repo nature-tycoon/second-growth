@@ -53,6 +53,8 @@
 //   restShare     a primate: the share of the daylight hours it spends resting, sitting in a crown
 //                 (or on the ground for a ground monkey), most of it through the midday heat, and
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
+//   dawnRoar      a howler: sitting on a branch at sunrise it throws its head back and roars, and
+//                 with the howler recording whenever it plays (drawing only: render3d/howler-roar.js)
 //   crossesGround  a climber that comes down and walks over open ground to the next tree when its
 //                 canopy is only a lone tree or a few: primates, tree squirrels (canopy-links.js groundCrossing)
 //   crownLeap     a small climber that leaps the gap between two crowns up to this many metres across
@@ -182,4 +184,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial dawnRoar';

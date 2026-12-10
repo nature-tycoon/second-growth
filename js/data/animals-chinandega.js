@@ -12,7 +12,7 @@ export default function buildChinandegaAnimals(def) {
 
   // ------------------------------------------------------------------ Mammals
   {
-    def({ key: 'congo', leaps: true, restShare: 0.65, name: 'Mantled howler monkey', sci: 'Alouatta palliata', group: 'Mammals', move: 'tree',
+    def({ key: 'congo', leaps: true, dawnRoar: true, restShare: 0.65, name: 'Mantled howler monkey', sci: 'Alouatta palliata', group: 'Mammals', move: 'tree',
       speed: 0.7, hr: 60, max: 12, minK: 3, groupSize: [3, 5], sources: ['N'], mig: 0.3, intro: 6000, breed: [2, 3, 4], litter: [1, 1], life: 20, mature: 3,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.6 ? 1 : 0),
       req: g => Math.min(1, (g.forestTiles || 0) / 250),

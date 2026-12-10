@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
+import { ROAR_TILT } from '../howler-roar.js';
 import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
 import { LIE, COCK, FOLD_UP, FOLD_BACK } from './lie-pose.js';
 
@@ -871,6 +872,11 @@ export function faunaMaterial(motion) {
             // (the skull, model-core SKULL_Z: ears, antlers, horns, the whole head turn as one; only the neck fades.
             // Faded, a rabbit's ears laid back behind the pivot stayed up while its face went down: Cole 2026-12-06)
             float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * (aPivot.z > 0.5 ? 1.0 : smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x));
+            ${motion.canopyFeet ? `// (a howler's dawn roar, howler-roar.js: on a branch the slot below -1 carries -(1 + r); the head goes back
+            // and the open mouth, the tongue slot, grows from its centre (aExt), shrunk to nothing the rest of the time)
+            float roar = clamp(-g - 1.0, 0.0, 1.0);
+            if (aPart > 8.5) p = aExt + (p - aExt) * roar;
+            nod += ${ROAR_TILT.toFixed(2)} * roar * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);` : ''}
             p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
           }
         }
