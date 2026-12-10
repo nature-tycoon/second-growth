@@ -114,13 +114,17 @@ export function conifer(opts, seed, lod = 0) {
 // sets the envelope and how the limbs rise: 'round' (alder, ash, maple), 'spread' (oaks: wide,
 // low, near-level limbs), 'spire' (cottonwood, tulip poplar: tall and upright), 'layered'
 // (dogwood: flat tiers) and 'vase' (redbud: a V that opens into a broad top).
+// Where a broadleaf's trunk forks into its limbs, by habit (a vase forks low, a spread a little below its trunk top).
+export function forkHeight({ height: H, ry, trunkH, habit = 'round' }) {
+  return habit === 'spread' ? trunkH * 0.75 : habit === 'vase' ? Math.min(trunkH, H * 0.22) : habit === 'spire' ? Math.min(trunkH, H - ry - ry * 0.6) : trunkH * 0.9;
+}
 export function broadleaf(opts, seed, lod = 0) {
   // (the in-between model is the close one with plainer leaf clumps: same branches, same outline)
   if (lod === MID) return broadleaf(opts, seed, -1);
   const rng = mulberry32(seed), { height: H, rx, ry, trunkH, trunkR = 0.06 } = opts;
   const habit = opts.habit || 'round', cy = H - ry;
   const crownParts = [], limbs = [];
-  const forkY = habit === 'spread' ? trunkH * 0.75 : habit === 'vase' ? Math.min(trunkH, H * 0.22) : habit === 'spire' ? Math.min(trunkH, cy - ry * 0.6) : trunkH * 0.9;
+  const forkY = forkHeight({ height: H, ry, trunkH, habit });
   limbs.push(trunk(forkY + 0.06, trunkR, trunkR * 0.62));
   // the crown's centre leans a little off the trunk, as real crowns grow toward the light
   const lx = (rng() - 0.5) * rx * 0.16, lz = (rng() - 0.5) * rx * 0.16;

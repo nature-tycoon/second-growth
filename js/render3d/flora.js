@@ -130,9 +130,12 @@ export function climberSpot(w, catalog, i, hAt, tg = w.treeG[i]) {
   const [lx, lz] = leanShift(w, i, h); // (up in a leaning tree, it leans with it: sim/tree-lean.js)
   return [sx + lx, hAt(sx, sz) + h, sz + lz];
 }
-export const shrubShape = p => SHRUB_HABIT[p.key] || (SHRUB_SHAPES.includes(p.look.type) ? p.look.type : 'shrub');
+// (look.habit on a bush: one of the habits above, so a species elsewhere borrows a habit the map already draws)
+const BUSH_HABITS = new Set(Object.values(SHRUB_HABIT));
+export const shrubShape = p => SHRUB_HABIT[p.key] || (BUSH_HABITS.has(p.look.habit) ? p.look.habit : SHRUB_SHAPES.includes(p.look.type) ? p.look.type : 'shrub');
 // Where a wallow's dish lies in its tile, and how big it is (sim/wallows.js): [x, z, scale].
 const wallowSpot = (w, x, y, i) => [x + 0.3 + hash2(x, y, 211) * 0.4, y + 0.3 + hash2(x, y, 212) * 0.4, 0.7 + Math.min(1, w.wallow[i] / 140) * 0.6];
+const STAR_LEAVES = new Set(['star', 'daisy', 'darkdaisy', 'aster', 'cone', 'crown', 'trumpet', 'puff', 'claw']); // (two stems, plain leaves: wildflowerParts)
 const grassyWet = type => type === 'sedge' || type === 'cattail' || type === 'tule' || type === 'lily' || type === 'papyrus';
 export const SHRUB_SHAPES = ['bramble', 'willow', 'broom', 'salal', 'holly', 'vinemaple', 'heliconia', 'bamboo', 'aloe', 'cactus',
   'rattan', 'pandan', 'ginger', // (Sumatra)
@@ -533,7 +536,10 @@ export class Flora {
           const hx = x + 0.2 + hash2(x, y, 14 + c) * 0.6, hz = y + 0.2 + hash2(x, y, 15 + c) * 0.6, hs = 0.8 + hash2(x, y, 16 + c) * 0.5;
           this.pool(`hummock:${v}`, () => G.hummock(1200 + v), this.grass, { shadow: false, kind: 'grass' }).add(hx, hAt(hx, hz) - 0.005, hz, hs, hs * (0.6 + 0.4 * g), hs, hash2(x, y, 18 + c) * 6.28, vary([dim, dim, dim], x, y, c));
         }
-        const tseed = 100 + v * 17 + (form || drawType).length;
+        // (flower forms whose leaves and stems are drawn alike share one leaf model and its pools, so a
+        // daisy beside a buttercup costs no extra draw calls: botanical.js wildflowerParts)
+        const leafForm = form && STAR_LEAVES.has(form) ? 'star' : form;
+        const tseed = 100 + v * 17 + (leafForm || drawType).length;
         const bloomT = titan && phase === 'bloom' ? 'titanbloom' : type; // (in its rare flowering, the corpse flower is a spathe instead of a leaf)
         let botanical;
         if (form) {
@@ -548,11 +554,11 @@ export class Flora {
         const flowerLeaves = form && (type === 'forb' || type === 'tallforb');
         const mat = tall ? this.tallGrass : this.grass;
         const pool = titan ? this.pool(`tuft:${bloomT}:${v}`, () => G.tuft(bloomT, tseed), this.shrubs, { kind: 'shrub' }, () => G.tuft(bloomT, tseed, true))
-          : flowerLeaves ? this.pool(`tuft:flower:${form}:${v}`, () => botanical.foliage, mat, { shadow: false, kind: 'grass' }, () => botanical.lo.foliage)
-          : form ? this.pool(`tuft:flower:${type}:${form}:${v}`, () => G.merge([G.tuft(drawType,tseed),botanical.foliage]), mat, { shadow: false, kind: 'grass' }, () => G.merge([G.tuft(drawType,tseed,true),botanical.lo.foliage]))
+          : flowerLeaves ? this.pool(`tuft:flower:${leafForm}:${v}`, () => botanical.foliage, mat, { shadow: false, kind: 'grass' }, () => botanical.lo.foliage)
+          : form ? this.pool(`tuft:flower:${type}:${leafForm}:${v}`, () => G.merge([G.tuft(drawType,tseed),botanical.foliage]), mat, { shadow: false, kind: 'grass' }, () => G.merge([G.tuft(drawType,tseed,true),botanical.lo.foliage]))
           : this.pool(`tuft:${drawType}:${v}`, () => G.tuft(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => G.tuft(drawType, tseed, true));
         const blossoms = form && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
-        const seedHeads = flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${form}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
+        const seedHeads = flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
         const grassHeads = tall && g > 0.55 ? this.pool(`grasshead:${drawType}:${v}`, () => Botanical.grassHeads(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => Botanical.grassHeads(drawType, tseed, true)) : null;
         // parts in a colour of their own: the pitchers (always), the spadix (in flower)
         const acc = type === 'pitcher' ? this.pool(`tuft:acc:pitcher:${v}`, () => G.accent('pitcher', tseed), this.grass, { shadow: false, kind: 'grass' }, () => G.accent('pitcher', tseed, true))
@@ -654,10 +660,10 @@ export class Flora {
           if (dotCol && g > 0.3) {
             const n = 4 + Math.round(g * 5);
             const flowering = phase === 'bloom', fruiting = !flowering;
-            const flowerShape = p.key === 'buttonbush' ? 'puff' : shape === 'heliconia' ? 'claw' : p.key === 'hydrangea' || p.look.plume ? 'plume'
+            const flowerShape = p.look.flowerHead || (p.key === 'buttonbush' ? 'puff' : shape === 'heliconia' ? 'claw' : p.key === 'hydrangea' || p.look.plume ? 'plume'
               : p.key === 'elderberry' || p.key === 'lantana' || p.key === 'oceanspray' ? 'umbel'
               : p.key === 'salal' ? 'bells'
-              : p.key === 'broom' || p.key === 'oregongrape' || p.key === 'aloe' || p.key === 'sweetspire' ? 'spike' : 'star';
+              : p.key === 'broom' || p.key === 'oregongrape' || p.key === 'aloe' || p.key === 'sweetspire' ? 'spike' : 'star'); // (look.flowerHead: a bush's own head form)
             const fruit = fruiting && p.key !== 'piper' ? fruitForm(p) : null; // (spiked pepper's fruit is a curved spike, not a berry)
             const headShape = flowering ? flowerShape : p.key === 'piper' ? 'catkin' : fruit;
             const headCol = flowering ? p.look.flower : p.look.berry;
@@ -682,10 +688,10 @@ export class Flora {
         const p = game.catalog.plants[tid];
         const g = fringeG || (inside ? w.treeG[i] : (B.treeG[bi] || 0.9));
         const baseShape = G.TREE_SHAPES[p.look.type];
-        const habit = ['oak', 'whiteoak', 'willowoak', 'guanacaste', 'genizaro'].includes(p.key) ? 'spread'
+        const habit = p.look.habit || (['oak', 'whiteoak', 'willowoak', 'guanacaste', 'genizaro'].includes(p.key) ? 'spread'
           : ['cottonwood', 'tulippoplar', 'sweetgum', 'blackcherry', 'magnolia'].includes(p.key) ? 'spire'
           : p.key === 'dogwood' && p.layer === 2 ? 'layered'
-          : ['redbud', 'riverbirch', 'vinemaple'].includes(p.key) ? 'vase' : baseShape.habit;
+          : ['redbud', 'riverbirch', 'vinemaple'].includes(p.key) ? 'vase' : baseShape.habit); // (look.habit: a species' own, spread, spire, vase, layered or round)
         const shapeDef = statureShape(p, habit === baseShape.habit ? baseShape : { ...baseShape, habit }); // (as tall as the species grows: tree-stature.js)
         const phase = p.conifer ? 'green' : fringeG ? plantPhase(p, month) : phaseAt(p, x, y); // (likewise an edge sapling)
         const [tx, tz] = trunkSpot(w, x, y, p, bankTile); // (animals walk round it there: sim/ground-obstacles.js)
@@ -710,7 +716,7 @@ export class Flora {
         // darker scar for two years after; up the stem below the crown, where they strip pole-stage trees
         if (inside && w.stripped[i] && !p.conifer) {
           const s = w.stripped[i], v = Math.floor(hash2(x, y, 15) * 3), tone = (s === 3 ? 1.25 : s === 2 ? 0.85 : 0.6) * dim;
-          const trunkH = (shapeDef.trunkH ?? shapeDef.height * (shapeDef.fork ?? 0.62)) + (shapeDef.lift ?? 0), up = 0.4 + 0.3 * hash2(x, y, 16);
+          const trunkH = (shapeDef.kind === 'broad' ? G.forkHeight(shapeDef) : shapeDef.trunkH ?? shapeDef.height * (shapeDef.fork ?? 0.62)) + (shapeDef.lift ?? 0) /* (below the first limb, wherever the habit forks) */, up = 0.4 + 0.3 * hash2(x, y, 16);
           const r = (shapeDef.trunkR ?? 0.06) * (1 - 0.45 * up) * 1.05, tall = Math.min(trunkH * (0.16 + 0.1 * hash2(x, y, 17)), trunkH * (0.92 - up)); // (follows the stem's taper, below the first limb)
           this.pool(`barkstrip:${v}`, () => G.barkStrip(v), this.bark, {}, null, 'lo').add(...onTree(0, up * trunkH, 0), r * sx, tall * sy, r * sz, rot, [tone, tone * 0.97, tone * 0.92], ex, ez);
         }
