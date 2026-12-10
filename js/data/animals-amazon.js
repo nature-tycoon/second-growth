@@ -160,7 +160,7 @@ export default function buildAmazonAnimals(def) {
       prey: ['sloth', 'howler', 'spider'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.forestTiles / 2200),
-      sprite: { kind: 'raptor', size: 32, color: '#3a3a3e', breast: '#eeeeea', head: '#b8b8b4', tail: '#3a3a3e', crest: 'double', band: '#26262a', bill: '#2a2a2a', bigFeet: true, tailBars: '#a8a8a8' },
+      sprite: { kind: 'raptor', beak: 0.19, posture: 0.65, legH: 0.22, headR: 0.17, bodyR: [0.5, 0.29, 0.27], span: 0.85, tailLength: 0.45, size: 32, color: '#3a3a3e', breast: '#eeeeea', head: '#b8b8b4', tail: '#3a3a3e', crest: 'double', band: '#26262a', bill: '#2a2a2a', bigFeet: true, tailBars: '#a8a8a8' },
       desc: 'The most powerful eagle in the world. Plucks sloths and monkeys from the canopy.',
       hint: 'A large mature forest full of sloths and monkeys.' });
   }
@@ -169,7 +169,7 @@ export default function buildAmazonAnimals(def) {
     def({ key: 'hoatzin', name: 'Hoatzin', sci: 'Opisthocomus hoazin', group: 'Birds', move: 'fly',
       speed: 0.8, hr: 8, max: 18, groupSize: [2, 5], sources: ['S'], mig: 0.4, breed: [9, 10], litter: [2, 3], life: 10, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 2, 0.1),
-      sprite: { kind: 'songbird', size: 18, color: '#5a4028', breast: '#e0c090', head: '#8a5a30', crest: 'spiky', crestColor: '#c06a30', face: '#4a7ae0', eye: '#c0201a', tail: '#4a3420', tailTip: '#e0c890' },
+      sprite: { kind: 'songbird', billShape: 'stout', beak: 0.12, beakR: 0.06, posture: 0.4, legH: 0.16, headR: 0.15, bodyR: [0.44, 0.26, 0.25], tailLength: 0.7, tailWidth: 0.2, tailGraduation: 0.15, size: 18, color: '#5a4028', breast: '#e0c090', head: '#8a5a30', crest: 'spiky', crestColor: '#c06a30', face: '#4a7ae0', eye: '#c0201a', tail: '#4a3420', tailTip: '#e0c890' },
       desc: 'The "stinkbird" digests leaves like a cow. Chicks escape predators by dropping into the water, then climb back with claws on their wings.',
       hint: 'Shrubby, leafy banks overhanging water.' });
   }
@@ -198,7 +198,7 @@ export default function buildAmazonAnimals(def) {
       speed: 1.5, hr: 10, max: 8, sources: ['S'], mig: 0.4, breed: [6, 7], litter: [3, 4], life: 6, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.fishIndex / 8),
-      sprite: { kind: 'songbird', size: 14, color: '#2a5a3a', breast: '#f2f2ee', head: '#2a5a3a', crest: true, band: '#b8502a', wingShape: 'pointed' },
+      sprite: { kind: 'songbird', billShape: 'dagger', beak: 0.45, posture: 0.55, legH: 0.07, headR: 0.22, headLong: 1.12, tailLength: 0.36, size: 14, color: '#2a5a3a', breast: '#f2f2ee', head: '#2a5a3a', crest: 'shaggy', band: '#b8502a', wingShape: 'pointed' },
       desc: 'A green-backed kingfisher that dives from branches over clear streams.',
       hint: 'Clear creeks with overhanging branches.' });
   }

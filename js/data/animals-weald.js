@@ -210,7 +210,7 @@ export default function buildWealdAnimals(def) {
       season: [1, 2, 3, 4, 5],
       suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] && W.shrubG[i] > 0.6 ? 1 : 0.35) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
       req: g => Math.min(1, Math.max(0, (stat(g, 'thicket') - 120) / 400)),
-      sprite: { kind: 'songbird', size: 11, color: '#8a6a4a', breast: '#d8ccb8', head: '#8a6a4a', tail: '#a8603a', ring: '#e8e0d0' },
+      sprite: { kind: 'songbird', billShape: 'thrush', beak: 0.13, posture: 0.5, legH: 0.26, headR: 0.17, tailLength: 0.5, tailWidth: 0.17, tailFan: 0.28, size: 11, color: '#8a6a4a', breast: '#d8ccb8', head: '#8a6a4a', tail: '#a8603a', ring: '#e8e0d0' },
       desc: 'A plain brown bird with the most famous song in Europe, sung day and night from deep in the thorns in April and May. Nightingales have fallen by over 90% in Britain; A Sussex rewilding went from one territory to more than sixty.',
       hint: 'Big, dense thickets of blackthorn, hawthorn and bramble, with grazers keeping their edges open.' });
   }
@@ -223,7 +223,7 @@ export default function buildWealdAnimals(def) {
       season: [1, 2, 3, 4, 5],
       suit: (W, i) => w[W.habitat[i]] * edge(W, i) * near(W.distWater[i], 12, 0.4),
       req: g => Math.min(1, Math.max(0, (stat(g, 'thicket') - 150) / 350)) * Math.min(1, 0.3 + stat(g, 'rooted') / 60),
-      sprite: { kind: 'songbird', size: 13, color: '#b0784a', breast: '#d8b0a8', head: '#9aa0a8', tail: '#4a4448', spots: true, collar: '#2a2a2a', wingShape: 'pointed' },
+      sprite: { kind: 'songbird', billShape: 'pigeon', posture: 0.22, legH: 0.12, headR: 0.14, bodyR: [0.42, 0.25, 0.24], tailLength: 0.55, tailGraduation: 0.2, size: 13, color: '#b0784a', breast: '#d8b0a8', head: '#9aa0a8', tail: '#4a4448', spots: true, collar: '#2a2a2a', wingShape: 'pointed' },
       desc: 'Its soft purring was the sound of the English summer; it has fallen by 98% since 1970 and could be gone from Britain soon. Rewilded land in Sussex is one of its last strongholds: seeds on bare, disturbed ground (pigs!), thorny scrub to nest in, and water.',
       hint: 'Tall thorn scrub, weedy ground the pigs have rooted, and water nearby.' });
   }
@@ -236,7 +236,7 @@ export default function buildWealdAnimals(def) {
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.5),
       // (it lays in the nests of small birds, and its young eat hairy caterpillars)
       req: g => Math.min(1, stat(g, 'thicket') / 300),
-      sprite: { kind: 'songbird', size: 15, color: '#6a7078', breast: '#e8e4dc', head: '#6a7078', tail: '#4a5058', barred: true, wingShape: 'pointed', tailLength: 0.9 },
+      sprite: { kind: 'songbird', billShape: 'thrush', beak: 0.13, billDroop: 0.1, posture: 0.18, legH: 0.1, headR: 0.15, bodyR: [0.46, 0.22, 0.2], span: 0.85, size: 15, color: '#6a7078', breast: '#e8e4dc', head: '#6a7078', tail: '#4a5058', barred: true, wingShape: 'pointed', tailLength: 0.9 },
       desc: 'The call of spring, back from the Congo in April. Each female lays her eggs in the nests of dunnocks, reed warblers and meadow pipits.',
       hint: 'Scrub and rough grassland full of caterpillars and small birds\' nests.' });
   }
@@ -246,7 +246,7 @@ export default function buildWealdAnimals(def) {
     def({ key: 'jay', name: 'Eurasian jay', sci: 'Garrulus glandarius', group: 'Birds', move: 'fly', caches: 40,
       speed: 3, hr: 30, max: 8, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] <= 2 ? 1 : 0.4),
-      sprite: { kind: 'songbird', size: 14, color: '#c8a090', breast: '#d8b0a0', head: '#d8c8c0', tail: '#141414', band: '#3a6ad0', crest: true },
+      sprite: { kind: 'songbird', billShape: 'stout', crest: 'nub', posture: 0.35, legH: 0.24, bodyR: [0.42, 0.26, 0.24], tailLength: 0.52, size: 14, color: '#c8a090', breast: '#d8b0a0', head: '#d8c8c0', tail: '#141414', covertBar: '#3a6ad0' },
       desc: 'A shy, pinkish crow with electric-blue wing patches. Each autumn a jay buries thousands of acorns, often at the edge of thorn scrub, and forgets plenty. The oaks coming up through the blackthorn were mostly planted by jays.',
       hint: 'Oaks with acorns, and woodland or scrub to bury them in.' });
   }
@@ -255,7 +255,7 @@ export default function buildWealdAnimals(def) {
     def({ key: 'woodpigeon', kg: 0.5, groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', group: 'Birds', move: 'fly',
       speed: 3, hr: 10, max: 24, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3, 4], litter: [1, 2], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.browse[i])),
-      sprite: { kind: 'songbird', size: 15, color: '#8a8e98', breast: '#b8989a', head: '#7a8090', tail: '#5a5e68', collar: '#f4f4f0' },
+      sprite: { kind: 'songbird', billShape: 'pigeon', posture: 0.25, legH: 0.12, headR: 0.13, bodyR: [0.44, 0.27, 0.27], tailLength: 0.6, tailWidth: 0.2, tailGraduation: 0.05, size: 15, color: '#8a8e98', breast: '#b8989a', head: '#7a8090', tail: '#5a5e68', collar: '#f4f4f0' },
       desc: 'Plump, grey, with a white neck patch and a lazy five-note coo. Eats clover, acorns, ivy berries and crops. The peregrines\' favourite meal.',
       hint: 'Trees to nest in and fields to feed on. Not picky.' });
   }
@@ -301,7 +301,7 @@ export default function buildWealdAnimals(def) {
       speed: 3.5, hr: 40, max: 3, sources: ['S'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.2),
       req: g => Math.min(1, g.fishIndex / 4),
-      sprite: { kind: 'songbird', size: 10, color: '#1a8ac8', breast: '#e8782a', head: '#1a7ab8', face: '#e8782a', wingShape: 'pointed', tailLength: 0.3, bill: '#141414' },
+      sprite: { kind: 'songbird', billShape: 'dagger', posture: 0.55, legH: 0.06, headR: 0.22, headLong: 1.12, bodyR: [0.36, 0.26, 0.24], size: 10, color: '#1a8ac8', breast: '#e8782a', head: '#1a7ab8', face: '#e8782a', wingShape: 'pointed', tailLength: 0.3, bill: '#141414' },
       desc: 'A streak of electric blue along the stream. It dives for small fish from a branch over the water and nests in a tunnel in the bank.',
       hint: 'Clear water with small fish, and branches hanging over it.' });
   }
@@ -337,7 +337,7 @@ export default function buildWealdAnimals(def) {
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 6, 0.5),
       // Longer, slimmer wings than a buzzard's; rufous above with a pale bar across the inner wing and
       // black primaries; below, rufous lining, white windows at the bases of the primaries, black tips.
-      sprite: { kind: 'raptor', size: 26, color: '#a84a26', breast: '#b8603a', head: '#c8c8c0', tail: '#c8602a', forkTail: true, bill: '#3a3632',
+      sprite: { kind: 'raptor', posture: 0.45, legH: 0.14, headR: 0.14, bodyR: [0.47, 0.23, 0.22], tailLength: 0.6, size: 26, color: '#a84a26', breast: '#b8603a', head: '#c8c8c0', tail: '#c8602a', forkTail: true, bill: '#3a3632',
         span: 1.1, chord: 0.27, flight: '#2c2420', covertBar: '#cfb48e', under: { lining: '#a5512e', flight: '#3c3430', window: '#e9e5da', tips: '#1a1614' } },
       desc: 'Nearly wiped out in Britain by 1990, brought back from Spain and Sweden, and now drifting over Sussex again on long, angled wings, twisting its forked tail. A scavenger of road kill and carcasses.',
       hint: 'Open country with tall trees by the woods to nest in.' });
@@ -350,7 +350,7 @@ export default function buildWealdAnimals(def) {
       suit: (W, i) => w[W.habitat[i]],
       // (a pair first bred there in 2016, on a building; here, they need tall perches: the big old oaks)
       req: g => Math.min(1, g.bigTrees / 20),
-      sprite: { kind: 'raptor', size: 20, color: '#3a4250', breast: '#e8e4dc', head: '#1e2228', tail: '#3a4250', tailBars: '#1e2228', bill: '#3a3a3a', wingShape: 'pointed' },
+      sprite: { kind: 'raptor', beak: 0.1, posture: 0.75, legH: 0.15, headR: 0.17, headLong: 0.97, bodyR: [0.45, 0.27, 0.25], tailLength: 0.36, size: 20, color: '#3a4250', breast: '#e8e4dc', head: '#1e2228', tail: '#3a4250', tailBars: '#1e2228', bill: '#3a3a3a', wingShape: 'pointed' },
       desc: 'The fastest animal on Earth, stooping on pigeons at over 300 km/h. Nearly wiped out by DDT in the 1960s, and nesting on a Sussex rewilding since 2016.',
       hint: 'Open ground full of pigeons and ducks, and a tall perch.' });
   }
@@ -391,7 +391,7 @@ export default function buildWealdAnimals(def) {
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, (g.bigTrees * 0.2 + g.snagCount + g.nestboxCount * 2) / 5),
       // (a round face with no ear tufts, big dark eyes, pale brows; rufous brown, mottled and streaked)
-      sprite: { kind: 'owl', size: 19, color: '#8a5634', breast: '#c4996a', head: '#8a5634', disc: '#b4875c', brows: '#c9a77e', mottled: true },
+      sprite: { kind: 'owl', size: 19, color: '#8a5634', breast: '#c4996a', head: '#8a5634', disc: '#b4875c', discPale: '#d4ae82', discRings: '#8a5a36', brows: '#e4cfa8', bill: '#c9b98c', mottled: true },
       desc: 'The "tu-whit tu-whoo" of the woods at night: the female\'s "ke-wick" and the male\'s hoot. Nests in hollow oaks.',
       hint: 'Woodland with old, hollow trees.' });
   }

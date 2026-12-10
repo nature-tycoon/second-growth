@@ -126,7 +126,7 @@ export default function buildChinandegaAnimals(def) {
       // it digs its nest burrow in the banks of a shaded quebrada: the bare, sun-baked stream the
       // finca starts with (about an eighth of it shaded) isn't enough
       req: g => Math.max(0, Math.min(1, (stat(g, 'shadedCreek') / Math.max(1, stat(g, 'creek')) - 0.18) / 0.2)),
-      sprite: { kind: 'songbird', size: 15, color: '#3a8a6a', breast: '#c8803a', head: '#2a7a5a', face: '#50c8e8', tail: '#2a5a8a', tailTip: '#50a0d8', tailRackets: true, tailLength: 0.3 },
+      sprite: { kind: 'songbird', billShape: 'stout', beak: 0.2, billDroop: 0.08, beakR: 0.055, posture: 0.5, legH: 0.1, headR: 0.2, size: 15, color: '#3a8a6a', breast: '#c8803a', head: '#2a7a5a', face: '#50c8e8', tail: '#2a5a8a', tailTip: '#50a0d8', tailRackets: true, tailLength: 0.3 },
       desc: 'Guardabarranco, the national bird of Nicaragua. It swings its racket-tipped tail like a pendulum and nests in burrows it digs in the banks of the quebradas.',
       hint: 'Dry forest near stream banks, with plenty of insects, and a quebrada with shade along its banks (at least a fifth of it, more is better).' });
   }
@@ -154,7 +154,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'urraca', name: 'White-throated magpie-jay', sci: 'Calocitta formosa', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 16, max: 14, groupSize: [2, 4], sources: ['N', 'E', 'W'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 8,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'songbird', size: 16, color: '#3a5aa8', breast: '#f2f2ee', head: '#3a5aa8', crest: 'spiky', crestColor: '#1a1a2a', tail: '#3a5aa8' },
+      sprite: { kind: 'songbird', billShape: 'stout', posture: 0.3, legH: 0.26, tailLength: 1.2, tailGraduation: 0.55, tailWidth: 0.14, size: 16, color: '#3a5aa8', breast: '#f2f2ee', head: '#3a5aa8', crest: 'spiky', crestColor: '#1a1a2a', tail: '#3a5aa8' },
       desc: 'Urraca. A loud blue-and-white jay with a curled crest and a very long tail, always in a gang.',
       hint: 'Open dry forest and forest edges.' });
   }
@@ -193,7 +193,7 @@ export default function buildChinandegaAnimals(def) {
       speed: 2.8, hr: 120, max: 2, sources: ['N', 'E'], mig: 0.25, breed: [0, 1], litter: [1, 1], life: 12,
       prey: ['boa', 'iguana'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'raptor', size: 22, color: '#5a4030', breast: '#f0e0c0', head: '#f0e0c0', tail: '#2a2622', tailBars: '#f0e0c0' },
+      sprite: { kind: 'raptor', beak: 0.11, posture: 0.75, legH: 0.14, headR: 0.19, span: 0.8, tailLength: 0.55, size: 22, color: '#5a4030', breast: '#f0e0c0', head: '#f0e0c0', tail: '#2a2622', tailBars: '#f0e0c0' },
       desc: 'Guaco. A falcon that hunts snakes, and whose loud "guaco, guaco" call, people say, brings the rain.',
       hint: 'Tall trees at the forest edge with snakes to hunt.' });
   }

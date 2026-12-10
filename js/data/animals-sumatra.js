@@ -245,7 +245,7 @@ export default function buildSumatraAnimals(def) {
       prey: ['python', 'monitor', 'flyingfrog'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.4),
       req: g => Math.min(1, g.forestTiles / 400),
-      sprite: { kind: 'raptor', size: 26, color: '#4a3826', breast: '#8a6440', head: '#2a2018', tail: '#2a2018', crest: 'mane', tailBars: '#e8e0d0', bill: '#5a5a58' },
+      sprite: { kind: 'raptor', beak: 0.12, posture: 0.65, legH: 0.2, headR: 0.19, headLong: 0.95, tailLength: 0.38, size: 26, color: '#4a3826', breast: '#8a6440', head: '#2a2018', tail: '#2a2018', crest: 'mane', tailBars: '#e8e0d0', bill: '#5a5a58' },
       desc: 'Circles over the forest calling a loud, ringing "kek-kek-kek-kweeee", and drops on snakes and lizards. It raises a black-and-white crest when alarmed.',
       hint: 'Forest edges with tall perches and snakes or lizards.' });
   }
@@ -266,7 +266,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.4, hr: 10, max: 8, sources: ['S'], mig: 0.4, breed: [2, 3], litter: [2, 4], life: 8, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.fishIndex / 8),
-      sprite: { kind: 'songbird', size: 16, color: '#2e8aa0', breast: '#eab070', head: '#a48a5a', bill: '#d8281a', wingShape: 'pointed' },
+      sprite: { kind: 'songbird', billShape: 'dagger', beak: 0.5, beakR: 0.085, posture: 0.5, legH: 0.06, headR: 0.24, tailLength: 0.3, size: 16, color: '#2e8aa0', breast: '#eab070', head: '#a48a5a', bill: '#d8281a', wingShape: 'pointed' },
       desc: 'A big kingfisher with an enormous red bill, watching from branches over shady streams before plunging in.',
       hint: 'Clear creeks and canals with overhanging branches.' });
   }
@@ -285,7 +285,7 @@ export default function buildSumatraAnimals(def) {
     def({ key: 'bulbul', eatsFruit: 'peck', name: 'Sooty-headed bulbul', sci: 'Pycnonotus aurigaster', group: 'Birds', move: 'fly',
       speed: 1.3, hr: 4, max: 30, sources: ['W', 'N', 'E'], mig: 0.5, breed: [1, 2, 3], litter: [2, 3], life: 5, mature: 0.5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.4),
-      sprite: { kind: 'songbird', size: 11, color: '#8a8478', breast: '#e8e4dc', head: '#1a1816', crest: true, tail: '#3a3630', vent: '#d83a2a' },
+      sprite: { kind: 'songbird', billShape: 'thrush', beak: 0.12, crest: 'nub', posture: 0.5, legH: 0.14, tailLength: 0.52, size: 11, color: '#8a8478', breast: '#e8e4dc', head: '#1a1816', tail: '#3a3630', vent: '#d83a2a' },
       desc: 'A cheerful crested songbird of scrub and regrowth that eats berries all day and drops the seeds as it goes, planting the next generation of shrubs.',
       hint: 'Scrub and young forest with berries.' });
   }

@@ -6,7 +6,7 @@ import { armadillo, capybara, hippo, tapir } from './large-mammals.js';
 import { monkey, orangutan, pangolin, siamang, sloth } from './canopy-mammals.js';
 import { butterflyfish, caiman, dolphin, dugong, fish, frog, idol, monitor, newt, ray, seaCucumber, seaTurtle, seaUrchin, shark, snake, turtle } from './aquatic-reptiles.js';
 import { MAMMALS, sumatranElephant, tiger } from './quadrupeds.js';
-import { BIRDS, bird } from './birds.js';
+import { BIRDS, bird, birdShape } from './birds.js';
 import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
@@ -163,7 +163,7 @@ function quadrupedModel(m, s, mo) {
 
 function birdModel(m, s, mo, wades) {
   bird(m, s);
-  const o = BIRDS[s.kind](s);
+  const o = birdShape(s);
   mo.flap = o.flap ?? 2;
   mo.leg = 0.5; mo.tail = s.cocked ? 0.13 : 0.065; mo.bird = 1; mo.billSweep = !!s.spoonbill;
   mo.wingSpan = s.size * o.span * 1.7;
