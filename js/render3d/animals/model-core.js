@@ -885,11 +885,12 @@ function quadruped(m, s, o) {
         // (The middle point lies on the line to the stifle, so the curve can't overshoot.)
         // (thighBack: the back of the thigh reaches that much further toward the tail and up into the rump, a cat's)
         const tb = o.thighBack ?? 0, front = x + rx, back = Math.max(-L * 0.41, front - H * 0.9) - tb, tr = rx + ((front - back) / 2 - rx) * lk;
-        const knee = [x + b * (0.55 - 0.25 * lk), leg * (o.stifle ?? 0.66 + 0.24 * lk), z] // (stifle: the knee's height, a share of the leg; lower gives a longer thigh tapering to it);
+        const knee = [x + b * ((o.kneeFwd ?? 0.3) - 0.25 * lk), leg * (o.stifle ?? 0.66 + 0.24 * lk), z] // (stifle: the knee's height, a share of the leg; lower gives a longer thigh tapering to it);
         const top = [front - tr, by - H * 0.02 * lk + (hip[1] - by) * (1 - lk) + H * (o.thighUp ?? 0), z], // (thighUp: the thigh's top raised toward the tail, so the thigh makes the back of the rump: a deer's)
           mid = [(top[0] + knee[0]) / 2, (top[1] + knee[1]) / 2, z], mr = (tr + r0) / 2;
         const tz = o.thighZ ?? 1, tp = o.thighTaper ?? 0; // (thighZ: the thigh's top that much narrower side to side, so it stays inside a slim rump; thighTaper: the top end narrowing into the rump instead of ending round: a deer's)
-        tube(m, [top, mid, knee, hock, foot], [[tr * (1 - tp), rz * tz * (1 - tp * 0.5)], [mr, rz * 0.92 * (1 + tz) / 2], [r0 * 0.85, r0 * 0.75], r1 * 1.05, r1], legPaint(c), { ...lo, up: [1, 0, 0] });
+        const hk = [x - b * (o.hockBack ?? 0.6), hock[1], z]; // (kneeFwd, hockBack: how far forward the stifle and back the hock sit, shares of b; the old 0.55 and 1 made the thigh point forward and the shin swoop back under the shorter rump: Cole, 2026-12-10, "the lower leg ... swooped backwards")
+        tube(m, [top, mid, knee, hk, foot], [[tr * (1 - tp), rz * tz * (1 - tp * 0.5)], [mr, rz * 0.92 * (1 + tz) / 2], [r0 * 0.85, r0 * 0.75], r1 * 1.05, r1], legPaint(c), { ...lo, up: [1, 0, 0] });
       }
       else if (smoothLegs) tube(m, [hip, stifle, hock, foot], [r0, r0 * 0.72, r1 * 1.05, r1], c, lo);
       else { m.limb(hip, stifle, r0, r0 * 0.75, c, lo); m.limb(stifle, hock, r0 * 0.7, r1 * 1.05, c, lo); m.limb(hock, foot, r1 * 1.05, r1, c, lo); }
@@ -990,7 +991,7 @@ function rumpEnd(L, H, leg, cy, hx, o) {
   const c = Math.min(0.9, 2 * (1 - (xc - end) / S)); // (how much the trunk is squeezed at its very end, easing in from none at xc)
   return c <= 0 ? null : {
     xc, S, c, cy, H, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, drop: o.rumpDrop ?? 0.9, legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3, // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
-    wide: o.rumpWide ?? 0.16, keep: o.thighKeep ?? 0.65, // (rumpWide: the upper rump that much broader across, two round haunches rather than a ridge; thighKeep: how much of the thigh's front moves forward with its back)
+    wide: o.rumpWide ?? 0.16, keep: o.thighKeep ?? 0.15, reach: o.thighReach ?? 0.75, // (rumpWide: the upper rump that much broader across, two round haunches rather than a ridge; thighKeep: how much of the thigh's front moves forward with its back)
   };
 }
 // [x, y] after the rump is drawn in: squeezed toward xc the more the further back (smoothly, so no
@@ -1021,7 +1022,7 @@ function thighWarp(r, g) {
   if (!(xf > xb)) return (x, y, z) => [x, y, z];
   return (x, y, z) => {
     const k = smooth(r.legLo, r.legHi, y); if (k <= 0) return [x, y, z];
-    const [X, Y] = rumpXY(r, xb, y), u = Math.min(1, Math.max(0, (xf - x) / (xf - xb))), d = (X - xb) * (r.keep + (1 - r.keep) * u);
+    const [X, Y] = rumpXY(r, xb, y), u = Math.min(1, Math.max(0, (xf - x) / (xf - xb))), d = (X - xb) * (r.keep + (r.reach - r.keep) * u);
     return [x + d * k, y + (Y - y) * k * u, z * (1 + (rumpZ(r, x, y) - 1) * k)];
   };
 }
