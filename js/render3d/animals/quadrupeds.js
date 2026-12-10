@@ -360,8 +360,9 @@ function tiger(m, s) {
   }, [k, zl], black);
   const pawC = cream;
 
-  // the body: haunch, a tucked-up loin, the deep chest, the shoulders
-  const B = [[-20.5, 21.6, 4.7, 4.3], [-16, 21.3, 6.7, 5.5], [-8, 21.3, 5.8, 5.0], [2, 20.4, 7.4, 5.8], [10.5, 19.9, 8.0, 5.9], [16, 19.9, 6.8, 5.2], [19.5, 20.3, 4.8, 4.2]];
+  // the body: haunch, a tucked-up loin, the deep chest, the shoulders. The haunch ends over the hind
+  // legs, just behind the hocks (model-pass-3 s1; Cole: the tiger's rump "too big and overhanging")
+  const B = [[-16.4, 21.5, 4.0, 4.6], [-13.6, 21.3, 6.4, 5.7], [-8, 21.3, 5.8, 5.0], [2, 20.4, 7.4, 5.8], [10.5, 19.9, 8.0, 5.9], [16, 19.9, 6.8, 5.2], [19.5, 20.3, 4.8, 4.2]];
   tube(m, B.map(b => X(b[0], b[1])), B.map(b => [b[2] * k, b[3] * k]), coat, { seg: 24, sub: 8, capRings: 4 }); // (the stripes are drawn per pixel, so the body needs only a smooth outline)
   m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk, for the tail grown out of it: rumpTail)
 
@@ -376,8 +377,9 @@ function tiger(m, s) {
     for (const t of [-1.15, 0, 1.15]) m.ell(X(16.65 - Math.abs(t) * 0.4, 1.0, side * zf + t), [0.85 * k, 0.78 * k, 0.72 * k], pawC, { ...fo, lo: true });
     // hind legs: the big muscled thigh, the stifle forward, a long shin back to the hock, then the paw
     const zh = 3.7, ho = { part: side > 0 ? P.LEG_BL : P.LEG_BR, pivot: X(-15.2, 21, side * zh) };
-    ellHi(m, X(-14.0, 19.4, side * 3.3), [4.2 * k, 5.2 * k, 2.1 * k], coat, { ...ho, rot: [0, 0, -0.3] });
-    const Hh = [[-15.4, 24, 3.6], [-11.8, 14.2, 3.2], [-16.4, 6.8, 1.9], [-17.1, 4.4, 1.75], [-15.9, 2.0, 1.8]];
+    // (thigh and its top kept inside the shorter haunch, model-pass-3 s1)
+    ellHi(m, X(-12.9, 19.6, side * 3.3), [4.0 * k, 5.2 * k, 2.2 * k], coat, { ...ho, rot: [0, 0, -0.3] });
+    const Hh = [[-14.2, 23.0, 3.6], [-11.8, 14.2, 3.2], [-16.4, 6.8, 1.9], [-17.1, 4.4, 1.75], [-15.9, 2.0, 1.8]];
     tube(m, Hh.map(q => X(q[0], q[1], side * zh)), Hh.map(q => q[2] * k), legC(zh), { ...ho, seg: 12, sub: 6, capRings: 3 });
     m.ell(X(-14.6, 1.25, side * zh), [2.4 * k, 1.2 * k, 1.95 * k], pawC, { ...ho, lo: true });
     for (const t of [-1.0, 0, 1.0]) m.ell(X(-13.0 - Math.abs(t) * 0.35, 0.95, side * zh + t), [0.75 * k, 0.72 * k, 0.65 * k], pawC, { ...ho, lo: true });
@@ -432,7 +434,7 @@ function tiger(m, s) {
   m.eyeAt = HX(28.7, 21.95, 2.4); m.eyePivot = neck; ruffSheet.dispose();
 
   // the long, thick tail: down from the rump in a low curve, the end lifting; ringed, black-tipped
-  const T = [[-20.5, 24.4], [-25, 19.6], [-28.2, 13.4], [-31.2, 8.4], [-35.2, 5.8], [-39.4, 6.6], [-42.2, 9.4]];
+  const T = [[-16.6, 23.4], [-21.8, 19.4], [-28.2, 13.4], [-31.2, 8.4], [-35.2, 5.8], [-39.4, 6.6], [-42.2, 9.4]];
   const tailC = pixelCoat('rings', u => tmp.copy(orange).lerp(white, smooth(-0.3, -0.8, u.y) * 0.6), [10.5, 0.15, 0.1, 0.18, 2, 0.9, -0.35, 0.48], black); // (coatRings)
   rumpTail(m, T.map(q => X(q[0], q[1])), [1.85, 1.7, 1.6, 1.5, 1.45, 1.4, 1.3].map(r => r * k), tailC, { seg: 10, sub: 6, capRings: 3, root: 2 * k }); // (grown out of the rump, swaying where it leaves it)
   return { leg: 0.42, bob: 0.35 * k, tail: 0.16, head: 0.5, sink: 24 * k };
@@ -1566,8 +1568,9 @@ const MAMMALS = {
   // Plains zebra: a horse with bold black stripes (chevrons over the rump), striped legs and an
   // upright mane.
   zebra: s => {
-    // (an Exmoor's drawn trunk a little longer than its sprite len, which the simulation reads: Cole, 2026-12-06, "slightly stubby")
-    const L = s.len * (s.plain ? 1.1 : 1), H = s.h, leg = s.leg, by = leg + H * 0.5;
+    // (an Exmoor's drawn trunk a little longer than its sprite len, which the simulation reads: Cole, 2026-12-06, "slightly stubby";
+    // a zebra's too: Cole, 2026-12-09, "too short and compact head to tail")
+    const L = s.len * (s.plain ? 1.1 : 1.12), H = s.h, leg = s.leg, by = leg + H * 0.5;
     // (an Exmoor's drawn trunk shallower than its sprite h (Cole, 2026-12-06: "too chunky", "too tall
     // ... eats up too much of the neck"): the body Hb deep about its own middle byb, on the same legs,
     // while the head keeps its height, so the neck rises further from a lower withers)
@@ -1603,7 +1606,7 @@ const MAMMALS = {
     const noseDark = col('#3a2e2a').clone(), zebraFace = () => bands(14, 0.17, 0.8, (u, p) => tmp.copy(light).lerp(noseDark, smooth(0.76, 0.9, F.local(p)[0])));
     return {
       H: Hb, leg, bodyLen: L, wide: plain ? 0.92 : 1, front: plain ? 0.41 : 0.45, /* (Cole: the chest "a little bulbous under its neck") */ detail: true, fine: 2, smoothLegs: true, legSeg: 14, legR0: H * (plain ? 0.155 : 0.14), legR1: H * (plain ? 0.074 : 0.065), shoulder: 0.08, chest: plain ? 0.93 : 0.97, // (plain: an Exmoor, deep-chested on short, stout legs)
-      legMotion: 0.36, bobMotion: 0.022,
+      legMotion: 0.36, bobMotion: 0.022, rumpDrop: 0.3, // (rumpDrop: a horse's croup runs on nearly level to the tail; the shared drop slanted it: Cole, 2026-12-09, "the pony's rump is slanted")
       // (the neck rises steeply to the back of the head, between the poll and the throat latch, so the jowl stands out in front of it)
       neckPath: neck, neckRadii: plain ? [[H * 0.28, H * 0.21], [H * 0.215, H * 0.175], [H * 0.165, H * 0.135]] /* (an Exmoor's neck thick and crested, deepest mid-neck: Cole, 2026-12-08, "slightly thicker") */ : [[H * 0.28, H * 0.21], [H * 0.19, H * 0.16], [H * 0.15, H * 0.125]], neckSub: 8,
       foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.25, r * 0.68, foot[2]], [r * 1.15, r * 0.68, r * 1.0], '#141414', o),

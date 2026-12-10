@@ -988,7 +988,10 @@ function rumpEnd(L, H, leg, cy, hx, o) {
   const hock = o.straight ? hx - r0 * 0.5 - (r0 + r1) * 0.55 : hx - b - r1 * 1.05; // (the back of the hock, or of a pillar leg's knee)
   const x0 = -L * 0.47, xc = hx + L * (o.rumpFrom ?? 0.04), S = xc - x0, end = Math.min(x0 + L * 0.2, hock - L * (o.buttock ?? 0.03));
   const c = Math.min(0.9, 2 * (1 - (xc - end) / S)); // (how much the trunk is squeezed at its very end, easing in from none at xc)
-  return c <= 0 ? null : { xc, S, c, cy, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, drop: o.rumpDrop ?? 0.9, legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3 }; // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
+  return c <= 0 ? null : {
+    xc, S, c, cy, H, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, drop: o.rumpDrop ?? 0.9, legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3, // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
+    wide: o.rumpWide ?? 0.16, keep: o.thighKeep ?? 0.65, // (rumpWide: the upper rump that much broader across, two round haunches rather than a ridge; thighKeep: how much of the thigh's front moves forward with its back)
+  };
 }
 // [x, y] after the rump is drawn in: squeezed toward xc the more the further back (smoothly, so no
 // crease where it starts), the lower half the more (tuck), and the croup rounding down over the end
@@ -1000,8 +1003,28 @@ function rumpXY(r, x, y) {
   const low = ease(Math.max(0, r.cy - y)), high = Math.max(0, y - r.cy), e = smooth(0, 1, u);
   return [x + r.c * r.S * I + e * r.tuck * low, y - e * r.drop * high * high / (high + r.soft * 0.5)];
 }
-// the hind thigh drawn in with the rump inside and just under the body, fading out by the knee
-function thighXY(r, x, y) { const [X, Y] = rumpXY(r, x, y), k = smooth(r.legLo, r.legHi, y); return [x + (X - x) * k, y + (Y - y) * k]; }
+// how much broader across the rump is drawn, by place (model-pass-3 s1; Cole: lion and cougar rumps
+// "narrow and pinched at the top" from three-quarters behind): the upper half behind the hips spreads
+// out to two full haunches, most over the hip joints, easing back in toward the tail
+function rumpZ(r, x, y) {
+  if (x >= r.xc) return 1;
+  const u = (r.xc - x) / r.S;
+  return 1 + r.wide * smooth(0, 0.35, u) * smooth(r.cy - r.H * 0.25, r.cy + r.H * 0.15, y);
+}
+// The hind thigh goes forward with the rump as a whole, not squeezed toward the hips (model-pass-3 s1;
+// Cole: thighs "slender from the side on all animals"): its back moves as the rump's surface at that
+// height does, its front by keep of that, so it keeps most of its width from stifle to buttock and fills
+// the haunch. Inside and just under the body, fading out by legLo so the lower leg never leans.
+function thighWarp(r, g) {
+  const p = g.attributes.position; let xb = Infinity, xf = -Infinity;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > r.legHi) { xb = Math.min(xb, p.getX(i)); xf = Math.max(xf, p.getX(i)); }
+  if (!(xf > xb)) return (x, y, z) => [x, y, z];
+  return (x, y, z) => {
+    const k = smooth(r.legLo, r.legHi, y); if (k <= 0) return [x, y, z];
+    const [X, Y] = rumpXY(r, xb, y), u = Math.min(1, Math.max(0, (xf - x) / (xf - xb))), d = (X - xb) * (r.keep + (1 - r.keep) * u);
+    return [x + d * k, y + (Y - y) * k * u, z * (1 + (rumpZ(r, x, y) - 1) * k)];
+  };
+}
 // Draw in the trunk and whatever lies on it (BODY parts), the normals with it, the hind thighs with it
 // so they still make the back of the rump, and carry the tail along (TAIL parts move as one, by what
 // its root moved). Feet, forelegs and head never move.
@@ -1021,21 +1044,25 @@ function warpRump(parts, r) {
     const px = g.userData.rumpExit ? pv.getX(0) : Math.max(r.xc - r.S, (g.boundingBox.min.x + g.boundingBox.max.x) / 2);
     anchor.set(k, { y, z, x, fall: rumpXY(r, px, y)[0] - px }); // (fall: what the warp alone would move it, where no surface is found)
   }
+  const body = (x, y, z) => { const [X, Y] = rumpXY(r, x, y); return [X, Y, z * rumpZ(r, x, y)]; };
+  const J = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   for (const g of parts) {
-    const id = g.attributes.aPart.getX(0), W = id === P.BODY && !g.userData.rumpFillet ? rumpXY : id === P.LEG_BL || id === P.LEG_BR ? thighXY : null;
+    const id = g.attributes.aPart.getX(0), W = id === P.BODY && !g.userData.rumpFillet ? body : id === P.LEG_BL || id === P.LEG_BR ? thighWarp(r, g) : null;
     if (W) for (const [pa, na] of [['position', 'normal'], ['aExt', 'aExtN']]) {
       const p = g.attributes[pa], nm = g.attributes[na];
+      if (!p) continue;
       for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i);
-        if (x >= r.xc || W === thighXY && y <= r.legLo) continue;
-        // (normals by the inverse transpose of the warp's Jacobian [[a, b], [c, d]], length kept)
-        const px1 = W(r, x + e, y), px0 = W(r, x - e, y), py1 = W(r, x, y + e), py0 = W(r, x, y - e);
-        const a = (px1[0] - px0[0]) / (2 * e), c = (px1[1] - px0[1]) / (2 * e), b = (py1[0] - py0[0]) / (2 * e), d = (py1[1] - py0[1]) / (2 * e), det = a * d - b * c;
-        const [X, Y] = W(r, x, y);
-        p.setXY(i, X, Y);
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        if (x >= r.xc && W === body || W !== body && y <= r.legLo) continue;
+        const [X, Y, Z] = W(x, y, z);
+        p.setXYZ(i, X, Y, Z);
         if (!nm) continue;
-        n.fromBufferAttribute(nm, i); const len = n.length();
-        n.set((d * n.x - c * n.y) / det, (-b * n.x + a * n.y) / det, n.z).setLength(len);
+        // (normals by the inverse transpose of the warp's Jacobian, length kept: the cofactors)
+        for (let c = 0; c < 3; c++) { const a = [x, y, z], b = [x, y, z]; a[c] += e; b[c] -= e; const A = W(...a), B = W(...b); for (let rr = 0; rr < 3; rr++) J[rr][c] = (A[rr] - B[rr]) / (2 * e); }
+        n.fromBufferAttribute(nm, i); const len = n.length(), nx = n.x, ny = n.y, nz = n.z;
+        const C = (a, b, c, d) => J[a][b] * J[c][d] - J[a][d] * J[c][b];
+        n.set(C(1, 1, 2, 2) * nx - C(1, 0, 2, 2) * ny + C(1, 0, 2, 1) * nz, -C(0, 1, 2, 2) * nx + C(0, 0, 2, 2) * ny - C(0, 0, 2, 1) * nz, C(0, 1, 1, 2) * nx - C(0, 0, 1, 2) * ny + C(0, 0, 1, 1) * nz);
+        n.setLength(len);
         nm.setXYZ(i, n.x, n.y, n.z);
       }
     }

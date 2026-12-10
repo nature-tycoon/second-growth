@@ -167,7 +167,7 @@ function bear(m, s) {
   const fur = grad(top, bot, -0.1, 0.65);
   const coat = fur;
   if (sun) { // (finer meshes, so the sleek coat shades smoothly)
-    m.add(SPH_HI, place([0, by + 1 * k, 0], [0, 0, 0], [L * 0.4, H * 0.5, H * 0.45]), coat);
+    m.add(SPH_HI, place([L * 0.03, by + 1 * k, 0], [0, 0, 0], [L * 0.38, H * 0.5, H * 0.47]), coat); // (its back end inside the rump's: model-pass-3 s1)
     // the blaze: a pale U on the front of the chest, its curve below the chin and its arms reaching up
     // either side of the throat. Only where the chest faces forward (u is the sphere's own normal),
     // so from the side it shows as a pale edge at the front of the chest, not a patch on the shoulder.
@@ -176,15 +176,17 @@ function bear(m, s) {
       return u.x > 0.5 && d > 0.7 && d < 1.0 && p.y < yc + H * 0.1 ? tmp.copy(col(s.chest)).multiplyScalar(0.9 + hash3(Math.round(p.y * 2), Math.round(p.z * 2), 3) * 0.15) : fur(u);
     };
     m.add(SPH_HI, place([L * 0.2, by + 1.2 * k, 0], [0, 0, 0], [L * 0.24, H * 0.52, H * 0.47]), blaze);
-    m.ell([-L * 0.22, by + 1.2 * k, 0], [L * 0.25, H * 0.52, H * 0.48], coat);
+    m.ell([-L * 0.16, by + 1.2 * k, 0], [L * 0.2, H * 0.52, H * 0.52], coat); // (the rump ending just behind the hind legs, broader across to keep its bulk: model-pass-3 s1)
   } else {
     // one smooth bulk from rump to chest (overlapping blobs read as humps): the back runs gently
     // down from a high rump to the withers, with no shoulder hump (that is a grizzly's), and both
     // ends round off blunt. (d.x runs tail to chest; pushed outward, so the barrel stays full)
     sculpt(m, d => {
+      // (the rump ends just behind the hind legs, not 0.17 of the length past them; a little broader
+      // across the haunches to keep its bulk: model-pass-3 s1)
       const t = Math.sign(d.x) * Math.abs(d.x) ** 0.55, f = smooth(-0.7, 0.8, t);
-      const ry = H * (0.55 - 0.05 * f), cy = by + (2.2 - 1.2 * f) * k, rz = H * (0.47 + 0.02 * Math.exp(-t * t * 4));
-      return [-L * 0.02 + t * L * 0.47, cy + d.y * ry, d.z * rz];
+      const ry = H * (0.55 - 0.05 * f), cy = by + (2.2 - 1.2 * f) * k, rz = H * (0.47 + 0.02 * Math.exp(-t * t * 4) + 0.05 * smooth(0, -0.8, t));
+      return [-L * 0.02 + t * L * (t < 0 ? 0.35 : 0.47), cy + d.y * ry, d.z * rz];
     }, coat);
   }
   const hs = sun ? 1.18 : 1; // a sun bear's head is big for its body
@@ -220,7 +222,8 @@ function bear(m, s) {
   for (const [x, side, part, top] of [[L * 0.24, 1, P.LEG_FL, by - 2 * k], [L * 0.24, -1, P.LEG_FR, by - 2 * k], [-L * 0.24, 1, P.LEG_BL, by], [-L * 0.24, -1, P.LEG_BR, by]]) {
     const z = side * H * (sun ? 0.25 : 0.23), hip = [x, top, z], o = { part, pivot: hip };
     // heavy thigh (the black bear's kept inside the rump's curve, so it fills out the haunch rather than bulging off it)
-    if (part >= P.LEG_BL) m.ell(sun ? [x - 1 * k, by - 2 * k, z * 1.05] : [x, by - 1.5 * k, z * 1.05], sun ? [H * 0.3, H * 0.4, H * 0.2] : [H * 0.27, H * 0.38, H * 0.2], coat, o);
+    if (part >= P.LEG_BL) m.ell(sun ? [x + L * 0.03 - 1 * k, by - 2 * k, z * 1.05] : [x + L * 0.03, by - 1.5 * k, z * 1.05], // (forward a little, so it fills the shorter rump without standing out behind it)
+       sun ? [H * 0.3, H * 0.4, H * 0.2] : [H * 0.27, H * 0.38, H * 0.2], coat, o);
     m.limb(hip, [x + 0.6 * k, 3 * k, z], H * 0.25, H * 0.17, coat, o);
     paw(m, [x + 1.6 * k, 1.6 * k, z], [H * 0.21, H * 0.09, H * 0.17], '#0e0b09', o);
     // long, curved pale claws, longest on the front feet
@@ -230,7 +233,8 @@ function bear(m, s) {
       m.limb([c0[0] + cl * 0.7, c0[1] - cl * 0.25, c0[2]], [c0[0] + cl, 0.1, c0[2]], H * 0.02, H * 0.008, '#cdbb9a', { ...o, caps: false });
     }
   }
-  m.ell([-L * 0.46, by + 3.5 * k, 0], [1.3 * k, 1.2 * k, 1.2 * k], coat, { part: P.TAIL, pivot: [-L * 0.44, by + 3 * k, 0], lo: true });
+  const tx = -L * (sun ? 0.35 : 0.36); // (the nub tail on the rump's end, which model-pass-3 s1 drew in)
+  m.ell([tx, by + 3.5 * k, 0], [1.3 * k, 1.2 * k, 1.2 * k], coat, { part: P.TAIL, pivot: [tx + L * 0.02, by + 3 * k, 0], lo: true });
 }
 
 export { bear, rabbit, squirrel, vole };

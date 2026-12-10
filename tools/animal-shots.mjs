@@ -3,7 +3,7 @@
 // golden hour, from behind for the tail and rump, the game's closest zoom) and three of the usual one, from tools/animal-closeup-review.html,
 // saved as JPEGs named <key>-<model>-<view>-<tag>.jpg; then, unless --no-bench, times each model filling
 // a 1440x900 frame at 2x (?bench=1) three times, beside the comparison species.
-//   node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare=map:key,map:key] [--no-bench] [--day=N]
+//   node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare=map:key,map:key] [--no-bench] [--day=N] [--views=side,rear] [--models=close]
 // (--pose=P: every view in review pose P, e.g. crop for a grazer's full dip; --day=N: the look on day N of the game year, 0 = 1 March: antlers through their year, winter coats)
 // e.g. node tools/animal-shots.mjs pnw:cougar docs/ideas/x/s6 before pnw:bobcat,amazon:jaguar
 // For true "before" pictures, run it in a detached worktree of the base commit (CLOSEUP_ROOT=<checkout>).
@@ -15,6 +15,7 @@ import { openBrowser, projectRoot } from './browser-session.mjs';
 const args = process.argv.slice(2), bench = !args.includes('--no-bench');
 const poseArg = args.find(a => a.startsWith('--pose='))?.slice(7); // (--pose=crop: every view grazing, head down; the walk view grazes on the move)
 const dayArg = args.find(a => a.startsWith('--day='))?.slice(6), extraQ = args.find(a => a.startsWith('--q='))?.slice(4); // (--q=fly=3.15&pitch=-0.4: raw review-page settings, e.g. a bird's fly slot and body pitch)
+const viewsArg = args.find(a => a.startsWith('--views='))?.slice(8)?.split(','), modelsArg = args.find(a => a.startsWith('--models='))?.slice(9)?.split(','); // (--views=side,rear,quarter --models=close: only those, for a quick before/after over many species)
 const dayQ = (dayArg != null ? `&day=${dayArg}` : '') + (extraQ ? `&${extraQ}` : '');
 const [id, out, tag0 = 'now', compare = ''] = args.filter(a => !a.startsWith('--'));
 if (!id || !out) { console.log('usage: node tools/animal-shots.mjs <map:key> <outDir> <tag> [compare] [--no-bench]'); process.exit(1); }
@@ -33,6 +34,7 @@ const browser = await openBrowser({ label: 'animal-shots', ...(process.env.CLOSE
 try {
   for (const model of ['close', 'detail']) for (const [view, q] of SHOTS) {
     if (model === 'detail' && !['side', 'quarter', 'game'].includes(view)) continue;
+    if (viewsArg && !viewsArg.includes(view) || modelsArg && !modelsArg.includes(model)) continue;
     await browser.navigate(`/tools/animal-closeup-review.html?species=${species}&model=${model}&${q}${dayQ}`);
     await browser.waitFor('document.body.dataset.ready === "1"', 'Review page did not draw');
     const [title, url] = await browser.evaluate(`(() => { const a = document.querySelector('article'); return [a.querySelector('h2').textContent, a.querySelector('canvas').toDataURL('image/png')]; })()`);
