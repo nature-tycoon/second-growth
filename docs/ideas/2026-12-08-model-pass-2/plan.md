@@ -38,7 +38,7 @@ Every follow-up in `docs/ideas/2026-12-08-model-pass/open.md` is folded in below
 | 7 | Cattle heads | Cattle head photo-fit for longhorn, Tauros, Brahman (long face, Brahman's convex nose) | Opus | S | [x] 1c5ac21c |
 | 8 | Reptiles | Caiman and crocodile onto the one-skin lizard loft; monitor and iguana head photo-fit with nostrils; monitor tongue flick riding the head nod (only if cheap); anole green/brown by temperature and spring dewlap display | Opus | L | [x] d0cb45dc |
 | 9 | Primates | Thomas's langur onto the shared monkey head; monkey hands with a thumb; capuchin cream upper arms; howlers roar at dawn, head thrown back (sound exists) | Opus | M | [x] 3bb3534f |
-| 10 | Birds | Birds told apart by shape (size, bill, crest, neck, legs, tail, wings, posture); tawny owl onto the barred owl's single disc and rings | Opus | L | [ ] |
+| 10 | Birds | Birds told apart by shape (size, bill, crest, neck, legs, tail, wings, posture); tawny owl onto the barred owl's single disc and rings | Opus | L | [x] 000cec61 |
 | 11 | Fish | Roach, sea trout and every fish in their right colours | Sonnet | S | [ ] |
 | 12 | Small fixes | Translate male labels (`maleName`) in Spanish; a domestic herd per map in the perf-guard fixture; motion sweep seed that spawns the anole and green iguana | Sonnet | S | [ ] |
 | 13 | Sussex plants | Plants told apart by form, performance-checked with play-profile | Opus | L | [ ] |
