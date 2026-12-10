@@ -27,9 +27,14 @@ Rule for every session: side, 3/4 rear and 3/4 front before/after for every spec
 
 - Bear legs are just tubes and stick out oddly at the back.
 - African buffalo: give it the new cattle head (Claude recommended yes, adapted: heavier, horn boss, ears drooping under the horns).
+- Rhino head still not fully fixed; its legs now sweep back oddly. Tiger looks good.
+- Wildebeest also looks stubby, without a butt.
+- Elephant legs are worse and chunky; they should slim to the ankle. Same for hippo and rhino legs.
+- Cattle: a full head sitting on a neck, not shoved into it; the neck is too short; the back stands above the head and neck like a hump (right for the Brahman only).
 - Cougar, canids and deer look stubby since batch 2: the body ends sharply instead of swooping down to the rear. The butt itself is better. If it can't be fixed properly, revert those animals' rumps to before batch 2.
 
 | # | Session | Builds | Model | Size | Status |
 |---|---|---|---|---|---|
-| 6 | Body line | Cougar, canids, deer (and others the shared rump made stubby): back to the pre-batch-2 length and the swoop from back to tail, keeping the better butt; else revert their rumps | Opus | M | [ ] |
-| 7 | Bear legs and buffalo head | Bear legs shaped like s3's pillars, not tubes; African buffalo on the soft triangle cattle head | Opus | M | [ ] |
+| 6 | Body line | Cougar, canids, deer, wildebeest (and others the shared rump made stubby): back to the pre-batch-2 length and the swoop from back to tail, keeping the better butt; else revert their rumps. Tiger stays as it is | Opus | M | [ ] |
+| 7 | Big legs and rhino head | Elephants, hippo, rhinos: legs slim down to the ankle (s3 made them chunky), rhino legs not sweeping back; finish the rhino head so the jaw doesn't jut below the neck line; bear legs shaped, not tubes sticking out at the back | Opus | L | [ ] |
+| 8 | Cattle head, neck and back | Full head sitting on a longer neck, not shoved into it; level back, no hump (hump only on the Brahman); African buffalo on the same head, adapted | Opus | M | [ ] |
