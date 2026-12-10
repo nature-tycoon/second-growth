@@ -512,7 +512,7 @@ export function faunaMaterial(motion) {
     uDipB: { value: new THREE.Vector4(...(motion.dip ? [motion.dip.turn, motion.dip.tuck, motion.dip.stretch, motion.dip.band] : [0, 0, 0, 0])) },
     uDipC: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.split, motion.dip.top, motion.dip.pitch] : [0, 0, 0, 0])) },
     uDipD: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.hip, SPLAY, DIP_STRIDE] : [0, 0, 0, 0])) }, uWave: { value: motion.wave }, uWaveK: { value: motion.waveK }, uWaveHead: { value: motion.waveHead }, uWaveLen: { value: motion.waveLen },
-    uVerticalWave: { value: motion.verticalWave ?? 0 }, uWaveMin: { value: motion.waveMin ?? 0.25 }, uWavePow: { value: motion.wavePow ?? 1 }, uWaveRest: { value: motion.waveRest ?? .35 }, uTongue: { value: motion.tongue ?? 0 }, uBend: { value: motion.bend ?? 0 },
+    uVerticalWave: { value: motion.verticalWave ?? 0 }, uWaveMin: { value: motion.waveMin ?? 0.25 }, uWavePow: { value: motion.wavePow ?? 1 }, uWaveRest: { value: motion.waveRest ?? .35 }, uTongue: { value: motion.tongue ?? 0 }, uTongueNod: { value: new THREE.Vector4(...(motion.tongueNod ? [...motion.tongueNod, 1] : [0, 0, 0, 0])) }, uBend: { value: motion.bend ?? 0 },
     uSlither: { value: motion.slither?.amp ?? 0 }, uSlitherLen: { value: motion.slither?.len ?? 1 }, uSlitherNose: { value: motion.slither?.nose ?? 0 }, uSlitherBody: { value: motion.slither?.body ?? 1 },
     uFur: { value: motion.fur ?? 1 }, uSkyRim: skyRim,
     // (a bird afloat: the point on its waterline it turns about, actors-fly.js dabblePose)
@@ -548,6 +548,7 @@ export function faunaMaterial(motion) {
       ${motion.canopyFeet ? 'attribute vec4 aGripA; attribute vec4 aGripB; attribute vec4 aGripC;' : ''}
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
       uniform vec4 uDipA, uDipB, uDipC, uDipD; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll, the withers' height, the forehand's pitch; the hind hips, the forelegs' splay. neck-dip.js)
+      uniform vec4 uTongueNod;
       uniform float uPrimate, uLength, uLeg, uBob, uTail, uTailFlag, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
@@ -854,6 +855,8 @@ export function faunaMaterial(motion) {
         } else if (aPart > 8.5 && uTongue > 0.5) {
           float flick = smoothstep(0.91, 0.99, sin(ph * 0.31));
           p = aPivot + (p - aPivot) * flick;
+          // (a lizard's tongue rides the head's nod about the neck, uTongueNod.xyz; a snake's, w 0, doesn't nod)
+          if (uTongueNod.w > 0.5) { float tg = aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w, tn = -min(tg, 1.0) * uHead; p = rotZ(p, uTongueNod.xyz, tn); n = rotZ(n, zero, tn); }
         } else if (aPart > 7.5) {
           ${motion.billSweep ? 'float sweep = sin(ph * 1.6) * max(0.0, aAnim.w) * .45; p = rotY(p, aPivot, sweep); n = rotY(n, zero, sweep);' : ''}
           // (the turn fades out behind the pivot, so the neck's root, back in the shoulders, stays put

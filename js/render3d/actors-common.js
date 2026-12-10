@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { LEVEL, BORDER, isWater, T, F as FEAT, clamp, lifeAge } from '../config.js';
 import { drawDef, animalDef } from '../data/animals.js';
+import { moodLook } from './lizard-mood.js';
 import { trait } from '../data/animal-kinds.js';
 import { roostingNow, activityProfileFor } from '../data/animal-activity.js';
 import { treeHeight } from './tree-stature.js';
@@ -158,6 +159,7 @@ export function beginAnimal(A, fr, a) {
   // Dormant residents are sheltered inside dens/roosts, not walking models.
   if (a.state === 'dormant') return null;
   let def = drawDef(animalDef(a, game.catalog), a, game.month, game.day); // Adult sex traits and seasonal plumage.
+  def = moodLook(def, a, game.month, game.day, time); // (a colour-changing lizard: green or brown, a male's dewlap display: lizard-mood.js)
   if (roostingNow(a, def, A.nightOut)) return null; // (a bat by day: in its roost until dusk)
   if (insideNest(a)) return null; // (sitting inside its nest hole: bird-nests.js)
   if (isCanopyWalker(def)) {

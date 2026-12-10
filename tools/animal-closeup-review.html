@@ -21,6 +21,7 @@ import * as THREE from 'three';
 import {adultAnimalScale} from '../js/render3d/animal-scale.js';
 import {DAYS_PER_YEAR} from '../js/config.js';
 import {loadAnimals,ANIMALS,maleLook,drawDef,isMale} from '../js/data/animals.js';
+import {moodLook} from '../js/render3d/lizard-mood.js';
 const revision=Date.now(),{buildSpecies,faunaMaterial}=await import('../js/render3d/fauna.js?closeup='+revision);
 const {DIP_SLOT,dipRamp,reachFor,dipPoint}=await import('../js/render3d/animals/neck-dip.js');
 const LP=await import('../js/render3d/animals/lie-pose.js?closeup='+revision); // (a resting grazer, as actors-ground.js liePose draws it) // (a grazer's neck dip, as reachPose draws it on level ground)
@@ -49,6 +50,7 @@ for(const [map,keys]of byMap){
   if(!found&&/^pollinator\d+$/.test(key)){const e=(await import(`../js/maps/${map}.js`)).default.look.ambience?.pollinators?.[+key.slice(10)];if(e?.sprite)found={key,name:`${map} pollinator ${key.slice(10)}`,sprite:e.sprite};} // (map:pollinator0: a map's unsimulated bees and butterflies, ambience.pollinators)
   let def=found&&sex==='male'?maleLook(found):found;if(!def)continue;
   if(sex==='young'||sex==='fading'){const until=(found.sprite.young?.until??0.3)*DAYS_PER_YEAR;def=drawDef(found,{id:1,age:sex==='young'?1:until*0.8});} // (map:key:young, map:key:fading: a youngster's coat, data/animals.js youngLook)
+  if(query.get('mood')&&def.sprite.colorChange){const m=query.get('mood'),cc=def.sprite.colorChange;let id=1;while(!isMale(found,{id}))id++;def=moodLook(def,{id,age:1e9,state:m==='scared'?'flee':'idle'},m==='display'?cc.display[0]:m==='brown'||m==='scared'?cc.cold[0]:cc.display[0],0,(cc.every-(id*3.7)%cc.every)%cc.every+0.5);} // (?mood=brown|display|scared: a colour-changing lizard's looks, render3d/lizard-mood.js)
   if(query.get('day')!=null){let id=1;while(isMale(found,{id})!==(sex==='male'))id++;def=drawDef(found,{id,age:1e9},null,+query.get('day'));} // (?day=: the look on that day of the game year, 0 = 1 March: antlers in velvet, a winter coat)
   const {geo,motion}=buildSpecies(def,{close});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
   const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();

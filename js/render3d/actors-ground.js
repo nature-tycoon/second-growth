@@ -69,7 +69,7 @@ export function headPose(A, c) {
   // now and then a toss of the head at the flies; dozing on three legs, head a little low; flat on its side, level)
   const rest = mo.dip && resting(a) ? a.restPose : null;
   const restHead = rest === 'lie' ? (Math.sin(time * 0.5 + a.id * 2.1) > 0.985 ? -0.6 : -0.32 + 0.05 * Math.sin(time * 6.3 + a.id)) : rest === 'doze' ? 0.3 : rest === 'flat' ? 0 : null;
-  const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead : restHead != null ? restHead
+  const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : def.sprite.dewlapOut ? -0.3 - 0.3 * Math.max(0, Math.sin(time * 8 + a.id)) : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead : restHead != null ? restHead
     : grazeWalk ? 0.9 + 0.06 * Math.sin(time * 2.5 + a.id * 1.3) : !moving && !walking && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
   // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
   // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)

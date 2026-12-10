@@ -268,7 +268,10 @@ export default function buildAtlantaAnimals(def) {
     def({ key: 'anole', name: 'Green anole', sci: 'Anolis carolinensis', group: 'Reptiles & amphibians', move: 'ground',
       speed: 0.9, hr: 3, max: 30, sources: ['N', 'E', 'S', 'W'], mig: 0.4, breed: [2, 3, 4], litter: [1, 2], life: 4, mature: 0.4,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
-      sprite: { kind: 'monitor', lizard: 'anole', size: 9, color: '#5ab040', belly: '#c8e0a0' },
+      sprite: { kind: 'monitor', lizard: 'anole', size: 9, color: '#5ab040', belly: '#c8e0a0',
+        // (drawing only, render3d/lizard-mood.js: brown in the cold months (0 = March), on some days in the
+        // cool ones and in a little shade, or scared; adult males flash the dewlap in the breeding months)
+        colorChange: { brown: { color: '#6b5636', belly: '#c0b090' }, cold: [9, 10, 11], cool: [0, 7, 8], shade: 0.12, display: [1, 2, 3, 4, 5], every: 14, bout: 3 } },
       desc: 'Georgia\'s little native lizard. It changes from green to brown and flashes a pink throat fan to show off.',
       hint: 'Sunny shrubs and garden beds full of insects.' });
   }
