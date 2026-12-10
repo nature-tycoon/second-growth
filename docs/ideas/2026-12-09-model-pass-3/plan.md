@@ -1,0 +1,24 @@
+# Model pass 3: Cole's review of model-pass-2
+
+Branch: `claude/ideas-model-pass` (builds on batches 1 and 2, unmerged). Cole's notes, 2026-12-09:
+
+- Lion and cougar rumps narrow and pinched at the top in the 3/4 rear view; tiger rump too big and overhanging.
+- Hind thighs slender from the side on all animals compared with before; they should be muscular and make up the rump.
+- Zebra body too short and compact, thighs too thin; pony rump slanted.
+- Rhino head too tall: it juts below the neck line (better than before otherwise).
+- Hippo tusks float; hippo, elephants, rhinos still have tube legs and overhanging rumps.
+- Coyotes and foxes lost their chest and look all neck; coyote hips too tucked, torso too skinny at the hips.
+- Opossum snout too long; coati snout too long, upturned and thin; civet muzzle a little long; badger snout too narrow and long; pangolin head ridged, should be scaled on top.
+- Cattle heads too narrow and angular ("a droid", scary not cute); should be more triangular.
+- Sea trout has X's all over it.
+- "You make things worse when you try to mirror a photo." Causes and rules now in `.claude/skills/animal-model/SKILL.md`, "Photo fitting traps"; every brief points to it.
+
+Rule for every session: side, 3/4 rear and 3/4 front before/after for every species the change reaches; the after must beat the before on every view; keep mass unless Cole asked for less. Same budgets as batch 2.
+
+| # | Session | Builds | Model | Size | Status |
+|---|---|---|---|---|---|
+| 1 | Hindquarters | Muscular thighs that make up the rump on the shared builder; cat rumps full in 3/4; tiger rump smaller; zebra length and thighs; pony rump level; bears' rump | Opus | L | [ ] |
+| 2 | Canid bodies | Chest back, neck shorter-looking, hips and waist not tucked | Opus | M | [ ] |
+| 3 | Big three | Rhino jaw/head under the neck line; hippo tusks seated; pillar legs with wrist and feet; rumps not overhanging | Opus | L | [ ] |
+| 4 | Small snouts | Opossum, coati, civet, badger snouts; pangolin head scales | Opus | M | [ ] |
+| 5 | Cattle heads and sea trout | Broader, softer triangular cattle heads; sea trout spots sparse, X's only a few on the back | Opus | M | [ ] |

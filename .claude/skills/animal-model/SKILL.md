@@ -53,6 +53,22 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 > hold for the body and for other animals, but ask Cole before applying the face rules (brows, painted
 > eyes, markings) to a new animal: he may want the friendlier look.
 
+## Photo fitting traps (Cole's review of model-pass-2, 2026-12-09)
+
+Fitting to photos made several animals worse: thin thighs, pinched rumps in a 3/4 view, chests gone into
+necks, snouts too long, cattle heads harsh and angular. The causes, and what to do instead:
+
+- **One side photo fixes only the outline.** Width and muscle are free, so a fit slims them. Judge every
+  change from the side, the 3/4 rear and the 3/4 front, and keep the body's mass unless Cole asked for it
+  smaller. Hind thighs are muscular and make up the rump; don't shave them to meet a number.
+- **Fur, pose and lens fool the outline.** A stretched neck, a lean winter animal or a wide-angle snout
+  isn't the typical animal. Use two or three photos of typical adults and fit to what they share.
+- **A measure is a check, not the goal.** A rule like "rump at 0.03 L behind the hock" must not be met by
+  shrinking the thigh or slanting the rump; if the look gets worse, the measure loses.
+- **Compare with the old model too.** The after must beat the before on every view. If one view got
+  worse, fix that before moving on. Faces stay appealing: soft, broad, short-snouted rather than long and
+  angular (Cole: "scary instead of cute").
+
 ## Cole's taste (from the cougar; holds for every animal)
 
 - **As realistic as possible, cheaply** (Cole, 2026-11-26). The goal is the real animal, limited only by
