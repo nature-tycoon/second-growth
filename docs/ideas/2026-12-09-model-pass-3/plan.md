@@ -38,3 +38,13 @@ Rule for every session: side, 3/4 rear and 3/4 front before/after for every spec
 | 6 | Body line | Cougar, canids, deer, wildebeest (and others the shared rump made stubby): back to the pre-batch-2 length and the swoop from back to tail, keeping the better butt; else revert their rumps. Tiger stays as it is | Opus | M | [x] |
 | 7 | Big legs and rhino head | Elephants, hippo, rhinos: legs slim down to the ankle (s3 made them chunky), rhino legs not sweeping back; finish the rhino head so the jaw doesn't jut below the neck line; bear legs shaped, not tubes sticking out at the back | Opus | L | [x] |
 | 8 | Cattle head, neck and back | Full head sitting on a longer neck, not shoved into it; level back, no hump (hump only on the Brahman); African buffalo on the same head, adapted | Opus | M | [x] |
+
+## Third review (Cole, 2026-12-10)
+
+- Longhorn and Tauros necks are now far too long, with the head just placed on the end. "I don't know why you can't get necks right."
+- Cause (Claude): s8 moved the poll to 0.67 L and thinned the neck to the back of the skull. A real cow's neck is short and deep, as deep as the skull where they meet, with the jowl and throat flowing into the dewlap and brisket.
+- Cole chose: the session stops after its first change and shows him a side view before going on.
+
+| # | Session | Builds | Model | Size | Status |
+|---|---|---|---|---|---|
+| 9 | Cattle neck, with Cole | Short, deep neck the head flows into; head back near s5's reach; s8's whole head and level back kept; checked with Cole step by step | Opus | M | [ ] |
