@@ -116,8 +116,9 @@ try {
     }
     await ctx.close();return rows;
   })()`, 60000);
-  assert.equal(new Set(runtime.map(r => r.map)).size, 7);
-  console.log(`${runtime.length} mapped voices rendered through the game's gain/filter path on all seven maps; no clipping, silence or per-call node leaks.`);
+  const mapCount = await b.evaluate(`import('/js/biome.js').then(m => m.BIOME_LIST.length)`);
+  assert.equal(new Set(runtime.map(r => r.map)).size, mapCount, 'every map has mapped voices');
+  console.log(`${runtime.length} mapped voices rendered through the game's gain/filter path on all ${mapCount} maps; no clipping, silence or per-call node leaks.`);
   // Keep this audio check light on the shared Mac; rendering speed is not under test.
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `
     if(location.pathname==='/') {
@@ -177,9 +178,9 @@ try {
       return rows;
     } finally { ui.frame=frame; }
   })()`, 45000);
-  assert.equal(transitions.length, 7);
+  assert.equal(transitions.length, mapCount);
   assert.ok(transitions.at(-1).beds >= 3);
-  console.log('Real game audio unlock, live audio transitions for seven maps, lazy bed loading and mute passed.');
+  console.log(`Real game audio unlock, live audio transitions for ${mapCount} maps, lazy bed loading and mute passed.`);
   // Exercise the actual UI reload path. Direct setLand transitions alone miss the
   // missing start() on the new page, which used to require mute/unmute to wake it.
   await b.evaluate(`(async()=>{
