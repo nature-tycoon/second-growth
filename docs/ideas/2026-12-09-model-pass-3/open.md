@@ -26,3 +26,26 @@ All 5 sessions landed on `claude/ideas-model-pass`: 2600195a and 133a0090 (hindq
 - `neckPath` neck rooted in the chest for the hyena, bears, coati and opossum (rings at the withers or neck). (s2, s4)
 - Badger cheek slightly fuller under the eye. (s4)
 - Review page: turn off head shadows (horn shadows look like creases). (s5, batch 2)
+
+## Second round (sessions 6–8: 162f26a4, 4289892e, e63a17a6)
+
+Pictures: the same review page, now showing round 2 (round 1 stays in `review.html`, round 2 in `review-2.html`).
+
+### Look at in the pictures (recommended answer first)
+- Pigs and cattle got their length back too; the lower buttock stays tucked so the rear slopes rather than overhangs. *Keep; shorten a species with `rumpTop` if its rear reads long.* (s6)
+- Cougar croup rounds down a little sooner than before batch 2 (the full old length brought back some overhang). *Keep; it matches the tiger.* (s6)
+- Rhino legs have their own thicker settings. *If still slim, widen them across (`pillar.side`), not at the top.* (s7)
+- Bear legs are shaped but still come out from under the body; a fuller, lower bear rump would be its own session. *Keep for now.* (s7)
+- Cattle necks are deep at the shoulder like a cow's. *Keep; thin the middle if they look bull-necked.* (s8)
+
+### Accepted as built unless Cole objects
+- Thighs just above the belly are still narrower than before batch 2 (cougar 0.199 vs 0.245 L). (s6)
+- Hippo legs slightly slimmer at the top than in s3; rhino shoulder shows as a round top in 3/4. (s7)
+- A sliver of the cattle back shows over the poll from straight in front at the camera's height. (s8)
+- Buffalo boss is one smooth band (a bull's); buffalo close-up +10%. (s8)
+
+### New ideas
+- Headless checks: body's rearmost point and thigh against the hock; leg width never growing on the way down to the ankle (a ~20-line slicer). (s6, s7)
+- Wildebeest thigh top shows as a lump on the flank, like the equids'. (s6)
+- Asian elephant onto `quadruped()` to share the African's rump. (s7)
+- Buffalo body: the cattle's thigh and leg work (legs still tubular). Bison onto the cattle head with a short, deep face, beard and low carriage. (s8)
