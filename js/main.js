@@ -4,7 +4,7 @@ import { UI } from './ui/ui.js';
 import { Input } from './input.js';
 import { music } from './audio/music.js';
 import { createFrameLoop } from './frame-loop.js';
-import { PerformanceOverlay, probeGpu, weakGpu } from './performance.js';
+import { PerformanceOverlay, probeGpu, weakGpu, webgl2Available } from './performance.js';
 import { settings, saveSettings } from './settings.js';
 import { initAnalytics, track, loadState, reportLoadingLeft, noteCrumb, clearCrumb, lastCrash, maybeReplay } from './analytics.js';
 import { initLang } from './i18n.js';
@@ -93,6 +93,15 @@ async function boot() {
     // (ui/intro.js); the farm waits for it and opens at the film's last frame.
     const fresh = !pending && !shared && !Game.hasSave(), introNot = fresh ? introBlocked(startMap) : 'visit';
     if (fresh && introNot && introNot !== 'automated') track('intro_not_offered', { reason: introNot, map: startMap });
+    // The graphics chip, read once here: it decides Detail below and whether this visit may be recorded.
+    const chip = probeGpu(), touchScreen = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+    const weak = !touchScreen && weakGpu(chip);
+    // Recorded from here, the loading screen, so a player who gives up while it loads is seen too (analytics.js)
+    maybeReplay({ firstVisit: fresh, touch: touchScreen, weak });
+    // No 3D graphics at all (switched off, often on school Chromebooks): say so now, not after the
+    // landscape has been built for nothing (posthog review 2026-12-10: Chromebooks pressing Try again
+    // dozens of times at "Error creating WebGL context")
+    if (!webgl2Available()) { showLoadError(new Error('WebGL 2 is not available'), 'no_webgl'); return; }
     const intro = fresh && !introNot ? new IntroFilm({ first: true }) : null;
     const game = new Game();
     game.newGame(1987, 'free', 'standard', startMap, pending?.runSeed ?? Game.randomRunSeed());
@@ -103,8 +112,6 @@ async function boot() {
     // Built-in graphics that run High at about half the frame rate of Fast start on Fast, unless
     // the player has chosen a Detail level (the step the game would otherwise take only after a
     // few slow spells). Fast on a computer keeps the screen's sharpness: see Renderer.applySettings.
-    const chip = probeGpu(), touchScreen = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
-    const weak = !touchScreen && weakGpu(chip);
     // (Once the game has measured this computer itself and changed Detail, that wins over the chip.)
     if (weak && !settings.qualityChosen && !settings.autoQualityAt && settings.quality !== 'fast') {
       track('auto_quality', { from: settings.quality, to: 'fast', reason: 'graphics_chip', gpu: chip });
@@ -254,7 +261,6 @@ async function boot() {
         stage('Ready', 100); loaded = true; loadState.loaded = true;
         // (page start to the first drawn frame, and each loading step's start, in ms)
         track('game_loaded', { load_ms: loadSteps.Ready, steps: loadSteps, map: game.map, quality: settings.quality, gpu: renderer.gpuName(), first_visit: !!loadState.firstVisit });
-        maybeReplay({ firstVisit: loadState.firstVisit, touch: touchScreen, weak }); // a small sample of first visits, never at a cost (analytics.js)
         requestAnimationFrame(() => {
           // (a first visit's film not playing yet: the loading screen stays up until it starts or is
           // dropped, so the farm never shows for a moment before the film covers it)
@@ -273,13 +279,20 @@ async function boot() {
   }
 }
 
-function showLoadError(error) {
+function showLoadError(error, reason) {
   console.error('Second Growth could not start:', error);
-  loaded = true;
-  track('load_failed', { stage: loadLabel, message: String(error?.message || error).slice(0, 300), seconds: Math.round(performance.now() / 1000) });
-  stage('The game could not load', 100);
+  const message = String(error?.message || error);
+  // (three.js says "Error creating WebGL context." when the browser refuses one)
+  reason ??= /webgl/i.test(message) && /context|available/i.test(message) ? 'no_webgl' : 'error';
+  // (loaded: the error screen is no longer loading, so leaving it, or reloading with Try again, is not
+  // loading_left; load_failed counts these players)
+  loaded = true; loadState.loaded = true;
+  track('load_failed', { stage: loadLabel, reason, message: message.slice(0, 300), seconds: Math.round(performance.now() / 1000) });
+  stage(reason === 'no_webgl' ? 'This browser could not start 3D graphics' : 'The game could not load', 100);
   loading.classList.add('failed');
-  document.getElementById('loading-tip').textContent = 'Something went wrong while opening the farm. Reloading usually fixes it.';
+  document.getElementById('loading-tip').textContent = reason === 'no_webgl'
+    ? 'Second Growth needs 3D graphics, and they are switched off or blocked here. In Chrome, open Settings, then System, turn on "Use graphics acceleration when available" and restart Chrome. School and work computers often block 3D graphics; if yours does, try a home computer.'
+    : 'Something went wrong while opening the farm. Reloading usually fixes it.';
   loadingRetry.classList.remove('hidden');
   loadingRetry.addEventListener('click', () => location.reload(), { once: true });
 }

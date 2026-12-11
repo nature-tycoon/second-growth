@@ -1,6 +1,6 @@
 // Headless check of the session-replay sample in js/analytics.js (docs/posthog-player-perf.md, "Replays"):
 // only first visits on computers can be picked, a pick records only once PostHog has loaded, and any sign
-// of strain (slow perf_sample, a step down in quality, a strain notice) or three minutes stops it.
+// of strain (slow perf_sample, a step down in quality, a strain notice) or four minutes stops it.
 // Runs js/analytics.js against a fake PostHog; nothing is sent anywhere.
 // Usage: node tools/replay-sample-check.mjs
 import assert from 'node:assert/strict';
@@ -63,13 +63,13 @@ const events = log => log.map(e => e[0]);
   assert.equal(ps.length, 2, 'perf_sample itself is still sent');
 }
 
-// Three minutes on, it stops by itself.
+// Four minutes on, it stops by itself (from the loading screen, so the film fits in).
 {
   const { A, log, fake, load } = await fresh();
   sessionStorage.setItem('sg-replay', '1'); load();
   A.maybeReplay({ firstVisit: true, touch: false, weak: false });
   const t = timers.at(-1);
-  assert.equal(t.ms, 180000);
+  assert.equal(t.ms, 240000);
   t.fn();
   assert.equal(fake.recording, false);
   assert.equal(log.at(-1)[1].reason, 'time');
@@ -116,7 +116,7 @@ for (const opts of [{ firstVisit: true, touch: true, weak: false }, { firstVisit
   assert.equal(fake.registered.replay_group, 'control');
 }
 
-// About one in five tabs is picked.
+// About four tabs in five are picked; the rest are the control.
 {
   let picked = 0;
   for (let i = 0; i < 200; i++) {
@@ -125,7 +125,7 @@ for (const opts of [{ firstVisit: true, touch: true, weak: false }, { firstVisit
     load(); A.maybeReplay({ firstVisit: true, touch: false, weak: false });
     if (fake.recording) picked++;
   }
-  assert.ok(picked > 20 && picked < 65, `about a fifth picked (${picked} of 200)`);
+  assert.ok(picked > 140 && picked < 185, `about four in five picked (${picked} of 200)`);
 }
 
 console.log('replay-sample-check: ok');
