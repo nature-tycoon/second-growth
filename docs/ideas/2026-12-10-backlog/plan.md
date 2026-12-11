@@ -18,7 +18,7 @@ Sessions 1–8 as proposed, plus: brush preview with a box to switch it off, "Ab
 
 | # | Title | Ideas | Model | Size | Status |
 |---|---|---|---|---|---|
-| 1 | Small nest items | Feather/fur rings 15–20 days; duck broods drawn up to 8; Sussex storks nest on big snags | sonnet | S | |
+| 1 | Small nest items | Feather/fur rings 15–20 days; duck broods drawn up to 8; Sussex storks nest on big snags | sonnet | S | done |
 | 2 | Real recordings | Elephant calls minutes apart + low rumble + better clip; waterfall bed; dipper song | sonnet | S | |
 | 3 | Field guide links and About this place | Wikipedia link + IUCN status per species; About this place block in the Report | opus | M | |
 | 4 | Brush preview | Green/red preview under the brush before the first stroke of a mix; Settings checkbox to turn it off | opus | M | |
