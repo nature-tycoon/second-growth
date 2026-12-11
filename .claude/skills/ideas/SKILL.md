@@ -34,6 +34,13 @@ Right-size each session:
 - Model: `sonnet` for data tuning, copy, small UI and website changes; default (Opus) for new behavior, rendering, anything design-heavy, and bugs that came back ("again", "still"). Don't downgrade to save tokens where it risks a bug (Cole, 2026-11-19): save tokens by routing check output to `checker`, not by picking a weaker model for the thinking.
 - Sessions that touch water, terrain, movement, save/load or more than one subsystem run `regression-reviewer` on the plan and on the diff before committing (say so in the brief).
 
+Looks (animal models, plants, anything judged by eye; [0069](../../../docs/decisions/0069-animal-model-reviews.md), after three model passes went wrong):
+
+- Write what the real thing looks like, never a number to hit. Quote Cole's words, and name the opposite fault to avoid ("fuller thighs, without making the body stubby").
+- A session changing a shared builder pictures every species it reaches, with three versions: before the pass, last approved, new.
+- For anything Cole has flagged twice, the brief says: make one change, end the turn with a side and a 3/4 picture, and wait for Cole in that session.
+- Questions that change the look go to Cole as questions, never as "accepted unless you object". `animal-body-check` must pass, and its baseline is updated only after Cole has seen the pictures.
+
 Order:
 
 - Sessions run **one at a time** in this checkout on one batch branch `claude/ideas-<slug>` (create it from `main`; check `git status` first and tell Cole about other agents' work). Sequential means later sessions build on earlier commits and nothing conflicts.
