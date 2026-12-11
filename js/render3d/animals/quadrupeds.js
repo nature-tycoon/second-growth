@@ -216,10 +216,10 @@ function cattle(s, L, H0, leg0, by0) {
   // rows), never a round skull with a muzzle joined on, which read as a dog's (model-pass-2 s7): the poll
   // where the old skull's top was, the face hanging down about 56 degrees, as photographed; a zebu's a
   // little longer and bowed (roman). Eyes, ears, horns and nose are placed on that frame.
-  const F = !bison && horseFrame({ P: [L * 0.67, by + H * (NECK_TOP + (lyre ? 0.12 : zebu ? 0 : 0.08))], ang: -0.98, Lh: H * (zebu ? 0.8 : 0.74), profile: cattleHead(zebu ? 0.025 : 0) }); // (the face's length stays: a shorter one (horseFrame's muzzle 0.88) read gentler but no longer reached the grass without the Tauros' forelegs dropping, muzzle-reach-check)
+  const F = !bison && horseFrame({ P: [L * 0.58, by + H * (NECK_TOP + (lyre ? 0.12 : zebu ? 0 : 0.08))], ang: -0.98, Lh: H * (zebu ? 0.8 : 0.74), profile: cattleHead(zebu ? 0.025 : 0) }); // (the face's length stays: a shorter one (horseFrame's muzzle 0.88) read gentler but no longer reached the grass without the Tauros' forelegs dropping, muzzle-reach-check)
   const fit = F ? cowHead(s, H, F, coat, mbase, ring) : {};
   return {
-    tuck: bison ? 0.1 : 0.2, bodyFine: zebu ? (m => m.close ? 1 : false) : undefined, /* (a herd of up to 48: the usual trunk as light as the old buffalo build's) */ keel: s.dewlap ? 0.12 + 0.12 * s.dewlap : 0.12, sag: 0, flatBack: bison ? 0 : 0.45, coat, fine: true,
+    tuck: bison ? 0.1 : 0.2, front: bison ? 0.45 : 0.475, brisket: bison ? 0 : 0.4, /* (model-pass-3 s9, Cole: the chest a little forward so the trunk forms round the neck's root, its front below the neck one straight slope down to the brisket, never a round bulge) */ bodyFine: zebu ? (m => m.close ? 1 : false) : undefined, /* (a herd of up to 48: the usual trunk as light as the old buffalo build's) */ keel: s.dewlap ? 0.12 + 0.12 * s.dewlap : 0.12, sag: 0, flatBack: bison ? 0 : 0.45, coat, fine: true,
     H, leg, wide: bison ? 1.1 : lyre ? 0.95 : 1.02, hip: bison ? 0.14 : lyre ? 0.04 : 0.02, shoulder: bison ? 0.06 : 0.04,
     chest: bison ? 1.15 : 1.02, haunch: bison ? 0.72 : 0.98, hump: bison ? 0.32 : lyre ? (s.withers ?? 0.06) : 0, rumpW: bison ? 0.78 : 1,
     lump: s.lump ?? 0, lumpAt: 0.72, // (a zebu's hump over the shoulders, just behind the neck's root)
@@ -270,24 +270,29 @@ function cattle(s, L, H0, leg0, by0) {
   };
 }
 
-// A cow's neck (model-pass-3 s8; Cole: "a full head that sits on a neck, not a head that is shoved into a
-// neck ... the neck too short", and "the back sits above the head and neck ... like a hump"). It leaves the
-// shoulders as the trunk's own section there (so no ridge where it starts), its top running on from the
-// withers and rising a little to the poll, and ends at the back of the skull behind the jaw, so the jowl and
-// jaw stand clear of it and the head sits on the neck, carried forward of the chest (the poll at L * 0.67).
-// The s5 neck ran into the middle of the jowl from low in the chest, so the head looked pushed into it and
-// the trunk's front stood over both. dw: a zebu's dewlap, the rings deeper below with their top kept.
+// A cow's neck (model-pass-3 s8, reworked in s9). s8 (Cole: "a full head that sits on a neck, not a head that
+// is shoved into a neck ... the neck too short", and "the back sits above the head and neck ... like a hump")
+// carried the head forward of the chest at the withers' height, with the neck leaving the shoulders as the
+// trunk's own section there (so no ridge where it starts). But it narrowed to a stub at the back of the skull,
+// so with the poll at L * 0.67 it read as a long stalk with the head set on its tip (s9, Cole: "super long and
+// it looks like the head is just placed on the end"). A cow's neck is short and deep: where it meets the head
+// it is nearly as deep as the head from the poll to the jaw's angle, the jowl's lower edge lies over it and
+// the throat runs on from there, down and back into the brisket, so head and neck read as one mass with the
+// head hanging forward and down from it. So: the poll back to L * 0.58 (cattle's builder), the rings laid
+// between the top line (withers to poll) and the throat line (brisket to the jowl's lower edge), the last
+// one inside the back of the head. dw: a zebu's dewlap, the rings deeper below with their top kept.
 // F: horseFrame (t along the face, b behind its front line). Shares of H and Lh, tuned by eye.
 function cattleNeck(F, L, H, by, dw, topAt = NECK_TOP, thick = 1) {
   const Lh = F.Lh, top = by + H * topAt; // (topAt: where the neck's top leaves the back, a share of the depth over the trunk's middle: a zebu's lower, in front of its hump; thick: the neck's depth and width, a buffalo's heavier)
-  // (rings: centre and [half depth, half width]; the root's top on the withers' line, the end at the back of the skull, behind the jaw)
-  const end = F.at(0.08, 0.32), near = F.at(0.0, 0.66), rise = (near[1] + Lh * 0.34 - top) / 2; // (the neck's top line rising from the withers to the poll)
-  const ring = (x, t, d, w) => [[x, t - d], [d, w]]; // (at x, its top at t, half depth d, half width w)
+  const poll = F.at(0, 0), jowl = F.at(0.3, 0.55), inner = F.at(0.12, 0.28); // (the jowl's lower back corner: the throat line runs on from it)
+  // (rings: centre and [half depth, half width], from a top and a bottom line; thick deepens them below, the top kept)
+  const ring = (x, t, b, w) => { const d = (t - b) / 2 * thick; return [[x, t - d], [d, w * thick]]; };
+  const x0 = L * 0.2, x2 = jowl[0] - H * 0.06, x1 = (x0 + x2) / 2, t2 = poll[1] - H * 0.03, b2 = jowl[1];
   const rings = [
-    ring(L * 0.2, top - H * 0.02, H * 0.46 * thick, H * 0.36 * thick), // (the trunk's own section there, a little inside it, so the neck leaves the shoulders with no ridge)
-    ring((L * 0.2 + near[0]) / 2, top + rise * 0.8, H * 0.3 * thick, H * 0.28 * thick),
-    [[near[0], near[1]], [Lh * 0.34 * thick, Lh * 0.28 * thick]],
-    [[end[0], end[1]], [Lh * 0.24 * thick, Lh * 0.2 * thick]],
+    ring(x0, top - H * 0.02, top - H * 0.94, H * 0.36), // (the trunk's own section there, a little inside it, so the neck leaves the shoulders with no ridge)
+    ring(x1, (top + t2) / 2 - H * 0.03, b2 - (x2 - x1) * 1.0, H * 0.25), // (the throat line running down and back at about 45 degrees into the brisket)
+    ring(x2, t2, b2, Lh * 0.25), // (just behind the head: as deep as the head from the poll to the jowl's lower edge)
+    [[inner[0], inner[1]], [Lh * 0.22 * thick, Lh * 0.24 * thick]], // (inside the back of the head, the jaw's back edge lying over the neck)
   ];
   const up = [0.3, 0.55, 0.4, 0]; // (a zebu's dewlap: the rings deeper below by this share of the neck's radius, the top kept)
   const r = H * 0.31;

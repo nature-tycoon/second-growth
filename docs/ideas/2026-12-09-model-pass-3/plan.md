@@ -47,4 +47,4 @@ Rule for every session: side, 3/4 rear and 3/4 front before/after for every spec
 
 | # | Session | Builds | Model | Size | Status |
 |---|---|---|---|---|---|
-| 9 | Cattle neck, with Cole | Short, deep neck the head flows into; head back near s5's reach; s8's whole head and level back kept; checked with Cole step by step | Opus | M | [ ] |
+| 9 | Cattle neck, with Cole | Short, deep neck the head flows into; head back near s5's reach; s8's whole head and level back kept; checked with Cole step by step | Opus | M | [x] |
