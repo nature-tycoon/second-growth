@@ -79,6 +79,16 @@ export function probeGpu() {
   } catch (e) { return null; }
 }
 
+// Whether this browser gives a page a WebGL 2 context at all (three.js needs one). False where 3D
+// graphics are switched off or blocked, as on many managed school Chromebooks.
+export function webgl2Available() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch (e) { return false; }
+}
+
 // How long the graphics chip takes to draw a frame (the shadow map and the view), from a timer
 // query on every `every`th frame. The result is read a few frames later, once the chip has
 // finished, so the timing never makes the processor wait. Browsers without the timer extension

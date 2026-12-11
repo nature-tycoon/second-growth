@@ -13,7 +13,7 @@ Dashboard: **Player drop-off**, https://us.posthog.com/project/630638/dashboard/
 | Step | Event | Since |
 | --- | --- | --- |
 | Opens the page | `$pageview` (PostHog's own) | start |
-| Loading | `game_loaded { load_ms, steps, map, quality, gpu, first_visit }`; left: `loading_left { stage, seconds }`; broken: `load_failed`, `webgl_context_lost`; **died**: `page_crashed { stage, map, seconds, minutes_ago }` | `first_visit` and `page_crashed` 2026-11-27 |
+| Loading | `game_loaded { load_ms, steps, map, quality, gpu, first_visit }`; left: `loading_left { stage, seconds }` (not sent from the error screen: Try again's reloads were counted as leaving until 2026-12-10); broken: `load_failed { stage, reason: no_webgl|error, message }` (`no_webgl`: 3D graphics off or blocked, caught before the landscape is built), `webgl_context_lost`; **died**: `page_crashed { stage, map, seconds, minutes_ago }` | `first_visit` and `page_crashed` 2026-11-27 |
 | Intro film (first visit) | `intro_started`, `intro_skipped`, `intro_finished`, `intro_failed`, `intro_not_offered` | 2026-11-23/24 |
 | Game starts | `game_start { mode, map, first_visit? }` (`mode: 'continue'` for a return) | start |
 | First animal | `first_animal_seen { seconds, species, beyond_fence? }` (first visit) | 2026-11-21 |
@@ -27,7 +27,7 @@ Dashboard: **Player drop-off**, https://us.posthog.com/project/630638/dashboard/
 | Panels | `panel_opened { panel }`, `panel_closed { panel, seconds }` | start / 2026-11-09 |
 | Leaving | `went_idle` (4 min untouched), `game_left { reason, active_minutes, session_minutes, ..., open_panel, last_panel, opening_stage, last_tool, first_visit, fps_band, quality, fps }` | where-fields 2026-11-27 |
 | Coming back | a later `game_start` from the same person (Retention tile) | start |
-| Session replay (sample) | `replay_started` and `replay_stopped { reason: time\|strain\|..., seconds }` for the one in five first visits on a computer picked to record (`replay_group: recorded\|control` registered on every such visit); recording stops at 3 minutes or any sign of strain (`maybeReplay`, js/analytics.js; `replay-sample-check`) | 2026-12-06 |
+| Session replay (sample) | `replay_started` and `replay_stopped { reason: time\|strain\|..., seconds }` for the four in five first visits on a computer picked to record, from the loading screen (`replay_group: recorded\|control` registered on every such visit); recording stops at 4 minutes or any sign of strain (`maybeReplay`, js/analytics.js; `replay-sample-check`) | 2026-12-06 |
 
 "Active" time counts seconds with the tab visible and an input in the last two minutes.
 `fps_band`: `under_15`, `15_25`, `25_40`, `40_up` (the last sample's frame rate; read against the

@@ -82,13 +82,16 @@ export function initAnalytics() {
 
 export const analyticsReady = () => !!P();
 
-// ---- Session replays for a small sample (docs/posthog-player-perf.md, "Replays"). Only a first visit
-// on a computer (not a touch screen, not a chip judged weak) can be picked, one in REPLAY_SHARE, decided
-// once per tab. Recording stops after REPLAY_MAX_MS, or the moment the game shows any sign of strain:
+// ---- Session replays for most first visits (docs/posthog-player-perf.md, "Replays"). Only a first visit
+// on a computer (not a touch screen, not a chip judged weak) can be picked, REPLAY_SHARE of them, decided
+// once per tab; the rest stay unrecorded as the control. Picked from the loading screen (main.js), so a
+// player who gives up while it loads is on film too. Recording stops after REPLAY_MAX_MS, or the moment
+// the game shows any sign of strain:
 // a perf_sample under 90% of its frame cap or with over 10% slow frames, an automatic step down in
 // quality, or a software-drawing, battery, quality or lost-view notice. Every eligible session carries
 // replay_group (recorded or control), so perf_sample can show recorded sessions run as well as the rest.
-const REPLAY_SHARE = 0.2, REPLAY_MAX_MS = 3 * 60 * 1000;
+// (0.2 until 2026-12-10: about one recording a week at our traffic, too few to learn from)
+const REPLAY_SHARE = 0.8, REPLAY_MAX_MS = 4 * 60 * 1000;
 const STRAIN = new Set(['software_render_notice', 'battery_hint', 'quality_hint', 'webgl_context_lost']);
 let libLoaded = false, replayWanted = false, replay = null; // replay: { t0, timer } while recording
 function replayPicked() {
@@ -98,7 +101,7 @@ function replayPicked() {
     return v === '1';
   } catch (e) { return false; }
 }
-// Called once the farm is drawn (main.js, with game_loaded).
+// Called on the loading screen, as soon as analytics has started (main.js).
 export function maybeReplay({ firstVisit, touch, weak }) {
   const ph = P();
   if (!ph || !firstVisit || touch || weak) return;
