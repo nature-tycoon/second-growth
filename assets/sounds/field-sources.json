@@ -952,25 +952,38 @@
     "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC. Derived clips retain the source license."
   },
   "asian-elephant": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Elephant_voice_-_trumpeting.ogg",
-    "source": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
-    "by": "தகவலுழவன்",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "description": "Asian elephant (Elephas maximus) trumpeting; source identified on Wikimedia Commons.",
-    "title": "Elephant voice - trumpeting.ogg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Asian-elephants-%28Elephas-maximus%29-reassure-others-in-distress-peerj-02-278-s001.ogv",
+    "source": "https://commons.wikimedia.org/wiki/File:Asian-elephants-(Elephas-maximus)-reassure-others-in-distress-peerj-02-278-s001.ogv",
+    "by": "Joshua Plotnik and Frans de Waal (PeerJ 2:e278)",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "description": "Supplemental Movie 1: Asian elephants (Elephas maximus) in Thailand; one rumbles and roars, another rumbles in answer. Two roars and one low rumble cut from the soundtrack.",
+    "title": "Asian elephants reassure others in distress (Supplemental Movie 1).ogv",
     "clips": [
       {
-        "name": "field-asian-elephant-1",
-        "offset": 0,
-        "duration": 1.35,
-        "bytes": 17501
+        "name": "field-asian-elephant-2",
+        "offset": 1.35,
+        "duration": 4,
+        "bytes": 31467
+      },
+      {
+        "name": "field-asian-elephant-3",
+        "offset": 7.75,
+        "duration": 3.1,
+        "bytes": 26160
+      },
+      {
+        "name": "field-asian-elephant-rumble",
+        "offset": 36.7,
+        "duration": 6,
+        "bytes": 45561
       }
     ],
-    "bitrate": "96k",
-    "size": 18502,
-    "sha256": "e5f3120e5eaca87cc080bbf57bd185c96d52fd0f63cc1dfe33228c8bfa29f3bc",
-    "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as 96 kbps mono AAC. Derived clips retain the source license."
+    "highpass": 30,
+    "bitrate": "56k",
+    "size": 5654734,
+    "sha256": "cbf9c567a69ae08c028c5335f83af1a080f55e66056df6df64425996d73fa035",
+    "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC (decoded and cut in Chrome, encoded with macOS afconvert). Derived clips retain the source license."
   },
   "african-elephant": {
     "url": "https://journals.plos.org/plosone/article/file?type=supplementary&id=10.1371/journal.pone.0177411.s010",
@@ -1461,5 +1474,56 @@
     "sha256": "e3f8272ee999aff5d54b8fe7f0cc58ca5d4e0468244a3200edee50453882fa1f",
     "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC. Derived clips retain the source license.",
     "usedBy": "the intro film (tools/intro-film-shots.mjs SOUND); not in any map's soundscape"
+  },
+  "american-dipper": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Yellowstone_sound_library_-_American_Dipper_%26_Canada_Geese_-_001.mp3",
+    "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Dipper_%26_Canada_Geese_-_001.mp3",
+    "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett, Yellowstone sound library",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "description": "American dipper (Cinclus mexicanus) singing beside a river. Cut from the stretch after the geese stop; high-passed above the water.",
+    "title": "Yellowstone sound library - American Dipper & Canada Geese - 001.mp3",
+    "clips": [
+      {
+        "name": "field-american-dipper-1",
+        "offset": 22.6,
+        "duration": 5.4,
+        "bytes": 42112
+      },
+      {
+        "name": "field-american-dipper-2",
+        "offset": 29.5,
+        "duration": 5.4,
+        "bytes": 42088
+      }
+    ],
+    "highpass": 1300,
+    "size": 1046318,
+    "sha256": "c0110a513e4f2988807c16db5deea2b5ce9ae541fd1368797c78b9ab87201d91",
+    "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC (decoded and cut in Chrome, encoded with macOS afconvert). Derived clips retain the source license.",
+    "bitrate": "56k"
+  },
+  "bed-waterfall": {
+    "url": "https://cdn.freesound.org/previews/872/872739_19205925-hq.mp3",
+    "source": "https://freesound.org/people/SignatureSoundsOrg/sounds/872739/",
+    "by": "SignatureSoundsOrg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "description": "Waterfall above Risan, Montenegro (Freesound's public high-quality preview; the original needs a sign-in).",
+    "title": "Waterfall_Above_Risan_Montenegro",
+    "clips": [
+      {
+        "name": "field-bed-waterfall-1",
+        "offset": 20,
+        "duration": 8,
+        "bytes": 52807
+      }
+    ],
+    "highpass": 50,
+    "loop": true,
+    "size": 1481088,
+    "sha256": "86ab0af2912de2b0735fcb1c35980d230dfa56d39db3a8c624060da5aa83b226",
+    "modified": "Trimmed, high-pass filtered, loudness normalized and encoded as mono AAC. Playback removes codec edges and joins a seamless equal-power loop after decoding. Derived clips retain the source license.",
+    "bitrate": "48k"
   }
 }

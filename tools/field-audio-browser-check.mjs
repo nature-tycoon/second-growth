@@ -54,8 +54,8 @@ try {
       return rows;
     } finally {await ctx.close();}
   })()`,60000);
-  assert.equal(loops.length,6);
-  console.log('All six continuous recordings loop for three passes without restart gaps, seam clicks or abrupt level changes.');
+  assert.equal(loops.length,7);
+  console.log('All seven continuous recordings loop for three passes without restart gaps, seam clicks or abrupt level changes.');
   const rain = await b.evaluate(`(async () => {
     const { Music }=await import('/js/audio/music.js');
     const { createRainSource }=await import('/js/audio/rain.js');
@@ -116,8 +116,8 @@ try {
     }
     await ctx.close();return rows;
   })()`, 60000);
-  assert.equal(new Set(runtime.map(r => r.map)).size, 7);
-  console.log(`${runtime.length} mapped voices rendered through the game's gain/filter path on all seven maps; no clipping, silence or per-call node leaks.`);
+  assert.equal(new Set(runtime.map(r => r.map)).size, 8);
+  console.log(`${runtime.length} mapped voices rendered through the game's gain/filter path on all eight maps; no clipping, silence or per-call node leaks.`);
   // Keep this audio check light on the shared Mac; rendering speed is not under test.
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `
     if(location.pathname==='/') {
@@ -177,9 +177,9 @@ try {
       return rows;
     } finally { ui.frame=frame; }
   })()`, 45000);
-  assert.equal(transitions.length, 7);
+  assert.equal(transitions.length, 8);
   assert.ok(transitions.at(-1).beds >= 3);
-  console.log('Real game audio unlock, live audio transitions for seven maps, lazy bed loading and mute passed.');
+  console.log('Real game audio unlock, live audio transitions for eight maps, lazy bed loading and mute passed.');
   // Exercise the actual UI reload path. Direct setLand transitions alone miss the
   // missing start() on the new page, which used to require mute/unmute to wake it.
   await b.evaluate(`(async()=>{

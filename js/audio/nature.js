@@ -8,15 +8,16 @@ export const PROMINENT_CALLS = {
   moo: { first: [1, 3], repeat: [12, 22], duration: 2.5 },
   lion: { first: [2, 4], repeat: [25, 40], duration: 8.5 },
   hyena: { first: [1, 3], repeat: [16, 28], duration: 4.5 },
-  elephant: { first: [2, 5], repeat: [35, 65], duration: 5.5 },
+  // (elephants are mostly quiet: minutes apart, and `rest` holds even if the camera leaves and comes back)
+  elephant: { first: [2, 5], repeat: [150, 300], rest: 150, duration: 5.5 },
   tiger: { first: [3, 6], repeat: [40, 75], duration: 1.6 },
 };
 // Seconds a bird species rests after a phrase before it can call again, so a map with few
 // recorded birds doesn't loop one voice. A lilac-breasted roller calls now and then, not on repeat.
-export const BIRD_REST = { roller: [60, 120] };
+export const BIRD_REST = { roller: [60, 120], dipper: [30, 70] };
 export const DEFAULT_BIRD_REST = [6, 14];
 export const SOUNDSCAPES = {
-  pnw: { birds: { robin: 'robin', wren: 'wren', thrush: 'thrush', meadowlark: 'meadowlark', jay: 'jay', kingfisher: 'rattle' },
+  pnw: { birds: { robin: 'robin', wren: 'wren', thrush: 'thrush', meadowlark: 'meadowlark', jay: 'jay', kingfisher: 'rattle', dipper: 'song' },
     seasons: [1, 0.8, 0.35, 0.22], insects: [0, 0.003, 0.001, 0],
     calls: [['treefrog', 'frog', 'wetNight', 0.4, [0, 1, 2, 11]], ['owl', 'owl', 'night', 0.035], ['woodpecker', 'drum', 'day', 0.025]] },
   atlanta: { birds: { cardinal: 'cardinal', wren: 'carolinaWren', chickadee: 'chickadee', bluebird: 'bluebird', goldfinch: 'goldfinch' },

@@ -181,6 +181,16 @@ check('Elephant and tiger calls start within six seconds, leave quiet gaps and s
     assert(heard[1][1] - heard[0][1] >= 6, 'Tiger waits until the elephant recording finishes');
   } finally { Math.random = random; }
 });
+check('Elephants call minutes apart, even if the camera leaves and comes back', () => {
+  const m = new Music(); m.ctx = { currentTime: 0 }; m.land = land('sumatra', { present: ['gajah'] });
+  const heard = []; m.elephant = () => { heard.push(m.ctx.currentTime); return 6.5; };
+  for (let s = 0; s <= 3600; s++) {
+    m.land.present = m.land.callPresent = s % 40 < 30 ? ['gajah'] : [];
+    m.ctx.currentTime = s; m.calls(0.25);
+  }
+  assert(heard.length >= 10, `${heard.length} calls in an hour`);
+  for (let i = 1; i < heard.length; i++) assert(heard[i] - heard[i - 1] >= 150, 'at least two and a half minutes apart');
+});
 check('Prominent calls happen promptly even when random chance would never fire', () => {
   const random = Math.random; Math.random = () => 0.999;
   try {

@@ -1,7 +1,8 @@
 // Rebuild field-recording clips without ffmpeg (tools/prepare-field-audio.py needs it): Chrome decodes
 // the original (Ogg, MP3, ...) and trims, high-passes, levels and fades it, the same recipe as the
 // Python tool (60 Hz high-pass; about -23 dB loudness over the loud frames, peaks under -3 dBFS;
-// 40 ms fade in, 80 ms out; 32 kHz mono), then macOS's afconvert encodes 80 kbps AAC (.m4a).
+// 40 ms fade in, 80 ms out; 32 kHz mono; a loop bed: -17 dB, peaks under -6, no fades), then macOS's
+// afconvert encodes AAC at the source's bitrate, 80 kbps by default (.m4a).
 // Offsets, durations and the source's hash come from assets/sounds/field-sources.json; the original
 // must already be in the cache as <id><its url's extension> (download it only with Cole's OK, decision
 // 0002). Writes assets/sounds/<clip>.m4a and each clip's bytes back to field-sources.json.
@@ -34,8 +35,8 @@ try {
         const d=(await ctx.startRendering()).getChannelData(0);
         const n=3200,fr=[];for(let i=0;i+n<=d.length;i+=n){let e=0;for(let j=i;j<i+n;j++)e+=d[j]*d[j];fr.push(e/n)}
         const top=Math.max(...fr),gated=fr.filter(e=>e>top/100),rms=Math.sqrt(gated.reduce((a,b)=>a+b,0)/gated.length);
-        let g=Math.pow(10,-23/20)/rms,peak=0;for(const v of d)peak=Math.max(peak,Math.abs(v));g=Math.min(g,Math.pow(10,-3/20)/peak);
-        const fin=Math.round(.04*R),fout=Math.round(.08*R),pcm=new Int16Array(d.length);
+        let g=Math.pow(10,${s.loop ? -17 : -23}/20)/rms,peak=0;for(const v of d)peak=Math.max(peak,Math.abs(v));g=Math.min(g,Math.pow(10,${s.loop ? -6 : -3}/20)/peak);
+        const fin=${s.loop ? 1 : 'Math.round(.04*R)'},fout=${s.loop ? 1 : 'Math.round(.08*R)'},pcm=new Int16Array(d.length);
         for(let i=0;i<d.length;i++){const f=Math.min(1,i/fin,(d.length-1-i)/fout);pcm[i]=Math.max(-32767,Math.min(32767,Math.round(d[i]*g*f*32767)))}
         const bytes=new Uint8Array(pcm.buffer);let t='';for(let i=0;i<bytes.length;i+=32768)t+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(t);})()`);
       const pcm = Buffer.from(b64, 'base64'), h = Buffer.alloc(44);
@@ -43,7 +44,7 @@ try {
       h.writeUInt32LE(32000, 24); h.writeUInt32LE(64000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
       const wav = join(work, clip.name + '.wav'), out = join(projectRoot, 'assets/sounds', clip.name + '.m4a');
       await writeFile(wav, Buffer.concat([h, pcm]));
-      execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '80000', '-c', '1', wav, out]);
+      execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', String(parseInt(s.bitrate || '80k') * 1000), '-c', '1', wav, out]);
       clip.bytes = (await stat(out)).size;
       console.log(`${clip.name}: ${clip.bytes} bytes`);
     }
