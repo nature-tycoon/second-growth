@@ -262,4 +262,4 @@ Cole says the animal looks right. Then: pictures (before/after, the eight views)
 a short record of what changed and why (and what Cole rejected, so it isn't tried again), one commit
 with your hunks only, and any new `quadruped()` option noted in 0018's rules.
 
-When a model change is kept, recapture its field guide portrait for the website: `nice -n 15 node tools/capture-field-guide.mjs --only=<slug>` (see docs/website-notes.md).
+When a model change ships to main, recapture the website's field guide portraits: the whole set, `nice -n 15 node tools/capture-field-guide.mjs` (a few minutes; not `--only`, which stamps the whole file with the new revision and hides how old the rest are; docs/website-notes.md), then `node tools/website-check.mjs`. Three model passes shipped in December 2026 without it.
