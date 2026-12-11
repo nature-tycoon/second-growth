@@ -29,7 +29,8 @@ import { trait, NEST_TYPES } from '../data/animal-kinds.js';
 import { isMale, preyFor } from '../data/animals.js';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, F, isWater, lifeAge } from '../config.js';
 import { passable } from './animal-terrain.js';
-import { treeTrunk, shrubSpot } from './ground-obstacles.js';
+import { treeTrunk, shrubSpot, snagPose, snagTop } from './ground-obstacles.js';
+import { visibleLevel } from './waterline.js';
 import { simRandom } from './sim-random.js';
 import { hold, flyTo, nearby, isBird, birdAlarm } from './bird-behavior.js';
 import { huntHunger } from '../data/animal-activity.js';
@@ -83,13 +84,24 @@ export function nestPhase(nest, t) {
   return u < 1 ? { phase: 'empty', u } : null;
 }
 
+// A big snag, for a platform on its broken top (trait snagNest: Sussex's white storks nest on dead
+// oaks): the dead wood of a big tree (or one the map or player put there), not a storm's stub or
+// rotted short, with no grown tree sharing the tile.
+const BIG_TREE_M = 25, BIG_SNAG = 0.75; // (the dead tree's height in metres; the least of snagPose's height)
+export const onSnag = (w, i) => w.feature[i] === F.SNAG && !(w.tree[i] && w.treeG[i] > 0.5);
+function bigSnag(w, i) {
+  if (!onSnag(w, i)) return false;
+  const wood = w.catalog.plants[w.deadwoodId[i]];
+  return (!wood || wood.heightM >= BIG_TREE_M) && snagPose(w, i % w.w, i / w.w | 0, i)[2] >= BIG_SNAG;
+}
+
 // Where a nest of this type can go.
 export function nestSiteOk(w, i, type, def) {
   if (i < 0 || w.fire[i]) return false;
   const dry = !isWater(w.terrain[i]) && w.struct[i] < 0;
   switch (type) {
     case 'hole': return w.feature[i] === F.NESTBOX || w.feature[i] === F.SNAG || w.tree[i] && w.treeG[i] > 0.85;
-    case 'platform': return w.tree[i] && w.treeG[i] > 0.85 && !!treeTrunk(w, i % w.w, i / w.w | 0);
+    case 'platform': return w.tree[i] && w.treeG[i] > 0.85 && !!treeTrunk(w, i % w.w, i / w.w | 0) || !!trait(def, 'snagNest') && bigSnag(w, i);
     case 'ground': return dry && !w.tree[i] && w.feature[i] !== F.SNAG && w.feature[i] !== F.NESTBOX &&
       (!(trait(def, 'floats') || trait(def, 'wades')) || w.distWater[i] <= 3);
     case 'bank': return dry && w.distWater[i] === 1 && !w.tree[i];
@@ -106,7 +118,13 @@ export function nester(game, a, def) {
 // Where on the tile the bird stands at its nest: just off a tree's trunk for a cup (in a fork) or a
 // hole (on the bark), on the trunk's top for a platform, a little off the middle on the ground.
 function nestSpot(w, i, type, side, slot = 0) {
-  const x = i % w.w, y = i / w.w | 0, t = w.tree[i] && treeTrunk(w, x, y);
+  const x = i % w.w, y = i / w.w | 0;
+  if (type === 'platform' && onSnag(w, i)) { // (on the snag's broken top, kept on its tile: atNest)
+    const bank = !isWater(w.terrain[i]) && w.distWater[i] <= 2 && visibleLevel(w, x, y) != null; // (as flora.js stands it)
+    const [sx, sy] = snagTop(w, x, y, i, bank);
+    return [Math.min(x + 0.96, Math.max(x + 0.04, sx)), Math.min(y + 0.96, Math.max(y + 0.04, sy))];
+  }
+  const t = w.tree[i] && treeTrunk(w, x, y);
   if (t && (type === 'cup' || type === 'hole' || type === 'platform')) {
     const off = type === 'platform' ? colonyOff(slot) : t[2] + 0.1; // (render3d/bird-nests.js draws the cup here; chicks sit between it and the bark)
     // (a heronry's outer platform kept on its own tile: the bird is at its nest only there, atNest)
@@ -133,7 +151,9 @@ function makeNest(w, def, a, i, start, slot = null) {
   const type = nestType(def), side = slot != null ? (i * 0.7 + slot * 2.4) % (Math.PI * 2) : ((a.id * 2.399) % (Math.PI * 2));
   const [x, y] = nestSpot(w, i, type, side, slot || 0);
   const [l0, l1] = def.litter || [2, 3];
-  const nest = { i, type, start, x, y, side, n: Math.min(4, Math.max(1, l0 + (a.id % (l1 - l0 + 1)))) };
+  // (a duck's brood is drawn at 5-8 ducklings, as real broods are big; her litter, and births, are as before)
+  const n = trait(def, 'leadsBrood') ? 5 + a.id % 4 : Math.min(4, Math.max(1, l0 + (a.id % (l1 - l0 + 1))));
+  const nest = { i, type, start, x, y, side, n };
   if (slot != null) { nest.k = slot; nest.stay = COLONY_STAY; }
   return nest;
 }
@@ -154,7 +174,12 @@ function colonyTaken(wl, a, t) {
   }
   return taken;
 }
-const freeSlot = set => { for (let k = 0; k < COLONY_SLOTS; k++) if (!set?.has(k)) return k; return -1; };
+// (a tree holds COLONY_SLOTS platforms; a snag's broken top, one)
+const freeSlot = (w, taken, i) => {
+  const set = taken.get(i), most = onSnag(w, i) ? 1 : COLONY_SLOTS;
+  for (let k = 0; k < most; k++) if (!set?.has(k)) return k;
+  return -1;
+};
 // A few tall trees together (a stand to found a colony in).
 function tallStand(w, i) {
   const x = i % w.w, y = i / w.w | 0;
@@ -175,8 +200,8 @@ function colonySite(wl, a, ok, t) {
   const near = (i, j) => Math.abs(i % w.w - j % w.w) <= 2 && Math.abs((i / w.w | 0) - (j / w.w | 0)) <= 2;
   const size = i => { let n = 0; for (const [j, set] of taken) if (near(i, j)) n += set.size; return n; };
   const own = a.nest?.k != null ? a.nest.i : -1; // (last spring's platform: not the old breed-month perch, nestSite)
-  const ownOk = own >= 0 && ok(own) && freeSlot(taken.get(own)) >= 0;
-  if (ownOk && size(own) > 0) return [own, freeSlot(taken.get(own))];
+  const ownOk = own >= 0 && ok(own) && freeSlot(w, taken, own) >= 0;
+  if (ownOk && size(own) > 0) return [own, freeSlot(w, taken, own)];
   let best = -1, score = Infinity;
   for (const s of taken.keys()) {
     const sx = s % w.w, sy = s / w.w | 0;
@@ -185,17 +210,17 @@ function colonySite(wl, a, ok, t) {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
       if (!w.inb(sx + dx, sy + dy)) continue;
       const j = w.idx(sx + dx, sy + dy);
-      if (!ok(j) || freeSlot(taken.get(j)) < 0) continue;
+      if (!ok(j) || freeSlot(w, taken, j) < 0) continue;
       // (the bigger colony, then a tree that already has platforms, then beside them; a full tree is passed over)
       const v = -4 * big + Math.hypot(sx + dx + 0.5 - a.x, sy + dy + 0.5 - a.y) * 0.05 + (taken.has(j) ? 0 : 2) + simRandom();
       if (v < score) { score = v; best = j; }
     }
   }
-  if (best < 0 && ownOk) return [own, freeSlot(taken.get(own))];
-  const room = j => ok(j) && freeSlot(taken.get(j)) >= 0; // (never a fifth platform on a full tree)
-  if (best < 0) best = nearby(wl, a, j => room(j) && w.distWater[j] <= 8 && tallStand(w, j), 16);
+  if (best < 0 && ownOk) return [own, freeSlot(w, taken, own)];
+  const room = j => ok(j) && freeSlot(w, taken, j) >= 0; // (never a fifth platform on a full tree)
+  if (best < 0) best = nearby(wl, a, j => room(j) && w.distWater[j] <= 8 && (tallStand(w, j) || onSnag(w, j)), 16); // (or a big snag, if it nests on them)
   if (best < 0) best = nearby(wl, a, room);
-  return best < 0 ? null : [best, freeSlot(taken.get(best))];
+  return best < 0 ? null : [best, freeSlot(w, taken, best)];
 }
 
 // A bird at its own nest (on the nest's tile).

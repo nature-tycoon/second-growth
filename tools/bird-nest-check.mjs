@@ -158,6 +158,39 @@ for (const [map, seed] of [['pnw', 7], ['weald', +(process.env.WEALD_SEED || 13)
   assert.ok(out.saveCopy && !out.saveCopy.same && out.saveCopy.equal, `${map}: a save shares the nest record`);
 }
 
+// A big snag takes a stork's platform (trait snagNest) and nobody else's; a duck's brood is 5-8.
+{
+  const { g } = grown('weald', 7, 0), w = g.world, wl = g.wildlife, { stork, heron, mallard } = g.catalog.animal;
+  const { F } = await import('../js/config.js');
+  const plant = key => g.catalog.plants.findIndex(p => p?.key === key);
+  const i = [...Array(w.n).keys()].find(j => !w.tree[j] && !w.feature[j] && w.struct[j] < 0 && !isWater(w.terrain[j]) && w.distWater[j] > 3 && w.distWater[j] <= 8);
+  Object.assign(w.feature, { [i]: F.SNAG }); w.featureAge[i] = 0; w.fall[i] = 0; w.deadwoodId[i] = plant('oak');
+  assert.ok(N.nestSiteOk(w, i, 'platform', stork), 'a dead oak takes no stork platform');
+  assert.ok(!N.nestSiteOk(w, i, 'platform', heron), 'a heron nests on a snag');
+  w.deadwoodId[i] = plant('birch');
+  assert.ok(!N.nestSiteOk(w, i, 'platform', stork), 'a dead birch is not a big snag');
+  w.deadwoodId[i] = plant('oak'); w.fall[i] = 1;
+  assert.ok(!N.nestSiteOk(w, i, 'platform', stork), "a storm's stub takes a stork platform");
+  w.fall[i] = 0;
+  // the stork builds there: one platform, on its tile
+  const hens = def => { for (;;) { const a = wl.spawn(def, i % w.w, i / w.w | 0, { silent: true }); if (!isMale(def, a)) return Object.assign(a, { juvenile: false, lag: 0, age: 20 * 120, hunger: 0 }); wl.agents.splice(wl.agents.indexOf(a), 1); } };
+  for (let k = 0; k < w.n; k++) if (k !== i) w.treeG[k] = Math.min(w.treeG[k], 0.5); // (no grown tree: the snag or nothing)
+  g.day = (g.day / 120 + 1 | 0) * 120 + N.nestMonth(stork) * DAYS_PER_MONTH; g.acc = 0;
+  while (g.month !== N.nestMonth(stork)) g.day += DAYS_PER_MONTH;
+  const a = hens(stork);
+  wl.suit[stork.index][i] = 1;
+  N.nestChoose(wl, a, stork);
+  assert.ok(a.nest && a.nest.i === i && a.nest.k === 0, 'the stork did not build on the snag');
+  assert.equal(w.idx(Math.floor(a.nest.x), Math.floor(a.nest.y)), i, 'the snag platform is off its tile');
+  const b = hens(stork); b.nest = null; b.nestSite = null;
+  N.nestChoose(wl, b, stork);
+  assert.ok(!b.nest || b.nest.i !== i, 'two platforms on one snag');
+  g.day += (N.nestMonth(mallard) - g.month + 12) % 12 * DAYS_PER_MONTH;
+  const d = hens(mallard);
+  N.nestChoose(wl, d, mallard);
+  assert.ok(d.nest && d.nest.n >= 5 && d.nest.n <= 8, `a mallard's brood drawn as ${d.nest?.n}`);
+}
+
 // A new decision mid-carry (a scare, a hunt or anything else goes through chooseTarget or bolt,
 // which clear a.bird and a.birdGoal) drops the load with the errand: nothing stays in the bill.
 {

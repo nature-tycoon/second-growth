@@ -274,6 +274,7 @@ export default function buildWealdAnimals(def) {
     // The white stork project (with Roy Dennis and the Durrell trust) brought storks to a Sussex rewilding from 2016;
     // in 2020 a pair hatched the first wild white storks in Britain for over 600 years.
     def({ key: 'stork', name: 'White stork', sci: 'Ciconia ciconia', group: 'Birds', move: 'fly', intro: 8000, minK: 1,
+      snagNest: true, // (and on the broken tops of dead oaks: sim/bird-nests.js)
       speed: 1.2, hr: 70, max: 8, groupSize: [2, 2], sources: [], mig: 0, breed: [1, 2], litter: [2, 4], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
       // they nest in the crowns of big old oaks (in Sussex they nest in dead and dying oaks)

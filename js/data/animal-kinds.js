@@ -35,6 +35,8 @@
 //                 her to water in a line, then swim close behind her (ducks; sim/bird-nests.js)
 //   colonial      a bird that nests in a colony: several stick platforms in one tall stand near
 //                 water, the same stand year after year (herons, egrets, storks; sim/bird-nests.js)
+//   snagNest      a platform nester that also builds on a big snag's top (Sussex white storks on dead
+//                 oaks; sim/bird-nests.js)
 //   flocks        a sociable bird, gathering with its own kind (bird-behavior.js)
 //   bathes        false: a bird that doesn't bathe in puddles and pools (bird-behavior.js)
 //   trunkFeed     a bird that forages on tree trunks, clinging upright, pecking and drumming
@@ -184,4 +186,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial dawnRoar';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar';

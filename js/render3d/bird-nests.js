@@ -27,7 +27,7 @@ import { treeHeight, treeLevel } from './tree-stature.js';
 import { treeTrunk, snagSpot, snagTop } from '../sim/ground-obstacles.js';
 import { leanShift } from '../sim/tree-lean.js';
 import { adultAnimalScale } from './animal-scale.js';
-import { nestPhase, calendar, HOLE_H, SIT, LEAVE } from '../sim/bird-nests.js';
+import { nestPhase, calendar, onSnag, HOLE_H, SIT, LEAVE } from '../sim/bird-nests.js';
 import { trait } from '../data/animal-kinds.js';
 import { LOOK_LAYER, withLookShift } from './look-through.js';
 import { snagBank } from './actors-fly.js';
@@ -37,7 +37,7 @@ const CAP = 32, MIN_PX = 4; // nests drawn at once; the least a nest's width on 
 // how far up the tree as built (treeLevel's scale), and the bowl's width as a share of the bird's length
 const UP = { cup: 0.5, platform: 0.97 };
 const colonyUp = k => UP.platform - 0.08 * k; // (a heronry's other platforms, lower round the crown)
-const BROOD_CAP = 48, LOOK_NEAR = 10; // ducklings drawn at once; how near the followed bird its nest is shown through cover (tiles)
+const BROOD_CAP = 96, LOOK_NEAR = 10; // ducklings drawn at once; how near the followed bird its nest is shown through cover (tiles)
 const WIDTH = { cup: 1.35, platform: 1.9, ground: 1.3, hole: 0.3, bank: 0.34 };
 const TINT = { cup: '#a08763', platform: '#8c7356', ground: '#b3a27c' };
 const birdLen = def => (def.sprite.len || def.sprite.size || 10) * adultAnimalScale(def.sprite);
@@ -120,8 +120,14 @@ function instanced(scene, geo, key, cap, vertexColors = false, tinted = !vertexC
 export function nestSpot(flora, game, w, nest, def) {
   const i = nest.i, tx = i % w.w, ty = i / w.w | 0, len = birdLen(def);
   const ground = (x, z) => w.heightAt(x, z) * LEVEL;
+  if (nest.type === 'platform' && onSnag(w, i)) { // (on a big snag's broken top: sim/bird-nests.js)
+    const bank = snagBank(w, tx, ty, i), [bx, bz] = snagSpot(w, tx, ty, bank);
+    const y = ground(bx, bz) - 0.02 + snagTop(w, tx, ty, i, bank)[2];
+    return { x: nest.x, y, z: nest.y, sitY: y + len * 0.1 };
+  }
   if (nest.type === 'cup' || nest.type === 'platform' || nest.type === 'hole' && w.tree[i]) {
     if (!w.tree[i]) return nest.type === 'cup' && w.shrub[i] ? shrubSpot(w, nest, ground, len) : null;
+    if (nest.type === 'platform' && w.treeG[i] <= 0.5) return null; // (its snag fell, leaving a sapling)
     const t = treeTrunk(w, tx, ty);
     if (!t) return null;
     const site = flora?.treeSites.get(i), up = nest.type === 'hole' ? HOLE_H : nest.k ? colonyUp(nest.k) : UP[nest.type];
@@ -254,7 +260,7 @@ export class BirdNests {
   inScrape(at, nest, len, time, foot = false) {
     const h = len * 0.26;
     for (let k = 0; k < nest.n; k++) {
-      const ang = nest.side + k * 2.4, r = len * (foot ? 0.22 : 0.12) * (k ? 1 : 0.3);
+      const ang = nest.side + k * Math.PI * 2 / (nest.n - 1), r = k ? len * 0.3 : 0; // (one in the middle, the rest round it, side by side not piled)
       this.q.setFromEuler(this.e.set(0, ang + 1.2 + 0.2 * Math.sin(time * 0.8 + k), 0));
       this.put(this.ducklings, at.x + Math.cos(ang) * r, at.y + (foot ? 0 : len * 0.02), at.z + Math.sin(ang) * r, h, h, h, this.q);
     }

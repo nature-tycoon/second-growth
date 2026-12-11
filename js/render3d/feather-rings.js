@@ -11,7 +11,7 @@ import { LEVEL, isWater } from '../config.js';
 import { mulberry32 } from '../rng.js';
 import { adultAnimalScale } from './animal-scale.js';
 
-export const RINGS = 24, PER = 14, LIFE = [3, 5];
+export const RINGS = 24, PER = 14, LIFE = [15, 20];
 const CAP = RINGS * PER;
 const NEAR_PPU = 40; // (screen pixels a scene unit: about the game's zoom 0.9; at eye level always)
 const SCAN = 3; // (frames between looks at who is eating: a meal lasts seconds)
@@ -56,6 +56,7 @@ export class FeatherRings {
       if (live !== ring.live) { ring.live = live; changed = true; }
       if (!live || day < ring.born) { this.rings.splice(r, 1); changed = true; }
     }
+    if (changed) this.shown = -1; // (also when zoomed out: rewrite once it shows again)
     const on = this.rings.length > 0 && (eyeLevel || ppu >= NEAR_PPU);
     this.mesh.visible = on;
     if (!on || !changed && this.shown === this.rings.length) return;
