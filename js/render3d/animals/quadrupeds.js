@@ -135,6 +135,14 @@ function cattleHead(roman = 0) {
   ].map(([t, top, ...r]) => [t, top - roman * Math.max(0, Math.sin(Math.PI * (t - 0.3) / 0.62)) * (t > 0.3 && t < 0.92 ? 1 : 0), ...r]);
 }
 
+// the withers' height on a cow, a share of the trunk's depth over its middle: the neck's top leaves the back there
+const NECK_TOP = 0.56;
+// A Cape buffalo's head (model-pass-3 s8): the cow's, broader across (most toward the wide, wet muzzle) and a
+// little deeper.
+function buffaloHead() {
+  return cattleHead(0).map(([t, top, d, wt, wb]) => [t, top, d * 1.05, wt * 1.18, wb * (1.12 + 0.22 * smooth(0.55, 0.95, t))]);
+}
+
 // how square a cow's head is in cross-section (horseHead's horseSquare): rounder than a horse's, no flat planes
 const CATTLE_SQUARE = 2.15;
 // how far out from the face's middle a head row's surface is at (t, b), shares of Lh (horseHead's ring, rows linear between)
@@ -143,6 +151,40 @@ function headSurfZ(prof, t, b, sq) {
   const a = prof[k], c = prof[k + 1], f = (t - a[0]) / (c[0] - a[0]), [top, depth, wt, wb] = [1, 2, 3, 4].map(i => a[i] + (c[i] - a[i]) * f);
   const hh = depth / 2, ev = Math.min(1, Math.abs((top + hh - b) / hh)), cs = Math.sign(top + hh - b) * ev ** (sq / 2), sn = Math.sqrt(1 - cs * cs);
   return sn ** (2 / sq) * (wb + (wt - wb) * smooth(-0.9, 0.7, cs));
+}
+
+// A cow's head on its frame F (horseFrame with a cattleHead profile; model-pass-2 s7, model-pass-3 s5): the
+// loft, a skull for the eyes, ears and carcass, the painted face (coat, the muzzle's mbase, a Tauros' pale
+// ring) and the nostrils. Shared by the cattle and the Cape buffalo (model-pass-3 s8), whose builders place
+// the frame, the horns and the ears' tips. o.ear: where the ears' roots sit on the frame [t, b, z].
+function cowHead(s, H, F, coat, mbase, ring, o = {}) {
+  // (big soft eyes on the side of the head, standing out at its widest, set wide, as a cow's are head on;
+  // sunk a little into the head's surface there: headSurfZ)
+  const at = F.at, Lh = F.Lh, eyeR = o.eyeR ?? Math.max(0.6, H * 0.054), eyeAt = at(0.35, 0.17, headSurfZ(F.profile, 0.35, 0.17, CATTLE_SQUARE) - eyeR * 0.25 / Lh);
+  const hR = [H * 0.24, H * 0.22, H * 0.18], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28]; // (a skull for the eyes, the neck and the carcass)
+  const ear = at(...(o.ear || (s.earDrop ? [0.12, 0.25, 0.24] : [0.18, 0.34, 0.23]))), hcoat = coat(grad(s.color, s.belly || s.color, -0.3, 0.5)), c = col(s.color).clone();
+  const pad = col(ring ? '#4a3e38' : '#2a211c').clone(), fu = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
+  const headPaint = (u, p) => {
+    const [t, b, z] = F.local(p);
+    fu.set(u.x, Math.max(-0.6, Math.min(u.y, 0.35)), u.z); // (the face the coat's colour: a back stripe stays off it, a longhorn's finching ran down it as a blaze; nor the finching under the belly, on the neck's underside a white throat)
+    c.copy(hcoat(fu, p)).lerp(mbase, smooth(0.68, 0.84, t) * 0.8); // (the muzzle a little paler)
+    // a Tauros' pale ring round the mouth and white tip, the bridge staying dark
+    if (ring) c.lerp(ring, Math.max(smooth(0.8, 0.9, t) * smooth(0.13, 0.2, b), smooth(0.92, 0.97, t)) * 0.9);
+    // the broad, bare nose pad over the front of the muzzle, between and above the nostrils
+    return c.lerp(pad, smooth(0.93, 0.97, t) * smooth(0.21, 0.16, b) * smooth(0.15, 0.1, Math.abs(z)) * 0.95);
+  };
+  return {
+    head: hP, headR: hR, snout: H * 0.04, nose: false, horse: F, horseTip: 0.13, horseChin: 0.05, horseSquare: CATTLE_SQUARE, headPaint, eyeR, eyeOut: eyeAt[2] / hR[2],
+    // (the ears' roots behind and below the horns at the back of the skull, about level with the eyes; where the tips go stays the breed's)
+    earFwd: (ear[0] - hP[0]) / hR[0], earUp: (ear[1] - hP[1]) / hR[1], earSide: ear[2] / hR[2],
+    // (a cow's ear a broad leaf, narrow at the root, its hollow pale-haired; a zebu's long hanging ones are earDrop's)
+    ...(s.earDrop ? {} : { ear: H * 0.25, earW: 0.46, earShape: 'deer', earInner: col(s.color).clone().lerp(col('#e8dccb'), 0.45) }),
+    face: (m, hp, hr, hd) => {
+      // nostrils at the nose pad's upper corners, sunk so only their face shows
+      for (const side of [1, -1]) m.ell(at(0.975, 0.1, side * (o.nostril ?? 0.085)), [Lh * 0.022, Lh * 0.04, Lh * 0.026], '#0c0908', { ...hd, lo: true, rot: [0, side * 0.5, F.ang + 0.3] });
+      m.noseAt = at(1.0, 0.12).slice(0, 2); m.browAt = at(0.2, -0.01).slice(0, 2); // (review tools)
+    },
+  };
 }
 
 function cattle(s, L, H0, leg0, by0) {
@@ -174,47 +216,18 @@ function cattle(s, L, H0, leg0, by0) {
   // rows), never a round skull with a muzzle joined on, which read as a dog's (model-pass-2 s7): the poll
   // where the old skull's top was, the face hanging down about 56 degrees, as photographed; a zebu's a
   // little longer and bowed (roman). Eyes, ears, horns and nose are placed on that frame.
-  const F = !bison && horseFrame({ P: [L * 0.5, by + H * (lyre ? 0.46 : 0.37)], ang: -0.98, Lh: H * (zebu ? 0.8 : 0.74), profile: cattleHead(zebu ? 0.025 : 0) }); // (the face's length stays: a shorter one (horseFrame's muzzle 0.88) read gentler but no longer reached the grass without the Tauros' forelegs dropping, muzzle-reach-check)
-  let fit = {};
-  if (F) {
-    // (big soft eyes on the side of the head, standing out at its widest, set wide, as a cow's are head on;
-    // sunk a little into the head's surface there: headSurfZ)
-    const at = F.at, Lh = F.Lh, eyeR = Math.max(0.6, H * 0.054), eyeAt = at(0.35, 0.17, headSurfZ(cattleHead(zebu ? 0.025 : 0), 0.35, 0.17, CATTLE_SQUARE) - eyeR * 0.25 / Lh);
-    const hR = [H * 0.24, H * 0.22, H * 0.18], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28]; // (a skull for the eyes, the neck and the carcass)
-    const ear = s.earDrop ? at(0.12, 0.25, 0.24) : at(0.18, 0.34, 0.23), hcoat = coat(grad(s.color, s.belly || s.color, -0.3, 0.5)), c = col(s.color).clone();
-    const pad = col(ring ? '#4a3e38' : '#2a211c').clone(), fu = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
-    const headPaint = (u, p) => {
-      const [t, b, z] = F.local(p);
-      fu.set(u.x, Math.min(u.y, 0.35), u.z); // (the face the coat's colour: a back stripe stays off it, a longhorn's finching ran down it as a blaze)
-      c.copy(hcoat(fu, p)).lerp(mbase, smooth(0.68, 0.84, t) * 0.8); // (the muzzle a little paler)
-      // a Tauros' pale ring round the mouth and white tip, the bridge staying dark
-      if (ring) c.lerp(ring, Math.max(smooth(0.8, 0.9, t) * smooth(0.13, 0.2, b), smooth(0.92, 0.97, t)) * 0.9);
-      // the broad, bare nose pad over the front of the muzzle, between and above the nostrils
-      return c.lerp(pad, smooth(0.93, 0.97, t) * smooth(0.21, 0.16, b) * smooth(0.15, 0.1, Math.abs(z)) * 0.95);
-    };
-    fit = {
-      head: hP, headR: hR, snout: H * 0.04, nose: false, horse: F, horseTip: 0.13, horseChin: 0.05, horseSquare: CATTLE_SQUARE, headPaint, eyeR, eyeOut: eyeAt[2] / hR[2],
-      // (the ears' roots behind and below the horns at the back of the skull, about level with the eyes; where the tips go stays the breed's)
-      earFwd: (ear[0] - hP[0]) / hR[0], earUp: (ear[1] - hP[1]) / hR[1], earSide: ear[2] / hR[2],
-      // (a cow's ear a broad leaf, narrow at the root, its hollow pale-haired; a zebu's long hanging ones are earDrop's)
-      ...(s.earDrop ? {} : { ear: H * 0.25, earW: 0.46, earShape: 'deer', earInner: col(s.color).clone().lerp(col('#e8dccb'), 0.45) }),
-      face: (m, hp, hr, hd) => {
-        // nostrils at the nose pad's upper corners, sunk so only their face shows
-        for (const side of [1, -1]) m.ell(at(0.975, 0.1, side * 0.085), [Lh * 0.022, Lh * 0.04, Lh * 0.026], '#0c0908', { ...hd, lo: true, rot: [0, side * 0.5, F.ang + 0.3] });
-        m.noseAt = at(1.0, 0.12).slice(0, 2); m.browAt = at(0.2, -0.01).slice(0, 2); // (review tools)
-      },
-    };
-  }
+  const F = !bison && horseFrame({ P: [L * 0.67, by + H * (NECK_TOP + (lyre ? 0.12 : zebu ? 0 : 0.08))], ang: -0.98, Lh: H * (zebu ? 0.8 : 0.74), profile: cattleHead(zebu ? 0.025 : 0) }); // (the face's length stays: a shorter one (horseFrame's muzzle 0.88) read gentler but no longer reached the grass without the Tauros' forelegs dropping, muzzle-reach-check)
+  const fit = F ? cowHead(s, H, F, coat, mbase, ring) : {};
   return {
     tuck: bison ? 0.1 : 0.2, bodyFine: zebu ? (m => m.close ? 1 : false) : undefined, /* (a herd of up to 48: the usual trunk as light as the old buffalo build's) */ keel: s.dewlap ? 0.12 + 0.12 * s.dewlap : 0.12, sag: 0, flatBack: bison ? 0 : 0.45, coat, fine: true,
     H, leg, wide: bison ? 1.1 : lyre ? 0.95 : 1.02, hip: bison ? 0.14 : lyre ? 0.04 : 0.02, shoulder: bison ? 0.06 : 0.04,
     chest: bison ? 1.15 : 1.02, haunch: bison ? 0.72 : 0.98, hump: bison ? 0.32 : lyre ? (s.withers ?? 0.06) : 0, rumpW: bison ? 0.78 : 1,
-    lump: s.lump ?? 0, lumpAt: 0.66, // (a zebu's hump over the shoulders, behind the neck's root)
+    lump: s.lump ?? 0, lumpAt: 0.72, // (a zebu's hump over the shoulders, just behind the neck's root)
     legR0: H * (bison ? 0.18 : zebu ? 0.15 : 0.16), legR1: H * 0.07, thighBack: H * 0.1,
     legColor: bison ? s.dark : s.legs || shade(s.color, -0.12), neckR: H * (bison ? 0.42 : 0.31),
     // (dewlap: a zebu's loose skin hanging under the neck, drawn as the neck itself deeper below and flatter side to
     // side, so it grows out of the throat with no seam, and a deeper brisket between the forelegs: keel)
-    ...(F ? cattleNeck(F, L, H, by, fit.head, fit.headR, s.dewlap || 0) : s.dewlap ? dewlapNeck(L, H, by, fit.head || head, fit.headR || headR, s.dewlap) : {}),
+    ...(F ? cattleNeck(F, L, H, by, s.dewlap || 0, NECK_TOP - (zebu ? 0.1 : 0)) : {}),
     neckColor: cape ? (u => tmp.copy(cape).lerp(col(s.color), 0.25 * smooth(0.2, 1, u.x))) : undefined, // (a zebu bull's neck the cape's grey, paling a little toward the head)
     foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.3, r * 0.78, foot[2]], [r * 1.3, r * 0.82, r * 1.05], '#141110', { part: o.part, pivot: o.pivot, lo: true, gloss: 1 }), // (a small blunt hoof, not a ball)
     // (a cow's face: a long deep skull, a broad blunt muzzle)
@@ -257,28 +270,32 @@ function cattle(s, L, H0, leg0, by0) {
   };
 }
 
-// A zebu's neck with its dewlap (cattle, sprite dewlap: its size): the default neck's line (model-core quadruped:
-// rooted low in the chest, narrowing up to the head) lowered, deeper below and flatter side to side, its top kept
-// where the plain neck's is, so the skin under it hangs in a fold deepest in front of the brisket, shallow at the jaw.
-function dewlapNeck(L, H, by, hp, hr, dw) {
-  const r = H * 0.31, end = [hp[0] - hr[0] * 0.3, hp[1] - hr[1] * 0.2], root = [L * 0.3 - r * 0.5, Math.min(by + H * 0.12, end[1]) - r * 0.35];
-  const mid = [(root[0] + end[0]) / 2 + r * 0.1, (root[1] + end[1]) / 2 + r * 0.12];
-  const up = [1.45 + 0.3 * dw, 1.05 + 0.42 * dw, 0.85 + 0.2 * dw], plain = [1.45, 1.05, 0.85]; // (how deep each ring, of r)
-  const pts = [root, mid, end].map((p, k) => [p[0], p[1] - (up[k] - plain[k]) * r * 0.92, 0]);
-  return { neckPath: pts, neckRadii: [[r * up[0], r * 1.05], [r * up[1], r * 0.8], [r * up[2], r * 0.74]], neckSeg: 12, neckSub: 3 };
-}
-
-// A cow's neck into its hanging head (model-pass-3 s5; Cole: "where the head meets the neck, they just meet
-// in a weird way", then "I liked that there was still a neck"): the usual neck (dewlapNeck's path and
-// depths, a zebu's dewlap included) ending in a round cap under the jaw, wider than the head, so a rim stood
-// out behind the cheeks. Here its last ring is drawn in to the jaw's width and the neck runs on a little way
-// inside the jowl (F: horseFrame, t along the face, b behind its front line), so the head sits on the neck
-// and the two surfaces meet at a shallow angle with no rim. Shares of r and Lh, tuned by eye.
-function cattleNeck(F, L, H, by, hp, hr, dw) {
-  const n = dewlapNeck(L, H, by, hp, hr, dw), Lh = F.Lh, inner = F.at(0.24, 0.3), [d2] = n.neckRadii[2];
-  n.neckRadii[2] = [Math.min(d2, Lh * 0.36), Lh * 0.24];
-  n.neckPath.push([inner[0], inner[1], 0]); n.neckRadii.push([Lh * 0.2, Lh * 0.17]);
-  return { ...n, neckSeg: m => m.close ? 14 : 10, neckSub: 2 }; // (sub 2 over the extra stretch: as many rings as the old neck's 3)
+// A cow's neck (model-pass-3 s8; Cole: "a full head that sits on a neck, not a head that is shoved into a
+// neck ... the neck too short", and "the back sits above the head and neck ... like a hump"). It leaves the
+// shoulders as the trunk's own section there (so no ridge where it starts), its top running on from the
+// withers and rising a little to the poll, and ends at the back of the skull behind the jaw, so the jowl and
+// jaw stand clear of it and the head sits on the neck, carried forward of the chest (the poll at L * 0.67).
+// The s5 neck ran into the middle of the jowl from low in the chest, so the head looked pushed into it and
+// the trunk's front stood over both. dw: a zebu's dewlap, the rings deeper below with their top kept.
+// F: horseFrame (t along the face, b behind its front line). Shares of H and Lh, tuned by eye.
+function cattleNeck(F, L, H, by, dw, topAt = NECK_TOP, thick = 1) {
+  const Lh = F.Lh, top = by + H * topAt; // (topAt: where the neck's top leaves the back, a share of the depth over the trunk's middle: a zebu's lower, in front of its hump; thick: the neck's depth and width, a buffalo's heavier)
+  // (rings: centre and [half depth, half width]; the root's top on the withers' line, the end at the back of the skull, behind the jaw)
+  const end = F.at(0.08, 0.32), near = F.at(0.0, 0.66), rise = (near[1] + Lh * 0.34 - top) / 2; // (the neck's top line rising from the withers to the poll)
+  const ring = (x, t, d, w) => [[x, t - d], [d, w]]; // (at x, its top at t, half depth d, half width w)
+  const rings = [
+    ring(L * 0.2, top - H * 0.02, H * 0.46 * thick, H * 0.36 * thick), // (the trunk's own section there, a little inside it, so the neck leaves the shoulders with no ridge)
+    ring((L * 0.2 + near[0]) / 2, top + rise * 0.8, H * 0.3 * thick, H * 0.28 * thick),
+    [[near[0], near[1]], [Lh * 0.34 * thick, Lh * 0.28 * thick]],
+    [[end[0], end[1]], [Lh * 0.24 * thick, Lh * 0.2 * thick]],
+  ];
+  const up = [0.3, 0.55, 0.4, 0]; // (a zebu's dewlap: the rings deeper below by this share of the neck's radius, the top kept)
+  const r = H * 0.31;
+  return {
+    neckPath: rings.map(([c], k) => [c[0], c[1] - up[k] * dw * r * 0.92, 0]),
+    neckRadii: rings.map(([, d], k) => [d[0] + up[k] * dw * r, d[1]]),
+    neckSeg: m => m.close ? 14 : 10, neckSub: m => m.close ? 3 : 2, // (the usual model's as many rings as the s5 neck's)
+  };
 }
 
 // A rack in velvet (data/antler-year.js): the hard rack's parts drawn at `grow` of their size about
@@ -1872,20 +1889,32 @@ const MAMMALS = {
       tail: (m, b) => rumpTail(m, [[-L * 0.45, b.by + H * 0.2, 0], [-L * 0.48, b.by + H * 0.06, 0], [-L * 0.49, b.by - H * 0.06, 0]], [[H * 0.05, H * 0.07], [H * 0.06, H * 0.075], [H * 0.04, H * 0.05]], s.belly, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 }),
     };
   },
-  // Cape buffalo: heavy and black, with a massive boss of horn that sweeps down and hooks up.
+  // Cape buffalo: heavy and black, with a massive boss of horn that sweeps down and hooks up. The head is
+  // the cattle head (cowHead, model-pass-3 s8: Cole asked for it) made a buffalo's: broader and heavier, the
+  // muzzle wide (buffaloHead), the face a little shorter and less steep, carried low on a short, thick neck
+  // that slopes down from the withers (cattleNeck); the boss across the brow, the horns sweeping out and
+  // down past the eyes, then out and up to the tips; broad, fringed ears drooping out below the horns.
   buffalo: s => {
     const L = s.len, H = s.h, leg = s.leg, by = leg + H * 0.5;
     if (s.horns) return cattle(s, L, H, leg, by);
+    const F = horseFrame({ P: [L * 0.62, by + H * 0.46], ang: -0.86, Lh: H * 0.72, profile: buffaloHead() });
+    const fit = cowHead(s, H, F, b => b, col(shade(s.color, 0.06)).clone(), null, { ear: [0.2, 0.4, 0.33], nostril: 0.1, eyeR: H * 0.042 }); // (small eyes, deep under the boss)
+    const boss = col('#6a6152'), hornTip = col('#1c1916');
     return {
       tuck: 0.15, // (a heavy body: little waist)
-      H, leg, wide: 1.18, shoulder: 0.12, chest: 1.1, legR0: H * 0.2, legR1: H * 0.12, hoof: '#0e0c0a', neckR: H * 0.34,
-      head: [L * 0.53, by - H * 0.0], headR: [H * 0.33, H * 0.28, H * 0.26], snout: H * 0.28, muzzle: '#1a1614',
-      ears: 'point', ear: H * 0.2, earOut: 1.2, earBack: 0.1, earW: 0.45, earColor: s.color,
+      H, leg, wide: 1.18, shoulder: 0.12, chest: 1.1, legR0: H * 0.2, legR1: H * 0.12, hoof: '#0e0c0a',
+      ...fit,
+      ...cattleNeck(F, L, H, by, 0, 0.62, 1.18), neckCaps: 2,
+      headSeg: m => m.close ? [19, 14] : [18, 14], // (no heavier than the old buffalo's head: a herd of up to 30; the face is plain dark, so a coarser loft shows no facets)
+      // (broad ears with a fringe of hair, drooping out sideways below the horns, the hollow turned forward and down)
+      ears: 'point', ear: H * 0.28, earW: 0.62, earShape: 'deer', earRise: -0.5, earOut: 0.8, earBack: 0.08, earTurn: 0.55, earCup: 0.3, earColor: s.color, earInner: '#6e645a',
       antlers: (m, hp, hr, hd) => {
-        m.ell([hp[0] - hr[0] * 0.25, hp[1] + hr[1] * 0.85, 0], [hr[0] * 0.5, hr[1] * 0.28, hr[2] * 1.1], '#8c826e', hd); // the boss
         for (const side of [1, -1]) {
-          const b0 = [hp[0] - hr[0] * 0.2, hp[1] + hr[1] * 0.8, side * hr[2] * 0.9], b1 = [b0[0] + H * 0.04, b0[1] - H * 0.2, side * H * 0.52], b2 = [b1[0] + H * 0.1, b1[1] + H * 0.2, side * H * 0.62];
-          m.limb(b0, b1, H * 0.09, H * 0.065, '#8c826e', hd); m.limb(b1, b2, H * 0.065, H * 0.015, '#5a5446', { ...hd, caps: false });
+          // the boss: both horns' roots meeting over the poll, thick and flattened onto the skull, then out, down past the eyes and up
+          const b0 = F.at(0.05, 0.02, side * 0.03), at = (x, y, z) => [b0[0] + H * x, b0[1] + H * y, side * H * z];
+          const path = [b0, at(-0.01, 0.015, 0.13), at(-0.03, -0.01, 0.27), at(-0.03, -0.12, 0.39), at(0.02, -0.21, 0.47), at(0.1, -0.2, 0.54), at(0.16, -0.09, 0.56), at(0.18, 0.04, 0.51)];
+          const r = [0.075, 0.085, 0.078, 0.064, 0.05, 0.037, 0.022, 0.006].map(k => H * k), n = path.length - 1;
+          tube(m, path, r.map((v, k) => k < 3 ? [v * 0.62, v * 1.1] : v), u => tmp.copy(boss).lerp(hornTip, smooth(0.45, 0.95, u.x)), { ...hd, sub: m.close ? 3 : 2, seg: m.close ? 7 : 5, hard: true }); // (the usual model's horns lighter: a herd of up to 30)
         }
       },
       tail: (m, b) => { const pivot = rumpTail(m, [[-L * 0.46, b.by + H * 0.15, 0], [-L * 0.5, b.by - H * 0.15, 0], [-L * 0.52, b.by - H * 0.5, 0]], [H * 0.045, H * 0.035, H * 0.03], s.color, { sub: 2, seg: 7, capRings: 2, root: H * 0.08 }); m.ell([-L * 0.52, b.by - H * 0.56, 0], [H * 0.05, H * 0.1, H * 0.05], s.dark, { part: P.TAIL, pivot, lo: true }); },

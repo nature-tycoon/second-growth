@@ -774,7 +774,8 @@ function horseHead(m, f, paint, o, hd) {
     const a = prof[Math.max(0, k - 1)], b = prof[k], c = prof[k + 1], e = prof[Math.min(prof.length - 1, k + 2)], s = Math.min(1, Math.max(0, (t - b[0]) / (c[0] - b[0]))), s2 = s * s, s3 = s2 * s;
     return [1, 2, 3, 4].map(i => 0.5 * (2 * b[i] + (c[i] - a[i]) * s + (2 * a[i] - 5 * b[i] + 4 * c[i] - e[i]) * s2 + (3 * b[i] - a[i] - 3 * c[i] + e[i]) * s3));
   };
-  const R = m.seg(o.detail ? 34 : 22), A = m.seg(o.detail ? 24 : 16), pos = [], idx = [], u = [];
+  const hseg = typeof o.headSeg === 'function' ? o.headSeg(m) : o.headSeg; // (headSeg, as headLoft's: a herd animal's lighter usual head)
+  const R = m.seg(hseg?.[0] ?? (o.detail ? 34 : 22)), A = m.seg(hseg?.[1] ?? (o.detail ? 24 : 16)), pos = [], idx = [], u = [];
   const sq = o.horseSquare ?? 2.7; // (how square the cross-section: flat cheeks and a flat forehead)
   const tipT = o.horseTip ?? 0.1;
   for (let i = 0; i <= R; i++) {
@@ -955,7 +956,7 @@ function quadruped(m, s, o) {
   const hc = o.headPaint || (o.headColor ? grad(o.headColor, s.belly || o.headColor, -0.4, 0.5) : coat);
   const hd = { part: P.HEAD, pivot: neck, fine: o.detail };
   const nc = typeof o.neckColor === 'function' ? o.neckColor : o.neckColor ? solid(o.neckColor) : hc; // (a painter: the neck marked apart from the face, an ocelot's)
-  if (o.neckPath) tube(m, o.neckPath, o.neckRadii, nc, { ...hd, seg: (typeof o.neckSeg === 'function' ? o.neckSeg(m) : o.neckSeg) ?? 16, sub: o.neckSub ?? 6, capRings: o.neckCaps ?? 3 }); // (neckSeg may be a function of the model, as legSub: a lighter far neck)
+  if (o.neckPath) tube(m, o.neckPath, o.neckRadii, nc, { ...hd, seg: (typeof o.neckSeg === 'function' ? o.neckSeg(m) : o.neckSeg) ?? 16, sub: (typeof o.neckSub === 'function' ? o.neckSub(m) : o.neckSub) ?? 6, capRings: o.neckCaps ?? 3 }); // (neckSeg and neckSub may be functions of the model, as legSub: a lighter far neck)
   else if (o.neckR) {
     // rooted low and back in the chest, deep and flattened from side to side where it leaves the
     // shoulders, narrowing up to the head (a straight pipe of one width read as a head on a stick)
