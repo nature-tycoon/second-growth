@@ -6,6 +6,7 @@
 - A new feature that grows wildlife works through habitat, food, cover, water or pressure, never a purchase.
 - Keep the early game strategically tight (the economy starts at $30k).
 - Look good without trying to look realistic.
+- A species' IUCN Red List status (`iucn` on its def, `js/data/red-list.js`) is a field-guide label only: rarity here comes from habitat, so nothing in `js/sim/` reads it (`eco-metrics-check` fails if it does). Domestic breeds carry none.
 - Balance changes go through `js/data/*.js` and `js/sim/`.
 - Check: `node tools/balance-sim.mjs restore 15` before and after (seeded; see the balance skill).
 

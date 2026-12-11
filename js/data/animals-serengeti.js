@@ -16,7 +16,7 @@ export default function buildSerengetiAnimals(def) {
   // ------------------------------------------------------------------ Grazers and browsers
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.35, FARM: 0.25, RIPARIAN: 0.3 });
-    def({ key: 'wildebeest', kg: 200, herd: true, herdR: 3, crossing: { x: 0.5 }, name: 'Wildebeest', sci: 'Connochaetes taurinus', group: 'Mammals', move: 'ground',
+    def({ key: 'wildebeest', kg: 200, herd: true, herdR: 3, crossing: { x: 0.5 }, name: 'Wildebeest', sci: 'Connochaetes taurinus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 14, max: 60, minK: 6, groupSize: [10, 20], sources: ['N'], mig: 0.6, season: [3, 4, 5, 6, 7],
       breed: [11], litter: [1, 1], life: 18, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * grazing(W, i) * near(W.distWater[i], 10, 0.3),
@@ -27,7 +27,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.5, FARM: 0.3, RIPARIAN: 0.4 });
-    def({ key: 'zebra', kg: 250, herd: true, herdR: 2.5, crossing: { x: 0.5 }, name: 'Plains zebra', sci: 'Equus quagga', group: 'Mammals', move: 'ground',
+    def({ key: 'zebra', kg: 250, herd: true, herdR: 2.5, crossing: { x: 0.5 }, name: 'Plains zebra', sci: 'Equus quagga', iucn: 'NT', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 14, max: 36, minK: 3, groupSize: [4, 9], sources: ['N'], mig: 0.5, season: [2, 3, 4, 5, 6, 7],
       breed: [10, 11], litter: [1, 1], life: 20, mature: 2.5,
       suit: (W, i) => w[W.habitat[i]] * grazing(W, i) * near(W.distWater[i], 10, 0.3),
@@ -38,7 +38,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.35, SHRUB: 0.35, BARE: 0.1 });
-    def({ key: 'gazelle', kg: 22, herd: true, herdR: 3, herdMax: 10, name: "Thomson's gazelle", sci: 'Eudorcas thomsonii', group: 'Mammals', move: 'ground',
+    def({ key: 'gazelle', kg: 22, herd: true, herdR: 3, herdMax: 10, name: "Thomson's gazelle", sci: 'Eudorcas thomsonii', iucn: 'NT', group: 'Mammals', move: 'ground',
       speed: 1.9, hr: 8, max: 30, minK: 2, groupSize: [4, 10], sources: ['N', 'E'], mig: 0.45, breed: [9, 10, 11], litter: [1, 1], life: 10, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * grazing(W, i),
       sprite: { kind: 'gazelle', len: 22, h: 11, leg: 12, color: '#c8904a', belly: '#f4ece0', dark: '#2a1e18' },
@@ -47,7 +47,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, RIPARIAN: 0.9, MEADOW: 0.55, MATURE_FOREST: 0.6 });
-    def({ key: 'impala', kg: 50, herd: true, herdR: 2.5, herdMax: 8, name: 'Impala', sci: 'Aepyceros melampus', group: 'Mammals', move: 'ground',
+    def({ key: 'impala', kg: 50, herd: true, herdR: 2.5, herdMax: 8, name: 'Impala', sci: 'Aepyceros melampus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.7, hr: 8, max: 26, minK: 3, groupSize: [5, 10], sources: ['N', 'S'], mig: 0.4, breed: [9, 10], litter: [1, 1], life: 12, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4),
       req: g => Math.min(1, g.forestTiles / 300),
@@ -58,7 +58,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.8, RIPARIAN: 0.7, MEADOW: 0.25 });
-    def({ key: 'giraffe', kg: 1000, herd: true, herdR: 4, herdMax: 4, name: 'Maasai giraffe', sci: 'Giraffa tippelskirchi', group: 'Mammals', move: 'ground',
+    def({ key: 'giraffe', kg: 1000, herd: true, herdR: 4, herdMax: 4, name: 'Maasai giraffe', sci: 'Giraffa tippelskirchi', iucn: 'EN', group: 'Mammals', move: 'ground',
       speed: 1.2, hr: 40, max: 10, minK: 2, groupSize: [2, 5], sources: ['N'], mig: 0.3, breed: [4, 5], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.forestTiles / 250),
@@ -70,7 +70,7 @@ export default function buildSerengetiAnimals(def) {
     // (they browse the bush and graze the open grassland as much as the riverine woods, and range
     // far from water between drinks: a herd isn't tied to the riverbank)
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, RIPARIAN: 1, SHRUB: 1, MEADOW: 0.9, MARSH: 0.6 });
-    def({ key: 'elephant', wallow: { size: 1.5 }, kg: 3500, herd: true, tramples: true, herdR: 2.5, herdMax: 5, name: 'African elephant', sci: 'Loxodonta africana', group: 'Mammals', move: 'ground',
+    def({ key: 'elephant', wallow: { size: 1.5 }, kg: 3500, herd: true, tramples: true, herdR: 2.5, herdMax: 5, name: 'African elephant', sci: 'Loxodonta africana', iucn: 'EN', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 160, max: 8, minK: 2, groupSize: [3, 6], sources: ['N'], mig: 0.2, intro: 16000,
       breed: [1], litter: [1, 1], life: 60, mature: 12,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 11, 0.3),
@@ -81,7 +81,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, MARSH: 0.8, MEADOW: 0.8, SHRUB: 0.5, YOUNG_FOREST: 0.5 });
-    def({ key: 'buffalo', wallow: { size: 1.1 }, kg: 550, herd: true, herdR: 2.2, herdMax: 10, name: 'Cape buffalo', sci: 'Syncerus caffer', group: 'Mammals', move: 'ground',
+    def({ key: 'buffalo', wallow: { size: 1.1 }, kg: 550, herd: true, herdR: 2.2, herdMax: 10, name: 'Cape buffalo', sci: 'Syncerus caffer', iucn: 'NT', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 30, max: 30, minK: 4, groupSize: [6, 12], sources: ['N', 'S'], mig: 0.3, breed: [1, 2], litter: [1, 1], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * grazing(W, i) * near(W.distWater[i], 3, 0.15),
       req: g => Math.min(1, g.meadowTiles / 1200),
@@ -91,7 +91,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, FARM: 0.4, BARE: 0.3, RIPARIAN: 0.5 });
-    def({ key: 'warthog', wallow: { size: 0.7 }, kg: 70, name: 'Warthog', sci: 'Phacochoerus africanus', group: 'Mammals', move: 'ground',
+    def({ key: 'warthog', wallow: { size: 0.7 }, kg: 70, name: 'Warthog', sci: 'Phacochoerus africanus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 6, max: 18, minK: 2, groupSize: [2, 5], sources: ['N', 'E', 'W'], mig: 0.4, breed: [9, 10], litter: [2, 4], life: 12, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
       sprite: { kind: 'warthog', len: 24, h: 13, leg: 9, color: '#6c645e', belly: '#78706a', dark: '#2a2420', mane: '#4a3a2c' }, // (grey, almost bare skin; a dark brown mane)
@@ -100,7 +100,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ POND: 1, RIVER: 1, MARSH: 0.8 });
-    def({ key: 'hippo', kg: 1500, herd: true, herdR: 2, herdMax: 5, name: 'Hippopotamus', sci: 'Hippopotamus amphibius', group: 'Mammals', move: 'semi',
+    def({ key: 'hippo', kg: 1500, herd: true, herdR: 2, herdMax: 5, name: 'Hippopotamus', sci: 'Hippopotamus amphibius', iucn: 'VU', group: 'Mammals', move: 'semi',
       speed: 0.8, hr: 20, max: 12, minK: 2, groupSize: [3, 6], sources: ['S'], mig: 0.3, breed: [5, 6], litter: [1, 1], life: 40, mature: 5,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.meadowTiles / 100) * Math.min(1, (g.cleanWater + 5) / 25),
@@ -110,7 +110,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.6, MEADOW: 0.3 });
-    def({ key: 'rhino', wallow: { size: 1.2 }, kg: 1000, name: 'Black rhino', sci: 'Diceros bicornis', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'rhino', wallow: { size: 1.2 }, kg: 1000, name: 'Black rhino', sci: 'Diceros bicornis', iucn: 'CR', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 1, hr: 60, max: 4, minK: 1, groupSize: [1, 1], sources: ['N'], mig: 0.01, intro: 22000, breed: [2], litter: [1, 1], life: 40, mature: 7,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
       req: g => Math.min(1, g.forestTiles / 250),
@@ -121,7 +121,7 @@ export default function buildSerengetiAnimals(def) {
   // ------------------------------------------------------------------ Predators
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, YOUNG_FOREST: 0.7, RIPARIAN: 0.8 });
-    def({ key: 'lion', name: 'Lion', sci: 'Panthera leo', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'lion', name: 'Lion', sci: 'Panthera leo', iucn: 'VU', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 1.4, hr: 200, max: 8, minK: 2, groupSize: [2, 4], sources: ['N'], mig: 0.15, breed: [3, 9], litter: [2, 3], life: 15, mature: 4,
       prey: ['topi', 'hartebeest', 'wildebeest', 'zebra', 'buffalo', 'warthog', 'gazelle'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * shade(W, i)),
@@ -133,7 +133,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.5, FARM: 0.3 });
-    def({ key: 'cheetah', name: 'Cheetah', sci: 'Acinonyx jubatus', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'cheetah', name: 'Cheetah', sci: 'Acinonyx jubatus', iucn: 'VU', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 1.8, hr: 150, max: 4, minK: 1, sources: ['N'], mig: 0.12, breed: [9], litter: [2, 4], life: 12, mature: 2,
       prey: ['gazelle', 'impala', 'warthog'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
@@ -144,7 +144,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.7 });
-    def({ key: 'leopard', name: 'Leopard', sci: 'Panthera pardus', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'leopard', name: 'Leopard', sci: 'Panthera pardus', iucn: 'VU', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 1.4, hr: 90, max: 4, minK: 1, sources: ['N', 'S'], mig: 0.15, breed: [2], litter: [1, 3], life: 14, mature: 3,
       prey: ['impala', 'gazelle', 'warthog'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 2, 0.2),
@@ -155,7 +155,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, FARM: 0.5, BARE: 0.3, RIPARIAN: 0.6 });
-    def({ key: 'hyena', name: 'Spotted hyena', sci: 'Crocuta crocuta', group: 'Mammals', move: 'ground',
+    def({ key: 'hyena', name: 'Spotted hyena', sci: 'Crocuta crocuta', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.4, hr: 90, max: 12, minK: 2, groupSize: [2, 5], sources: ['N', 'E'], mig: 0.25, breed: [0, 6], litter: [1, 2], life: 18, mature: 2.5,
       prey: ['topi', 'hartebeest', 'wildebeest', 'zebra', 'gazelle', 'warthog'], preyPer: 5,
       suit: (W, i) => w[W.habitat[i]],
@@ -168,7 +168,7 @@ export default function buildSerengetiAnimals(def) {
   // ------------------------------------------------------------------ Birds
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.6, FARM: 0.5, BARE: 0.4 });
-    def({ key: 'ostrich', name: 'Common ostrich', sci: 'Struthio camelus', group: 'Birds', move: 'ground',
+    def({ key: 'ostrich', name: 'Common ostrich', sci: 'Struthio camelus', iucn: 'LC', group: 'Birds', move: 'ground',
       speed: 1.8, hr: 20, max: 12, minK: 2, groupSize: [2, 5], sources: ['N', 'E'], mig: 0.35, breed: [5, 6], litter: [3, 6], life: 30, mature: 3,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.meadowTiles / 1200),
@@ -180,7 +180,7 @@ export default function buildSerengetiAnimals(def) {
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.6, FARM: 0.4 });
     // (speed: a Gyps glides at 50–60 km/h, as fast as the hawks and eagles fly)
-    def({ key: 'vulture', carrionSoar: true, name: 'White-backed vulture', sci: 'Gyps africanus', group: 'Birds', move: 'fly', soar: true,
+    def({ key: 'vulture', carrionSoar: true, name: 'White-backed vulture', sci: 'Gyps africanus', iucn: 'CR', group: 'Birds', move: 'fly', soar: true,
       speed: 3, hr: 60, max: 12, minK: 2, groupSize: [2, 4], sources: ['N'], mig: 0.3, breed: [5], litter: [1, 1], life: 25, mature: 5,
       needs: ['topi', 'hartebeest', 'wildebeest', 'zebra', 'buffalo', 'gazelle'], needsPer: 8,
       suit: (W, i) => w[W.habitat[i]],
@@ -191,7 +191,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.6, FARM: 0.3 });
-    def({ key: 'secretary', name: 'Secretary bird', sci: 'Sagittarius serpentarius', group: 'Birds', move: 'fly',
+    def({ key: 'secretary', name: 'Secretary bird', sci: 'Sagittarius serpentarius', iucn: 'EN', group: 'Birds', move: 'fly',
       speed: 1.2, hr: 40, max: 4, minK: 1, groupSize: [1, 2], sources: ['N'], mig: 0.2, breed: [9], litter: [1, 2], life: 15, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i])),
       req: g => Math.min(1, g.meadowTiles / 1200),
@@ -201,7 +201,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, MEADOW: 0.7, POND: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'crane', name: 'Grey crowned crane', sci: 'Balearica regulorum', group: 'Birds', move: 'fly',
+    def({ key: 'crane', name: 'Grey crowned crane', sci: 'Balearica regulorum', iucn: 'EN', group: 'Birds', move: 'fly',
       speed: 1.2, hr: 16, max: 8, minK: 2, groupSize: [2, 4], sources: ['S', 'W'], mig: 0.3, breed: [1, 2], litter: [2, 3], life: 20, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 4, 0.3),
       req: g => Math.min(1, g.meadowTiles / 900),
@@ -211,7 +211,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.7, YOUNG_FOREST: 0.6, FARM: 0.3 });
-    def({ key: 'hornbill', name: 'Southern ground hornbill', sci: 'Bucorvus leadbeateri', group: 'Birds', move: 'ground',
+    def({ key: 'hornbill', name: 'Southern ground hornbill', sci: 'Bucorvus leadbeateri', iucn: 'VU', group: 'Birds', move: 'ground',
       speed: 0.9, hr: 40, max: 6, minK: 2, groupSize: [2, 4], sources: ['N'], mig: 0.2, breed: [8], litter: [1, 1], life: 40, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i])),
       req: g => Math.min(1, g.meadowTiles / 1500, (g.bigTrees + 2) / 10),
@@ -221,7 +221,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.8, RIPARIAN: 1, SHRUB: 0.6, MEADOW: 0.4 });
-    def({ key: 'weaver', name: 'Speke\'s weaver', sci: 'Ploceus spekei', group: 'Birds', move: 'fly',
+    def({ key: 'weaver', name: 'Speke\'s weaver', sci: 'Ploceus spekei', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.5, hr: 6, max: 30, minK: 3, groupSize: [3, 6], sources: ['N', 'S', 'W'], mig: 0.45, breed: [1, 2, 9], litter: [2, 3], life: 6, mature: 0.6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
       req: g => Math.min(1, g.forestTiles / 40),
@@ -231,7 +231,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MEADOW: 0.7, MATURE_FOREST: 0.6 });
-    def({ key: 'roller', name: 'Lilac-breasted roller', sci: 'Coracias caudatus', group: 'Birds', move: 'fly',
+    def({ key: 'roller', name: 'Lilac-breasted roller', sci: 'Coracias caudatus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.6, hr: 10, max: 12, sources: ['N', 'E', 'W'], mig: 0.4, breed: [8, 9], litter: [2, 3], life: 10, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * Math.min(1, W.insects[i])) * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.meadowTiles / 800),
@@ -244,7 +244,7 @@ export default function buildSerengetiAnimals(def) {
   {
     // (a creek joined to the river is crocodile water too: they hunt up smaller rivers and channels)
     const w = habW({ RIVER: 1, POND: 1, MARSH: 0.7, CREEK: 0.9 });
-    def({ key: 'crocodile', ambush: true, name: 'Nile crocodile', sci: 'Crocodylus niloticus', group: 'Reptiles & more', move: 'semi',
+    def({ key: 'crocodile', ambush: true, name: 'Nile crocodile', sci: 'Crocodylus niloticus', iucn: 'LC', group: 'Reptiles & more', move: 'semi',
       speed: 0.9, hr: 30, max: 8, minK: 1, sources: ['S'], mig: 0.25, breed: [8, 9], litter: [3, 6], life: 50, mature: 8,
       prey: ['wildebeest', 'zebra', 'catfish', 'gazelle'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]],
@@ -254,7 +254,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, MARSH: 0.8, POND: 0.7, CREEK: 0.8, SHRUB: 0.5 });
-    def({ key: 'monitor', name: 'Nile monitor', sci: 'Varanus niloticus', group: 'Reptiles & more', move: 'semi',
+    def({ key: 'monitor', name: 'Nile monitor', sci: 'Varanus niloticus', iucn: 'LC', group: 'Reptiles & more', move: 'semi',
       speed: 0.9, hr: 10, max: 8, sources: ['S'], mig: 0.3, breed: [6, 7], litter: [3, 6], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 2, 0.1),
       sprite: { kind: 'monitor', size: 34, color: '#3a3a28', belly: '#c8b85a' },
@@ -263,7 +263,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.9, YOUNG_FOREST: 0.4 });
-    def({ key: 'tortoise', kg: 13, name: 'Leopard tortoise', sci: 'Stigmochelys pardalis', group: 'Reptiles & more', move: 'ground',
+    def({ key: 'tortoise', kg: 13, name: 'Leopard tortoise', sci: 'Stigmochelys pardalis', iucn: 'LC', group: 'Reptiles & more', move: 'ground',
       speed: 0.25, hr: 6, max: 12, sources: ['N', 'E'], mig: 0.25, breed: [8, 9], litter: [2, 4], life: 60, mature: 10,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'turtle', size: 16, color: '#d8b870', dark: '#3a2e1e', dome: true },
@@ -283,7 +283,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ RIVER: 1, POND: 1, CREEK: 0.7 }); // (no marsh: never deep enough to cover it, fishDepth)
-    def({ key: 'catfish', name: 'African catfish', sci: 'Clarias gariepinus', group: 'Reptiles & more', move: 'swim',
+    def({ key: 'catfish', name: 'African catfish', sci: 'Clarias gariepinus', iucn: 'LC', group: 'Reptiles & more', move: 'swim',
       speed: 1, hr: 6, max: 30, minK: 3, groupSize: [3, 6], sources: ['S'], mig: 0.5, breed: [1, 8], litter: [4, 8], life: 8, mature: 1,
       // (a bottom-dweller of murky pools: it lies on the bed, so it keeps to water deeper than its
       // drawn body, 0.29 levels from the bed to the top of its fins: motion-sweep-check's surfaced count)
@@ -298,7 +298,7 @@ export default function buildSerengetiAnimals(def) {
   // Small resident herds; appended to preserve saved species indices.
   {
     const w = habW({ MEADOW: 1, RIPARIAN: 0.5, SHRUB: 0.2, FARM: 0.04 });
-    def({ key: 'topi', kg: 120, name: 'Topi', sci: 'Damaliscus lunatus jimela', group: 'Mammals', move: 'ground',
+    def({ key: 'topi', kg: 120, name: 'Topi', sci: 'Damaliscus lunatus jimela', iucn: 'LC', group: 'Mammals', move: 'ground',
       fixedMax: true, strictMax: true, herd: true, herdR: 2, herdMax: 5,
       speed: 1.7, hr: 180, max: 8, minK: 2, groupSize: [2, 3], sources: ['N', 'E'], mig: 0.2,
       breed: [9, 10], litter: [1, 1], life: 15, mature: 2,
@@ -311,7 +311,7 @@ export default function buildSerengetiAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.3, RIPARIAN: 0.2, FARM: 0.04 });
-    def({ key: 'hartebeest', kg: 140, name: "Coke's hartebeest", sci: 'Alcelaphus buselaphus cokii', group: 'Mammals', move: 'ground',
+    def({ key: 'hartebeest', kg: 140, name: "Coke's hartebeest", sci: 'Alcelaphus buselaphus cokii', iucn: 'LC', group: 'Mammals', move: 'ground',
       fixedMax: true, strictMax: true, herd: true, herdR: 2, herdMax: 4,
       speed: 1.6, hr: 220, max: 6, minK: 2, groupSize: [2, 3], sources: ['N', 'E'], mig: 0.18,
       breed: [9, 10], litter: [1, 1], life: 18, mature: 2,

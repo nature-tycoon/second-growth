@@ -97,6 +97,7 @@ function speciesPage(e, landscapes, portraits, guide) {
     e.life && ['Lives', years(e.life), 'in the game'],
     e.young && ['Young born', e.young],
     e.nocturnal && ['Active', 'At night'],
+    e.redList && ['Red List', e.redList, 'IUCN, global'],
   ] : [
     e.heightM && ['Height', `Up to ${e.heightM} m`],
     ['Grows in', e.grows[0].toUpperCase() + e.grows.slice(1)],
@@ -143,7 +144,7 @@ function speciesPage(e, landscapes, portraits, guide) {
         <h1>${esc(e.name)}</h1>
         ${e.sci ? `<p class="sci">${esc(e.sci)}</p>` : ''}
         <p class="sp-desc">${esc(e.desc)}</p>
-        <p class="sp-actions"><a class="button" href="../../play/?map=${esc(home.id)}">Find it in ${esc(homeName)} <span aria-hidden="true">↗</span></a>${rec ? `<a class="sp-listen" href="#call">${ICONS.call}Hear its call</a>` : ''}</p>
+        <p class="sp-actions"><a class="button" href="../../play/?map=${esc(home.id)}">Find it in ${esc(homeName)} <span aria-hidden="true">↗</span></a>${rec ? `<a class="sp-listen" href="#call">${ICONS.call}Hear its call</a>` : ''}${e.wiki ? `<a class="sp-listen" href="${esc(e.wiki)}" rel="noopener" target="_blank">Wikipedia <span aria-hidden="true">↗</span></a>` : ''}</p>
       </div>
       <figure class="sp-portrait${e.status === 'invasive' ? ' invasive' : ''}" data-land="${esc(home.id)}"><img src="../../guide-media/${esc(portrait.file)}" alt="${esc(e.name)} as drawn in Second Growth${portrait.look === 'male' ? ' (adult male)' : ''}." width="${portrait.width}" height="${portrait.height}"><figcaption>The game's own model${portrait.look === 'male' ? ' · adult male' : ''}</figcaption></figure>
     </div>`,

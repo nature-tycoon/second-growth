@@ -15,7 +15,7 @@ export default function buildSumatraAnimals(def) {
   // ------------------------------------------------------------------ Mammals
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.55, RIPARIAN: 0.9, MARSH: 0.5 });
-    def({ key: 'orangutan', restShare: 0.25, name: 'Sumatran orangutan', sci: 'Pongo abelii', group: 'Mammals', move: 'tree',
+    def({ key: 'orangutan', restShare: 0.25, name: 'Sumatran orangutan', sci: 'Pongo abelii', iucn: 'CR', group: 'Mammals', move: 'tree',
       speed: 0.6, hr: 70, max: 8, sources: ['N', 'E'], mig: 0.15, intro: 15000,
       breed: [9], litter: [1, 1], life: 45, mature: 10,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i, 0.3),
@@ -28,7 +28,7 @@ export default function buildSumatraAnimals(def) {
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.5, RIPARIAN: 0.8 });
     def({ key: 'siamang', restShare: 0.38, crossesGround: false, // (siamangs leap the gaps they can and keep to the crowns: decision 0041)
-      name: 'Siamang', sci: 'Symphalangus syndactylus', group: 'Mammals', move: 'tree',
+      name: 'Siamang', sci: 'Symphalangus syndactylus', iucn: 'EN', group: 'Mammals', move: 'tree',
       speed: 1.2, hr: 30, max: 12, minK: 2, groupSize: [2, 4], sources: ['N', 'E'], mig: 0.2,
       breed: [3], litter: [1, 1], life: 35, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),
@@ -39,7 +39,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, RIPARIAN: 1 });
-    def({ key: 'langur', leaps: true, restShare: 0.45, name: "Thomas's langur", sci: 'Presbytis thomasi', group: 'Mammals', move: 'tree',
+    def({ key: 'langur', leaps: true, restShare: 0.45, name: "Thomas's langur", sci: 'Presbytis thomasi', iucn: 'VU', group: 'Mammals', move: 'tree',
       speed: 1, hr: 14, max: 18, minK: 3, groupSize: [3, 6], sources: ['N', 'E'], mig: 0.3,
       breed: [5, 6], litter: [1, 1], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i),
@@ -50,7 +50,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, RIPARIAN: 0.9, SHRUB: 0.7, INVASIVE: 0.5, FARM: 0.2 });
-    def({ key: 'macaque', restShare: 0.2, name: 'Southern pig-tailed macaque', sci: 'Macaca nemestrina', group: 'Mammals', move: 'ground',
+    def({ key: 'macaque', restShare: 0.2, name: 'Southern pig-tailed macaque', sci: 'Macaca nemestrina', iucn: 'EN', group: 'Mammals', move: 'ground',
       speed: 1.2, hr: 30, max: 22, minK: 4, groupSize: [5, 10], sources: ['N', 'E', 'W'], mig: 0.35,
       breed: [8, 9, 10], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.5),
@@ -60,7 +60,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 1, SHRUB: 0.5, MARSH: 0.4 });
-    def({ key: 'tiger', name: 'Sumatran tiger', sci: 'Panthera tigris sondaica', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'tiger', name: 'Sumatran tiger', sci: 'Panthera tigris sondaica', iucn: 'CR', wiki: 'Sumatran_tiger', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 1.6, hr: 500, max: 2, sources: ['N'], mig: 0.1, breed: [6], litter: [2, 3], life: 15, mature: 3,
       prey: ['sambar', 'boar', 'mousedeer', 'tapir', 'macaque'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 3, 0.2),
@@ -71,7 +71,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.6, RIPARIAN: 0.8 });
-    def({ key: 'clouded', name: 'Sunda clouded leopard', sci: 'Neofelis diardi', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'clouded', name: 'Sunda clouded leopard', sci: 'Neofelis diardi', iucn: 'VU', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 1.4, hr: 200, max: 3, sources: ['N', 'E'], mig: 0.12, breed: [2], litter: [1, 2], life: 14, mature: 2.5,
       prey: ['langur', 'macaque', 'mousedeer', 'civet'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i),
@@ -82,7 +82,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 1, RIPARIAN: 0.8, INVASIVE: 0.75, MATURE_FOREST: 0.6, MEADOW: 0.6, FARM: 0.5 });
-    def({ key: 'leopardcat', name: 'Leopard cat', sci: 'Prionailurus bengalensis', group: 'Mammals', move: 'ground',
+    def({ key: 'leopardcat', name: 'Leopard cat', sci: 'Prionailurus bengalensis', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 14, max: 10, sources: ['W', 'N', 'E'], mig: 0.35, breed: [2, 8], litter: [2, 3], life: 10, mature: 1,
       prey: ['woodrat'], preyPer: 5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3),
@@ -92,7 +92,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.8, SHRUB: 0.3 });
-    def({ key: 'sunbear', name: 'Sun bear', sci: 'Helarctos malayanus', group: 'Mammals', move: 'ground',
+    def({ key: 'sunbear', name: 'Sun bear', sci: 'Helarctos malayanus', iucn: 'VU', group: 'Mammals', move: 'ground',
       speed: 1, hr: 120, max: 4, sources: ['N', 'E'], mig: 0.18, breed: [7], litter: [1, 2], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.35 * Math.min(1, W.berries[i]) + 0.35 * Math.min(1, W.insects[i])),
       req: g => Math.min(1, g.forestTiles / 700) * Math.min(1, (g.snagCount + g.bigTrees / 6) / 6),
@@ -102,7 +102,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, SHRUB: 1, RIPARIAN: 1, MATURE_FOREST: 0.7, MEADOW: 0.7, MARSH: 0.5 });
-    def({ key: 'gajah', wallow: { size: 1.4 }, kg: 2500, herd: true, tramples: true, herdR: 2.5, herdMax: 6, name: 'Sumatran elephant', sci: 'Elephas maximus sumatranus', group: 'Mammals', move: 'ground',
+    def({ key: 'gajah', wallow: { size: 1.4 }, kg: 2500, herd: true, tramples: true, herdR: 2.5, herdMax: 6, name: 'Sumatran elephant', sci: 'Elephas maximus sumatranus', iucn: 'CR', group: 'Mammals', move: 'ground',
       speed: 1, hr: 220, max: 7, minK: 3, groupSize: [3, 6], sources: ['N'], mig: 0.12,
       breed: [7], litter: [1, 1], life: 60, mature: 12,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.3),
@@ -114,7 +114,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.6, RIPARIAN: 0.9 });
-    def({ key: 'sumrhino', wallow: { size: 1.1 }, kg: 700, name: 'Sumatran rhino', sci: 'Dicerorhinus sumatrensis', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'sumrhino', wallow: { size: 1.1 }, kg: 700, name: 'Sumatran rhino', sci: 'Dicerorhinus sumatrensis', iucn: 'CR', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 0.8, hr: 300, max: 2, sources: ['N'], mig: 0.04, breed: [8], litter: [1, 1], life: 35, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 4, 0.3),
       req: g => Math.min(1, g.forestTiles / 2800) * Math.min(1, g.matureTiles / 300), // old, quiet forest
@@ -124,7 +124,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 1, MARSH: 0.7, SHRUB: 0.4 });
-    def({ key: 'tapir', wallow: { size: 0.8 }, kg: 300, name: 'Malayan tapir', sci: 'Tapirus indicus', group: 'Mammals', move: 'semi',
+    def({ key: 'tapir', wallow: { size: 0.8 }, kg: 300, name: 'Malayan tapir', sci: 'Tapirus indicus', iucn: 'EN', group: 'Mammals', move: 'semi',
       speed: 1, hr: 120, max: 6, minK: 2, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.2,
       breed: [10, 11], litter: [1, 1], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 5, 0.4),
@@ -137,7 +137,7 @@ export default function buildSumatraAnimals(def) {
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MEADOW: 0.8, RIPARIAN: 0.9, MATURE_FOREST: 0.6, MARSH: 0.4 });
     // antlerYear (no fixed season in the tropics: each stag casts from March into May, regrows for about four months)
-    def({ key: 'sambar', antlerYear: [0, 37, 20], jinks: false, kg: 180, name: 'Sambar deer', sci: 'Rusa unicolor', group: 'Mammals', move: 'ground',
+    def({ key: 'sambar', antlerYear: [0, 37, 20], jinks: false, kg: 180, name: 'Sambar deer', sci: 'Rusa unicolor', iucn: 'VU', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 50, max: 14, minK: 2, groupSize: [2, 4], sources: ['N', 'E'], mig: 0.25,
       breed: [7, 8], litter: [1, 1], life: 16, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.browse[i] + W.graze[i])),
@@ -150,7 +150,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.9, RIPARIAN: 0.9, SHRUB: 0.5 });
-    def({ key: 'mousedeer', kg: 2, name: 'Lesser mouse-deer', sci: 'Tragulus kanchil', group: 'Mammals', move: 'ground',
+    def({ key: 'mousedeer', kg: 2, name: 'Lesser mouse-deer', sci: 'Tragulus kanchil', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 6, max: 24, sources: ['N', 'E'], mig: 0.35, breed: [0, 4, 8], litter: [1, 1], life: 10, mature: 0.6,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.5) * near(W.distCover[i], 1, 0.4),
       sprite: { kind: 'agouti', len: 11, color: '#8a5a34', back: '#6a5638', belly: '#ece0cc', mousedeer: true, show: 1.4 },
@@ -159,7 +159,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, SHRUB: 1, MATURE_FOREST: 0.8, RIPARIAN: 0.9, INVASIVE: 0.75, FARM: 0.4, MARSH: 0.5 });
-    def({ key: 'boar', wallow: { size: 0.7 }, name: 'Banded wild boar', sci: 'Sus scrofa vittatus', group: 'Mammals', move: 'ground',
+    def({ key: 'boar', wallow: { size: 0.7 }, name: 'Banded wild boar', sci: 'Sus scrofa vittatus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 24, max: 24, minK: 3, groupSize: [3, 7], sources: ['W', 'N', 'E'], mig: 0.35, breed: [9, 10, 11], litter: [3, 5], life: 10, mature: 1.2,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.55),
       sprite: { kind: 'peccary', len: 30, h: 13, leg: 9, color: '#554a42', belly: '#62574e', beard: '#d8ccb8',
@@ -170,7 +170,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.7, RIPARIAN: 0.8 });
-    def({ key: 'pangolin', name: 'Sunda pangolin', sci: 'Manis javanica', group: 'Mammals', move: 'ground',
+    def({ key: 'pangolin', name: 'Sunda pangolin', sci: 'Manis javanica', iucn: 'CR', group: 'Mammals', move: 'ground',
       speed: 0.6, hr: 16, max: 8, sources: ['N', 'E'], mig: 0.2, breed: [9, 10], litter: [1, 1], life: 15, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * bugs(W, i, 0.3),
       sprite: { kind: 'pangolin', len: 22, color: '#8a6a48', belly: '#d2bc98' },
@@ -179,7 +179,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, SHRUB: 0.9, INVASIVE: 0.85, MATURE_FOREST: 0.8, RIPARIAN: 0.8, FARM: 0.4 });
-    def({ key: 'civet', name: 'Common palm civet', sci: 'Paradoxurus hermaphroditus', group: 'Mammals', move: 'ground',
+    def({ key: 'civet', name: 'Common palm civet', sci: 'Paradoxurus hermaphroditus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 10, max: 16, sources: ['W', 'N', 'E'], mig: 0.4, breed: [2, 8], litter: [2, 3], life: 12, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.5),
       sprite: { kind: 'raccoon', len: 24, color: '#6e665a', belly: '#c8c0b0', dark: '#1c1a18', civet: true, show: 0.78 },
@@ -188,7 +188,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ INVASIVE: 1, FARM: 0.6, SHRUB: 0.5, MEADOW: 0.4, YOUNG_FOREST: 0.3 });
-    def({ key: 'woodrat', name: 'Malaysian wood rat', sci: 'Rattus tiomanicus', group: 'Mammals', move: 'ground',
+    def({ key: 'woodrat', name: 'Malaysian wood rat', sci: 'Rattus tiomanicus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.2, hr: 1.2, max: 90, minK: 2, groupSize: [2, 4], sources: ['W'], mig: 0.6, breed: [0, 2, 4, 6, 8, 10], litter: [3, 6], life: 1, mature: 0.25,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.6),
       sprite: { kind: 'rodent', len: 12, color: '#7a6650', belly: '#c8b8a0', show: 1.2 },
@@ -197,7 +197,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ CREEK: 1, RIVER: 0.9, POND: 0.9, MARSH: 0.7, RIPARIAN: 0.5 });
-    def({ key: 'otter', name: 'Smooth-coated otter', sci: 'Lutrogale perspicillata', group: 'Mammals', move: 'semi', patrol: true,
+    def({ key: 'otter', name: 'Smooth-coated otter', sci: 'Lutrogale perspicillata', iucn: 'VU', group: 'Mammals', move: 'semi', patrol: true,
       speed: 1.4, hr: 30, max: 8, minK: 2, groupSize: [2, 5], sources: ['S'], mig: 0.25, breed: [7, 8], litter: [2, 4], life: 10, mature: 2,
       prey: ['snakehead', 'mahseer'], preyPer: 4,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
@@ -208,7 +208,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 1, MARSH: 0.6 });
-    def({ key: 'flyingfox', name: 'Large flying fox', sci: 'Pteropus vampyrus', group: 'Mammals', move: 'fly',
+    def({ key: 'flyingfox', name: 'Large flying fox', sci: 'Pteropus vampyrus', iucn: 'EN', group: 'Mammals', move: 'fly',
       speed: 1.4, hr: 40, max: 24, minK: 3, groupSize: [3, 6], sources: ['N', 'E', 'S'], mig: 0.45, breed: [1, 2], litter: [1, 1], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * Math.min(1, W.berries[i] + W.nectar[i])),
       sprite: { kind: 'bat', batType: 'fox', size: 22, color: '#4a3426' },
@@ -219,7 +219,7 @@ export default function buildSumatraAnimals(def) {
   // ------------------------------------------------------------------ Birds
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.6, RIPARIAN: 0.8 });
-    def({ key: 'hornbill', name: 'Rhinoceros hornbill', sci: 'Buceros rhinoceros', group: 'Birds', move: 'fly',
+    def({ key: 'hornbill', name: 'Rhinoceros hornbill', sci: 'Buceros rhinoceros', iucn: 'VU', group: 'Birds', move: 'fly',
       speed: 1.3, hr: 60, max: 6, minK: 2, groupSize: [2, 2], sources: ['N', 'E'], mig: 0.25, breed: [0, 1], litter: [1, 2], life: 35, mature: 5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i),
       req: g => Math.min(1, (g.snagCount + g.bigTrees / 6) / 5) * Math.min(1, g.forestTiles / 600),
@@ -229,7 +229,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ INVASIVE: 0.9, FARM: 0.9, MEADOW: 1, SHRUB: 0.8, YOUNG_FOREST: 0.4, RIPARIAN: 0.4 });
-    def({ key: 'barnowl', name: 'Barn owl', sci: 'Tyto alba javanica', group: 'Birds', move: 'fly', carries: ['woodrat'],
+    def({ key: 'barnowl', name: 'Barn owl', sci: 'Tyto alba javanica', iucn: 'LC', wiki: 'Eastern_barn_owl', group: 'Birds', move: 'fly', carries: ['woodrat'],
       speed: 1.2, hr: 18, max: 8, sources: ['W'], mig: 0.3, breed: [2, 3], litter: [3, 5], life: 6, mature: 1,
       prey: ['woodrat'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distNest[i], 10, 0.3),
@@ -240,7 +240,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 1, RIPARIAN: 1, SHRUB: 0.5, MARSH: 0.5 });
-    def({ key: 'serpenteagle', flightBout: 'soar', name: 'Crested serpent eagle', sci: 'Spilornis cheela', group: 'Birds', move: 'fly', carries: ['flyingfrog'],
+    def({ key: 'serpenteagle', flightBout: 'soar', name: 'Crested serpent eagle', sci: 'Spilornis cheela', iucn: 'LC', group: 'Birds', move: 'fly', carries: ['flyingfrog'],
       speed: 1.2, hr: 90, max: 3, sources: ['N', 'E'], mig: 0.2, breed: [1, 2], litter: [1, 1], life: 20, mature: 3,
       prey: ['python', 'monitor', 'flyingfrog'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.4),
@@ -251,7 +251,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.8, CREEK: 0.8, RIVER: 0.6, RIPARIAN: 0.7 });
-    def({ key: 'stork', name: "Storm's stork", sci: 'Ciconia stormi', group: 'Birds', move: 'fly',
+    def({ key: 'stork', name: "Storm's stork", sci: 'Ciconia stormi', iucn: 'EN', group: 'Birds', move: 'fly',
       speed: 1, hr: 50, max: 4, sources: ['S'], mig: 0.2, breed: [7, 8], litter: [2, 2], life: 18, mature: 3,
       colonial: false, // (nests alone, deep in swamp forest, unlike its colonial kin)
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distForest[i], 3, 0.3),
@@ -262,7 +262,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ CREEK: 1, POND: 0.9, RIVER: 0.7, MARSH: 0.6 });
-    def({ key: 'kingfisher', groundFeed: false, name: 'Stork-billed kingfisher', sci: 'Pelargopsis capensis', group: 'Birds', move: 'fly',
+    def({ key: 'kingfisher', groundFeed: false, name: 'Stork-billed kingfisher', sci: 'Pelargopsis capensis', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.4, hr: 10, max: 8, sources: ['S'], mig: 0.4, breed: [2, 3], litter: [2, 4], life: 8, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.fishIndex / 8),
@@ -272,7 +272,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, SHRUB: 1, RIPARIAN: 0.9, MATURE_FOREST: 0.7, MEADOW: 0.5 });
-    def({ key: 'sunbird', name: 'Crimson sunbird', sci: 'Aethopyga siparaja', group: 'Birds', move: 'fly',
+    def({ key: 'sunbird', name: 'Crimson sunbird', sci: 'Aethopyga siparaja', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.6, hr: 4, max: 24, sources: ['N', 'E', 'W'], mig: 0.5, breed: [1, 2, 7, 8], litter: [2, 2], life: 5, mature: 0.5,
       suit: (W, i) => w[W.habitat[i]] * (0.15 + 0.85 * Math.min(1, W.nectar[i] * 1.5)),
       sprite: { kind: 'hummer', size: 8, color: '#7a844a', breast: '#d4cf82', head: '#7a844a', tail: '#5a683c',
@@ -282,7 +282,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.8, MEADOW: 0.6, RIPARIAN: 0.7, INVASIVE: 0.35, FARM: 0.2 });
-    def({ key: 'bulbul', eatsFruit: 'peck', name: 'Sooty-headed bulbul', sci: 'Pycnonotus aurigaster', group: 'Birds', move: 'fly',
+    def({ key: 'bulbul', eatsFruit: 'peck', name: 'Sooty-headed bulbul', sci: 'Pycnonotus aurigaster', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.3, hr: 4, max: 30, sources: ['W', 'N', 'E'], mig: 0.5, breed: [1, 2, 3], litter: [2, 3], life: 5, mature: 0.5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.4),
       sprite: { kind: 'songbird', billShape: 'thrush', beak: 0.12, crest: 'nub', posture: 0.5, legH: 0.14, tailLength: 0.52, size: 11, color: '#8a8478', breast: '#e8e4dc', head: '#1a1816', tail: '#3a3630', vent: '#d83a2a' },
@@ -293,7 +293,7 @@ export default function buildSumatraAnimals(def) {
   // ------------------------------------------------------------------ Reptiles & amphibians
   {
     const w = habW({ CREEK: 1, MARSH: 1, POND: 0.9, RIVER: 0.7, RIPARIAN: 0.8, INVASIVE: 0.4, YOUNG_FOREST: 0.4 });
-    def({ key: 'monitor', name: 'Asian water monitor', sci: 'Varanus salvator', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'monitor', name: 'Asian water monitor', sci: 'Varanus salvator', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 1, hr: 18, max: 10, sources: ['S', 'W'], mig: 0.35, breed: [3, 4], litter: [4, 8], life: 15, mature: 2,
       prey: ['woodrat', 'snakehead'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.3),
@@ -303,7 +303,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, RIPARIAN: 1, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.6, INVASIVE: 0.6, SHRUB: 0.6 });
-    def({ key: 'python', name: 'Reticulated python', sci: 'Malayopython reticulatus', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'python', name: 'Reticulated python', sci: 'Malayopython reticulatus', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.5, hr: 30, max: 4, sources: ['S', 'W'], mig: 0.2, breed: [6], litter: [4, 6], life: 20, mature: 3,
       prey: ['woodrat', 'boar', 'macaque'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 4, 0.4),
@@ -313,7 +313,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ RIVER: 1, MARSH: 0.9, CREEK: 0.6, POND: 0.7 });
-    def({ key: 'gharial', name: 'False gharial', sci: 'Tomistoma schlegelii', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'gharial', name: 'False gharial', sci: 'Tomistoma schlegelii', iucn: 'VU', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.8, hr: 40, max: 3, sources: ['S'], mig: 0.12, breed: [5, 6], litter: [3, 6], life: 50, mature: 10,
       prey: ['snakehead', 'mahseer', 'arowana'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distForest[i], 2, 0.3),
@@ -324,7 +324,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 1, MARSH: 0.8 });
-    def({ key: 'flyingfrog', name: "Wallace's flying frog", sci: 'Rhacophorus nigropalmatus', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'flyingfrog', name: "Wallace's flying frog", sci: 'Rhacophorus nigropalmatus', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.6, hr: 3, max: 30, sources: ['N', 'E'], mig: 0.3, breed: [7, 8, 9], litter: [3, 6], life: 4, mature: 0.6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 4, 0.3) * canopy(W, i),
       sprite: { kind: 'frog', size: 7, color: '#3aa04a', dark: '#2a6a34', show: 1.3 },
@@ -335,7 +335,7 @@ export default function buildSumatraAnimals(def) {
   // ------------------------------------------------------------------ River life
   {
     const w = habW({ POND: 1, MARSH: 0.8, CREEK: 0.6, RIVER: 0.5 });
-    def({ key: 'arowana', name: 'Asian arowana', sci: 'Scleropages formosus', group: 'River life', move: 'swim',
+    def({ key: 'arowana', name: 'Asian arowana', sci: 'Scleropages formosus', iucn: 'EN', group: 'River life', move: 'swim',
       speed: 1, hr: 10, max: 8, minK: 2, sources: ['S'], mig: 0.15, breed: [6, 7], litter: [2, 3], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
       req: g => Math.min(1, g.cleanWater / 50) * Math.min(1, g.forestTiles / 500),
@@ -345,7 +345,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 1, CREEK: 0.8, RIVER: 0.6 });
-    def({ key: 'snakehead', name: 'Giant snakehead', sci: 'Channa micropeltes', group: 'River life', move: 'swim',
+    def({ key: 'snakehead', name: 'Giant snakehead', sci: 'Channa micropeltes', iucn: 'LC', group: 'River life', move: 'swim',
       speed: 1.2, hr: 6, max: 30, minK: 2, groupSize: [2, 4], sources: ['S'], mig: 0.45, breed: [5, 6, 7], litter: [4, 8], life: 8, mature: 1.5,
       breathesAir: true, // (Channa: gulps air, and crosses wet ground between swamp pools)
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]),
@@ -355,7 +355,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ CREEK: 1, RIVER: 0.8, POND: 0.3 });
-    def({ key: 'mahseer', name: 'Malayan mahseer', sci: 'Tor tambroides', group: 'River life', move: 'swim',
+    def({ key: 'mahseer', name: 'Malayan mahseer', sci: 'Tor tambroides', iucn: 'DD', group: 'River life', move: 'swim',
       speed: 1.4, hr: 8, max: 18, minK: 2, groupSize: [2, 4], sources: ['S'], mig: 0.35, breed: [8, 9], litter: [3, 6], life: 15, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * (W.connected[i] ? 1 : 0.2),
       req: g => Math.min(1, g.cleanWater / 30),

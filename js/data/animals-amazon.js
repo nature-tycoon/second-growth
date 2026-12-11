@@ -14,7 +14,7 @@ export default function buildAmazonAnimals(def) {
   // ------------------------------------------------------------------ Mammals
   {
     const w = habW({ MARSH: 1, RIPARIAN: 1, POND: 0.8, CREEK: 0.6, MEADOW: 0.6, FARM: 0.5, INVASIVE: 0.45, SHRUB: 0.3 });
-    def({ key: 'capybara', kg: 50, name: 'Capybara', sci: 'Hydrochoerus hydrochaeris', group: 'Mammals', move: 'semi',
+    def({ key: 'capybara', kg: 50, name: 'Capybara', sci: 'Hydrochoerus hydrochaeris', iucn: 'LC', group: 'Mammals', move: 'semi',
       speed: 1, hr: 12, max: 24, minK: 2, groupSize: [3, 6], sources: ['S', 'W'], mig: 0.4, breed: [8, 9, 10], litter: [2, 4], life: 8, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.2),
       sprite: { kind: 'capybara', len: 30, color: '#8a6a48', belly: '#a08060' },
@@ -23,7 +23,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 1, MARSH: 0.6, SHRUB: 0.4 });
-    def({ key: 'tapir', wallow: { size: 0.8 }, kg: 250, name: 'Lowland tapir', sci: 'Tapirus terrestris', group: 'Mammals', move: 'semi',
+    def({ key: 'tapir', wallow: { size: 0.8 }, kg: 250, name: 'Lowland tapir', sci: 'Tapirus terrestris', iucn: 'VU', group: 'Mammals', move: 'semi',
       speed: 1.1, hr: 100, max: 8, minK: 2, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.25, intro: 12000,
       breed: [10, 11], litter: [1, 1], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4),
@@ -35,7 +35,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 1, MARSH: 0.5, SHRUB: 0.3 });
-    def({ key: 'jaguar', name: 'Jaguar', sci: 'Panthera onca', group: 'Mammals', move: 'ground', fixedMax: true,
+    def({ key: 'jaguar', name: 'Jaguar', sci: 'Panthera onca', iucn: 'NT', group: 'Mammals', move: 'ground', fixedMax: true,
       speed: 1.6, hr: 400, max: 2, minK: 1, sources: ['N', 'E'], mig: 0.15, breed: [2], litter: [1, 2], life: 14, mature: 3,
       prey: ['capybara', 'peccary', 'caiman', 'tapir', 'agouti'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 3, 0.2),
@@ -46,7 +46,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.9, RIPARIAN: 0.8, SHRUB: 0.5 });
-    def({ key: 'ocelot', name: 'Ocelot', sci: 'Leopardus pardalis', group: 'Mammals', move: 'ground',
+    def({ key: 'ocelot', name: 'Ocelot', sci: 'Leopardus pardalis', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.4, hr: 80, max: 5, sources: ['N', 'E'], mig: 0.25, breed: [2, 3], litter: [1, 2], life: 10, mature: 2,
       prey: ['agouti', 'armadillo'], preyPer: 5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 2, 0.2),
@@ -56,7 +56,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.7, RIPARIAN: 0.8, MEADOW: 0.3 });
-    def({ key: 'peccary', name: 'Collared peccary', sci: 'Pecari tajacu', group: 'Mammals', move: 'ground',
+    def({ key: 'peccary', name: 'Collared peccary', sci: 'Pecari tajacu', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 50, max: 16, minK: 3, groupSize: [4, 8], sources: ['N', 'E', 'W'], mig: 0.3, breed: [9, 10], litter: [1, 2], life: 10, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.6),
       sprite: { kind: 'peccary', len: 26, h: 13, leg: 8, color: '#4a4440', belly: '#5a524a', collar: '#c8c0b0', bristleCrest: 0.16 }, // (bristleCrest: the mane of bristles down its back)
@@ -65,7 +65,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.9, SHRUB: 0.6, RIPARIAN: 0.7 });
-    def({ key: 'agouti', name: 'Red-rumped agouti', sci: 'Dasyprocta leporina', group: 'Mammals', move: 'ground',
+    def({ key: 'agouti', name: 'Red-rumped agouti', sci: 'Dasyprocta leporina', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.5, hr: 10, max: 20, sources: ['N', 'E'], mig: 0.4, breed: [8, 9, 10, 11], litter: [1, 2], life: 8, mature: 0.8,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.5),
       sprite: { kind: 'agouti', len: 16, color: '#a06a38', belly: '#c89a60' },
@@ -74,7 +74,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, YOUNG_FOREST: 0.7, FARM: 0.5, INVASIVE: 0.4 });
-    def({ key: 'anteater', name: 'Giant anteater', sci: 'Myrmecophaga tridactyla', group: 'Mammals', move: 'ground',
+    def({ key: 'anteater', name: 'Giant anteater', sci: 'Myrmecophaga tridactyla', iucn: 'VU', group: 'Mammals', move: 'ground',
       speed: 0.9, hr: 60, max: 4, sources: ['W', 'N'], mig: 0.25, breed: [3], litter: [1, 1], life: 15, mature: 2.5,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i])),
       sprite: { kind: 'anteater', len: 40, color: '#6a5a48', belly: '#4a3a30', stripe: '#1a1410', show: 0.78 },
@@ -83,7 +83,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MEADOW: 0.7, RIPARIAN: 0.6, FARM: 0.45, INVASIVE: 0.4 });
-    def({ key: 'armadillo', name: 'Nine-banded armadillo', sci: 'Dasypus novemcinctus', group: 'Mammals', move: 'ground',
+    def({ key: 'armadillo', name: 'Nine-banded armadillo', sci: 'Dasypus novemcinctus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.8, hr: 10, max: 14, sources: ['W', 'E', 'N'], mig: 0.4, breed: [9, 10, 11], litter: [4, 4], life: 8, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.insects[i])),
       sprite: { kind: 'armadillo', len: 18, color: '#8a7a68', belly: '#c8b8a0' },
@@ -92,7 +92,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.8 });
-    def({ key: 'howler', leaps: true, dawnRoar: true, restShare: 0.55, name: 'Red-handed howler monkey', sci: 'Alouatta belzebul', group: 'Mammals', move: 'tree',
+    def({ key: 'howler', leaps: true, dawnRoar: true, restShare: 0.55, name: 'Red-handed howler monkey', sci: 'Alouatta belzebul', iucn: 'VU', group: 'Mammals', move: 'tree',
       speed: 0.7, hr: 25, max: 20, minK: 3, groupSize: [4, 8], sources: ['N', 'E'], mig: 0.3, breed: [4, 5, 6], litter: [1, 1], life: 18, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),
       req: g => Math.max(0, Math.min(1, (g.forestTiles - 450) / 300)), // a good stretch of grown forest
@@ -102,7 +102,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.4 });
-    def({ key: 'spider', leaps: true, restShare: 0.4, name: 'White-cheeked spider monkey', sci: 'Ateles marginatus', group: 'Mammals', move: 'tree',
+    def({ key: 'spider', leaps: true, restShare: 0.4, name: 'White-cheeked spider monkey', sci: 'Ateles marginatus', iucn: 'EN', group: 'Mammals', move: 'tree',
       speed: 1.2, hr: 60, max: 14, minK: 3, groupSize: [3, 6], sources: ['N'], mig: 0.2, intro: 9000,
       breed: [9], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),
@@ -113,7 +113,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, RIPARIAN: 0.9 });
-    def({ key: 'sloth', name: 'Brown-throated sloth', sci: 'Bradypus variegatus', group: 'Mammals', move: 'tree',
+    def({ key: 'sloth', name: 'Brown-throated sloth', sci: 'Bradypus variegatus', iucn: 'LC', group: 'Mammals', move: 'tree',
       speed: 0.15, hr: 4, max: 16, sources: ['N', 'E'], mig: 0.15, breed: [3, 4], litter: [1, 1], life: 20, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i),
       sprite: { kind: 'sloth', len: 18, color: '#9a8a6a', face: '#e8dcc0', mask: '#3a2a1a' },
@@ -122,7 +122,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ CREEK: 1, POND: 1, RIVER: 0.8, MARSH: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'giantotter', name: 'Giant otter', sci: 'Pteronura brasiliensis', group: 'Mammals', move: 'semi', patrol: true,
+    def({ key: 'giantotter', name: 'Giant otter', sci: 'Pteronura brasiliensis', iucn: 'EN', group: 'Mammals', move: 'semi', patrol: true,
       speed: 1.4, hr: 40, max: 8, minK: 3, groupSize: [3, 5], sources: ['S'], mig: 0.2, intro: 10000, breed: [8, 9], litter: [1, 3], life: 12, mature: 2,
       prey: ['piranha', 'arapaima'], preyPer: 4,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
@@ -135,7 +135,7 @@ export default function buildAmazonAnimals(def) {
   // ------------------------------------------------------------------ Birds
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.7 });
-    def({ key: 'toucan', name: 'Toco toucan', sci: 'Ramphastos toco', group: 'Birds', move: 'fly',
+    def({ key: 'toucan', name: 'Toco toucan', sci: 'Ramphastos toco', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.2, hr: 20, max: 16, sources: ['N', 'E'], mig: 0.4, breed: [7, 8], litter: [2, 3], life: 15, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i),
       req: g => Math.min(1, (g.snagCount + g.bigTrees / 10) / 4),
@@ -145,7 +145,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, RIPARIAN: 0.8, YOUNG_FOREST: 0.5, MARSH: 0.3 });
-    def({ key: 'macaw', name: 'Scarlet macaw', sci: 'Ara macao', group: 'Birds', move: 'fly',
+    def({ key: 'macaw', name: 'Scarlet macaw', sci: 'Ara macao', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.4, hr: 60, max: 12, minK: 2, groupSize: [2, 2], sources: ['N', 'E', 'S'], mig: 0.3, breed: [10, 11], litter: [2, 2], life: 40, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i),
       req: g => Math.min(1, (g.snagCount + g.bigTrees / 8) / 6) * Math.min(1, g.forestTiles / 700),
@@ -155,7 +155,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.4 });
-    def({ key: 'harpy', flightBout: 'still', name: 'Harpy eagle', sci: 'Harpia harpyja', group: 'Birds', move: 'fly', carries: ['sloth', 'howler', 'spider'], fixedMax: true,
+    def({ key: 'harpy', flightBout: 'still', name: 'Harpy eagle', sci: 'Harpia harpyja', iucn: 'VU', group: 'Birds', move: 'fly', carries: ['sloth', 'howler', 'spider'], fixedMax: true,
       speed: 1.3, hr: 300, max: 2, sources: ['N'], mig: 0.1, intro: 20000, breed: [3], litter: [1, 1], life: 30, mature: 5,
       prey: ['sloth', 'howler', 'spider'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
@@ -166,7 +166,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, MARSH: 0.8, SHRUB: 0.4 });
-    def({ key: 'hoatzin', name: 'Hoatzin', sci: 'Opisthocomus hoazin', group: 'Birds', move: 'fly',
+    def({ key: 'hoatzin', name: 'Hoatzin', sci: 'Opisthocomus hoazin', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 0.8, hr: 8, max: 18, groupSize: [2, 5], sources: ['S'], mig: 0.4, breed: [9, 10], litter: [2, 3], life: 10, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 2, 0.1),
       sprite: { kind: 'songbird', billShape: 'stout', beak: 0.12, beakR: 0.06, posture: 0.4, legH: 0.16, headR: 0.15, bodyR: [0.44, 0.26, 0.25], tailLength: 0.7, tailWidth: 0.2, tailGraduation: 0.15, size: 18, color: '#5a4028', breast: '#e0c090', head: '#8a5a30', crest: 'spiky', crestColor: '#c06a30', face: '#4a7ae0', eye: '#c0201a', tail: '#4a3420', tailTip: '#e0c890' },
@@ -175,7 +175,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.8, CREEK: 0.7, RIVER: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'cocoi', name: 'Cocoi heron', sci: 'Ardea cocoi', group: 'Birds', move: 'fly',
+    def({ key: 'cocoi', name: 'Cocoi heron', sci: 'Ardea cocoi', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.1, hr: 30, max: 6, sources: ['S'], mig: 0.35, breed: [6, 7], litter: [2, 3], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
       req: g => Math.min(1, g.fishIndex / 10),
@@ -185,7 +185,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.8, RIPARIAN: 0.9, SHRUB: 0.7 });
-    def({ key: 'hermit', name: 'Long-tailed hermit', sci: 'Phaethornis superciliosus', group: 'Birds', move: 'fly',
+    def({ key: 'hermit', name: 'Long-tailed hermit', sci: 'Phaethornis superciliosus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.6, hr: 6, max: 20, sources: ['N', 'E'], mig: 0.5, breed: [8, 9, 10], litter: [2, 2], life: 5, mature: 0.5,
       suit: (W, i) => w[W.habitat[i]] * (0.2 + 0.8 * Math.min(1, W.nectar[i] * 1.5)),
       sprite: { kind: 'hummer', size: 8, color: '#6a7a4a', breast: '#c8a070', head: '#5a6a3a', tailLength: 0.68, tailGraduation: 0.52, centralTailTip: '#eee4d2' },
@@ -194,7 +194,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ CREEK: 1, POND: 0.9, RIVER: 0.6, MARSH: 0.5 });
-    def({ key: 'amkingfisher', name: 'Amazon kingfisher', sci: 'Chloroceryle amazona', group: 'Birds', move: 'fly',
+    def({ key: 'amkingfisher', name: 'Amazon kingfisher', sci: 'Chloroceryle amazona', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.5, hr: 10, max: 8, sources: ['S'], mig: 0.4, breed: [6, 7], litter: [3, 4], life: 6, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.fishIndex / 8),
@@ -206,7 +206,7 @@ export default function buildAmazonAnimals(def) {
   // ------------------------------------------------------------------ Reptiles & amphibians
   {
     const w = habW({ POND: 1, MARSH: 1, CREEK: 0.8, RIVER: 0.7 });
-    def({ key: 'caiman', name: 'Black caiman', sci: 'Melanosuchus niger', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'caiman', name: 'Black caiman', sci: 'Melanosuchus niger', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.9, hr: 20, max: 8, sources: ['S'], mig: 0.3, breed: [7, 8], litter: [3, 5], life: 40, mature: 5,
       prey: ['piranha', 'capybara'], preyPer: 5,
       suit: (W, i) => w[W.habitat[i]],
@@ -216,7 +216,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.9, CREEK: 0.9, RIPARIAN: 0.85 });
-    def({ key: 'anaconda', name: 'Green anaconda', sci: 'Eunectes murinus', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'anaconda', name: 'Green anaconda', sci: 'Eunectes murinus', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.5, hr: 19, max: 4, sources: ['S'], mig: 0.2, breed: [2], litter: [4, 6], life: 20, mature: 3,
       prey: ['capybara'], preyPer: 4,
       suit: (W, i) => w[W.habitat[i]],
@@ -226,7 +226,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.6, RIPARIAN: 0.7 });
-    def({ key: 'dartfrog', name: 'Dyeing poison frog', sci: 'Dendrobates tinctorius', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'dartfrog', name: 'Dyeing poison frog', sci: 'Dendrobates tinctorius', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.5, hr: 3, max: 30, sources: ['N', 'E'], mig: 0.3, breed: [9, 10, 11, 0], litter: [2, 4], life: 5, mature: 0.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.5) * near(W.distLog[i], 4, 0.6),
       sprite: { kind: 'frog', size: 6, color: '#2a5ae0', dark: '#1e3a9a', spotted: '#0e0e14' },
@@ -235,7 +235,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.7, CREEK: 0.6, RIVER: 0.6 });
-    def({ key: 'riverturtle', name: 'Yellow-spotted river turtle', sci: 'Podocnemis unifilis', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'riverturtle', name: 'Yellow-spotted river turtle', sci: 'Podocnemis unifilis', iucn: 'VU', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.4, hr: 12, max: 14, sources: ['S'], mig: 0.3, breed: [6, 7], litter: [3, 5], life: 40, mature: 5,
       suit: (W, i) => w[W.habitat[i]] * (W.distLog[i] <= 3 ? 1 : 0.6),
       sprite: { kind: 'turtle', size: 13, color: '#2a2a24', dark: '#3a3a30', spots: '#f0c020', show: 1.2 },
@@ -246,7 +246,7 @@ export default function buildAmazonAnimals(def) {
   // ------------------------------------------------------------------ River life
   {
     const w = habW({ RIVER: 1, CREEK: 0.5, POND: 0.6 });
-    def({ key: 'dolphin', name: 'Amazon river dolphin', sci: 'Inia geoffrensis', group: 'River life', move: 'swim', notPrey: true, patrol: true,
+    def({ key: 'dolphin', name: 'Amazon river dolphin', sci: 'Inia geoffrensis', iucn: 'EN', group: 'River life', move: 'swim', notPrey: true, patrol: true,
       speed: 1.6, hr: 30, max: 4, sources: ['S'], mig: 0.25, breed: [10], litter: [1, 1], life: 30, mature: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * (W.connected[i] ? 1 : 0),
       req: g => Math.min(1, g.fishIndex / 12) * Math.min(1, g.cleanWater / 40), // clean, shaded, connected creeks
@@ -256,7 +256,7 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.6, CREEK: 0.4, RIVER: 0.3 });
-    def({ key: 'arapaima', name: 'Arapaima (pirarucu)', sci: 'Arapaima gigas', group: 'River life', move: 'swim',
+    def({ key: 'arapaima', name: 'Arapaima (pirarucu)', sci: 'Arapaima gigas', iucn: 'DD', group: 'River life', move: 'swim',
       speed: 1, hr: 20, max: 6, minK: 2, sources: ['S'], mig: 0.2, intro: 6000, breed: [6, 7], litter: [2, 3], life: 20, mature: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
       sprite: { kind: 'fish', size: 34, back: '#4a5a4a', flank: '#7a8a6a', belly: '#c8b89a', scales: '#26302a', tailRed: true, long: true, rearFins: true, tailShape: 'round' },

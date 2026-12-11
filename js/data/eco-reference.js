@@ -17,10 +17,13 @@
 // herbivores: live large-herbivore biomass of the intact ecosystem, kg per hectare [low, high];
 //          its middle is where herbivore pressure on plants reaches 63% of full (decision 0033)
 // stages:  the five stages on the road from where the farm starts to the reference
+// realm:   the biogeographic realm, and biome: the WWF biome and ecoregion the farm sits in
+//          (Olson et al. 2001; the reef's realm is from Spalding et al. 2007), for About this place
 
 export const REFERENCE = {
   pnw: {
     name: 'Old-growth Douglas-fir forest',
+    realm: 'Nearctic', biome: 'Temperate conifer forest: Puget lowland forests',
     agb: 354.1, href: 50, soc: 64, socWet: 135, fLU: 0.69, grass: 2.7,
     cover: { meadow: 0.1, shrub: 0.1, forest: 0.7, old: 0.35 }, wet: 0.06, big: 0.2, dead: 0.06,
     apex: ['cougar', 'bear'],
@@ -29,6 +32,7 @@ export const REFERENCE = {
   },
   atlanta: {
     name: 'Piedmont oak and hickory woods',
+    realm: 'Nearctic', biome: 'Temperate broadleaf and mixed forest: Southeastern mixed forests',
     agb: 84.5, href: 30, soc: 55, socWet: 135, fLU: 0.69, grass: 2.7,
     cover: { meadow: 0.15, shrub: 0.15, forest: 0.55, old: 0.2 }, wet: 0.03, big: 0.12, dead: 0.04,
     apex: ['coyote', 'hawk', 'owl'],
@@ -37,6 +41,7 @@ export const REFERENCE = {
   },
   serengeti: {
     name: 'Intact acacia savanna',
+    realm: 'Afrotropical', biome: 'Tropical grassland and savanna: Serengeti volcanic grasslands',
     agb: 69.6, href: 12, soc: 21, socWet: 22, fLU: 0.58, grass: 2.3,
     cover: { meadow: 0.6, shrub: 0.1, forest: 0.15, old: 0.04 }, wet: 0.02, big: 0.03, dead: 0.01,
     apex: ['lion', 'leopard', 'hyena', 'cheetah'],
@@ -45,6 +50,7 @@ export const REFERENCE = {
   },
   amazon: {
     name: 'Amazon rainforest',
+    realm: 'Neotropical', biome: 'Tropical moist broadleaf forest: the eastern Amazon',
     agb: 307.1, href: 35, soc: 38, socWet: 68, fLU: 0.48, grass: 6.2,
     cover: { meadow: 0.02, shrub: 0.05, forest: 0.8, old: 0.45 }, wet: 0.03, big: 0.25, dead: 0.06,
     apex: ['jaguar', 'harpy', 'anaconda'],
@@ -53,6 +59,7 @@ export const REFERENCE = {
   },
   sumatra: {
     name: 'Lowland dipterocarp rainforest',
+    realm: 'Indomalayan', biome: 'Tropical moist broadleaf forest: Sumatran lowland rain forests',
     agb: 413.1, href: 45, soc: 52, socWet: 49, fLU: 0.48, grass: 6.2,
     cover: { meadow: 0.02, shrub: 0.05, forest: 0.85, old: 0.5 }, wet: 0.03, big: 0.3, dead: 0.06,
     apex: ['tiger', 'clouded', 'serpenteagle'],
@@ -64,6 +71,7 @@ export const REFERENCE = {
   // oceanic broadleaf forest; the cover shares are a Sussex rewilding's own aim, not a measurement.
   weald: {
     name: 'Wood-pasture: grassland, thorn scrub and oak',
+    realm: 'Palearctic', biome: 'Temperate broadleaf and mixed forest: English Lowlands beech forests',
     agb: 180, href: 25, soc: 81, socWet: 120, fLU: 0.69, grass: 2.7,
     cover: { meadow: 0.35, shrub: 0.25, forest: 0.35, old: 0.15 }, wet: 0.05, big: 0.12, dead: 0.04,
     apex: ['fox', 'peregrine', 'buzzard'],
@@ -72,6 +80,7 @@ export const REFERENCE = {
   },
   chinandega: {
     name: 'Pacific dry forest and mangroves',
+    realm: 'Neotropical', biome: 'Tropical dry broadleaf forest: Central American dry forests',
     agb: 127.5, href: 25, soc: 50, socWet: 22, fLU: 0.58, grass: 2.3,
     cover: { meadow: 0.15, shrub: 0.15, forest: 0.5, old: 0.2 }, wet: 0.05, big: 0.12, dead: 0.03,
     apex: ['ocelot', 'crocodile', 'guaco'],
@@ -83,6 +92,7 @@ export const REFERENCE = {
   // cay's trees; its vital signs are a reef's own (see reefVitals in sim/eco-metrics.js).
   reef: {
     name: 'A living coral reef',
+    realm: 'Central Indo-Pacific', biome: 'Coral reef: the Great Barrier Reef',
     reef: true,
     agb: 38.3, href: 12, soc: 0, socWet: 0, fLU: 1, grass: 0,
     coral: 1500, oldCoral: 150, coralKinds: 5, softCoral: 300, seagrass: 1500,

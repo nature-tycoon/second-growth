@@ -2,7 +2,7 @@
 // (the stage reached, six vital signs, the weakest one as a hint, badges), and a deep dive behind
 // each card. It only draws: the numbers come from sim/eco-metrics.js via game.updateEco().
 import { DAYS_PER_YEAR, H, clamp } from '../config.js';
-import { VITAL_NAMES, TIER_NAMES, TIERS, badgeList, ecoState, co2, carsForAYear } from '../sim/eco-metrics.js';
+import { VITAL_NAMES, TIER_NAMES, TIERS, badgeList, ecoState, co2, carsForAYear, aboutPlace } from '../sim/eco-metrics.js';
 import { CARBON_FRACTION, TILE_HA } from '../data/eco-reference.js';
 import { tr } from '../i18n.js';
 
@@ -136,7 +136,25 @@ export function openEcoReport(ui, view = ui.reportView || 'overview') {
       <div class="er-grid">${cards}</div>
       ${g.invasives === false ? `<div class="er-hint"><span class="er-ic">🌿</span><span><b>${tr('Invasives off')}.</b> ${tr('No new invasive plants take root on this map, so it stays clean. Turn them on in Settings, Gameplay.')}</span></div>` : ''}
       <div class="er-hint"><span class="er-ic">💡</span><span><b>${tr('Weakest vital sign')}: ${tr(VITAL_NAMES[m.weakest])}.</b> ${tr(hintFor(m))}</span></div>
-      <button class="er-badges" data-go="badges"><span class="er-k">${tr('Badges')} <b>${earned.length}</b> / ${badgeList(g).length}</span><span class="er-strip">${shown.map(b => `<span class="er-badge ${b.tier}" title="${tr(VITAL_NAMES[b.vital])}, ${tr(TIER_NAMES[b.tier])}">${b.icon}</span>`).join('') || `<span class="er-cs">${tr('Your first badge comes at 30% on any vital sign.')}</span>`}</span><span class="er-more">${tr('All badges')} ›</span></button>`;
+      <button class="er-badges" data-go="badges"><span class="er-k">${tr('Badges')} <b>${earned.length}</b> / ${badgeList(g).length}</span><span class="er-strip">${shown.map(b => `<span class="er-badge ${b.tier}" title="${tr(VITAL_NAMES[b.vital])}, ${tr(TIER_NAMES[b.tier])}">${b.icon}</span>`).join('') || `<span class="er-cs">${tr('Your first badge comes at 30% on any vital sign.')}</span>`}</span><span class="er-more">${tr('All badges')} ›</span></button>
+      ${about()}`;
+  }
+  // About this place: where it is, its trees' age, what grows and lives here most, its water
+  function about() {
+    const a = aboutPlace(g);
+    const row = (k, v) => `<span class="k">${tr(k)}</span><span>${v}</span>`;
+    const age = a.trees ? `${tr(a.reef ? 'Coral heads average' : 'Trees average')} ${num(a.meanAge)} ${tr('years')}, ${tr('the oldest')} ${num(a.oldest)}` : tr(a.reef ? 'No coral heads yet' : 'No trees yet');
+    const plants = a.topPlants.map(p => `${tr(p.name)}${p.invasive ? ` <small>(${tr('invasive')})</small>` : ''} ${pct(p.share)}`).join(', ');
+    const animals = a.topAnimals.map(x => `${tr(x.name)} (${num(x.pop)})`).join(', ') || tr('None yet');
+    return `<div class="er-about"><h4>${tr('About this place')}</h4><div class="kv">
+      ${row('Where', `${a.farm} · ${a.region.includes(a.place) ? '' : `${tr(a.place)}, `}${tr(a.region)}`)}
+      ${row('Biogeographic region', `${tr(`${a.realm} realm`)} · ${tr(a.biome)}`)}
+      ${row(a.reef ? 'Coral age' : 'Forest age', age)}
+      ${a.trees ? row('Old and young', `${pct(a.oldShare)} ${tr('old')}, ${pct(1 - a.oldShare)} ${tr('young')}`) : ''}
+      ${row('Most common plants', plants || tr('None yet'))}
+      ${row('Most common animals', animals)}
+      ${row('Water', a.reef ? tr('All of it: a reef lagoon round a sandy cay') : `${pct(a.water)} ${tr('of the land is creek, pond or marsh')}`)}
+    </div></div>`;
   }
   function cardLine(v) {
     const st = g.world.stats, c = m.carbon;

@@ -29,7 +29,7 @@ Vanilla JS, no build step, three.js vendored in `vendor/three`. Serve with `pyth
 
 Read the record for an area before changing it. Each record in [docs/decisions/](docs/decisions/) opens with `## Rules` (what an edit must keep, the gotchas, the functions to go through, the checks to run); `## History` below it is background, read only when you need the why.
 
-- [0001](docs/decisions/0001-nature-driven-wildlife.md) Nature-driven wildlife: the core design rule
+- [0001](docs/decisions/0001-nature-driven-wildlife.md) Nature-driven wildlife: the core design rule; Red List status and Wikipedia links are field-guide labels only (`iucn`, `wiki`, `js/data/red-list.js`)
 - [0002](docs/decisions/0002-real-animal-recordings.md) Real animal recordings: adding animal sounds
 - [0003](docs/decisions/0003-elk-overland-travel.md) Elk travel between habitat patches
 - [0004](docs/decisions/0004-ecosystem-performance.md) Performance target: 30 FPS, Fast, Intel HD 520
@@ -61,7 +61,7 @@ Read the record for an area before changing it. Each record in [docs/decisions/]
 - [0028](docs/decisions/0028-succession-dynamics.md) Tree mortality, regeneration, disturbance, deadwood (`removeTree`, `sim/disturbance.js`); storms leave trees leaning or snapped, slope and edge trees grow a small lean (`sim/tree-lean.js`, `windOutcome`, `leanPose`; `tree-lean-check`)
 - [0029](docs/decisions/0029-pollinators-in-3d.md) 3D pollinators (`render3d/pollinators.js`)
 - [0030](docs/decisions/0030-everyday-animal-behaviours.md) Everyday behaviours: fishing, woodpeckers, climbers, night animals, flight clearance, waders (`wades`, `shallowsFor`) and the creek-bound dipper (`fastWater`, `alongCreek`)
-- [0031](docs/decisions/0031-ecosystem-report.md) Ecosystem Report (`sim/eco-metrics.js`)
+- [0031](docs/decisions/0031-ecosystem-report.md) Ecosystem Report (`sim/eco-metrics.js`), About this place (`aboutPlace`)
 - [0032](docs/decisions/0032-real-moon-and-clear-sky.md) Real moon and clear-day sky
 - [0033](docs/decisions/0033-herbivore-pressure.md) Herbivore pressure (`sim/herbivory.js`)
 - [0034](docs/decisions/0034-water-and-wetlands.md) Water model, beaver ponds (dams grow over years, `rise`; spill when full), fish depth, wallows, stranded air-breathing fish wriggle over wet ground to the next water (`breathesAir`, `js/sim/fish-wriggle.js`; `fish-wriggle-check`)

@@ -23,7 +23,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ MEADOW: 1, FARM: 0.85, SHRUB: 0.55, YOUNG_FOREST: 0.45, MATURE_FOREST: 0.3, RIPARIAN: 0.5, MARSH: 0.35, INVASIVE: 0.4, BARE: 0.15 });
     def({ key: 'longhorn', kg: 550, domestic: true, fixedMax: true, intro: 6000, minK: 3, browseShare: 0.25,
-      name: 'English longhorn cattle', sci: 'Bos taurus', group: 'The herd', move: 'ground',
+      name: 'English longhorn cattle', sci: 'Bos taurus', wiki: 'English_Longhorn', group: 'The herd', move: 'ground',
       herd: true, herdR: 3, herdMax: 10, speed: 0.9, hr: 260, max: 10, groupSize: [5, 6], sources: [], mig: 0, breed: [1, 2, 3], litter: [1, 1], life: 18, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.55 + 0.45 * Math.min(1, W.graze[i] * 1.5)),
       sprite: { kind: 'buffalo', horns: 'sweep', len: 38, h: 20, leg: 15, color: '#7e4428', belly: '#8e5232', dark: '#3a2418', brindle: '#3a2016', finch: '#f2ece0', show: 1.1, hornDrop: 0.7,
@@ -34,7 +34,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ MEADOW: 1, FARM: 0.8, SHRUB: 0.45, YOUNG_FOREST: 0.3, MATURE_FOREST: 0.2, RIPARIAN: 0.35, MARSH: 0.45, INVASIVE: 0.4, BARE: 0.15 });
     def({ key: 'pony', kg: 320, domestic: true, fixedMax: true, intro: 4000, minK: 2, browseShare: 0.1,
-      name: 'Exmoor pony', sci: 'Equus ferus caballus', group: 'The herd', move: 'ground',
+      name: 'Exmoor pony', sci: 'Equus ferus caballus', wiki: 'Exmoor_pony', group: 'The herd', move: 'ground',
       herd: true, herdR: 2.5, herdMax: 6, speed: 1.2, hr: 320, max: 5, groupSize: [3, 4], sources: [], mig: 0, breed: [1, 2], litter: [1, 1], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.graze[i] * 1.5)),
       sprite: { kind: 'zebra', plain: true, len: 30, h: 16, leg: 14, color: '#7a5a3a', belly: '#b8986a', dark: '#2a1e16', mealy: '#d8c09a', show: 1.1 },
@@ -44,7 +44,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.9, MEADOW: 0.7, FARM: 0.6, RIPARIAN: 0.9, MARSH: 0.6, INVASIVE: 0.6 });
     def({ key: 'tamworth', kg: 230, domestic: true, fixedMax: true, intro: 2500, minK: 2, roots: true, wallow: { size: 0.8 },
-      name: 'Tamworth pig', sci: 'Sus scrofa domesticus', group: 'The herd', move: 'ground',
+      name: 'Tamworth pig', sci: 'Sus scrofa domesticus', wiki: 'Tamworth_pig', group: 'The herd', move: 'ground',
       speed: 1.1, hr: 260, max: 6, groupSize: [3, 4], sources: [], mig: 0, breed: [8, 9, 0, 1], litter: [3, 5], life: 12, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.insects[i])),
       sprite: { kind: 'peccary', len: 32, h: 15, leg: 9, color: '#c8642a', belly: '#d07a3a', snout: 0.24, bristle: 0.06, longBody: true, longEars: true, curlTail: true, show: 1.15 }, // (curlTail: a thin pig's tail curling at the end)
@@ -56,7 +56,7 @@ export default function buildWealdAnimals(def) {
     // (not part of the Sussex rewilding: the Tauros Programme's cattle run free in the Netherlands, Spain, Portugal,
     // Croatia and Czechia. Here it is the step further the longhorns point towards.)
     def({ key: 'tauros', kg: 750, domestic: true, fixedMax: true, intro: 15000, minK: 3, browseShare: 0.3,
-      name: 'Tauros cattle', sci: 'Bos taurus', group: 'The herd', move: 'ground',
+      name: 'Tauros cattle', sci: 'Bos taurus', wiki: 'Tauros_Programme', group: 'The herd', move: 'ground',
       herd: true, herdR: 3, herdMax: 8, speed: 1.1, hr: 320, max: 8, groupSize: [4, 5], sources: [], mig: 0, breed: [1, 2, 3], litter: [1, 1], life: 18, mature: 2.5,
       suit: (W, i) => w[W.habitat[i]] * (0.55 + 0.45 * Math.min(1, W.graze[i] * 1.5)),
       // (the cows red-brown, the bulls black with a pale stripe down the back and a pale muzzle)
@@ -72,7 +72,7 @@ export default function buildWealdAnimals(def) {
     // (they came from an old deer park; fallow graze more than any other deer here)
     // antlerYear (cast late April into May, clean by late August)
     def({ key: 'fallow', kg: 55, antlerYear: [18, 51, 6], fixedMax: true, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 4000, minK: 2, browseShare: 0.3,
-      name: 'Fallow deer', sci: 'Dama dama', group: 'Mammals', move: 'ground',
+      name: 'Fallow deer', sci: 'Dama dama', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 140, max: 10, groupSize: [4, 6], sources: [], mig: 0, breed: [3], litter: [1, 1], life: 14, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 6, 0.5),
       sprite: { kind: 'deer', slender: true, len: 33, h: 16, leg: 16, color: '#a8683a', belly: '#f0e6d4', dark: '#3a2416', tailTop: '#141010', rump: '#f4f0e8', dapple: '#f2ead8', tailLen: 1.4, earSize: 1.05,
@@ -86,7 +86,7 @@ export default function buildWealdAnimals(def) {
     // antlerYear (cast late March into April, clean by early September)
     def({ key: 'reddeer', antlerYear: [8, 50, 7], fixedMax: true, jinks: false, wallow: { rut: true, size: 1 }, kg: 120, herd: true, familyHerd: true, familySize: 6, herdR: 1.6, intro: 6000, minK: 2, browseShare: 0.35,
       bachelorSize: 3, bachelorR: 4.5, bachelorJoin: 8, bachelorSoloAge: 6,
-      name: 'Red deer', sci: 'Cervus elaphus', group: 'Mammals', move: 'ground',
+      name: 'Red deer', sci: 'Cervus elaphus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.5, hr: 220, max: 6, groupSize: [3, 5], sources: [], mig: 0, breed: [3], litter: [1, 1], life: 16, mature: 2,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { scale: 0.85, kind: 'deer', slender: true, len: 42, h: 20, leg: 20, color: '#8a5634', belly: '#a8846a', dark: '#3a2618', neck: '#6a4228', rump: '#e0ccaa',
@@ -99,7 +99,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 1, MATURE_FOREST: 0.7, RIPARIAN: 0.8, MEADOW: 0.55, FARM: 0.25, MARSH: 0.3 });
     // antlerYear (cast in December, grow in velvet over winter, clean in April)
-    def({ key: 'roedeer', antlerYear: [90, 12, 8], kg: 22, name: 'Roe deer', sci: 'Capreolus capreolus', group: 'Mammals', move: 'ground',
+    def({ key: 'roedeer', antlerYear: [90, 12, 8], kg: 22, name: 'Roe deer', sci: 'Capreolus capreolus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.7, hr: 90, max: 8, minK: 1, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.35, breed: [2, 3], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3) * (0.6 + 0.4 * Math.min(1, W.browse[i])),
       sprite: { kind: 'deer', slender: true, len: 26, h: 13, leg: 14, color: '#9a5a32', belly: '#c8b098', dark: '#2a2018', tailTop: '#f4f0e8', rump: '#f4f0e8', tailLen: 0.2, earSize: 1.15,
@@ -114,7 +114,7 @@ export default function buildWealdAnimals(def) {
     // (an ambition of the Sussex rewilding, not yet its herd: Britain's first wild bison since prehistory were let go at
     // Wilder Blean in Kent in 2022, and Sussex ecologists went to see them in the Netherlands in 2026)
     def({ key: 'bison', fixedMax: true, kg: 650, herd: true, herdR: 2.5, herdMax: 6, intro: 25000, minK: 3, browseShare: 0.3, tramples: false,
-      name: 'European bison', sci: 'Bison bonasus', group: 'Mammals', move: 'ground',
+      name: 'European bison', sci: 'Bison bonasus', iucn: 'NT', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 360, max: 6, groupSize: [4, 5], sources: [], mig: 0, breed: [2, 3], litter: [1, 1], life: 22, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 8, 0.5),
       sprite: { kind: 'buffalo', horns: 'short', len: 40, h: 24, leg: 15, color: '#5a3a22', belly: '#4a3020', dark: '#24180e', mane: '#3a2614', show: 1.2 },
@@ -123,7 +123,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const wt = habW({ CREEK: 1, POND: 0.9, MARSH: 0.8, RIVER: 0.5, RIPARIAN: 0.35 });
-    def({ key: 'beaver', name: 'Eurasian beaver', sci: 'Castor fiber', group: 'Mammals', move: 'semi',
+    def({ key: 'beaver', name: 'Eurasian beaver', sci: 'Castor fiber', iucn: 'LC', group: 'Mammals', move: 'semi',
       speed: 0.9, hr: 20, max: 8, groupSize: [2, 2], sources: [], mig: 0, intro: 5000,
       breed: [1], litter: [1, 3], life: 12, mature: 2,
       suit: (W, i) => wt[W.habitat[i]] * near(W.distWoody[i], 3, 0.1),
@@ -133,7 +133,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.65, YOUNG_FOREST: 0.5, RIPARIAN: 0.5, MARSH: 0.3, MATURE_FOREST: 0.3 });
-    def({ key: 'fox', name: 'Red fox', sci: 'Vulpes vulpes', group: 'Mammals', move: 'ground',
+    def({ key: 'fox', name: 'Red fox', sci: 'Vulpes vulpes', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 2, hr: 220, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [0], litter: [3, 5], life: 6,
       prey: ['rabbit', 'vole', 'hare'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]],
@@ -143,7 +143,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.9, MEADOW: 0.6, RIPARIAN: 0.7, FARM: 0.3 });
-    def({ key: 'badger', name: 'European badger', sci: 'Meles meles', group: 'Mammals', move: 'ground',
+    def({ key: 'badger', name: 'European badger', sci: 'Meles meles', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.9, hr: 160, max: 5, groupSize: [2, 3], sources: ['N', 'E'], mig: 0.25, breed: [11, 0], litter: [2, 3], life: 12,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 3, 0.4) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
       sprite: { kind: 'raccoon', badger: true, len: 28, color: '#8a8682', belly: '#2a2624', dark: '#141210' },
@@ -152,7 +152,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.4, RIPARIAN: 0.3 });
-    def({ key: 'hare', kg: 3.5, name: 'Brown hare', sci: 'Lepus europaeus', group: 'Mammals', move: 'ground',
+    def({ key: 'hare', kg: 3.5, name: 'Brown hare', sci: 'Lepus europaeus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 2.1, hr: 30, max: 8, groupSize: [1, 2], sources: ['W', 'E', 'N'], mig: 0.35, breed: [0, 1, 2, 3, 4], litter: [1, 3], life: 4, mature: 0.4,
       suit: (W, i) => w[W.habitat[i]] * (W.distCover[i] >= 2 ? 1 : 0.5),
       sprite: { kind: 'rabbit', hare: true, len: 24, color: '#a87a4a', dark: '#6e5434', belly: '#efe8dc', show: 1.3 }, // (its own build: long legs, long black-tipped ears, amber eyes)
@@ -161,7 +161,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, MEADOW: 0.8, FARM: 0.5, RIPARIAN: 0.6, YOUNG_FOREST: 0.4, INVASIVE: 0.5 });
-    def({ key: 'rabbit', kg: 1.5, name: 'European rabbit', sci: 'Oryctolagus cuniculus', group: 'Mammals', move: 'ground',
+    def({ key: 'rabbit', kg: 1.5, name: 'European rabbit', sci: 'Oryctolagus cuniculus', iucn: 'EN', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 8, max: 24, groupSize: [2, 3], sources: ['W', 'E'], mig: 0.4, breed: [0, 1, 2, 3, 4, 5], litter: [3, 5], life: 2.5, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3),
       sprite: { kind: 'rabbit', len: 18, color: '#8a7458', belly: '#c8b8a0', show: 1.3 },
@@ -170,7 +170,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, MARSH: 0.6, RIPARIAN: 0.6, SHRUB: 0.5, FARM: 0.05, INVASIVE: 0.2 });
-    def({ key: 'vole', name: 'Field vole', sci: 'Microtus agrestis', group: 'Mammals', move: 'ground',
+    def({ key: 'vole', name: 'Field vole', sci: 'Microtus agrestis', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.8, hr: 5, max: 40, sources: ['W', 'E', 'N', 'S'], mig: 0.6, breed: [0, 1, 2, 3, 4, 5, 6], litter: [3, 5], life: 1.2, mature: 0.15,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.graze[i] * 1.5)),
       sprite: { kind: 'rodent', len: 11, color: '#6a5a42', belly: '#8a7a62' },
@@ -179,7 +179,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MATURE_FOREST: 0.6, RIPARIAN: 0.6 });
-    def({ key: 'dormouse', name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', group: 'Mammals', move: 'ground',
+    def({ key: 'dormouse', name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.7, hr: 6, max: 20, sources: ['N', 'E'], mig: 0.15, breed: [3, 4], litter: [2, 4], life: 4, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] ? 1 : 0.3) * (0.4 + 0.6 * Math.min(1, W.berries[i] + W.nectar[i])),
       req: g => Math.min(1, stat(g, 'thicket') / 300),
@@ -189,7 +189,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, RIPARIAN: 1, MARSH: 0.9, POND: 0.9, SHRUB: 0.7, YOUNG_FOREST: 0.7, MATURE_FOREST: 0.6, FARM: 0.1 });
-    def({ key: 'bat', name: 'Barbastelle bat', sci: 'Barbastella barbastellus', group: 'Mammals', move: 'fly',
+    def({ key: 'bat', name: 'Barbastelle bat', sci: 'Barbastella barbastellus', iucn: 'NT', group: 'Mammals', move: 'fly',
       speed: 3, hr: 10, max: 20, sources: ['N', 'E', 'S', 'W'], mig: 0.3, breed: [3], litter: [1, 1], life: 10,
       season: [0, 1, 2, 3, 4, 5, 6, 7],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.4),
@@ -205,7 +205,7 @@ export default function buildWealdAnimals(def) {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.55, RIPARIAN: 0.8, MATURE_FOREST: 0.1, MEADOW: 0.1 });
     // Sussex rewilding: 1 territory in 2005, 62 singing males in 2025. They want big, dense thorn scrub, cut
     // open by the grazers, not a closed wood.
-    def({ key: 'nightingale', groundFeed: true, name: 'Nightingale', sci: 'Luscinia megarhynchos', group: 'Birds', move: 'fly',
+    def({ key: 'nightingale', groundFeed: true, name: 'Nightingale', sci: 'Luscinia megarhynchos', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.4, hr: 8, max: 24, sources: ['N', 'E', 'S'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 3,
       season: [1, 2, 3, 4, 5],
       suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] && W.shrubG[i] > 0.6 ? 1 : 0.35) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
@@ -218,7 +218,7 @@ export default function buildWealdAnimals(def) {
     const w = habW({ SHRUB: 1, MEADOW: 0.7, RIPARIAN: 0.6, YOUNG_FOREST: 0.4, FARM: 0.2 });
     // Sussex rewilding: 2 singing males in 2008, 23 in 2020. Seed-eaters: they need weedy, bare and rooted ground
     // for seed, tall thorn to nest in, and water.
-    def({ key: 'turtledove', groundFeed: true, name: 'Turtle dove', sci: 'Streptopelia turtur', group: 'Birds', move: 'fly',
+    def({ key: 'turtledove', groundFeed: true, name: 'Turtle dove', sci: 'Streptopelia turtur', iucn: 'VU', group: 'Birds', move: 'fly',
       speed: 2.8, hr: 18, max: 12, groupSize: [2, 2], sources: ['S', 'E'], mig: 0.4, breed: [2, 3], litter: [1, 2], life: 4,
       season: [1, 2, 3, 4, 5],
       suit: (W, i) => w[W.habitat[i]] * edge(W, i) * near(W.distWater[i], 12, 0.4),
@@ -229,7 +229,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, MEADOW: 0.8, YOUNG_FOREST: 0.7, RIPARIAN: 0.8, MARSH: 0.6 });
-    def({ key: 'cuckoo', name: 'Cuckoo', sci: 'Cuculus canorus', group: 'Birds', move: 'fly',
+    def({ key: 'cuckoo', name: 'Cuckoo', sci: 'Cuculus canorus', iucn: 'LC', group: 'Birds', move: 'fly',
       nestType: false, // (lays in other birds' nests)
       speed: 3, hr: 60, max: 4, sources: ['S', 'E'], mig: 0.35, breed: [1, 2], litter: [1, 1], life: 5,
       season: [1, 2, 3, 4],
@@ -243,7 +243,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.6, RIPARIAN: 0.7, MEADOW: 0.2 });
     // the oak planter: jays bury thousands of acorns each autumn, many in thorny scrub (sim/acorns.js)
-    def({ key: 'jay', name: 'Eurasian jay', sci: 'Garrulus glandarius', group: 'Birds', move: 'fly', caches: 40,
+    def({ key: 'jay', name: 'Eurasian jay', sci: 'Garrulus glandarius', iucn: 'LC', group: 'Birds', move: 'fly', caches: 40,
       speed: 3, hr: 30, max: 8, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] <= 2 ? 1 : 0.4),
       sprite: { kind: 'songbird', billShape: 'stout', crest: 'nub', posture: 0.35, legH: 0.24, bodyR: [0.42, 0.26, 0.24], tailLength: 0.52, size: 14, color: '#c8a090', breast: '#d8b0a0', head: '#d8c8c0', tail: '#141414', covertBar: '#3a6ad0' },
@@ -252,7 +252,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.7, MEADOW: 0.6, FARM: 0.7, RIPARIAN: 0.6 });
-    def({ key: 'woodpigeon', kg: 0.5, groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', group: 'Birds', move: 'fly',
+    def({ key: 'woodpigeon', kg: 0.5, groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 10, max: 24, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3, 4], litter: [1, 2], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.browse[i])),
       sprite: { kind: 'songbird', billShape: 'pigeon', posture: 0.25, legH: 0.12, headR: 0.13, bodyR: [0.44, 0.27, 0.27], tailLength: 0.6, tailWidth: 0.2, tailGraduation: 0.05, size: 15, color: '#8a8e98', breast: '#b8989a', head: '#7a8090', tail: '#5a5e68', collar: '#f4f4f0' },
@@ -261,7 +261,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'woodpecker', name: 'Great spotted woodpecker', sci: 'Dendrocopos major', group: 'Birds', move: 'fly',
+    def({ key: 'woodpecker', name: 'Great spotted woodpecker', sci: 'Dendrocopos major', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 40, max: 5, sources: ['N', 'E'], mig: 0.3, breed: [1, 2], litter: [2, 3], life: 7,
       suit: (W, i) => w[W.habitat[i]] * near(W.distSnag[i], 6, 0.35),
       req: g => Math.min(1, (g.snagCount + g.bigTrees * 0.1) / 4),
@@ -273,7 +273,7 @@ export default function buildWealdAnimals(def) {
     const w = habW({ MARSH: 1, MEADOW: 0.8, POND: 0.6, CREEK: 0.6, RIPARIAN: 0.5, FARM: 0.3 });
     // The white stork project (with Roy Dennis and the Durrell trust) brought storks to a Sussex rewilding from 2016;
     // in 2020 a pair hatched the first wild white storks in Britain for over 600 years.
-    def({ key: 'stork', name: 'White stork', sci: 'Ciconia ciconia', group: 'Birds', move: 'fly', intro: 8000, minK: 1,
+    def({ key: 'stork', name: 'White stork', sci: 'Ciconia ciconia', iucn: 'LC', group: 'Birds', move: 'fly', intro: 8000, minK: 1,
       snagNest: true, // (and on the broken tops of dead oaks: sim/bird-nests.js)
       speed: 1.2, hr: 70, max: 8, groupSize: [2, 2], sources: [], mig: 0, breed: [1, 2], litter: [2, 4], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
@@ -287,7 +287,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.9, CREEK: 0.9, RIVER: 0.7, RIPARIAN: 0.5, MEADOW: 0.3 });
-    def({ key: 'heron', name: 'Grey heron', sci: 'Ardea cinerea', group: 'Birds', move: 'fly',
+    def({ key: 'heron', name: 'Grey heron', sci: 'Ardea cinerea', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2, hr: 60, max: 3, sources: ['S', 'N'], mig: 0.4, breed: [0, 1], litter: [2, 3], life: 8,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
       req: g => Math.min(1, (g.fishIndex + g.frogIndex) / 6),
@@ -297,7 +297,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ CREEK: 1, POND: 0.9, RIVER: 0.8, MARSH: 0.5 });
-    def({ key: 'kingfisher', groundFeed: false, name: 'Kingfisher', sci: 'Alcedo atthis', group: 'Birds', move: 'fly',
+    def({ key: 'kingfisher', groundFeed: false, name: 'Kingfisher', sci: 'Alcedo atthis', iucn: 'LC', group: 'Birds', move: 'fly',
       nestType: 'bank', // (digs a burrow in a creek bank)
       speed: 3.5, hr: 40, max: 3, sources: ['S'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.2),
@@ -308,7 +308,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.9, CREEK: 0.6, RIVER: 0.5, RIPARIAN: 0.3, MEADOW: 0.15 });
-    def({ key: 'mallard', kg: 1.1, name: 'Mallard', sci: 'Anas platyrhynchos', group: 'Birds', move: 'fly',
+    def({ key: 'mallard', kg: 1.1, name: 'Mallard', sci: 'Anas platyrhynchos', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 12, max: 12, groupSize: [2, 2], sources: ['S', 'W'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'duck', size: 15, mallard: true, color: '#917650', head: '#a08b65', breast: '#b79d70', mottled: true, faceStripe: true, bill: '#c08c4c', speculum: '#3a48b8',
@@ -318,7 +318,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.6, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'buzzard', kg: 0.9, soar: true, hovers: true, name: 'Common buzzard', sci: 'Buteo buteo', group: 'Birds', move: 'fly',
+    def({ key: 'buzzard', kg: 0.9, soar: true, hovers: true, name: 'Common buzzard', sci: 'Buteo buteo', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 260, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [1], litter: [1, 3], life: 12,
       prey: ['rabbit', 'vole'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 4, 0.5),
@@ -333,7 +333,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.8, MARSH: 0.6, SHRUB: 0.5, RIPARIAN: 0.5, YOUNG_FOREST: 0.3 });
-    def({ key: 'kite', soar: true, name: 'Red kite', sci: 'Milvus milvus', group: 'Birds', move: 'fly',
+    def({ key: 'kite', soar: true, name: 'Red kite', sci: 'Milvus milvus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 300, max: 2, sources: ['N', 'W'], mig: 0.3, breed: [1], litter: [1, 2], life: 15,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 6, 0.5),
       // Longer, slimmer wings than a buzzard's; rufous above with a pale bar across the inner wing and
@@ -345,7 +345,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.8, MARSH: 0.8, POND: 0.6, SHRUB: 0.6, RIPARIAN: 0.6 });
-    def({ key: 'peregrine', kg: 0.9, name: 'Peregrine falcon', sci: 'Falco peregrinus', group: 'Birds', move: 'fly',
+    def({ key: 'peregrine', kg: 0.9, name: 'Peregrine falcon', sci: 'Falco peregrinus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 4, hr: 500, max: 2, sources: ['N', 'S'], mig: 0.2, breed: [1], litter: [2, 3], life: 12, mature: 2,
       prey: ['woodpigeon', 'mallard'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
@@ -358,7 +358,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ MEADOW: 1, FARM: 0.7, SHRUB: 0.7, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.7, MARSH: 0.5 });
     // (it soars on long fingered wings, rolling and tumbling, rather than bounding like a small bird)
-    def({ key: 'raven', flightStyle: 'soar', flightBout: 'soar', tumbles: true, name: 'Raven', sci: 'Corvus corax', group: 'Birds', move: 'fly',
+    def({ key: 'raven', flightStyle: 'soar', flightBout: 'soar', tumbles: true, name: 'Raven', sci: 'Corvus corax', iucn: 'LC', group: 'Birds', move: 'fly',
       nestType: 'platform', // (a stick nest high in a tall tree)
       speed: 3, hr: 400, max: 2, sources: ['N', 'W'], mig: 0.25, breed: [0, 1], litter: [2, 4], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]],
@@ -375,7 +375,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, MARSH: 0.6, RIPARIAN: 0.6, SHRUB: 0.4, FARM: 0.15 });
-    def({ key: 'barnowl', kg: 0.3, name: 'Barn owl', sci: 'Tyto alba', group: 'Birds', move: 'fly',
+    def({ key: 'barnowl', kg: 0.3, name: 'Barn owl', sci: 'Tyto alba', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 120, max: 3, sources: ['N', 'E', 'W'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 4,
       prey: ['vole'], preyPer: 10,
       suit: (W, i) => w[W.habitat[i]],
@@ -386,7 +386,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.6, SHRUB: 0.4, MEADOW: 0.4 });
-    def({ key: 'tawnyowl', kg: 0.45, name: 'Tawny owl', sci: 'Strix aluco', group: 'Birds', move: 'fly',
+    def({ key: 'tawnyowl', kg: 0.45, name: 'Tawny owl', sci: 'Strix aluco', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 100, max: 3, sources: ['N', 'E'], mig: 0.3, breed: [0, 1], litter: [2, 3], life: 6,
       prey: ['vole', 'dormouse'], preyPer: 10,
       suit: (W, i) => w[W.habitat[i]],
@@ -432,7 +432,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, RIPARIAN: 0.6, MARSH: 0.5, YOUNG_FOREST: 0.3, FARM: 0.05 });
-    def({ key: 'bumblebee', quick: true, name: 'Buff-tailed bumblebee', sci: 'Bombus terrestris', group: 'Insects', move: 'fly',
+    def({ key: 'bumblebee', quick: true, name: 'Buff-tailed bumblebee', sci: 'Bombus terrestris', iucn: 'LC', group: 'Insects', move: 'fly',
       speed: 1.4, hr: 1.2, max: 30, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.9, breed: [1, 2, 3], litter: [2, 4], life: 0.5, mature: 0.08,
       season: [0, 1, 2, 3, 4, 5, 6],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.1 + W.nectar[i] * 1.8),
@@ -444,7 +444,7 @@ export default function buildWealdAnimals(def) {
   // ------------------------------------------------------------------ Reptiles & amphibians
   {
     const w = habW({ POND: 1, MARSH: 1, MEADOW: 0.6, RIPARIAN: 0.8, SHRUB: 0.6, YOUNG_FOREST: 0.4 });
-    def({ key: 'toad', name: 'Common toad', sci: 'Bufo bufo', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'toad', name: 'Common toad', sci: 'Bufo bufo', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.4, hr: 6, max: 24, sources: ['N', 'E', 'S'], mig: 0.3, breed: [0], litter: [3, 5], life: 8, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 12, 0.15) * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
       sprite: { kind: 'frog', size: 10, color: '#8a6a44', dark: '#5a4028' },
@@ -453,7 +453,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.7, MEADOW: 0.5, SHRUB: 0.7, YOUNG_FOREST: 0.6, RIPARIAN: 0.6 });
-    def({ key: 'newt', name: 'Great crested newt', sci: 'Triturus cristatus', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'newt', name: 'Great crested newt', sci: 'Triturus cristatus', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.35, hr: 5, max: 20, sources: ['N', 'E'], mig: 0.2, breed: [1, 2], litter: [2, 3], life: 12,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 5, 0.05) * (W.distCover[i] <= 3 ? 1 : 0.4),
       // (fish eat its eggs and young: it breeds in the old field ponds, not the river)
@@ -463,7 +463,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.9, RIPARIAN: 0.9, MEADOW: 0.7, SHRUB: 0.7, CREEK: 0.6 });
-    def({ key: 'grasssnake', huntsAshore: true, name: 'Grass snake', sci: 'Natrix helvetica', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'grasssnake', huntsAshore: true, name: 'Grass snake', sci: 'Natrix helvetica', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.6, hr: 20, max: 6, sources: ['N', 'E', 'S'], mig: 0.25, breed: [3], litter: [3, 5], life: 12, mature: 2,
       prey: ['toad', 'newt'], preyPer: 4,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.3),
@@ -477,7 +477,7 @@ export default function buildWealdAnimals(def) {
     const w = habW({ CREEK: 1, RIVER: 0.5, POND: 0.3 });
     // The Adur's sea trout: brown trout that go to sea and come back up to spawn in clean gravel. When
     // the Environment Agency took out the Adur's weirs there in 2012, they were back within a year.
-    def({ key: 'seatrout', name: 'Sea trout', sci: 'Salmo trutta', group: 'Fish', move: 'swim',
+    def({ key: 'seatrout', name: 'Sea trout', sci: 'Salmo trutta', iucn: 'LC', group: 'Fish', move: 'swim',
       speed: 1.8, hr: 4, max: 16, minK: 1, groupSize: [1, 2], sources: ['S'], mig: 0.3, breed: [8, 9], litter: [2, 4], life: 6, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0) * Math.max(0, Math.min(1, (W.waterQ[i] - 0.34) / 0.35)),
       sprite: { kind: 'fish', size: 18, color: '#c8ccd0', back: '#36506a', flank: '#c8d0d6', belly: '#f4f4ee', spots: '#1c2024', spotsHigh: true, finColor: '#6c7a86' },
@@ -486,7 +486,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ POND: 1, CREEK: 0.7, RIVER: 0.8, MARSH: 0.4 });
-    def({ key: 'roach', name: 'Roach', sci: 'Rutilus rutilus', group: 'Fish', move: 'swim',
+    def({ key: 'roach', name: 'Roach', sci: 'Rutilus rutilus', iucn: 'LC', group: 'Fish', move: 'swim',
       speed: 1.2, hr: 2, max: 30, groupSize: [3, 5], sources: ['S'], mig: 0.3, breed: [1, 2], litter: [3, 6], life: 6, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.4),
       sprite: { kind: 'fish', size: 11, color: '#b8c0c4', back: '#3a6a68', flank: '#c4ccce', belly: '#eeeee6', finColor: '#6e7468', tailColor: '#a86048', lowerFin: '#e05a26', eye: '#e0381c', noAdipose: true },
@@ -503,7 +503,7 @@ export default function buildWealdAnimals(def) {
     // seed trees, and in May-July strips bark from young broadleaves (stripsBark: its daily odds;
     // sim/bark-stripping.js). No cull: wire tree guards spare a young tree.
     const mastTree = (W, i) => W.catalog.plants[W.tree[i]]?.barkStrip ? 1 : 0.6; // (oak, maple, hornbeam: acorns, keys, nutlets)
-    def({ key: 'greysquirrel', stripsBark: 0.15, name: 'Grey squirrel', sci: 'Sciurus carolinensis', group: 'Mammals', move: 'tree',
+    def({ key: 'greysquirrel', stripsBark: 0.15, name: 'Grey squirrel', sci: 'Sciurus carolinensis', iucn: 'LC', group: 'Mammals', move: 'tree',
       speed: 1.4, hr: 12, max: 16, sources: ['N', 'E', 'W', 'S'], mig: 0.4, breed: [11, 3], litter: [2, 3], life: 5, mature: 0.6, // (litters in February and June)
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 && !W.catalog.plants[W.tree[i]].conifer ? (0.4 + 0.6 * Math.min(1, W.nbCanopy[i])) * mastTree(W, i) : 0),
       // (enough wood to hold them: a few hedgerow oaks don't; the woods growing up through the scrub do)
@@ -521,7 +521,7 @@ export default function buildWealdAnimals(def) {
     // inside of a real block of wood (woodCore, maps/weald.js) with old trees and snags to den in,
     // and then one or two at most.
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.6 });
-    def({ key: 'pinemarten', name: 'Pine marten', sci: 'Martes martes', group: 'Mammals', move: 'tree',
+    def({ key: 'pinemarten', name: 'Pine marten', sci: 'Martes martes', iucn: 'LC', group: 'Mammals', move: 'tree',
       // (speed: quicker than a grey on the ground and up a trunk, as martens are)
       speed: 2.6, hr: 150, max: 2, minK: 1, sources: ['N', 'E', 'W'], mig: 0.05, breed: [1], litter: [2, 3], life: 8, mature: 1,
       prey: ['vole', 'greysquirrel'], huntsFirst: ['greysquirrel'], preyPer: 6, // (huntsFirst: in its woods it looks for greys before voles)

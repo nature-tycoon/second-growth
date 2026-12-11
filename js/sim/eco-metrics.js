@@ -167,6 +167,34 @@ export function ecoMetrics(game) {
     species: speciesPresent(game), speciesMax: game.catalog.animals.filter(a => !a.domestic).length };
 }
 
+// ------------------------------------------------------------------ about this place
+// The report's "About this place": where the land is, how old its trees (or coral heads) are, what
+// grows and lives here most, and how much of it is water. Only when the report opens, never monthly.
+export function aboutPlace(game) {
+  const w = game.world, ref = referenceFor(game.map), def = game.catalog.definition, plants = w.catalog.plants;
+  let trees = 0, old = 0, ageSum = 0, oldest = 0, water = 0;
+  const tiles = {};
+  for (let i = 0; i < w.n; i++) {
+    if (isWater(w.terrain[i])) water++;
+    for (const id of [w.ground[i], w.shrub[i], w.tree[i]]) if (id) tiles[id] = (tiles[id] || 0) + 1;
+    const tr = w.tree[i];
+    if (!tr) continue;
+    const p = plants[tr];
+    // (on the reef the tree layer is hard coral: its heads count, not the cay's palms; old as in oldCorals)
+    if (ref.reef ? p.cay : p.invasive) continue;
+    const years = w.treeAge[i] / DAYS_PER_YEAR;
+    trees++; ageSum += years; oldest = Math.max(oldest, years);
+    if (ref.reef ? w.treeG[i] >= 0.95 && years >= 15 : w.treeG[i] >= 0.95 && years >= (p.matureAge ?? (p.conifer ? 12 : 18))) old++;
+  }
+  const topPlants = Object.entries(tiles).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ name: plants[id].name, share: n / w.n, invasive: !!plants[id].invasive }));
+  const st = game.wildlife.state;
+  const topAnimals = game.catalog.animals.map((a, k) => ({ a, pop: st[k]?.pop || 0 })).filter(x => !x.a.domestic && x.pop > 0)
+    .sort((x, y) => y.pop - x.pop).slice(0, 3).map(x => ({ name: x.a.name, pop: x.pop }));
+  return { region: def.region, place: def.name, farm: def.farm, realm: ref.realm, biome: ref.biome, reef: !!ref.reef,
+    trees, meanAge: trees ? ageSum / trees : 0, oldest, oldShare: trees ? old / trees : 0,
+    topPlants, topAnimals, water: water / w.n };
+}
+
 // ------------------------------------------------------------------ saved state
 // stats.eco: { start: the farm's numbers on day one, blue: buried blue carbon, badges: { key: day },
 // streak: years in a row health went up }. stats is saved, so it all survives a reload.
