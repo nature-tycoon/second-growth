@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { LEVEL, BORDER, isWater, T, F as FEAT, clamp, lifeAge } from '../config.js';
 import { drawDef, animalDef } from '../data/animals.js';
+import { moodLook } from './lizard-mood.js';
 import { trait } from '../data/animal-kinds.js';
 import { roostingNow, activityProfileFor } from '../data/animal-activity.js';
 import { treeHeight } from './tree-stature.js';
@@ -158,6 +159,7 @@ export function beginAnimal(A, fr, a) {
   // Dormant residents are sheltered inside dens/roosts, not walking models.
   if (a.state === 'dormant') return null;
   let def = drawDef(animalDef(a, game.catalog), a, game.month, game.day); // Adult sex traits and seasonal plumage.
+  def = moodLook(def, a, game.month, game.day, time); // (a colour-changing lizard: green or brown, a male's dewlap display: lizard-mood.js)
   if (roostingNow(a, def, A.nightOut)) return null; // (a bat by day: in its roost until dusk)
   if (insideNest(a)) return null; // (sitting inside its nest hole: bird-nests.js)
   if (isCanopyWalker(def)) {
@@ -297,7 +299,7 @@ export function bodyPhase(c) {
 // and its shadow.
 export function finishAnimal(A, c) {
   const { game, F, k, a, def, st, sc, mo, surf, ground, flying, swimming, ax, az, y, phase, grips, eatPose, poseFly, posePitch, poseRoll, branchPitch, branchRoll, branchYaw, fight, bugling, bathing, shadow } = c;
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, st.gait * (c.gaitScale ?? 1), mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly, mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, st.gait * (c.gaitScale ?? 1), mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly, mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent);
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)

@@ -103,7 +103,7 @@ export default function buildPnwAnimals(def) {
       prey: ['vole', 'rabbit'], preyPer: 6,
       ranges: true, // (its range runs over the neighbours' farms too: one passes through now and then while none live here)
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c' },
+      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86 },
       desc: 'An adaptable hunter of voles and rabbits. Keeps rodent numbers in check.',
       hint: 'Open ground with plenty of voles and rabbits.' });
   }
@@ -155,7 +155,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'robin', name: 'American robin', sci: 'Turdus migratorius', group: 'Birds', move: 'fly',
       speed: 3, hr: 12, max: 20, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3], litter: [2, 3], life: 3,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.insects[i])),
-      sprite: { kind: 'songbird', size: 12, color: '#5a5048', breast: '#d86a2e', head: '#2e2926', bill: '#e0a830', ring: '#f2eee6' },
+      sprite: { kind: 'songbird', billShape: 'thrush', posture: 0.55, legH: 0.27, headR: 0.18, bodyR: [0.4, 0.27, 0.24], tailLength: 0.48, size: 12, color: '#5a5048', breast: '#d86a2e', head: '#2e2926', bill: '#e0a830', ring: '#f2eee6' },
       desc: 'Tugs worms from lawns and gorges on berries, spreading seeds as it goes.',
       hint: 'Almost anywhere with some trees and open ground.' });
   }
@@ -175,7 +175,7 @@ export default function buildPnwAnimals(def) {
       nestType: 'ground', // (a domed grass cup on the ground)
       speed: 3, hr: 20, max: 10, minK: 2, sources: ['S', 'W'], mig: 0.35, breed: [1, 2, 3], litter: [2, 3], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] >= 4 ? 1 : 0.25),
-      sprite: { kind: 'songbird', size: 13, color: '#8a6e4a', breast: '#f0c83a', head: '#7a6040', vee: true },
+      sprite: { kind: 'songbird', billShape: 'spike', posture: 0.16, legH: 0.3, headR: 0.17, headLong: 1.18, bodyR: [0.42, 0.27, 0.26], tailLength: 0.26, tailWidth: 0.17, size: 13, color: '#8a6e4a', breast: '#f0c83a', head: '#7a6040', vee: true },
       desc: 'Its flute-like song was once the sound of every Puget lowland prairie. Now rare west of the Cascades.',
       hint: 'Big, open native meadows away from trees.' });
   }
@@ -184,7 +184,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', group: 'Birds', move: 'fly', caches: 30,
       speed: 3, hr: 25, max: 10, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.conifer[i] || W.distForest[i] <= 1 ? 1 : 0.4),
-      sprite: { kind: 'songbird', size: 14, color: '#2a4a8a', breast: '#3a62a8', head: '#1c1c2a', crest: true },
+      sprite: { kind: 'songbird', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.58, tailGraduation: 0.15, size: 14, color: '#2a4a8a', breast: '#3a62a8', head: '#1c1c2a', crest: 'tall' },
       desc: 'A loud, crested blue jay of conifer forests. Buries seeds and forgets some, planting trees.',
       hint: 'Conifer forest.' });
   }
@@ -215,7 +215,7 @@ export default function buildPnwAnimals(def) {
       speed: 3.5, hr: 50, max: 3, sources: ['S'], mig: 0.4, breed: [2], litter: [2, 3], life: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.2),
       req: g => Math.min(1, g.fishIndex / 4),
-      sprite: { kind: 'songbird', size: 13, color: '#4a6a8a', breast: '#f2f2ee', head: '#3a5a7a', crest: true, band: '#b0502a', wingShape: 'pointed' },
+      sprite: { kind: 'songbird', billShape: 'dagger', posture: 0.6, legH: 0.07, headR: 0.23, headLong: 1.12, bodyR: [0.37, 0.26, 0.24], tailLength: 0.32, size: 13, color: '#4a6a8a', breast: '#f2f2ee', head: '#3a5a7a', crest: 'shaggy', band: '#b0502a', wingShape: 'pointed' },
       desc: 'Rattles along creeks and dives for small fish from an overhanging branch.',
       hint: 'Clear water with fish and overhanging perches.' });
   }
@@ -231,7 +231,7 @@ export default function buildPnwAnimals(def) {
       speed: 2.5, hr: 12, max: 4, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]] * Math.max(0, Math.min(1, (W.waterQ[i] - 0.25) / 0.35)) * (0.4 + 0.6 * Math.min(1, bedDrop(W, i) / 0.4)),
       req: g => Math.min(1, g.cleanWater / 15),
-      sprite: { kind: 'songbird', size: 11, color: '#646a71', breast: '#6c7279', head: '#6e6964', bill: '#26241f', cocked: true },
+      sprite: { kind: 'songbird', billShape: 'needle', posture: 0.3, legH: 0.27, headR: 0.17, bodyR: [0.36, 0.28, 0.26], size: 11, color: '#646a71', breast: '#6c7279', head: '#6e6964', bill: '#26241f', cocked: true },
       desc: 'North America\'s only truly aquatic songbird. It bobs on splash rocks, then walks right under fast water to pick insect larvae off the stones.',
       hint: 'A clear, shaded, fast-flowing creek, best of all one with a waterfall.' });
   }
@@ -261,7 +261,7 @@ export default function buildPnwAnimals(def) {
       speed: 3, hr: 250, max: 2, sources: ['N', 'E', 'S', 'W'], mig: 0.35, breed: [1], litter: [1, 2], life: 12,
       prey: ['vole', 'rabbit', 'gartersnake'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 6, 0.3),
-      sprite: { kind: 'raptor', size: 22, color: '#6a4a30', breast: '#e8dcc6', head: '#5a3c26', tail: '#b0502a', bill: '#3a3632' },
+      sprite: { kind: 'raptor', posture: 0.55, headR: 0.16, bodyR: [0.49, 0.28, 0.25], tailLength: 0.36, tailWidth: 0.24, size: 22, color: '#6a4a30', breast: '#e8dcc6', head: '#5a3c26', tail: '#b0502a', bill: '#3a3632' },
       desc: 'Circles over open country, then drops onto voles. Perches on tall snags and trees.',
       hint: 'Open meadows full of voles, with tall perches.' });
   }
@@ -281,7 +281,7 @@ export default function buildPnwAnimals(def) {
       speed: 3, hr: 350, max: 2, sources: ['S'], mig: 0.3, breed: [0], litter: [1, 2], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.2),
       req: g => Math.min(1, g.fishIndex / 6 + g.salmonBonus) * (g.bigTrees >= 3 ? 1 : 0.3),
-      sprite: { kind: 'raptor', size: 30, color: '#3a2a1e', breast: '#3a2a1e', head: '#f4f2ea', tail: '#f4f2ea' },
+      sprite: { kind: 'raptor', beak: 0.21, posture: 0.45, legH: 0.18, headR: 0.16, headLong: 1.2, bodyR: [0.52, 0.27, 0.25], span: 1.05, tailLength: 0.36, tailGraduation: 0.12, size: 30, color: '#3a2a1e', breast: '#3a2a1e', head: '#f4f2ea', tail: '#f4f2ea' },
       desc: 'Gathers along Northwest rivers each winter to feast on spawned-out salmon.',
       hint: 'Big trees beside fish-rich water. Salmon runs bring them in.' });
   }
@@ -291,7 +291,7 @@ export default function buildPnwAnimals(def) {
       speed: 3, hr: 10, max: 14, sources: ['S'], mig: 0.45, breed: [3, 4], litter: [2, 3], life: 4,
       season: [2, 3, 4, 5, 6],
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'songbird', size: 12, color: '#7a6a4a', breast: '#e0d0b0', head: '#7a6a4a', spots: true },
+      sprite: { kind: 'songbird', billShape: 'thrush', posture: 0.62, legH: 0.24, headR: 0.17, bodyR: [0.37, 0.25, 0.22], tailLength: 0.42, size: 12, color: '#7a6a4a', breast: '#e0d0b0', head: '#7a6a4a', spots: true },
       desc: 'Its spiraling, flute-like song means summer evenings in the PNW. Winters in the tropics.',
       hint: 'Dense streamside thickets and young forest.' });
   }
@@ -300,7 +300,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'wren', name: 'Pacific wren', sci: 'Troglodytes pacificus', group: 'Birds', move: 'fly',
       speed: 2, hr: 10, max: 12, sources: ['N'], mig: 0.35, breed: [1, 2], litter: [2, 3], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distLog[i], 3, 0.3),
-      sprite: { kind: 'songbird', size: 8, color: '#6a4a30', breast: '#8a6a48', head: '#6a4a30', cocked: true },
+      sprite: { kind: 'songbird', billShape: 'needle', posture: 0.3, legH: 0.18, headR: 0.18, bodyR: [0.33, 0.27, 0.25], size: 8, color: '#6a4a30', breast: '#8a6a48', head: '#6a4a30', cocked: true },
       desc: 'A tiny brown bird with an enormous song, flitting among mossy logs and ferns.',
       hint: 'Mature forest with fallen logs.' });
   }
@@ -370,7 +370,7 @@ export default function buildPnwAnimals(def) {
       speed: 1.8, hr: 3, max: 30, sources: ['S'], mig: 0, breed: [], life: 3, special: 'salmon',
       // coho need cool water: streamside shade matters
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0) * Math.max(0, Math.min(1, (W.waterQ[i] - 0.34) / 0.35)),
-      sprite: { kind: 'fish', size: 20, color: '#c8403a', spots: '#2a2a1a', head: '#3a5a3a' },
+      sprite: { kind: 'fish', size: 20, color: '#c8403a', coho: true, spots: '#2a2a1a', head: '#3a5a3a' },
       desc: 'Returns each fall from the Pacific to spawn in the creek of its birth, then dies, feeding the whole forest.',
       hint: 'A shaded creek with open fish passage to the river. Watch for them in October.' });
   }
@@ -383,7 +383,7 @@ export default function buildPnwAnimals(def) {
       // (a crow walks rather than hops, and mobs a hawk rather than fleeing it)
       hops: false, restless: false, fearsHunters: false,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 8, 0.35),
-      sprite: { kind: 'songbird', size: 17, color: '#1c1c20', breast: '#1c1c20', head: '#18181c', bill: '#202024', beak: 0.24, legs: '#1c1c1e', tailLength: 0.45 },
+      sprite: { kind: 'songbird', billShape: 'corvid', posture: 0.22, legH: 0.3, headR: 0.17, headLong: 1.15, bodyR: [0.44, 0.24, 0.22], span: 0.78, size: 17, color: '#1c1c20', breast: '#1c1c20', head: '#18181c', bill: '#202024', beak: 0.24, legs: '#1c1c1e', tailLength: 0.45 },
       desc: 'Walks the fields in noisy family parties, eating grubs, grain, eggs and carrion. Old farmland\'s most familiar bird.',
       hint: 'Open fields and pasture with trees nearby to roost in.' });
   }

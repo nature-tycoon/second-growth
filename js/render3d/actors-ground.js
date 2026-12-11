@@ -69,7 +69,7 @@ export function headPose(A, c) {
   // now and then a toss of the head at the flies; dozing on three legs, head a little low; flat on its side, level)
   const rest = mo.dip && resting(a) ? a.restPose : null;
   const restHead = rest === 'lie' ? (Math.sin(time * 0.5 + a.id * 2.1) > 0.985 ? -0.6 : -0.32 + 0.05 * Math.sin(time * 6.3 + a.id)) : rest === 'doze' ? 0.3 : rest === 'flat' ? 0 : null;
-  const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead : restHead != null ? restHead
+  const head = swimming ? 0 : a.cache && a.move === 'ground' && !moving ? (Math.sin(time * 7 + a.id) > -0.3 ? 1 : 0.5) : fight ? fight.head : bugling ? -0.75 : def.sprite.dewlapOut ? -0.3 - 0.3 * Math.max(0, Math.sin(time * 8 + a.id)) : meal != null ? meal : stalking ? 0.45 : a.greetT > 0 ? 0.35 : frozen ? 0.2 : a.alertT > 0 ? -0.3 : birdHead != null ? birdHead : restHead != null ? restHead
     : grazeWalk ? 0.9 + 0.06 * Math.sin(time * 2.5 + a.id * 1.3) : !moving && !walking && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
   // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
   // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)
@@ -103,14 +103,20 @@ export function headPose(A, c) {
 // measured), the body pitched by the difference: nose down while kneeling. A pig, lying down, rolls
 // over onto its side (st.lieR), its legs out straight. The fly slot carries the folds (lieSlot,
 // cockSlot); st.fold how far its hooves are above the drawn body's base (the motion sweep's sunk).
-const RISE = 0.35, DOWN = [0.3, 0.3], UP = [0.2, 0.22], ROLL = [0.35, 0.2], COCK_T = 0.3; // (days)
+// A grazer that kneels to graze (trait kneelsToGraze: the warthog) goes down on its front knees while it
+// crops on the spot, its hind legs straight: the fore fold alone, held at KNEEL (the shin folded back,
+// the upper leg upright), the body pitched nose down by it; reachPose then dips the neck only what's
+// left to the grass. Up again the moment it walks or is stirred (st.kneel, eased on the animals' clock).
+const RISE = 0.35, DOWN = [0.3, 0.3], UP = [0.2, 0.22], ROLL = [0.35, 0.2], COCK_T = 0.3, KNEEL = 0.5, KNEEL_T = [0.08, 0.05]; // (days)
 export function liePose(c) {
   const { a, st, mo, sc, walker, swimming } = c, d = mo.dip;
-  if (!d || !walker || swimming) { st.lieF = st.lieH = st.lieR = st.cock = 0; return; }
+  if (!d || !walker || swimming) { st.lieF = st.lieH = st.lieR = st.cock = st.kneel = 0; return; }
   const dA = Math.max(0, Math.min(1, a.age - (st.lieAge ?? a.age))); st.lieAge = a.age;
   const pose = resting(a) ? a.restPose : null, stirred = a.alertT > 0 || a.state !== 'idle' || c.moving;
   const settled = pose && !stirred && a.wait > RISE && !(a.age < a.restFrom), up = stirred ? 4 : 1;
-  st.lieF ??= 0; st.lieH ??= 0; st.lieR ??= 0; st.cock ??= 0;
+  st.lieF ??= 0; st.lieH ??= 0; st.lieR ??= 0; st.cock ??= 0; st.kneel ??= 0;
+  const kneels = !pose && !stirred && st.graze > 0.6 && trait(c.def, 'kneelsToGraze');
+  st.kneel = kneels ? Math.min(1, st.kneel + dA / KNEEL_T[0]) : Math.max(0, st.kneel - dA * (stirred ? 4 : 1) / KNEEL_T[1]);
   if (settled && pose !== 'doze') {
     st.lieF = Math.min(1, st.lieF + dA / DOWN[0]);
     if (st.lieF > 0.6) st.lieH = Math.min(1, st.lieH + dA / DOWN[1]);
@@ -125,8 +131,8 @@ export function liePose(c) {
     c.poseFly = cockSlot(a.id & 1, st.cock); c.poseRoll += (a.id & 1 ? 0.025 : -0.025) * st.cock; // (the hip on the resting side down a touch)
     return;
   }
-  if (st.lieF < 0.001 && st.lieH < 0.001) return;
-  const R = st.lieR, F = st.lieF * (1 - R), H = st.lieH * (1 - R);
+  if (st.lieF < 0.001 && st.lieH < 0.001 && st.kneel < 0.001) return;
+  const R = st.lieR, F = Math.max(st.lieF * (1 - R), KNEEL * st.kneel), H = st.lieH * (1 - R);
   const [xf, hf] = d.fore, [xh, hh] = d.hip, span = Math.max(1e-3, xf - xh);
   const Df = lieDrop(hf, F), Dh = lieDrop(hh, H), D0 = Dh + (Df - Dh) * (0 - xh) / span;
   c.posePitch += Math.atan2(Dh - Df, span);
@@ -156,7 +162,7 @@ export function reachPose(A, c) {
   if (Number.isFinite(drawn)) level = Math.max(level, drawn);
   if (sim != null) level = Math.max(level, sim);
   // (eased: the point under the muzzle crossing a water's edge mustn't drop the head in one frame)
-  const want = reachFor(d, (level - c.y) / sc, c.posePitch + (st.pitch || 0));
+  const want = reachFor(d, (level - c.y) / sc, c.posePitch + (st.pitch || 0), st.kneel > 0); // (on its knees the head may have to come up a little instead: liePose)
   st.dipFull = st.dipFull == null ? want : st.dipFull + (want - st.dipFull) * Math.min(1, c.k * 2);
   st.dipR = st.dipFull * dipRamp(st.graze);
   c.headSlot = DIP_SLOT + st.dipR;

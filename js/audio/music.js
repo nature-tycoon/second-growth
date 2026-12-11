@@ -8,6 +8,7 @@ import { SOUNDSCAPES, PROMINENT_CALLS, BIRD_REST, DEFAULT_BIRD_REST, natureMix, 
 import { RUT_SOUNDS, RACK_PITCH, THUNDER, THUNDER_RECORDINGS, soundFile } from './sounds.js';
 import { FIELD_RECORDINGS, MAP_RECORDINGS, RECORDED_BEDS } from './recordings.js';
 import { seamlessLoop } from './loop.js';
+import { cueRoar } from '../render3d/howler-roar.js';
 import { makeRainBuffer, prepareRainBuffer, createRainSource } from './rain.js';
 
 const FADE = 4;        // seconds of crossfade between tracks
@@ -331,7 +332,7 @@ export class Music {
   hyena() { return this.recordedCall('hyena'); }
   lion() { return this.recordedCall('lion'); }
   moo() { return this.recordedCall('moo'); }
-  howler() { return this.recordedCall('howler'); }
+  howler() { const d = this.recordedCall('howler'); if (d !== 0) cueRoar(d); return d; } // (the howlers on screen roar with it: render3d/howler-roar.js)
   peeper() { return this.recordedCall('peeper'); }
   toad() { return this.recordedCall('toad'); }
   dartfrog() { return this.recordedCall('dartfrog'); }

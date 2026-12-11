@@ -13,6 +13,8 @@
 - Ears ride the head (2026-12-06, ears-watch-mist s1; Cole: rabbit ears stuck when they bent down, as the antlers were). Every ear on the head part is a skull piece: `pinna`/`pinnaAt` always pass `skull` (and tag `ear` for the check), and a builder with its own head sets `m.skull` round it (rabbit, hare, vole, squirrel, capybara, tapir, Sumatran elephant), leaving neck tubes and manes outside. The old nod (no dip: rabbits, rodents, fights, alert, bugling) turns skull pieces fully about the head's pivot and fades only the neck behind it (`aPivot.z > 0.5` in `animatePart`), the rigid turn `headReach` and the sparring check already assumed. Check: `node tools/ear-ride-check.mjs` (ears on the skull, rigid through the dip, none in the ground with the head down; shots in docs/ideas/2026-12-06-ears-watch-mist/shots).
 - Check: `tools/animal-closeup-review.html?pose=crop|browse|hand|snap`; cost `node tools/play-profile.mjs serengeti high 1`.
 
+- A grazer on its knees (trait `kneelsToGraze`, 0066) is pitched so far nose down that its muzzle is under the grass with the head as it is: `reachFor(d, target, pitch, true)` lifts the head instead (r below 0, the old nod up, from `d.nods`, measured in `neckDip` as the shader's nod about the head's pivot). Only kneeling asks for it, so a high bank still never lifts a standing grazer's head (`muzzle-reach-check` checks both).
+
 ## History
 
 Status: accepted, 2026-11-08 (wave 2, session 5)

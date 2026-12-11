@@ -1,6 +1,6 @@
 // Rodents, squirrels, rabbits and bears.
 import * as THREE from 'three';
-import { P, SPH_HI, col, grad, hash3, pinna, pinnaAt, pixelCoat, place, sculpt, shade, smooth, tmp } from './model-core.js';
+import { P, SPH_HI, col, grad, hash3, pinna, pillarLeg, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, tmp } from './model-core.js';
 
 // A vole is a furry egg with a blunt nose: tiny feet, ears tucked in the fur, a short tail.
 // A chipmunk (stripes) is the same egg, perkier: head up, bold back stripes, a striped face
@@ -12,6 +12,7 @@ function vole(m, s) {
   // (drawn per pixel, coatLines: angles round from the spine, and half widths)
   const fur = chip ? pixelCoat('lines', base, [0, 0.12, 0.49, 0.07, 0.8, 0.06, 0.65, 0.09], dark, pale) : base;
   m.ell([-0.4, 2.9, 0], [4.4, 2.8, 2.7], fur, chip ? { rot: [0, 0, 0.12] } : {});
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the body, for the tail grown out of it: rumpTail)
   const hd = { part: P.HEAD, pivot: [2.2, 3, 0] }, hp = chip ? [3.7, 3.9, 0] : [3.6, 3.1, 0];
   const face = chip ? u => (Math.abs(u.z) > 0.55 && Math.abs(u.y - 0.12) < 0.1 ? dark : Math.abs(u.z) > 0.5 && Math.abs(u.y + 0.12) < 0.1 ? pale : base(u)) : base;
   m.skull = true; // (the whole head rides the skull: model-core Model.add; ears never left behind by a nod)
@@ -30,12 +31,12 @@ function vole(m, s) {
       m.ell([x + 0.4, 0.62, side * 1.35], [0.65, 0.34, 0.42], shade(s.color, -0.25), { part, pivot: hip, lo: true });
     }
   }
-  const tb = { part: P.TAIL, pivot: [-4.4, 2.4, 0] };
+  // the tail grows out of the rump (rumpTail), one tube with no joint
   if (chip) {
-    // flat and furry, raised behind
-    m.limb([-4.3, 2.8, 0], [-6.6, 3.9, 0], 0.8, 0.85, shade(s.color, -0.15), tb);
-    m.limb([-6.6, 3.9, 0], [-8.2, 5.4, 0], 0.85, 0.5, shade(s.color, -0.3), tb);
-  } else m.limb([-4.5, 2.4, 0], [-7.8, 1.3, 0], 0.32, 0.14, shade(s.color, 0.15), tb);
+    // furry, raised behind, darkening toward the tip
+    const t0 = col(shade(s.color, -0.15)).clone(), t1 = col(shade(s.color, -0.3)).clone();
+    rumpTail(m, [[-3.7, 3.0, 0], [-4.6, 3.0, 0], [-6.6, 3.9, 0], [-8.2, 5.4, 0]], [0.75, 0.8, 0.85, 0.5], u => tmp.copy(t0).lerp(t1, smooth(-0.2, 0.6, u.x)), { seg: 7, sub: 3, capRings: 2 });
+  } else rumpTail(m, [[-4.0, 2.5, 0], [-4.8, 2.3, 0], [-6.3, 1.8, 0], [-7.8, 1.3, 0]], [0.4, 0.32, 0.24, 0.14], shade(s.color, 0.15), { seg: 6, sub: 2, capRings: 1 });
   m.skull = false;
 }
 
@@ -166,7 +167,7 @@ function bear(m, s) {
   const fur = grad(top, bot, -0.1, 0.65);
   const coat = fur;
   if (sun) { // (finer meshes, so the sleek coat shades smoothly)
-    m.add(SPH_HI, place([0, by + 1 * k, 0], [0, 0, 0], [L * 0.4, H * 0.5, H * 0.45]), coat);
+    m.add(SPH_HI, place([L * 0.03, by + 1 * k, 0], [0, 0, 0], [L * 0.38, H * 0.5, H * 0.47]), coat); // (its back end inside the rump's: model-pass-3 s1)
     // the blaze: a pale U on the front of the chest, its curve below the chin and its arms reaching up
     // either side of the throat. Only where the chest faces forward (u is the sphere's own normal),
     // so from the side it shows as a pale edge at the front of the chest, not a patch on the shoulder.
@@ -175,15 +176,17 @@ function bear(m, s) {
       return u.x > 0.5 && d > 0.7 && d < 1.0 && p.y < yc + H * 0.1 ? tmp.copy(col(s.chest)).multiplyScalar(0.9 + hash3(Math.round(p.y * 2), Math.round(p.z * 2), 3) * 0.15) : fur(u);
     };
     m.add(SPH_HI, place([L * 0.2, by + 1.2 * k, 0], [0, 0, 0], [L * 0.24, H * 0.52, H * 0.47]), blaze);
-    m.ell([-L * 0.22, by + 1.2 * k, 0], [L * 0.25, H * 0.52, H * 0.48], coat);
+    m.ell([-L * 0.16, by + 1.2 * k, 0], [L * 0.2, H * 0.52, H * 0.52], coat); // (the rump ending just behind the hind legs, broader across to keep its bulk: model-pass-3 s1)
   } else {
     // one smooth bulk from rump to chest (overlapping blobs read as humps): the back runs gently
     // down from a high rump to the withers, with no shoulder hump (that is a grizzly's), and both
     // ends round off blunt. (d.x runs tail to chest; pushed outward, so the barrel stays full)
     sculpt(m, d => {
+      // (the rump ends just behind the hind legs, not 0.17 of the length past them; a little broader
+      // across the haunches to keep its bulk: model-pass-3 s1)
       const t = Math.sign(d.x) * Math.abs(d.x) ** 0.55, f = smooth(-0.7, 0.8, t);
-      const ry = H * (0.55 - 0.05 * f), cy = by + (2.2 - 1.2 * f) * k, rz = H * (0.47 + 0.02 * Math.exp(-t * t * 4));
-      return [-L * 0.02 + t * L * 0.47, cy + d.y * ry, d.z * rz];
+      const ry = H * (0.55 - 0.05 * f), cy = by + (2.2 - 1.2 * f) * k, rz = H * (0.47 + 0.02 * Math.exp(-t * t * 4) + 0.05 * smooth(0, -0.8, t));
+      return [-L * 0.02 + t * L * (t < 0 ? 0.35 : 0.47), cy + d.y * ry, d.z * rz];
     }, coat);
   }
   const hs = sun ? 1.18 : 1; // a sun bear's head is big for its body
@@ -217,10 +220,13 @@ function bear(m, s) {
     }
   }
   for (const [x, side, part, top] of [[L * 0.24, 1, P.LEG_FL, by - 2 * k], [L * 0.24, -1, P.LEG_FR, by - 2 * k], [-L * 0.24, 1, P.LEG_BL, by], [-L * 0.24, -1, P.LEG_BR, by]]) {
-    const z = side * H * (sun ? 0.25 : 0.23), hip = [x, top, z], o = { part, pivot: hip };
-    // heavy thigh (the black bear's kept inside the rump's curve, so it fills out the haunch rather than bulging off it)
-    if (part >= P.LEG_BL) m.ell(sun ? [x - 1 * k, by - 2 * k, z * 1.05] : [x, by - 1.5 * k, z * 1.05], sun ? [H * 0.3, H * 0.4, H * 0.2] : [H * 0.27, H * 0.38, H * 0.2], coat, o);
-    m.limb(hip, [x + 0.6 * k, 3 * k, z], H * 0.25, H * 0.17, coat, o);
+    const z = side * H * (sun ? 0.22 : 0.2), hip = [x, top, z], o = { part, pivot: hip };
+    // bear legs (model-pass-3 s7; Cole: "just tubes, so they stick out oddly at the back"): pillarLeg's
+    // column, a thick upper arm or thigh grown up inside the body and broad front to back where it leaves
+    // it, tapering to the wrist or ankle over the big paw; no thigh ball and no tube end to show behind
+    pillarLeg(m, x, z, top - H * 0.12, s.leg, H * 0.24, H * 0.17, part >= P.LEG_BL, coat, o, part >= P.LEG_BL // (its top sunk a little and the thigh's middle a little forward, so it never shows over or behind the short rump)
+      ? { thigh: 1.05, reach: -0.12, side: 0.86, taper: 0.9, ankle: 0.8, foot: 0.95, wrist: 0.25, rings: 4, seg: 12, capRings: 1 }
+      : { thigh: 1.05, side: 0.86, taper: 0.95, ankle: 0.82, foot: 0.95, wrist: 0.25, rings: 4, seg: 12, capRings: 1 });
     paw(m, [x + 1.6 * k, 1.6 * k, z], [H * 0.21, H * 0.09, H * 0.17], '#0e0b09', o);
     // long, curved pale claws, longest on the front feet
     if (sun) for (const t of [-1, 0, 1]) {
@@ -229,7 +235,8 @@ function bear(m, s) {
       m.limb([c0[0] + cl * 0.7, c0[1] - cl * 0.25, c0[2]], [c0[0] + cl, 0.1, c0[2]], H * 0.02, H * 0.008, '#cdbb9a', { ...o, caps: false });
     }
   }
-  m.ell([-L * 0.46, by + 3.5 * k, 0], [1.3 * k, 1.2 * k, 1.2 * k], coat, { part: P.TAIL, pivot: [-L * 0.44, by + 3 * k, 0], lo: true });
+  const tx = -L * (sun ? 0.35 : 0.36); // (the nub tail on the rump's end, which model-pass-3 s1 drew in)
+  m.ell([tx, by + 3.5 * k, 0], [1.3 * k, 1.2 * k, 1.2 * k], coat, { part: P.TAIL, pivot: [tx + L * 0.02, by + 3 * k, 0], lo: true });
 }
 
 export { bear, rabbit, squirrel, vole };

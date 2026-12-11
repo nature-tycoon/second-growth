@@ -23,6 +23,7 @@ import { HeldAcorns } from './held-acorns.js';
 import { FeatherRings } from './feather-rings.js';
 import { BirdNests, nestSpot } from './bird-nests.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
+import { roarPose } from './howler-roar.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
 import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
@@ -210,6 +211,7 @@ export class Actors {
       tailBeat(c);
       bodyPhase(c);
       grips(this, c);
+      roarPose(c, game, time);
       finishAnimal(this, c);
     }
     for (const id of this.pose.keys()) if (!seen.has(id)) this.pose.delete(id);

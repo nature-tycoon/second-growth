@@ -22,7 +22,38 @@ const BIRDS = {
   ostrich: s => ({ legH: 1.15, tilt: 0.05, span: 0.45, chord: 0.3, beak: 0.1, beakColor: '#c8a088', legColor: '#d0a898', tail: -0.6, neck: true, tall: true, head: 0.09, fluffy: true }),
   // brown booby: a sleek seabird with a long, pointed dagger of a bill, resting on the water between dives
   booby: s => ({ flap: 1.25, legH: 0.06, tilt: 0.12, span: 1.05, chord: 0.22, beak: 0.3, beakR: 0.065, beakColor: s.bill || '#e0c860', legColor: '#e0c860', tail: 0.35, swimmer: true, head: 0.145, headLong: 1.2, taper: true, long: 1.05, gape: true, up: 0.48 }),
-  owl: s => ({ flap: 0.9, legH: 0.12, tilt: 1.3, span: 0.85, chord: 0.3, beak: 0.08, beakColor: '#3a3028', legColor: '#8a7a5a', tail: 1.2, owl: true, head: 0.22 }),
+  owl: s => ({ flap: 0.9, legH: 0.12, tilt: 1.3, span: 0.85, chord: 0.3, beak: 0.08, beakColor: s.bill || '#3a3028', legColor: '#8a7a5a', tail: 1.2, owl: true, head: 0.22 }),
+};
+
+// Bill shapes by what a bird eats (sprite billShape; [length, base radius, droop], in body sizes):
+// a finch's short deep cone for cracking seed, a warbler's or wren's fine needle for picking insects,
+// a thrush's slim all-rounder, a corvid's heavy arched bill, a kingfisher's long straight dagger,
+// a pigeon's short soft one, a chickadee's or swallow's tiny one, a jay's or bulbul's stout one, and a
+// meadowlark's long sharp spike for probing turf. sprite beak, beakR and billDroop still win.
+const BILL_SHAPE = {
+  cone: [0.11, 0.068, 0], needle: [0.15, 0.026, 0], thrush: [0.14, 0.04, 0], corvid: [0.24, 0.062, 0.1],
+  dagger: [0.42, 0.07, 0], pigeon: [0.085, 0.027, 0], tiny: [0.075, 0.034, 0], stout: [0.17, 0.052, 0.06], spike: [0.23, 0.042, 0],
+};
+// A species' own build over its family's (any bird kind): legH (leg length), posture (body tilt at
+// rest: an upright thrush or falcon vs a horizontal crow or cuckoo), wingRest (how far the folded wing
+// reaches: a swallow's past its tail), headR, headLong, bodyR, span, chord and billShape. Shape only:
+// the same parts, so a species costs what its family does.
+function birdShape(s) {
+  const o = BIRDS[s.kind](s), bill = BILL_SHAPE[s.billShape];
+  if (bill && !o.hook) { o.beak = s.beak ?? bill[0]; o.beakR = s.beakR ?? bill[1]; o.droop = s.billDroop ?? (bill[2] || undefined); }
+  else if (bill) o.beak = s.beak ?? bill[0];
+  for (const [field, key] of [['legH', 'legH'], ['posture', 'tilt'], ['wingRest', 'long'], ['headR', 'head'], ['headLong', 'headLong'], ['bodyR', 'body'], ['span', 'span'], ['chord', 'chord']])
+    if (s[field] != null) o[key] = s[field];
+  return o;
+}
+// Crest styles (sprite crest): true, swept back from the crown (a jay's); 'peak', a tall upright point
+// (a cardinal's); 'tall', long and raked back (a Steller's jay's); 'nub', a short blunt tuft (a bulbul's,
+// a Eurasian jay's raised crown); 'shaggy', a ragged double tuft off the back of the head (a kingfisher's).
+// [from x, from y, to x, to y, base radius, tip radius], in head radii from the head's centre
+const CREST = {
+  true: [[-0.2, 0.7, -1.2, 1.3, 0.35, 0.05]], peak: [[-0.02, 0.62, -0.5, 1.6, 0.42, 0.05]],
+  tall: [[-0.15, 0.66, -1.15, 1.85, 0.4, 0.05]], nub: [[-0.25, 0.72, -0.8, 1.08, 0.33, 0.09]],
+  shaggy: [[-0.1, 0.72, -1.05, 1.12, 0.3, 0.05], [-0.55, 0.62, -1.4, 0.66, 0.26, 0.05]],
 };
 
 const WING_KIND = { vulture: 'fingered', secretary: 'fingered', crane: 'fingered', hornbill: 'fingered', ostrich: 'round', songbird: 'round', woodpecker: 'round', owl: 'round', toucan: 'round', hummer: 'pointed', duck: 'pointed', booby: 'pointed', macaw: 'pointed', heron: 'fingered', raptor: 'fingered' };
@@ -172,7 +203,7 @@ function underwing(w, a, x) {
 
 function bird(m, s) {
   m.sheen = s.glossy ? 1 : 0; // (glossy: the whole bird shines a little, a raven's plumage)
-  const S = s.size, o = BIRDS[s.kind](s), bodyBase = grad(s.color, s.breast || s.color, -0.15, 0.4);
+  const S = s.size, o = birdShape(s), bodyBase = grad(s.color, s.breast || s.color, -0.15, 0.4);
   const detailedDuck = !!(s.woodduck || s.mallard);
   const by = o.legH * S + S * 0.26;
   // Plumage drawn per pixel (barred, mottled, a drake's blocks): a barred owl's bars and streaks
@@ -182,7 +213,8 @@ function bird(m, s) {
   // (bib: a sharp line between a dark back and chest and a white belly, as on a booby)
   const blocks = (front, back, frontColor, backColor) => u => u.x > front + 0.2 ? col(frontColor) : u.x < back - 0.2 ? col(backColor) : bodyBase(u);
   const black = col('#282b24');
-  const body = s.barred ? pixelCoat('barred', bodyBase, [], s.color)
+  // (an owl's upright body: a collar of bars, streaks down the belly, pale bars across the back, in s.breast)
+  const body = s.barred ? (o.owl ? pixelCoat('barred', bodyBase, [1], shade(s.color, -0.2), s.breast) : pixelCoat('barred', bodyBase, [], s.color))
     : s.mottled ? pixelCoat('mottled', bodyBase, [0], s.color)
     : s.fancy ? pixelCoat('duck', blocks(0.25, -9, '#794c3b'), [0.25, 24, 0.77, -9], '#efddbd', '#794c3b')
     : s.mallard ? pixelCoat('duck', blocks(0.5, -0.68, s.breast, black), [0.5, 1, 1, -0.68, black.r, black.g, black.b], s.breast, s.breast)
@@ -200,9 +232,13 @@ function bird(m, s) {
   }, body, {}, m.close ? BODY_CLOSE : BODY);
   // Rufous hummingbird hens have cinnamon flanks beneath a green back.
   if (s.flanks) for (const side of [-1, 1]) m.ell([-S * 0.04, by - S * 0.07, side * bodyR[2] * 0.82], [S * 0.2, S * 0.11, S * 0.06], s.flanks, { rot: [0, 0, o.tilt] });
-  if (s.band) m.ell([S * 0.12, by - S * 0.02, 0], [S * 0.12, S * 0.22, S * 0.235], s.band, { rot: [0, 0, o.tilt] });
-  if (s.vee) m.ell([S * 0.22, by + S * 0.02, 0], [S * 0.06, S * 0.16, S * 0.2], '#1e1a18', { rot: [0, 0, o.tilt + 0.3] });
-  if (s.spots) for (let k = 0; k < 7; k++) m.ell([S * (0.1 + (k % 3) * 0.06), by - S * (0.04 + (k % 4) * 0.035), (k % 2 ? 1 : -1) * S * (0.14 + (k % 3) * 0.03)], [S * 0.03, S * 0.03, S * 0.03], '#4a3a28', { lo: true });
+  // Breast marks are placed for the family's own build (dx, dy from the body's centre); mark() moves
+  // them onto this species' build and posture (birdShape), so they stay on the breast, not in or off it.
+  const fam = BIRDS[s.kind]({}), famR = BIRD_BODY[s.kind], fc = Math.cos(fam.tilt), fs = Math.sin(fam.tilt), kb = bodyR.map((r, i) => r / (famR[i] * S));
+  const mark = (dx, dy, z) => bodyAt((dx * fc + dy * fs) * kb[0], (dy * fc - dx * fs) * kb[1], z * kb[2]);
+  if (s.band) m.ell(mark(S * 0.12, -S * 0.02, 0), [S * 0.12, S * 0.22 * kb[1], S * 0.235 * kb[2]], s.band, { rot: [0, 0, o.tilt] });
+  if (s.vee) m.ell(mark(S * 0.22, S * 0.02, 0), [S * 0.06, S * 0.16, S * 0.2 * kb[2]], '#1e1a18', { rot: [0, 0, o.tilt + 0.3] });
+  if (s.spots) for (let j = 0; j < 7; j++) m.ell(mark(S * (0.1 + (j % 3) * 0.06), -S * (0.04 + (j % 4) * 0.035), (j % 2 ? 1 : -1) * S * (0.14 + (j % 3) * 0.03)), [S * 0.03, S * 0.03, S * 0.03], '#4a3a28', { lo: true });
 
   // head (with a long S-neck for the heron)
   const hr = S * (o.head ?? 0.19);
@@ -257,8 +293,10 @@ function bird(m, s) {
   const mask = s.ara ? u => 1 - smooth(0.74, 1.04, Math.hypot((u.x - 0.62) / 0.56, (u.y + 0.06) / 0.5))
     : u => Math.max(smooth(0.1, 0.24, u.x) * (1 - smooth(0.4, 0.52, u.y)), smooth(-0.35, -0.55, u.y) * smooth(-0.05, 0.2, u.x));
   const faceC = s.ara ? s.faceSkin || '#f2eee6' : s.face;
+  // (a barred owl's head: fine pale bars across the crown and nape, per pixel)
+  const owlBars = o.owl && s.barred ? pixelCoat('bars', solid(headC), [1, 46, 0, 0.7, 0.36, -0.25], s.breast) : null;
   m.ell(hp, [hr * (o.headLong || 1.05), hr * (o.brow ? 0.9 : 1), hr * (o.owl ? 1.1 : 0.95)],
-    s.mask || s.ara ? u => tmp.copy(col(headC)).lerp(col(faceC), mask(u)) : headC, s.mask || s.ara ? { ...hd, fine: true } : hd);
+    s.mask || s.ara ? u => tmp.copy(col(headC)).lerp(col(faceC), mask(u)) : owlBars || headC, s.mask || s.ara ? { ...hd, fine: true } : hd);
   // A disc laid flush along the head's surface (x, y: where on the face, in head radii; out: how
   // far it sits above the skin), for eyes set in the face rather than bulging from it.
   const onFace = (x, y, side, out, r, color, o2 = {}) => {
@@ -295,11 +333,21 @@ function bird(m, s) {
       m.ell([hp[0] + hr * 0.95, hp[1] - hr * 0.1, 0], [hr * 0.16, hr * 0.5, hr * 0.12], shade(s.breast, -0.12), { ...hd, lo: true }); // the ridge down the middle
       eyes(m, hp, hr * 0.93, hr * 0.12, hr * 0.33, hr * 0.12, P.HEAD, neckBase, '#120c08');
     } else if (s.barred || s.disc) {
-      // a round face with no ear tufts and dark eyes (barred owl, tawny owl: disc, the face's own colour)
-      m.ell([hp[0] + hr * 0.48, hp[1], 0], [hr * 0.56, hr * 0.9, hr * 1.02], shade(s.color, -0.2), hd);
-      for (const side of [-1, 1]) m.ell([hp[0] + hr * 0.65, hp[1], side * hr * 0.39], [hr * 0.4, hr * 0.75, hr * 0.52], s.disc || s.breast, hd);
-      if (s.brows) for (const side of [-1, 1]) m.ell([hp[0] + hr * 0.96, hp[1] + hr * 0.3, side * hr * 0.24], [hr * 0.055, hr * 0.05, hr * 0.27], s.brows, { ...hd, lo: true, rot: [side * -0.5, side * -0.3, 0] }); // (a tawny owl's pale "eyebrows" meeting in a V over the bill)
-      eyes(m, hp, hr * 0.97, hr * 0.1, hr * 0.4, hr * 0.13, P.HEAD, neckBase, '#17120f');
+      // barred owl, from photos: one pale grey-brown facial disc, a lobe round each eye overlapping in the
+      // middle (pale there, over the bill), each ringed concentrically in brown and edged dark brown; big
+      // dark brown eyes and a yellowish bill (s.bill). (rings per pixel: coatRings round each lobe's pole,
+      // the eye; the inner side paler, the outer greyer toward the rim) A tawny owl's is the same disc in
+      // its own colours (disc, discPale, discRings: rufous-brown, faint darker rings) with pale "eyebrows"
+      // meeting in a V over the bill (brows).
+      const dc = s.disc || '#cfc2aa', disc = col(dc).clone(), pale = col(s.discPale || '#ece4d4').clone(), grey = shade(dc, -0.1), k = col('#000').clone();
+      m.ell([hp[0] + hr * 0.5, hp[1] - hr * 0.02, 0], [hr * 0.44, hr * 0.92, hr * 1.05], shade(s.color, -0.28), hd); // (the dark rim round the disc, behind where the lobes meet)
+      for (const side of [-1, 1]) {
+        const lobe = u => k.copy(disc).lerp(pale, smooth(-0.1, -0.55, u.z * side) * 0.8).lerp(col(grey), smooth(0.3, 0.8, u.z * side) * 0.6);
+        m.ell([hp[0] + hr * 0.76, hp[1], side * hr * 0.28], [hr * 0.36, hr * 0.78, hr * 0.56],
+          pixelCoat('rings', lobe, [14, 0.12, 0.04, 0.42, 0.96, 2, -2, 0], s.discRings || '#9c8466'), hd);
+      }
+      if (s.brows) for (const side of [-1, 1]) m.ell([hp[0] + hr * 1.08, hp[1] + hr * 0.3, side * hr * 0.2], [hr * 0.045, hr * 0.04, hr * 0.25], s.brows, { ...hd, lo: true, rot: [side * -0.45, side * -0.45, 0] });
+      eyes(m, hp, hr * 1.04, hr * 0.1, hr * 0.4, hr * 0.13, P.HEAD, neckBase, '#2c1b11'); // (forward onto the flatter disc)
     } else {
       for (const side of [1, -1]) m.limb([hp[0] - hr * 0.1, hp[1] + hr * 0.75, side * hr * 0.45], [hp[0] - hr * 0.35, hp[1] + hr * 1.45, side * hr * 0.62], hr * 0.22, hr * 0.04, s.color, hd);
       for (const side of [1, -1]) m.ell([hp[0] + hr * 0.62, hp[1], side * hr * 0.42], [hr * 0.25, hr * 0.52, hr * 0.45], s.breast, hd);
@@ -336,6 +384,7 @@ function bird(m, s) {
   } else {
     // bare facial skin (secretarybird's orange, crowned crane's white cheek)
     if (s.face && !s.mask) for (const side of [1, -1]) m.ell([hp[0] + hr * 0.35, hp[1] + hr * 0.05, side * hr * 0.7], [hr * 0.5, hr * 0.4, hr * 0.3], s.face, hd);
+    if (s.cheek) for (const side of [1, -1]) m.ell([hp[0] - hr * 0.02, hp[1] - hr * 0.26, side * hr * 0.7], [hr * 0.82, hr * 0.38, hr * 0.32], s.cheek, { ...hd, rot: [0, 0, -0.15] }); // (a chickadee's white cheek: from the bill back under the eye, not round it)
     if (s.ring) eyes(m, hp, hr * 0.42, hr * 0.25, hr * 0.72, Math.max(0.52, hr * 0.2), P.HEAD, neckBase, s.ring); // a thin pale eye-ring
     eyes(m, hp, hr * 0.45, hr * 0.25, s.ring ? hr * 0.8 : hr * 0.78, s.mask ? hr * 0.14 : Math.max(0.45, hr * 0.17), P.HEAD, neckBase); // (a cardinal's eye is small for its big head)
   }
@@ -362,7 +411,7 @@ function bird(m, s) {
       const a = -0.25 + k * 0.28, z = (k % 2 ? 1 : -1) * hr * 0.08 * (k % 3);
       m.limb([hp[0] - hr * 0.1, hp[1] + hr * 0.75, z], [hp[0] - hr * 0.1 - Math.sin(a) * hr * 1.25, hp[1] + hr * 0.75 + Math.cos(a) * hr * 1.1, z * 2], hr * 0.1, hr * 0.03, s.crestColor || s.head, { ...hd, caps: false });
     }
-  } else if (s.crest) m.limb([hp[0] - hr * 0.2, hp[1] + hr * 0.7, 0], [hp[0] - hr * 1.2, hp[1] + hr * 1.3, 0], hr * 0.35, hr * 0.05, s.head, hd);
+  } else if (s.crest) for (const [x0, y0, x1, y1, r0, r1] of CREST[s.crest] || CREST.true) m.limb([hp[0] + hr * x0, hp[1] + hr * y0, 0], [hp[0] + hr * x1, hp[1] + hr * y1, 0], hr * r0, hr * r1, s.head, hd);
   if (s.fancy) {
     tube(m, [[hp[0] - hr * 0.1, hp[1] + hr * 0.62, 0], [hp[0] - hr * 0.8, hp[1] + hr * 0.5, 0], [hp[0] - hr * 1.55, hp[1] + hr * 0.06, 0]], [[hr * 0.3, hr * 0.65], [hr * 0.24, hr * 0.48], [hr * 0.07, hr * 0.08]], s.head, hd);
     for (const side of [-1, 1]) {
@@ -512,7 +561,8 @@ function bird(m, s) {
     return x > 0.36 && a < 0.5 ? col(shade(s.color, 0.1)) : covert;                                // pale leading edge
   };
   // (a barred owl's bars across the whole wing, a hen's mottled coverts: per pixel, coatBars and coatMottled)
-  const wc = s.barred ? pixelCoat('bars', solid(covert), [2, 25, 0, 0.3, 1, -9], shade(s.breast, -0.12)) : s.mottled ? pixelCoat('mottled', plain, [1], s.color) : plain;
+  // (an owl's: narrower pale bars, more of them, a little softer)
+  const wc = s.barred ? pixelCoat('bars', solid(covert), o.owl ? [2, 42, 0, 0.58, 0.6, -9] : [2, 25, 0, 0.3, 1, -9], shade(s.breast, -0.12)) : s.mottled ? pixelCoat('mottled', plain, [1], s.color) : plain;
   const shape = s.wingShape || WING_KIND[s.kind] || 'round';
   // the body's half-width a given distance forward of the wing's fold point (see the body above),
   // so the folded wing lies on the shoulder and tapers in over the rump, the tips crossing above the tail
@@ -539,4 +589,4 @@ function bird(m, s) {
   }
 }
 
-export { BIRDS, bird };
+export { BIRDS, bird, birdShape };

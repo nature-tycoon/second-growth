@@ -2,7 +2,10 @@
 // rises more than 10% over tools/perf-guard-baseline.json; timings only warn.
 //   node tools/perf-guard-check.mjs [maps] [--update]
 // For each map: the seeded 'high' ecosystem fixture (performance-fixtures.mjs: every plant, 256
-// animals), its plants and animals built into a three.js scene, in the fixture's month and half a
+// animals), plus a herd of each domestic animal the map has (a player buys those, so the fixture
+// has none of its own) near the middle where the views look, and the triangles of each of those
+// animals' models (female or young look, and the male's: full, distant and close-up), since a few
+// head never move a whole view's total by 10%; its plants and animals built into a three.js scene, in the fixture's month and half a
 // year on (flowers and fruit are seasonal models), then three views of the map's middle at
 // 1440x900 (wide 0.25, play 0.7, close 2: the play-profile zooms). Per view it walks the scene the
 // way three.js builds its render list (visible, in the camera's frustum, instances > 0) and adds up
@@ -27,10 +30,12 @@ const { Flora } = await import(root + 'js/render3d/flora.js');
 const { Actors } = await import(root + 'js/render3d/actors.js');
 const { performanceFixture } = await import(root + 'tools/performance-fixtures.mjs');
 const { mulberry32 } = await import(root + 'js/rng.js');
+const { buildSpecies } = await import(root + 'js/render3d/animals/animal-model.js');
+const { simplifyAnimal } = await import(root + 'js/render3d/animals/animal-lod.js');
 const CONFIG = await import(root + 'js/config.js'), { LEVEL } = CONFIG;
 
 const args = process.argv.slice(2), update = args.includes('--update');
-const MAPS = (args.find(a => !a.startsWith('--')) || 'pnw,amazon,serengeti,sumatra,atlanta,chinandega,reef').split(',');
+const MAPS = (args.find(a => !a.startsWith('--')) || 'pnw,amazon,serengeti,sumatra,atlanta,chinandega,reef,weald').split(',');
 const BASELINE = process.env.GUARD_BASELINE ? resolve(process.env.GUARD_BASELINE) : fileURLToPath(new URL('./perf-guard-baseline.json', import.meta.url));
 const RISE = 0.10, TIME_WARN = 2.5;
 // (a rise must also be this large to count: a pool of 12 gaining 2 isn't a slowdown)
@@ -85,6 +90,37 @@ function tally(scene, frustum, shadowPass) {
   return { draws, triangles };
 }
 
+// A herd of each domestic species round the view's middle (cattle, ponies, pigs: their heavier
+// models never showed in the fixture, which has no bought herds).
+function addHerds(game, [cx, cy]) {
+  const wl = game.wildlife, herds = game.catalog.animals.filter(d => d.domestic);
+  herds.forEach((def, k) => {
+    const a = k * Math.PI * 2 / herds.length, at = wl.randomPassableNear(def, cx + Math.cos(a) * 3, cy + Math.sin(a) * 3, 6);
+    if (!at) throw new Error(`No ground for a herd of ${def.key} near the view's middle`);
+    // (a full herd, up to 8: introduce() brings only the few a player's purchase does)
+    for (let n = 0; n < Math.min(def.herdMax || def.max, 8); n++) {
+      const [x, y] = n && wl.randomPassableNear(def, at[0], at[1], 2) || at;
+      wl.spawn(def, x, y, { silent: true, age: 360 * 3 });
+    }
+  });
+  wl.recount();
+}
+
+// Each domestic animal's own models, in triangles: model.<key>[.male].full / far / close.
+function herdModels(game, counts) {
+  const tris = g => Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
+  for (const def of game.catalog.animals.filter(d => d.domestic)) {
+    const looks = [['', def]];
+    if (def.sprite.male) looks.push(['.male', { ...def, sprite: { ...def.sprite, ...def.sprite.male } }]);
+    for (const [tag, d] of looks) {
+      const { geo, motion } = buildSpecies(d), key = `model.${def.key}${tag}`;
+      counts[`${key}.full`] = tris(geo);
+      counts[`${key}.far`] = tris(simplifyAnimal(geo, motion.len));
+      counts[`${key}.close`] = tris(buildSpecies(d, { close: true }).geo);
+    }
+  }
+}
+
 // Drawing draws on Math.random too (three.js gives every new geometry a random id), so a new
 // model would shift the seeded simulation; drawing gets its own stream.
 function drawing(fn) {
@@ -96,6 +132,7 @@ let drawRandom;
 function measure(map) {
   Math.random = mulberry32(1987); drawRandom = mulberry32(7);
   const fixture = performanceFixture(map, 'high'), game = fixture.game;
+  addHerds(game, fixture.center);
   const scene = new THREE.Scene(), flora = drawing(() => new Flora(scene, { catalog: game.catalog })), actors = drawing(() => new Actors(scene, flora));
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -300, 300), sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.castShadow = true; scene.add(sun, sun.target);
@@ -141,6 +178,7 @@ function measure(map) {
     }
   }
   out.timings.actorsUpdateMs = actorsMs / frames;
+  drawing(() => herdModels(game, out.counts));
   game.day = day0; drawing(() => flora.rebuild(game, true));
   // 100 frames at top speed (about 13 days). The live loop spreads plant rebuilds a region at a
   // time over a 4 ms budget (scene.js); here every changed region is rebuilt each frame, so the

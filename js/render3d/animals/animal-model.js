@@ -5,8 +5,8 @@ import { bear, rabbit, squirrel, vole } from './small-mammals.js';
 import { armadillo, capybara, hippo, tapir } from './large-mammals.js';
 import { monkey, orangutan, pangolin, siamang, sloth } from './canopy-mammals.js';
 import { butterflyfish, caiman, dolphin, dugong, fish, frog, idol, monitor, newt, ray, seaCucumber, seaTurtle, seaUrchin, shark, snake, turtle } from './aquatic-reptiles.js';
-import { MAMMALS, sumatranElephant, sumatranRhino, tiger } from './quadrupeds.js';
-import { BIRDS, bird } from './birds.js';
+import { MAMMALS, sumatranElephant, tiger } from './quadrupeds.js';
+import { BIRDS, bird, birdShape } from './birds.js';
 import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
@@ -15,8 +15,8 @@ import { howlerRig } from '../howler-motion.js';
 import { canopyWalkerBends, isCanopyWalker } from '../canopy-walker-profile.js';
 import { trait, climbStyle } from '../../data/animal-kinds.js';
 
-// Bodies with a builder of their own in place of the shared quadruped: Sumatra's tiger, elephant and rhino.
-const OWN_QUADRUPED = { feline: s => s.stripes && tiger, elephant: s => s.asian && sumatranElephant, rhino: s => s.hairy && sumatranRhino };
+// Bodies with a builder of their own in place of the shared quadruped: Sumatra's tiger and elephant.
+const OWN_QUADRUPED = { feline: s => s.stripes && tiger, elephant: s => s.asian && sumatranElephant };
 // Which hand-to-mouth feeding pose and canopy rig a climber has (mo.primate), by how it climbs.
 const PRIMATE = { walk: 1, clamber: 2, swing: 3 };
 
@@ -49,7 +49,7 @@ export function buildSpecies(def, { close = false } = {}) {
     case 'seacucumber': seaCucumber(m, s); mo.leg = 0; mo.tail = 0; break;
     case 'urchin': seaUrchin(m, s); mo.leg = 0; mo.tail = 0; break;
     case 'beetle': beetle(m, s); mo.leg = 0.7; mo.tail = 0; break;
-    case 'monitor': monitor(m, s); mo.leg = 0.55; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.3; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.1; mo.sprawl = true; break;
+    case 'monitor': monitor(m, s); if (m.tongueNod) { mo.tongue = 1; mo.tongueNod = m.tongueNod; } mo.leg = 0.55; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.3; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.1; mo.sprawl = true; break;
     case 'hippo': hippo(m, s); mo.leg = 0.28; mo.bob = 0.3; mo.tail = 0.5; mo.sink = s.leg + s.h * 0.55; break;
     case 'frog': frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
     case 'newt': newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
@@ -87,7 +87,7 @@ export function buildSpecies(def, { close = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close ? null : neckDip(def, geo, mo.eye, mo.len); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close ? null : neckDip(def, geo, mo.eye, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge
@@ -158,11 +158,12 @@ function quadrupedModel(m, s, mo) {
   mo.bob = o.H * (o.bobMotion ?? 0.04);
   mo.leg = o.legMotion ?? 0.55;
   mo.sink = o.leg + o.H * 0.45;
+  if (o.tailFlag) mo.tailFlag = o.tailFlag; // (a tail hanging at rest that goes up as a flag at a run: the shader's uTailFlag)
 }
 
 function birdModel(m, s, mo, wades) {
   bird(m, s);
-  const o = BIRDS[s.kind](s);
+  const o = birdShape(s);
   mo.flap = o.flap ?? 2;
   mo.leg = 0.5; mo.tail = s.cocked ? 0.13 : 0.065; mo.bird = 1; mo.billSweep = !!s.spoonbill;
   mo.wingSpan = s.size * o.span * 1.7;

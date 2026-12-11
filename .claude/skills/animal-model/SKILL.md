@@ -53,6 +53,22 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 > hold for the body and for other animals, but ask Cole before applying the face rules (brows, painted
 > eyes, markings) to a new animal: he may want the friendlier look.
 
+## Photo fitting traps (Cole's review of model-pass-2, 2026-12-09)
+
+Fitting to photos made several animals worse: thin thighs, pinched rumps in a 3/4 view, chests gone into
+necks, snouts too long, cattle heads harsh and angular. The causes, and what to do instead:
+
+- **One side photo fixes only the outline.** Width and muscle are free, so a fit slims them. Judge every
+  change from the side, the 3/4 rear and the 3/4 front, and keep the body's mass unless Cole asked for it
+  smaller. Hind thighs are muscular and make up the rump; don't shave them to meet a number.
+- **Fur, pose and lens fool the outline.** A stretched neck, a lean winter animal or a wide-angle snout
+  isn't the typical animal. Use two or three photos of typical adults and fit to what they share.
+- **A measure is a check, not the goal.** A rule like "rump at 0.03 L behind the hock" must not be met by
+  shrinking the thigh or slanting the rump; if the look gets worse, the measure loses.
+- **Compare with the old model too.** The after must beat the before on every view. If one view got
+  worse, fix that before moving on. Faces stay appealing: soft, broad, short-snouted rather than long and
+  angular (Cole: "scary instead of cute").
+
 ## Cole's taste (from the cougar; holds for every animal)
 
 - **As realistic as possible, cheaply** (Cole, 2026-11-26). The goal is the real animal, limited only by
@@ -68,6 +84,13 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - **Hind thighs end inside the rump** (deer): side on, one line runs from the tail down the back of the
   thigh to the hock. No round thigh top showing as a shelf, no rump bulging behind the thigh ("protruding
   butt"), no thigh sticking out past the rump's sides. The thigh tapers up into the rump.
+- **The rump ends over the hind legs** (every quadruped, model-pass-2 s1): side on, the point of the buttock
+  sits just behind the back of the hock, never a shelf behind the thighs. `quadruped()` does it for all
+  (`rumpEnd`); the thigh moves forward whole rather than being squeezed (`thighKeep`) and the upper rump is broadened (`rumpWide`); tune with `buttock`, `rumpTuck`, `rumpFrom`, `rumpDrop` (low for a level croup), never by moving the legs (feet and gait are the
+  simulation's).
+  But the croup keeps its length (`rumpTop` 0, model-pass-3 s6): only the buttock below draws in; the back
+  runs long and swoops down over the croup to the tail. Shortening the whole rump made the cougar, canids,
+  deer and wildebeest stubby (Cole: "ends really sharply rather than swooping to the rear").
 - **Backs are straight** where the animal's is (deer, antelope): a level topline that rounds off only
   near the withers and rump, not an arch.
 - **Ears pinch in at the root** where they meet the head (deer, and any big-eared animal), broadest in
@@ -78,8 +101,10 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
   ears. Moving the head or ears means moving the roots with them: `carcass-decay-check` fails when the
   roots leave the skull (the deer's did after s7's shorter skull).
 - **A tail is the body running on, not a part pushed into it** (newt, weald-fixes s5): a separate tail tube's root is never wider or deeper than the body where it enters; for amphibians and lizards loft trunk and tail as one skin.
+- **Canids are lean, but chest first** (model-pass-2 s5, from Commons photos; corrected model-pass-3 s2, Cole: "you totally got rid of the chest... made them all neck", hips "tuck in far too much"): a deep chest and brisket running out in front of the forelegs, the neck rooted inside it and rising out of its top (`neckPath`), only a mild waist (`tuck` about 0.35) with the torso carried full into the hips; `depth` lowers the body but must not thin the chest (`chest`, `haunch` divided by it), legs at least as long as the body is deep (sprite `depth` makes the body shallower without moving feet), slim ankles over small oval paws; a fox's legs dark (`legs`), its brush long and low, near the ground (`brush`).
+- **A cow's face hangs down; a dog's sticks out** (model-pass-2 s7): bovids (cattle, wildebeest) draw the head on the `horse` loft along a face line about 55-65 degrees down from the poll, the poll the highest point, never `headLoft`'s round skull with a level muzzle. Eyes stand out at the sides (head on, at the outline), ears at the back of the skull about level with the eyes. In the review page a horn's shadow lays a dark wedge down the face: it isn't the mesh. Head on it is a soft triangle (broad poll, no waist, broad rounded muzzle), never a narrow box with flat planes; (model-pass-3 s5, Cole: "scary instead of cute"). The head is whole and sits on a neck that ends at the back of the skull behind the jaw (never runs into the jowl), carried forward of the chest with the poll about at the withers' height, so the back runs level into the neck and never stands over the head as a hump (a zebu's hump excepted) (model-pass-3 s8). A cow's neck is short and deep, never a long stalk with the head set on its tip: the poll about 0.1 of the body length ahead of the chest's front, the jowl lying over the neck and the throat running on from it in a straight slope down and back to the brisket, never a round chest bulging under the neck; where the neck leaves the body it is slimmer than the chest, so the trunk forms round it. Change these together, judged in side and 3/4 views, not one number at a time (model-pass-3 s9, Cole; `cattle-neck-check`).
 - **Parts grow out of the body.** A tail leaves the rump below the topline, thick at the root, with no
-  mound over it. A neck leaves the top of the chest; no long, drooping neck.
+  mound over it; build it with `rumpTail` (rooted inside, the croup swelling softly into it on the close-up), never an ellipsoid or limb stuck on, and paint a dark or white tip on rather than adding a ball. A neck leaves the top of the chest; no long, drooping neck.
 - **Head carried as the animal carries it,** small moves only. A big move of the head made the neck
   look absurd.
 - **Eyes are the face.** Set them forward where the photos put them, sunk, under a brow ridge (as the
@@ -138,6 +163,10 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - **Count triangles in node, per change** (`buildSpecies(def)` and `{ close: true }`), before looking:
   more leg rings and split hooves added 5k to a 10k close-up in one step. Aim at about +10% on the
   close-up and +5% on the usual model for an animal seen in dozens.
+- **Loose skin and dewlaps grow out of the neck** (model-pass s4, Brahman): a hanging tube under the throat read as a pouch stuck on at every size tried; deepen the neck itself below and flatten it side to side (`neckPath`/`neckRadii`), and deepen the brisket with `keel`.
+- **A thick neck root stands up as a hood** (model-pass s5, warthog): a `neckPath` ring is square to the neck's line, so a steeply sloping neck's fat first ring tilts its top forward over the head. Root it further back and slimmer, end the chest (`front`) behind the head, and check the neck's top runs down into the crown (cast down with `crest`'s way, or look side on).
+- **Bristles and manes are spikes rooted inside the surface** (`crest`), placed by casting down onto it; spikes hung on a guessed topline float or sink where the hump or neck moves. Few and cheap (`seg` 3, no caps), fewer on the usual model.
+- **Count the herd before moving an animal to a heavier builder**: Chinandega's cattle run to 48, so the Brahman's usual model kept the old trunk's rings (`bodyFine`) when it moved to `cattle()`.
 - A painted eye costs about 300 triangles (finer sphere): on a herd animal paint it on the close-up
   only (`eyeFar` gives the usual model a plain colour). Face markings: `headSeg` adds head rings only.
 - Mark a face by the surface's facing, not its height: `top = u.y / hypot(u.y, u.z)` in a head painter is
@@ -181,13 +210,27 @@ neck). Measure to find the biggest mismatch, then judge by eye against the photo
 - Shape options in `quadruped()` (`js/render3d/animals/model-core.js`), each defaulting to the old
   look so one species can use it without changing the rest: `legRoot`, `thighBack`, `stifle`, `paw`,
   `legSub`, `eyeFwd`, `eyeOut`, `eyeColor`, `noseColor`, `muzzleDepth`, `jawDepth`, `brow`, `earTurn`,
-  `earUp`, `earSide`, `earFwd`, `earTurn` (pointed ears too), `earWidth`, `browAt`, `bridge`, `pads`, `surfaceStrip` (marks and ridges on the head), `noseSize`, `headSeg`, `eyeFar`, `flatBack`, `thighZ`, `thighUp`, `thighTaper`, `hindX`, `hump` (a withers hump in the body's own topline), `disc` (a pig's straight snout ending in a flat disc), `horse` (a horse's long head lofted along its face line, `horseFrame`/`horseHead`; another long-faced animal passes its own `profile` table to `horseFrame`, the wildebeest's `WILDEBEEST_HEAD`, and `horseTip` for a squarer muzzle end), `rumpW`, `earRise`, `bodyLen` (a longer or shorter drawn trunk than the sprite's `len`, which the simulation reads), `front` (where the chest ends: less pulls a bulging chest back under the neck), ear shape `deer`, `neckPath`/`neckRadii`, plus the older `hip`, `shoulder`, `chest`, `haunch`,
+  `earUp`, `earSide`, `earFwd`, `earTurn` (pointed ears too), `earWidth`, `browAt`, `bridge`, `pads`, `surfaceStrip` (marks and ridges on the head), `noseSize`, `headSeg`, `eyeFar`, `flatBack`, `thighZ`, `thighUp`, `thighTaper`, `hindX`, `hump` (a withers hump in the body's own topline), `disc` (a pig's straight snout ending in a flat disc), `horse` (a horse's long head lofted along its face line, `horseFrame`/`horseHead`; another long-faced animal passes its own `profile` table to `horseFrame`, the wildebeest's `WILDEBEEST_HEAD`, and `horseTip` for a squarer muzzle end), `rumpW`, `earRise`, `bodyLen` (a longer or shorter drawn trunk than the sprite's `len`, which the simulation reads), `front` (where the chest ends: less pulls a bulging chest back under the neck), `lump`/`lumpAt` (a zebu's hump on the topline, behind the neck's base so grazing doesn't fold it down), `crest` (a bristle crest or mane grown out of the topmost surface: the body, `m.neckGeo`, `m.headGeo`), `eyeUp` (eyes higher on the skull, a warthog's), `legSub` (leg rings per bend; a function of the model, `m => m.close ? 5 : undefined`, refines the close-up only), `bodyFine` (the trunk's rings outright, or `m => m.close ? 1 : false` for a big herd's light usual model), ear shape `deer`, `neckPath`/`neckRadii`, plus the older `hip`, `shoulder`, `chest`, `haunch`,
   `tuck`, `sag`, `wide`. Add a new option there rather than a per-species branch, defaulted off.
 - A species-specific look goes behind a trait or a sprite field (the cougar: the plain coat), never a
   species name (`node tools/species-name-count.mjs`).
 - Markings: vertex colours through `headPaint`/`muzzle` painters `(u, p)` using model positions; set
   `detail: true` so the head has enough vertices for soft edges. Never a new `pixelCoat` kind for one
   animal (a coat adds its kind to the program key: a new shader program).
+- **Thin face stripes go per pixel, as a variant of a kind the animal already has** (model-pass s3, the
+  ocelot): painted on the head's vertices, diagonal stripes came out jagged even on a finer head, and
+  `surfaceStrip` marks wide enough to see read as creases. A flag in an existing kind's spare params
+  (`coatSpots` B.x 1: the ocelot's head; `coatRosettes` B.y 1: its chains; `coatBarred` A.x 1: an upright
+  owl) draws them crisp, soft-edged and free of triangles. Keep vertex paint for broad pale patches.
+  `headSeg`/`neckSeg` may be a function of the model (`m => m.close ? [26, 22] : null`) to refine the
+  close-up only; `neckColor` may be a painter (the neck marked apart from the face); `earSpot` puts a pale
+  spot on a dark ear's back.
+- Spotted cats' tails (model-pass-2 s4): `coatRings` with A.x below 0 draws -A.x rows of spots round the
+  tail that join into rings by A.w along it, ahead of the dark tip (B.y), as real jaguar, leopard and ocelot
+  tails do (`spotRings` in `feline`). A cat's amber eyes: `cougarEye(H, hs, iris, irisIn, out)`, with `eyeFar`
+  plain on the usual model so it costs nothing there.
+- Scales and plates per pixel over one smooth skin (model-pass-2 s6, the pangolin): `tube`'s `along(c, tt)` sets the paint's u.x from the ring's centre (rows counted from the nose, spaced by the local radius) so a pattern runs on across body, tail and head; give every piece the same `pixelCoat` numbers (one slot) and vary where it shows with `coatFade`. Reuse a coat kind the map already compiles (the pangolin rides `fish`, as the snakehead does): a new kind or a second slot changes the program key.
+- Small animals' close-ups: a painted eye (`eyeColor` painter) costs ~1.5k triangles each there; for near-black eyes a plain colour plus `eyeGlints` reads the same. Whiskers on the close-up only (`m.close`).
 - Face points for review tools: `motion.faceMarks` (nose, eye, ear root and tip, brow).
 - Before/after pictures and shading cost (nine views, one from behind for tails and rumps): `nice -n 15 node tools/animal-shots.mjs <map:key> <dir> <tag>
   [compare species]`. Take "before" pictures before the first change (or from a detached worktree of

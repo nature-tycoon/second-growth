@@ -45,10 +45,8 @@ const SPH = new THREE.SphereGeometry(1, 12, 9);
 const SPH_LO = new THREE.SphereGeometry(1, 7, 5);
 const SPH_HI = new THREE.SphereGeometry(1, 24, 16); // for bodies that carry fine markings
 const SPH_XL = new THREE.SphereGeometry(1, 56, 36); // (a tiger's ruff)
-const SCALE = new THREE.SphereGeometry(1, 6, 3); // one of a pangolin's hundreds of plates (kept light)
 // The close-up model (see Model.close) swaps these spheres for finer ones and gives limbs, tubes
-// and lofts CLOSE times the segments, so outlines stay round when an animal fills the screen. (The
-// pangolin's plates are fine enough already.)
+// and lofts CLOSE times the segments, so outlines stay round when an animal fills the screen.
 const FINER = new Map([[SPH, new THREE.SphereGeometry(1, 20, 14)], [SPH_LO, new THREE.SphereGeometry(1, 12, 8)], [SPH_HI, new THREE.SphereGeometry(1, 36, 24)]]);
 const CLOSE = 1.6;
 
@@ -367,7 +365,9 @@ function pinnaAt(m, at, r, rot, color, o = {}) {
 // flatBack (0..1): the back stays level further toward the ends before rounding off (a deer's straight back), the underside as before.
 // hump (a share of the chest's depth): the topline alone raised to a peak over the forelegs and falling in one
 // straight line to the rump, dropping steeply in front into the neck (a bison's withers), the underside as before.
-function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBulk = 0, fine = false, tuck = 0, keel = 0, flatBack = 0, haunchBulk = 0, arch = 0, hump = 0 }, paint, o = {}) {
+// lump (a share of the chest's depth): a rounded lump of muscle on the topline at lumpAt (0 rump, 1 chest), narrower than the
+// back, rising out of it (a zebu's hump over the shoulders); it leans back a little, steep in front and sloping behind.
+function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBulk = 0, fine = false, tuck = 0, keel = 0, flatBack = 0, haunchBulk = 0, arch = 0, hump = 0, lump = 0, lumpAt = 0.76, brisket = 0 }, paint, o = {}) {
   const R = m.seg(fine === 3 ? 128 : fine === 2 ? 84 : fine ? 56 : 22), A = m.seg(fine === 3 ? 88 : fine === 2 ? 60 : fine ? 36 : 14), pos = [], idx = [], u = [];
   for (let i = 0; i <= R; i++) {
     const t = i / R, x = x0 + (x1 - x0) * t;
@@ -379,9 +379,13 @@ function loftBody(m, { x0, x1, cy0, cy1, ry0, ry1, rz0, rz1, sag = 0, shoulderBu
     const ry = (ry0 + (ry1 - ry0) * e) * w * (1 + bulk + hb * 0.4), ryTop = ry * (w ? wTop / w : 1), rz = (rz0 + (rz1 - rz0) * e) * w * (1 + bulk * 0.5 + hb), cy = cy0 + (cy1 - cy0) * e - sag * Math.sin(t * Math.PI);
     const waist = tuck * Math.exp(-(((t - 0.36) / 0.17) ** 2)), under = 1 - waist + keel * Math.exp(-(((t - 0.7) / 0.14) ** 2));
     const hu = hump ? hump * ry1 * Math.min(1, Math.max(0, (t - 0.05) / 0.73)) ** 1.15 * smooth(1, 0.8, t) : 0;
+    const lu = lump ? lump * ry1 * Math.exp(-(((t - lumpAt) / (t > lumpAt ? 0.07 : 0.11)) ** 2)) : 0;
     for (let j = 0; j <= A; j++) {
       const a = j / A * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), k = smooth(0.15, -0.55, c); // (0 on the back, 1 under the belly)
-      pos.push(x, cy + c * (flatBack && c > 0 ? ry + (ryTop - ry) * smooth(0, 0.7, c) : ry) * (1 + (under - 1) * k) + (ar + hu) * smooth(-0.3, 0.7, c), sn * rz * (1 - waist * 0.3 * k));
+      const py = cy + c * (flatBack && c > 0 ? ry + (ryTop - ry) * smooth(0, 0.7, c) : ry) * (1 + (under - 1) * k) + (ar + hu) * smooth(-0.3, 0.7, c) + lu * smooth(0.25, 0.92, c);
+      // brisket: the chest's front below the neck's root leaning back in one straight slope from the throat to the brisket (a cow's), never a round bulge under the neck; a share of the depth below the root
+      const bx = brisket ? brisket * smooth(0.72, 1, t) * Math.max(0, cy1 + ry1 * 0.3 - py) : 0;
+      pos.push(x - bx, py, sn * rz * (1 - waist * 0.3 * k) * (1 - 0.25 * lu / ry1 * smooth(0.3, 0.9, c)));
       u.push(2 * t - 1, c, sn);
     }
   }
@@ -429,7 +433,7 @@ function tube(m, pts, rad, paint, o = {}) {
   for (const r of rings) for (let j = 0; j <= A; j++) {
     const a = j / A * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
     pos.push(r.c.x + r.nn.x * ca * r.ra + r.bb.x * sa * r.rb, r.c.y + r.nn.y * ca * r.ra + r.bb.y * sa * r.rb, r.c.z + r.nn.z * ca * r.ra + r.bb.z * sa * r.rb);
-    u.push(2 * r.tt - 1, ca, sa);
+    u.push(o.along ? o.along(r.c, r.tt) : 2 * r.tt - 1, ca, sa); // (along: the paint's u.x from the ring's centre instead, a pangolin's scale rows counted from the nose)
   }
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry();
@@ -503,12 +507,12 @@ function surfacePatch(m, targets, from, at, o) {
     const g = h.object.geometry, P = g.attributes.position, f = [h.face.a, h.face.b, h.face.c];
     tri.set(A.fromBufferAttribute(P, f[0]), B.fromBufferAttribute(P, f[1]), C.fromBufferAttribute(P, f[2])).getBarycoord(h.point, bc);
     const w = [bc.x, bc.y, bc.z], mix = att => [0, 1, 2].map(k => f.reduce((sum, v, j) => sum + att.getComponent(v, k) * w[j], 0));
-    return { p: h.point.clone(), nrm: V(...mix(g.attributes.normal)).normalize(), col: g.attributes.color ? new THREE.Color(...mix(g.attributes.color)) : col('#808080') };
+    return { p: h.point.clone(), nrm: V(...mix(g.attributes.normal)).normalize(), col: g.attributes.color ? new THREE.Color(...mix(g.attributes.color)) : col('#808080'), coat: g.attributes.aCoat && [0, 1, 2].map(k => f.reduce((sum, v, j) => sum + g.attributes.aCoat.getComponent(v, k) * w[j], 0)).concat(g.attributes.aCoat.getW(f[0])) };
   };
   const mid = hit(at);
   if (!mid) return;
-  const N = mid.nrm, X = V(0, 1, 0).cross(N).normalize(), Y = N.clone().cross(X).normalize(); // (X across, Y up the surface)
-  const rings = m.seg(o.rings ?? 4), segs = m.seg(o.segs ?? 12), mark = col(o.color ?? '#ffffff'), pos = [], nrm = [], u = [], cols = [], idx = [], k = [];
+  const N = mid.nrm, X = (Math.abs(N.y) > 0.95 ? V(-1, 0, 0) : V(0, 1, 0)).cross(N).normalize(), Y = N.clone().cross(X).normalize(); // (X across, Y up the surface; on a surface facing straight up, Y runs back toward the tail)
+  const rings = m.seg(o.rings ?? 4), segs = m.seg(o.segs ?? 12), mark = col(o.color ?? '#ffffff'), pos = [], nrm = [], u = [], cols = [], idx = [], k = [], coats = [];
   for (let i = 0; i <= rings; i++) for (let j = 0; j < (i ? segs : 1); j++) {
     const f = i / rings, a = j / segs * Math.PI * 2, q = mid.p.clone().addScaledVector(X, Math.cos(a) * f * o.r[0]).addScaledVector(Y, Math.sin(a) * f * o.r[1]);
     const h = i ? hit(q.toArray()) : mid, bump = (1 - f * f) ** 2;
@@ -516,6 +520,7 @@ function surfacePatch(m, targets, from, at, o) {
     const v = h.p.clone().addScaledVector(h.nrm, (o.eps ?? 0.02) * (1 - f * 0.5) + (o.lift ?? 0) * bump);
     pos.push(v.x, v.y, v.z); nrm.push(h.nrm.x, h.nrm.y, h.nrm.z); u.push(f, a, cols.length); k.push(bump);
     cols.push(h.col.clone().lerp(mark, (o.strength ?? 0) * bump));
+    if (h.coat) coats.push(...h.coat);
   }
   const at0 = (i, j) => i ? 1 + (i - 1) * segs + (j % segs) : 0;
   for (let j = 0; j < segs; j++) idx.push(0, at0(1, j), at0(1, j + 1));
@@ -528,6 +533,65 @@ function surfacePatch(m, targets, from, at, o) {
   for (let v = 0; v < nm.count; v++) { const q = V(nm.getX(v), nm.getY(v), nm.getZ(v)).lerp(V(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]), 1 - k[v]).normalize(); nm.setXYZ(v, q.x, q.y, q.z); }
   const unitG = new THREE.BufferGeometry(); unitG.setAttribute('position', new THREE.Float32BufferAttribute(u, 3));
   m.add(g, new THREE.Matrix4(), uu => cols[Math.round(uu.z)], { ...o, paintGeo: unitG });
+  // (on a surface marked per pixel, the patch carries the surface's own coat coordinates, so spots and stripes run on over it)
+  if (coats.length === pos.length / 3 * 4) m.parts[m.parts.length - 1].setAttribute('aCoat', new THREE.BufferAttribute(new Float32Array(coats), 4));
+}
+
+// A tail that grows out of the rump, for every tailed mammal (model-pass s1, 2026-12-08): the body
+// running on, never a part pushed into it. pts[0] is the tail's root inside the body, wider than the
+// tail (rad[0]), so no end shows as it sways; it sways about the point where its line leaves the body's
+// surface (found by casting along it); and there, on the close-up model, the body itself swells softly
+// round the root (surfacePatch: the body's own colour, facing and coat at its rim), so the fur runs on
+// from the croup into the tail with no crease or step. o.fillet: [across, along the back, lift] in
+// tail radii (default [2.2, 3, 0.45]; 0 for none), its middle o.rise radii above the exit (default 0.6),
+// where the root's fur runs on up over the croup. o.root: for a tail whose pts[0] is on the rump's
+// surface, how far in toward the body's middle to root it (a point added there, 1.2 times as wide).
+// Other o as tube(). Returns the pivot it sways about.
+function rumpTail(m, pts, rad, paint, o = {}) {
+  const body = m.bodyGeo, fil = o.fillet ?? [2.2, 3, 0.45];
+  if (o.root && body) {
+    if (!body.boundingBox) body.computeBoundingBox();
+    const c = body.boundingBox.getCenter(V(0, 0, 0)), a = V(...pts[0]), d = c.sub(a).normalize();
+    pts = [a.addScaledVector(d, o.root).toArray(), ...pts];
+    rad = [Array.isArray(rad[0]) ? rad[0].map(v => v * 1.2) : rad[0] * 1.2, ...rad];
+  }
+  const r = Math.max(...[].concat(rad[1] ?? rad[0]));
+  let exit = null;
+  if (body) {
+    const mesh = new THREE.Mesh(body, RAY_MAT);
+    for (let i = 0; i + 1 < pts.length && !exit; i++) {
+      const a = V(...pts[i]), d = V(...pts[i + 1]).sub(a), len = d.length();
+      RAY.set(a, d.normalize()); RAY.far = len;
+      exit = RAY.intersectObject(mesh, false)[0]?.point ?? null;
+      RAY.far = Infinity;
+    }
+  }
+  const pivot = o.pivot ?? (exit ? exit.toArray() : pts[0]);
+  tube(m, pts, rad, paint, { ...o, part: P.TAIL, pivot });
+  if (exit) { const t = m.parts[m.parts.length - 1]; t.userData = { ...t.userData, rumpExit: true }; } // (its pivot is on the body's surface: warpRump moves it with that spot)
+  if (exit && fil && m.close) surfacePatch(m, [body], pts[0], [exit.x, exit.y + r * (o.rise ?? 0.6), exit.z],
+    { r: [r * fil[0], r * fil[1]], lift: r * fil[2], rings: 4, segs: 12, eps: 0.004 * r });
+  if (exit && fil && m.close) { const f = m.parts[m.parts.length - 1]; f.userData = { ...f.userData, rumpFillet: pivot.map(Math.fround).join() }; } // (warpRump moves it with its tail)
+  return pivot; // (for a switch or tuft hung on the tail: it sways with it)
+}
+
+// A crest of stiff bristles standing out of a surface already built (a wild pig's spine, a warthog's
+// mane; model-pass s5): n tapering spikes at x from x0 to x1 (t 0 to 1), each found on the topmost of
+// targets by casting straight down, rooted r * 1.2 inside it so no end shows, standing out along the
+// surface's facing and leaning back toward the tail (o.lean), len(t) long with a little jitter. Other
+// o as limb(): part, pivot, neck. Cheap: o.seg sides (default 3) and no caps.
+function crest(m, targets, x0, x1, n, len, r, paint, o = {}) {
+  const meshes = targets.filter(Boolean).map(g => new THREE.Mesh(g, RAY_MAT)), lean = o.lean ?? 0.8;
+  for (let k = 0; k < n; k++) {
+    const t = n > 1 ? k / (n - 1) : 0, x = x0 + (x1 - x0) * t, z = (o.z ?? 0) + (hash3(k, 3, 3) - 0.5) * r * 1.6; // (o.z: cast that far off the midline, for hair down a flank)
+    RAY.set(V(x, 1e4, z), V(0, -1, 0));
+    const h = RAY.intersectObjects(meshes, false)[0];
+    if (!h) continue;
+    const N = h.face.normal.clone(), l = len(t) * (0.75 + hash3(k, 4, 1) * 0.5);
+    if (N.y < 0) N.negate();
+    const d = N.clone().add(V(-lean, 0, (hash3(k, 2, 2) - 0.5) * 0.4)).normalize();
+    m.limb(h.point.clone().addScaledVector(N, -r * 1.2).toArray(), h.point.clone().addScaledVector(d, l).toArray(), r, r * 0.12, paint, { ...o, caps: false, seg: o.seg ?? 3 });
+  }
 }
 
 // Long hair hanging off a limb or a flank: thin tapering locks falling from points along a line
@@ -557,7 +621,7 @@ function locks(m, a, b, count, len, r, paint, o = {}, seed = 1, down = [0, -1, 0
 // (roughly square cells round the body's axis at height by, body length L and depth H; chains:
 // longer cells, so the rings stretch into open blotches along the body; drawn per pixel: coatRosettes)
 function rosettes(base, dark, belly, chains, { L, H, by }) {
-  return pixelCoat('rosettes', grad(base, belly, -0.3, 0.5), [by, H * 0.53, L * (chains ? 0.15 : 0.1), chains ? 2.2 : 1.6, 0.15], dark, shade(base, -0.18));
+  return pixelCoat('rosettes', grad(base, belly, -0.3, 0.5), [by, H * 0.53, L * (chains ? 0.24 : 0.1), chains ? 2.6 : 1.6, 0.15, chains ? 1 : 0], dark, shade(base, chains ? -0.26 : -0.18));
 }
 
 // Jaguar rosettes use one coat coordinate system across the torso and shoulder muscles.
@@ -591,6 +655,10 @@ function cloudCoat(base, dark, size) {
 // paint coordinate; kind names the shader's pattern, params its numbers (up to four), dark and
 // mid the marks' colours.
 // legs: false leaves the markings off a quadruped's legs (a band along the flank, not round each leg).
+// A youngster's stripes along the back (coatLines: angles round from the spine and half widths, the
+// three 'dark' ones and the pale one all in the stripe colour): four either side, the last low on the flank
+const YOUNG_STRIPES = [0.4, 0.07, 0.78, 0.07, 1.14, 0.065, 1.48, 0.06];
+
 function pixelCoat(kind, base, params, dark, mid = dark, { legs = true } = {}) {
   const paint = (u, p) => base(u, p);
   paint.coat = { kind, params, dark: col(dark).clone(), mid: col(mid).clone(), legs };
@@ -614,7 +682,8 @@ function headLoft(m, hp, hr, snout, sn, paint, muzzlePaint, o, hd) {
   const oval = (cx, cy, a, b, c, x) => { const q = 1 - ((x - cx) / a) ** 2, s = Math.sign(q) * Math.sqrt(Math.abs(q)); return [cy + b * s, cy - b * s, c * s]; };
   const jaw = [hx - rx * 0.35, hy - ry * (o.jawDepth ?? 0.9)], chin = [mx + snout * 0.25, my - mry * 0.93];
   const brow = o.brow ?? 0.08, cheek = o.cheeks ?? 0.08, ex = hx + rx * (o.browAt ?? 0.42); // (browAt: how far forward the brow ridge stands, a share of the skull; a cat's over its forward eyes)
-  const R = m.seg(o.headSeg?.[0] ?? (o.detail ? 30 : 18)), A = m.seg(o.headSeg?.[1] ?? (o.detail ? 24 : 14)), pos = [], idx = [], u = []; // (headSeg: rings along and round the head, for soft face markings without the rest of detail)
+  const hseg = typeof o.headSeg === 'function' ? o.headSeg(m) : o.headSeg; // (a function of the model: finer on the close-up alone)
+  const R = m.seg(hseg?.[0] ?? (o.detail ? 30 : 18)), A = m.seg(hseg?.[1] ?? (o.detail ? 24 : 14)), pos = [], idx = [], u = []; // (headSeg: rings along and round the head, for soft face markings without the rest of detail)
   for (let i = 0; i <= R; i++) {
     const s = i / R, x = x0 + (x1 - x0) * (1 - Math.cos(Math.PI * s)) / 2; // (rings closer together at the ends, where it rounds off)
     const sk = oval(hx, hy, rx, ry, rz, x);
@@ -708,7 +777,8 @@ function horseHead(m, f, paint, o, hd) {
     const a = prof[Math.max(0, k - 1)], b = prof[k], c = prof[k + 1], e = prof[Math.min(prof.length - 1, k + 2)], s = Math.min(1, Math.max(0, (t - b[0]) / (c[0] - b[0]))), s2 = s * s, s3 = s2 * s;
     return [1, 2, 3, 4].map(i => 0.5 * (2 * b[i] + (c[i] - a[i]) * s + (2 * a[i] - 5 * b[i] + 4 * c[i] - e[i]) * s2 + (3 * b[i] - a[i] - 3 * c[i] + e[i]) * s3));
   };
-  const R = m.seg(o.detail ? 34 : 22), A = m.seg(o.detail ? 24 : 16), pos = [], idx = [], u = [];
+  const hseg = typeof o.headSeg === 'function' ? o.headSeg(m) : o.headSeg; // (headSeg, as headLoft's: a herd animal's lighter usual head)
+  const R = m.seg(hseg?.[0] ?? (o.detail ? 34 : 22)), A = m.seg(hseg?.[1] ?? (o.detail ? 24 : 16)), pos = [], idx = [], u = [];
   const sq = o.horseSquare ?? 2.7; // (how square the cross-section: flat cheeks and a flat forehead)
   const tipT = o.horseTip ?? 0.1;
   for (let i = 0; i <= R; i++) {
@@ -741,6 +811,41 @@ function horseHead(m, f, paint, o, hd) {
   return F;
 }
 
+// A pillar leg (model-pass-3 s3 and s7; Cole: rhinos, elephants and the hippo "still have tube legs", then
+// "way worse and chunky looking. They should slim to the ankle"): a straight column under the body, heavy
+// where it leaves the body (the thigh, or the upper arm and elbow, broad front to back), its radius
+// falling evenly all the way down to a clearly slimmer wrist or ankle a fifth of the way up, then
+// spreading into a broad round foot, flat on the ground. Never a thick block that steps in halfway down,
+// a swollen shank or a knee ball, and never swept back: the shank stands upright over the foot, only the
+// thigh's top reaches back into the rump inside the body. x, z: the leg's line; top: where it starts inside
+// the body; leg: the belly's height; r0, r1: the upper and lower leg's radii. o: thigh (the thigh's or
+// upper arm's half-length front to back where it leaves the body, a share of r0), ankle (the waist, a
+// share of r1), foot (the foot's radius, a share of r1), wrist (the waist's height, a share of leg), taper
+// (the fall's power: 1 even, more spends the bulk higher up), side (its width across there, a share of r0), reach (how far back of the leg line its middle sits there, a share of its half-length), hock (how far a hind shank leans back to the
+// hock; 0 upright), rings (rings from the body to the wrist), seg, sub, capRings. The rings are laid out
+// here and drawn with sub 1, so the radius falls evenly between them (tube eases between rings). Returns
+// the foot's centre on the ground, its radius and the leg's back line at half height.
+function pillarLeg(m, x, z, top, leg, r0, r1, hind, paint, lo, o = {}) {
+  const th = o.thigh ?? (hind ? 1.3 : 1.15), ra = r1 * (o.ankle ?? 0.84), fr = r1 * (o.foot ?? 1.12), wy = leg * (o.wrist ?? 0.2), sole = fr * 0.12; // (sole: the last ring's height; the cap below it is as short, so the foot stands flat on the ground)
+  const pw = o.taper ?? 1.15, hk = o.hock ?? 0, K = o.rings ?? 5, out = Math.max(leg * 0.9, top); // (out: the taper starts at the hip, not the belly line: the chest and rump curve up in front of and behind the leg, and a leg full width up to there showed as a block on a post)
+  // (the first ring sits well up inside the body, drawn in toward the middle and narrower across, so
+  // no rim of the leg's top shows on the flank; the thigh's top reaches back into the rump there)
+  const pts = [[x - r0 * (hind ? 0.38 : 0.06), top + r0 * 0.7, z * 0.65]], rad = [[r0 * th * 0.92, r0 * 0.6]];
+  const ux = -r0 * th * (o.reach ?? (hind ? 0.22 : 0.08)), ox = r0 * th, oz = r0 * (o.side ?? 0.96); // (where it leaves the body: broad front to back, its middle a little back, so the front line runs straight down and the back slopes in)
+  for (let i = 0; i <= K; i++) {
+    const t = 1 - i / K, f = t ** pw, y = wy + (out - wy) * t; // (t 1 at the body, 0 at the wrist)
+    const lean = hind ? -r1 * 0.12 * hk * Math.sin(Math.PI * (1 - t)) : 0; // (a hint of a hock behind, if asked)
+    pts.push([x + ux * t + lean, y, z]);
+    rad.push([ra + (ox - ra) * f, ra + (oz - ra) * f]);
+  }
+  // the foot: spreading from the slim wrist or ankle into a broad round pad, its front a little forward
+  pts.push([x + r1 * 0.08, wy * 0.5, z], [x + r1 * 0.08, sole, z]); // (its last two in line, so the sole's ring lies level: a tilted one sank its back edge into the ground)
+  rad.push([fr * 0.93, fr * 0.92], [fr, fr * 0.97]);
+  tube(m, pts, rad, paint, { ...lo, up: [1, 0, 0], sub: o.sub ?? 1, seg: o.seg ?? lo.seg ?? 14, capRings: o.capRings ?? 2, capLen: 0.12 / 0.97 });
+  const tm = (leg * 0.5 - wy) / (out - wy);
+  return { foot: [pts[pts.length - 1][0], 0, z], r: fr, back: x + ux * tm - (ra + (ox - ra) * tm ** pw) };
+}
+
 function quadruped(m, s, o) {
   const L = o.bodyLen ?? s.len, H = o.H, leg = o.leg, W = o.wide ?? 1; // (bodyLen: a drawn length other than the sprite's len, which the simulation reads)
   const by = leg + H * 0.5;
@@ -752,9 +857,12 @@ function quadruped(m, s, o) {
     x0: -L * 0.47, x1: L * (o.front ?? 0.45), // (front: where the chest ends, as a share of the length; less pulls a bulging chest back under the neck)
     cy0: by + H * (o.hip ?? 0.02), cy1: by + H * (o.shoulder ?? 0.04),
     ry0: H * 0.52 * (o.haunch ?? 1), ry1: H * 0.54 * (o.chest ?? 1),
-    rz0: H * 0.42 * W * (o.rumpW ?? 1), rz1: H * 0.41 * W, sag: H * (o.sag ?? 0.04), shoulderBulk: o.shoulderBulk ?? 0, fine: coat.coat ? o.coatFine ?? 1 : o.fine && !o.detail ? 2 : o.fine || false, // (a per-pixel coat needs only a smooth outline; coatFine: false keeps a small animal's plain one)
-    tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0, hump: o.hump ?? 0, // (rumpW: the hindquarters that much narrower side to side, a bison's)
+    rz0: H * 0.42 * W * (o.rumpW ?? 1), rz1: H * 0.41 * W, sag: H * (o.sag ?? 0.04), shoulderBulk: o.shoulderBulk ?? 0, fine: (typeof o.bodyFine === 'function' ? o.bodyFine(m) : o.bodyFine) ?? (coat.coat ? o.coatFine ?? 1 : o.fine && !o.detail ? 2 : o.fine || false), // (bodyFine: the trunk's rings set outright, or a function of the model: a big herd's lighter usual loft; a per-pixel coat needs only a smooth outline; coatFine: false keeps a small animal's plain one)
+    tuck: o.tuck ?? 0.4, keel: o.keel ?? 0.1, flatBack: o.flatBack ?? 0, haunchBulk: o.haunchBulk ?? 0, arch: o.arch ?? 0, hump: o.hump ?? 0, lump: o.lump ?? 0, lumpAt: o.lumpAt ?? 0.76, brisket: o.brisket ?? 0, // (rumpW: the hindquarters that much narrower side to side, a bison's)
   }, coat);
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk as built and painted, for a tail grown out of it: rumpTail)
+  const firstPart = m.parts.length - 1, hx = -L * (o.hindX ?? 0.25); // (hindX: the hind legs that much further back, under a hunched rump: a mouse-deer's)
+  const rump = rumpEnd(L, H, leg, by + H * (o.hip ?? 0.02), hx, o);
   if (o.extra) o.extra(m, { L, H, leg, by, W, coat });
   // legs: upper and lower segment, swinging from the hip
   const lc = o.legColor || shade(s.color, -0.2);
@@ -777,13 +885,12 @@ function quadruped(m, s, o) {
   };
   // (one smooth tube per leg, bending at the joints, rather than straight pieces with a ball at each)
   const smoothLegs = o.smoothLegs ?? true;
-  const hx = -L * (o.hindX ?? 0.25); // (hindX: the hind legs that much further back, under a hunched rump: a mouse-deer's)
   const spots = [[L * 0.26, 1, P.LEG_FL], [L * 0.26, -1, P.LEG_FR], [hx, 1, P.LEG_BL], [hx, -1, P.LEG_BR]];
   for (const [x, side, part] of spots) {
     // set in far enough that even thick upper legs stay inside the body's outline
     const z = side * Math.min(H * 0.24, H * 0.42 - o.legR0) * W, hip = [x, by - H * 0.05, z];
     const r0 = o.legR0, r1 = o.legR1, rm = (r0 + r1) * 0.55, hind = part >= P.LEG_BL;
-    const c = part < P.LEG_BL && o.frontLeg ? o.frontLeg : lc, lo = { part, pivot: hip, rings: o.legRings, seg: o.legSeg, sub: o.legSub };
+    const c = part < P.LEG_BL && o.frontLeg ? o.frontLeg : lc, lo = { part, pivot: hip, rings: o.legRings, seg: o.legSeg, sub: typeof o.legSub === 'function' ? o.legSub(m) : o.legSub }; // (legSub may be a function of the model: finer bends on the close-up only)
     let foot = [x, r1, z];
     // The leg starts as the thigh (or shoulder): wide from front to back where it leaves the body,
     // narrowing to the knee, so it grows out of the body instead of hanging under it like a post.
@@ -793,17 +900,10 @@ function quadruped(m, s, o) {
     // depth or shorter, 1 for legs as long as it is deep (deer, antelope, coyote).
     const thigh = o.muscles !== false && !o.straight, lk = smooth(0.5, 0.95, leg / H);
     const rx = r0 + (Math.max(r0 * (hind ? 1.3 : 1.1), H * (hind ? 0.22 : 0.17)) - r0) * lk, rz = Math.max(r0, Math.min(r0 * (1 + 0.1 * lk), H * 0.42 * W - Math.abs(z) * 0.8));
-    if (o.straight) { // pillar legs (elephant, rhino)
-      const knee = [x + (hind ? -r0 * 0.5 : r0 * 0.2), leg * 0.5, z];
-      if (o.legFlare) {
-        // (one column flaring a little into a broad round foot, flat underneath on the ground,
-        // with no ankle and no separate foot: an elephant's)
-        // The knee sits straight over the foot and the leg never narrows below it, so there's no
-        // waist or overhang (a bend there folds the thick tube into a crease).
-        foot = [x, r1 * 0.4, z];
-        tube(m, [hip, [x, leg * 0.5, z], [x, r1 * 1.3, z], foot], [r0, r1 * 1.08, r1 * 1.08, r1 * o.legFlare], c, { ...lo, sub: 6, capLen: 0.36 });
-      } else if (smoothLegs) tube(m, [hip, knee, foot], [r0, rm, r1], c, lo);
-      else { m.limb(hip, knee, r0, rm, c, lo); m.limb(knee, foot, rm, r1, c, lo); }
+    if (o.straight) { // pillar legs (elephant, rhino): thick at the thigh or elbow, tapering to a plain wrist or ankle and a round foot
+      const p = pillarLeg(m, x, z, hip[1], leg, r0, r1, hind, legPaint(c), lo, o.pillar);
+      if (o.foot) o.foot(m, p.foot, p.r, lo, hind);
+      continue;
     } else if (hind) {
       // thigh forward to the stifle, shin back to the hock, then a straight cannon to the foot
       const b = Math.min(r0 * 0.9, leg * 0.14), stifle = [x + b * 0.55, leg * 0.66, z], hock = [x - b, leg * 0.3, z];
@@ -817,11 +917,12 @@ function quadruped(m, s, o) {
         // (The middle point lies on the line to the stifle, so the curve can't overshoot.)
         // (thighBack: the back of the thigh reaches that much further toward the tail and up into the rump, a cat's)
         const tb = o.thighBack ?? 0, front = x + rx, back = Math.max(-L * 0.41, front - H * 0.9) - tb, tr = rx + ((front - back) / 2 - rx) * lk;
-        const knee = [x + b * (0.55 - 0.25 * lk), leg * (o.stifle ?? 0.66 + 0.24 * lk), z] // (stifle: the knee's height, a share of the leg; lower gives a longer thigh tapering to it);
+        const knee = [x + b * ((o.kneeFwd ?? 0.3) - 0.25 * lk), leg * (o.stifle ?? 0.66 + 0.24 * lk), z] // (stifle: the knee's height, a share of the leg; lower gives a longer thigh tapering to it);
         const top = [front - tr, by - H * 0.02 * lk + (hip[1] - by) * (1 - lk) + H * (o.thighUp ?? 0), z], // (thighUp: the thigh's top raised toward the tail, so the thigh makes the back of the rump: a deer's)
           mid = [(top[0] + knee[0]) / 2, (top[1] + knee[1]) / 2, z], mr = (tr + r0) / 2;
         const tz = o.thighZ ?? 1, tp = o.thighTaper ?? 0; // (thighZ: the thigh's top that much narrower side to side, so it stays inside a slim rump; thighTaper: the top end narrowing into the rump instead of ending round: a deer's)
-        tube(m, [top, mid, knee, hock, foot], [[tr * (1 - tp), rz * tz * (1 - tp * 0.5)], [mr, rz * 0.92 * (1 + tz) / 2], [r0 * 0.85, r0 * 0.75], r1 * 1.05, r1], legPaint(c), { ...lo, up: [1, 0, 0] });
+        const hk = [x - b * (o.hockBack ?? 0.6), hock[1], z]; // (kneeFwd, hockBack: how far forward the stifle and back the hock sit, shares of b; the old 0.55 and 1 made the thigh point forward and the shin swoop back under the shorter rump: Cole, 2026-12-10, "the lower leg ... swooped backwards")
+        tube(m, [top, mid, knee, hk, foot], [[tr * (1 - tp), rz * tz * (1 - tp * 0.5)], [mr, rz * 0.92 * (1 + tz) / 2], [r0 * 0.85, r0 * 0.75], r1 * 1.05, r1], legPaint(c), { ...lo, up: [1, 0, 0] });
       }
       else if (smoothLegs) tube(m, [hip, stifle, hock, foot], [r0, r0 * 0.72, r1 * 1.05, r1], c, lo);
       else { m.limb(hip, stifle, r0, r0 * 0.75, c, lo); m.limb(stifle, hock, r0 * 0.7, r1 * 1.05, c, lo); m.limb(hock, foot, r1 * 1.05, r1, c, lo); }
@@ -857,17 +958,19 @@ function quadruped(m, s, o) {
   const hp = o.head, hr = o.headR;
   const hc = o.headPaint || (o.headColor ? grad(o.headColor, s.belly || o.headColor, -0.4, 0.5) : coat);
   const hd = { part: P.HEAD, pivot: neck, fine: o.detail };
-  const nc = o.neckColor ? solid(o.neckColor) : hc;
-  if (o.neckPath) tube(m, o.neckPath, o.neckRadii, nc, { ...hd, seg: o.neckSeg ?? 16, sub: o.neckSub ?? 6 });
+  const nc = typeof o.neckColor === 'function' ? o.neckColor : o.neckColor ? solid(o.neckColor) : hc; // (a painter: the neck marked apart from the face, an ocelot's)
+  if (o.neckPath) tube(m, o.neckPath, o.neckRadii, nc, { ...hd, seg: (typeof o.neckSeg === 'function' ? o.neckSeg(m) : o.neckSeg) ?? 16, sub: (typeof o.neckSub === 'function' ? o.neckSub(m) : o.neckSub) ?? 6, capRings: o.neckCaps ?? 3 }); // (neckSeg and neckSub may be functions of the model, as legSub: a lighter far neck)
   else if (o.neckR) {
     // rooted low and back in the chest, deep and flattened from side to side where it leaves the
     // shoulders, narrowing up to the head (a straight pipe of one width read as a head on a stick)
     const end = [hp[0] - hr[0] * 0.3, hp[1] - hr[1] * 0.2, 0], r = o.neckR, root = [neck[0] - r * 0.5, Math.min(neck[1], end[1]) - r * 0.35, 0];
     const mid = [(root[0] + end[0]) / 2 + r * 0.1, (root[1] + end[1]) / 2 + r * 0.12, 0];
-    tube(m, [root, mid, end], [[r * 1.45, r * 1.12], [r * 1.05, r * 0.9], [r * 0.85, r * 0.78]], nc, { ...hd, seg: o.neckSeg ?? (o.detail ? 14 : 10), sub: 3, capRings: 2 });
+    tube(m, [root, mid, end], [[r * 1.45, r * 1.12], [r * 1.05, r * 0.9], [r * 0.85, r * 0.78]], nc, { ...hd, seg: (typeof o.neckSeg === 'function' ? o.neckSeg(m) : o.neckSeg) ?? (o.detail ? 14 : 10), sub: 3, capRings: 2 });
   }
+  if (o.neckPath || o.neckR) m.neckGeo = m.parts[m.parts.length - 1]; // (the neck as built, for a mane grown out of it: crest)
   const sn = [hp[0] + hr[0] * 0.78, hp[1] - hr[1] * 0.28, 0];
   m.skull = true; // (from here to the face, the head part rides the skull: Model.add)
+  const headFrom = m.parts.length; // (faceDrop bends the face from here on)
   if (o.roundHead) { // (a ball for the skull and another for the muzzle, for a species the shaped head doesn't suit)
     m.ell(hp, hr, hc, hd);
     if (!o.noMuzzle) m.ell([sn[0] + o.snout * 0.3, sn[1], 0], [o.snout, hr[1] * 0.55, hr[2] * 0.58], o.muzzle || hc, hd);
@@ -875,15 +978,15 @@ function quadruped(m, s, o) {
   else headLoft(m, hp, hr, o.noMuzzle ? 0 : o.snout, sn, hc, o.muzzle, o, hd);
   m.noseAt = [o.nose !== false ? sn[0] + o.snout * 1.22 + hr[1] * 0.2 : sn[0] + o.snout * 1.3, sn[1] + hr[1] * 0.1]; m.browAt = [hp[0] + hr[0] * 0.2, hp[1] + hr[1]]; // (for review tools)
   if (o.nose !== false) m.ell([sn[0] + o.snout * 1.22, sn[1] + hr[1] * 0.1, 0], [hr[1] * 0.2 * (o.noseSize ?? 1), hr[1] * 0.17 * (o.noseSize ?? 1), hr[1] * 0.22 * (o.noseSize ?? 1)], o.noseColor ?? '#1c1714', { ...hd, lo: true, gloss: 1 });
-  eyes(m, hp, hr[0] * (o.eyeFwd ?? 0.42), hr[1] * 0.28, hr[2] * (o.eyeOut ?? 0.78), o.eyeR ?? Math.max(0.55, H * 0.045), P.HEAD, neck, o.eyeFar && !m.close ? o.eyeFar : o.eyeColor); // (eyeFar: a plain colour on the usual model, where a painted eye is a pixel or two: a herd animal's)
-  m.eyeAt = [hp[0] + hr[0] * (o.eyeFwd ?? 0.42), hp[1] + hr[1] * 0.28, hr[2] * (o.eyeOut ?? 0.78)]; m.eyePivot = neck; // for eye-shine at night: forward, up, apart
+  eyes(m, hp, hr[0] * (o.eyeFwd ?? 0.42), hr[1] * (o.eyeUp ?? 0.28), hr[2] * (o.eyeOut ?? 0.78), o.eyeR ?? Math.max(0.55, H * 0.045), P.HEAD, neck, o.eyeFar && !m.close ? o.eyeFar : o.eyeColor); // (eyeFar: a plain colour on the usual model, where a painted eye is a pixel or two: a herd animal's)
+  m.eyeAt = [hp[0] + hr[0] * (o.eyeFwd ?? 0.42), hp[1] + hr[1] * (o.eyeUp ?? 0.28), hr[2] * (o.eyeOut ?? 0.78)]; m.eyePivot = neck; // for eye-shine at night: forward, up, apart
   if (o.mask) m.ell([hp[0] + hr[0] * 0.4, hp[1] + hr[1] * 0.2, 0], [hr[0] * 0.35, hr[1] * 0.3, hr[2] * 1.02], s.dark, hd);
   const ec = o.earColor || shade(s.color, -0.1);
   for (const side of [1, -1]) {
     const base = [hp[0] + hr[0] * (o.earFwd ?? -0.2), hp[1] + hr[1] * (o.earUp ?? 0.75), side * hr[2] * (o.earSide ?? 0.55)]; // (earFwd, earUp, earSide: where the root sits on the skull; a cat's lower and wider, a deer's further back)
     if (o.ears === 'none') continue;
     // (earShape, earInner, earTip, earTipAt, earRim and earCup fine-tune the shared pinna)
-    const look = { ...hd, inner: o.earInner, tip: o.earTip, tipAt: o.earTipAt, rim: o.earRim, cup: o.earCup };
+    const look = { ...hd, inner: o.earInner, tip: o.earTip, tipAt: o.earTipAt, rim: o.earRim, cup: o.earCup, spot: o.earSpot }; // (earSpot: a pale spot on the back of a dark ear, an ocelot's or a tiger's)
     if (o.ears === 'round') {
       const tip = [base[0] - o.ear * 0.12, base[1] + o.ear * 0.85, base[2] + side * o.ear * 0.3];
       if (side > 0) m.earMarks = { base: [base[0] + o.ear * (o.earWidth ?? 0.95) * 0.45, base[1]], tip: [tip[0], tip[1]] }; // (for review tools: the ear's front root and tip, side on)
@@ -897,12 +1000,158 @@ function quadruped(m, s, o) {
   }
   if (o.antlers) { m.hard = true; o.antlers(m, hp, hr, hd); m.hard = false; } // (antlers, horns, ossicones)
   if (o.face) o.face(m, hp, hr, hd, sn); // (a mane or beard laid along the neck passes neck: true)
+  if (o.faceDrop) { const W = bendFace(m.parts.slice(headFrom), hp, hr, o.faceDrop); if (m.eyeAt) m.eyeAt = [...W(m.eyeAt[0], m.eyeAt[1]), m.eyeAt[2]]; } // (a warthog's long face sloping down to its disc; the eye goes with it)
   m.skull = false;
   if (o.tail) o.tail(m, { L, H, leg, by, W, coat, part: P.TAIL });
+  if (rump) warpRump(m.parts.slice(firstPart), rump);
+}
+
+// The rump ends over the hind legs (model-pass-2 s1, 2026-12-08; Cole: "I don't like how the rhino or
+// really any animal's butt protrudes past its hind legs"). Seen side on, the point of the buttock sits
+// about over the back of the hock, and below it the hamstring runs down and forward into the leg; the
+// loft's round end stood 12-17% of the body's length behind the hocks, a shelf over the thighs. So the
+// trunk behind a point a little in front of the hips is drawn in toward it (f) until its end is
+// o.buttock (a share of the length, default 0.03) behind the hock's back line, its lower half the
+// more (o.rumpTuck), so the underside sweeps up into the thigh. The legs never move (feet and gait are
+// the simulation's); the tail and everything on the rump move with it (warpRump). rumpEnd: false keeps
+// the old long rump.
+function rumpEnd(L, H, leg, cy, hx, o) {
+  if (o.rumpEnd === false) return null;
+  const r0 = o.legR0, r1 = o.legR1, b = Math.min(r0 * 0.9, leg * 0.14);
+  const hock = o.straight ? hx - r0 * 0.08 - (r0 + r1) * 0.56 : hx - b - r1 * 1.05; // (the back of the hock, or of a pillar leg at half height: pillarLeg's back)
+  const x0 = -L * 0.47, xc = hx + L * (o.rumpFrom ?? 0.04), S = xc - x0, end = Math.min(x0 + L * 0.2, hock - L * (o.buttock ?? 0.03));
+  const c = Math.min(0.9, 2 * (1 - (xc - end) / S)); // (how much the trunk is squeezed at its very end, easing in from none at xc)
+  return c <= 0 ? null : {
+    xc, S, c, cy, H, end: xc - S * (1 - c / 2), tuck: o.rumpTuck ?? 0.45, drop: o.rumpDrop ?? (o.straight ? 0.9 : 0.3), legLo: leg * 0.5 + (cy - H * 0.55 - leg * 0.5) * (1 - smooth(0.5, 0.95, leg / H)), legHi: cy - H * 0.35, soft: H * 0.3, // (legLo: a long leg's thigh is drawn in down to halfway down the leg, a short one's only inside the body, so it never leans)
+    wide: o.rumpWide ?? 0.16, keep: o.thighKeep ?? 0.15, reach: o.thighReach ?? 0.75, // (rumpWide: the upper rump that much broader across, two round haunches rather than a ridge; thighKeep: how much of the thigh's front moves forward with its back)
+    top: o.rumpTop ?? (o.straight ? 1 : 0), // (rumpTop: the share of the squeeze the croup takes; the rest of the rump keeps its length and only the buttock below draws in over the hock, so the back swoops down to the tail: model-pass-3 s6, Cole, "stubby and ends really sharply rather than swooping to the rear"; pillar-legged animals keep the full squeeze)
+  };
+}
+// [x, y] after the rump is drawn in: squeezed toward xc the more the further back (smoothly, so no
+// crease where it starts), the lower half the more (tuck), and the croup rounding down over the end
+// into the buttock (drop; pulling the top forward too folded the mesh: Cole, "a little too squared off at the top", the pig and badger)
+function rumpXY(r, x, y) {
+  if (x >= r.xc) return [x, y];
+  const u = (r.xc - x) / r.S, I = u < 1 ? u ** 3 - u ** 4 / 2 : u - 0.5;
+  const ease = v => (v < r.soft ? v * v / (2 * r.soft) : v - r.soft / 2); // (eased in from the middle, so the trunk takes no crease there)
+  const low = ease(Math.max(0, r.cy - y)), high = Math.max(0, y - r.cy), e = smooth(0, 1, u);
+  const k = 1 + (r.top - 1) * smooth(r.cy - r.H * 0.45, r.cy + r.H * 0.15, y); // (the croup squeezed less than the buttock below it)
+  return [x + k * r.c * r.S * I + e * r.tuck * low, y - e * r.drop * high * high / (high + r.soft * 0.5)];
+}
+// how much broader across the rump is drawn, by place (model-pass-3 s1; Cole: lion and cougar rumps
+// "narrow and pinched at the top" from three-quarters behind): the upper half behind the hips spreads
+// out to two full haunches, most over the hip joints, easing back in toward the tail
+function rumpZ(r, x, y) {
+  if (x >= r.xc) return 1;
+  const u = (r.xc - x) / r.S;
+  return 1 + r.wide * smooth(0, 0.35, u) * smooth(r.cy - r.H * 0.25, r.cy + r.H * 0.15, y);
+}
+// The hind thigh goes forward with the rump as a whole, not squeezed toward the hips (model-pass-3 s1;
+// Cole: thighs "slender from the side on all animals"): its back moves as the rump's surface at that
+// height does, its front by keep of that, so it keeps most of its width from stifle to buttock and fills
+// the haunch. Inside and just under the body, fading out by legLo so the lower leg never leans.
+function thighWarp(r, g) {
+  const p = g.attributes.position; let xb = Infinity, xf = -Infinity;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > r.legHi) { xb = Math.min(xb, p.getX(i)); xf = Math.max(xf, p.getX(i)); }
+  if (!(xf > xb)) return (x, y, z) => [x, y, z];
+  return (x, y, z) => {
+    const k = smooth(r.legLo, r.legHi, y); if (k <= 0) return [x, y, z];
+    const [X, Y] = rumpXY(r, xb, y), u = Math.min(1, Math.max(0, (xf - x) / (xf - xb))), d = (X - xb) * (r.keep + (r.reach - r.keep) * u);
+    return [x + d * k, y + (Y - y) * k * u, z * (1 + (rumpZ(r, x, y) - 1) * k)];
+  };
+}
+// Draw in the trunk and whatever lies on it (BODY parts), the normals with it, the hind thighs with it
+// so they still make the back of the rump, and carry the tail along (TAIL parts move as one, by what
+// its root moved). Feet, forelegs and head never move.
+function warpRump(parts, r) {
+  const e = 1e-3, n = V(0, 0, 0), trunk = parts[0], key = pv => [pv.getX(0), pv.getY(0), pv.getZ(0)].join();
+  // The rump's back surface at a tail's own height, cast forward from inside the trunk: a tail keeps its
+  // height and slides onto the drawn-in surface, so the croup rounding down never pulls its root down
+  // the buttock (Cole: "their tails come from the middle of their butts").
+  const back = (y, z) => { RAY.set(V(r.xc, y, z), V(-1, 0, 0)); trunk.boundingSphere = trunk.boundingBox = null; return RAY.intersectObject(new THREE.Mesh(trunk, RAY_MAT), false)[0]?.point.x; };
+  const tails = parts.filter(g => g.attributes.aPart.getX(0) === P.TAIL).sort((a, b) => !!b.userData.rumpExit - !!a.userData.rumpExit); // (a rumpTail first: a switch or tuft hung on its pivot moves with it)
+  const anchor = new Map(), moved = new Map();
+  for (const g of tails) {
+    const pv = g.attributes.aPivot, k = key(pv);
+    if (anchor.has(k)) continue;
+    const y = pv.getY(0), z = g.userData.rumpExit ? pv.getZ(0) : 0, x = back(y, z);
+    if (!g.boundingBox) g.computeBoundingBox();
+    const px = g.userData.rumpExit ? pv.getX(0) : Math.max(r.xc - r.S, (g.boundingBox.min.x + g.boundingBox.max.x) / 2);
+    anchor.set(k, { y, z, x, fall: rumpXY(r, px, y)[0] - px }); // (fall: what the warp alone would move it, where no surface is found)
+  }
+  const body = (x, y, z) => { const [X, Y] = rumpXY(r, x, y); return [X, Y, z * rumpZ(r, x, y)]; };
+  const J = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (const g of parts) {
+    const id = g.attributes.aPart.getX(0), W = id === P.BODY && !g.userData.rumpFillet ? body : id === P.LEG_BL || id === P.LEG_BR ? thighWarp(r, g) : null;
+    if (W) for (const [pa, na] of [['position', 'normal'], ['aExt', 'aExtN']]) {
+      const p = g.attributes[pa], nm = g.attributes[na];
+      if (!p) continue;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        if (x >= r.xc && W === body || W !== body && y <= r.legLo) continue;
+        const [X, Y, Z] = W(x, y, z);
+        p.setXYZ(i, X, Y, Z);
+        if (!nm) continue;
+        // (normals by the inverse transpose of the warp's Jacobian, length kept: the cofactors)
+        for (let c = 0; c < 3; c++) { const a = [x, y, z], b = [x, y, z]; a[c] += e; b[c] -= e; const A = W(...a), B = W(...b); for (let rr = 0; rr < 3; rr++) J[rr][c] = (A[rr] - B[rr]) / (2 * e); }
+        n.fromBufferAttribute(nm, i); const len = n.length(), nx = n.x, ny = n.y, nz = n.z;
+        const C = (a, b, c, d) => J[a][b] * J[c][d] - J[a][d] * J[c][b];
+        n.set(C(1, 1, 2, 2) * nx - C(1, 0, 2, 2) * ny + C(1, 0, 2, 1) * nz, -C(0, 1, 2, 2) * nx + C(0, 0, 2, 2) * ny - C(0, 0, 2, 1) * nz, C(0, 1, 1, 2) * nx - C(0, 0, 1, 2) * ny + C(0, 0, 1, 1) * nz);
+        n.setLength(len);
+        nm.setXYZ(i, n.x, n.y, n.z);
+      }
+    }
+  }
+  for (const [k, a] of anchor) { const x = a.x != null ? back(a.y, a.z) : null; moved.set(k, x != null ? x - a.x : a.fall); }
+  // tails, and the fillets swelling round their roots, move as one by what their anchor moved
+  for (const g of parts) {
+    const tail = g.attributes.aPart.getX(0) === P.TAIL, dx = moved.get(tail ? key(g.attributes.aPivot) : g.userData.rumpFillet);
+    if (!dx || !tail && !g.userData.rumpFillet) continue;
+    for (const a of tail ? ['position', 'aExt', 'aPivot'] : ['position', 'aExt']) { const at = g.attributes[a]; for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) + dx); }
+    g.boundingBox = g.boundingSphere = null;
+  }
+  trunk.boundingBox = trunk.boundingSphere = null;
+}
+
+// A face that slopes down (faceDrop; model-pass-2 s3, a warthog's: Cole, "the muzzle sticks straight
+// out like a pig's"): the head as built (skull, eyes, ears, muzzle, disc and every face piece on it)
+// carried nose down about a point on the top line at `at` (a share of the skull's half-length from its
+// middle; -1, the back of the skull: the whole head tipped as one), by `ang` (rad) reached over `ramp`
+// of the length to the face's end `to`, then eased back by `dish` of it toward the tip so the face's
+// top line is dished (concave). A bend in front of the eyes (at > 0, a short ramp) folded the face off
+// the skull at a sharp kink and creased the jaw ("majorly fucked up", Cole 2026-12-08): keep the ramp
+// at 0 and the dish small. Head-part pieces only, so the neck and its mane stay; normals bent with it
+// (their length kept: 0018). Returns the warp, for points kept beside the model (the eye).
+function bendFace(parts, hp, hr, f) {
+  const xs = hp[0] + hr[0] * (f.at ?? 0.15), ys = hp[1] + hr[1], span = Math.max(1e-3, f.to - xs), e = 1e-3;
+  const phi = x => { const t = (x - xs) / span, rp = f.ramp ?? 0; return t <= 0 ? 0 : f.ang * ((rp > 0 ? smooth(0, rp, t) : 1) - (f.dish ?? 0) * smooth(rp, 1, t)); };
+  const W = (x, y) => { const a = -phi(x), c = Math.cos(a), s = Math.sin(a), dx = x - xs, dy = y - ys; return [xs + dx * c - dy * s, ys + dx * s + dy * c]; };
+  const n = V(0, 0, 0);
+  for (const g of parts) {
+    if (g.attributes.aPart.getX(0) !== P.HEAD) continue;
+    for (const [pa, na] of [['position', 'normal'], ['aExt', 'aExtN']]) {
+      const p = g.attributes[pa], nm = g.attributes[na];
+      if (!p) continue;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i);
+        if (x <= xs) continue;
+        const q = W(x, y), qx1 = W(x + e, y), qx0 = W(x - e, y), qy1 = W(x, y + e), qy0 = W(x, y - e);
+        const a = (qx1[0] - qx0[0]) / (2 * e), c = (qx1[1] - qx0[1]) / (2 * e), b = (qy1[0] - qy0[0]) / (2 * e), d = (qy1[1] - qy0[1]) / (2 * e);
+        p.setXY(i, q[0], q[1]);
+        if (!nm) continue;
+        n.fromBufferAttribute(nm, i); const len = n.length();
+        n.set(d * n.x - c * n.y, -b * n.x + a * n.y, n.z * (a * d - b * c)).setLength(len); // (the inverse transpose of the bend's Jacobian)
+        nm.setXYZ(i, n.x, n.y, n.z);
+      }
+      p.needsUpdate = true;
+    }
+    g.boundingBox = null; g.boundingSphere = null;
+  }
+  return W;
 }
 
 // ---------------------------------------------------------------- Sumatra's big three
-// The tiger, elephant and rhino are built here part by part (not from the generic quadruped), in
+// The tiger and elephant are built part by part (not from the generic quadruped), in
 // "sprite pixels" scaled from the sprite's len. Each returns its motion settings.
 const ellHi = (m, pos, r, paint, o = {}) => m.add(SPH_HI, place(pos, o.rot || [0, 0, 0], r), paint, o);
 // Linear lookup into a body profile [[x, cy, ry, rz]...] (for laying folds and hair on its surface)
@@ -937,4 +1186,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SKULL_Z, SCALE, SPH, SPH_HI, SPH_XL, cells, horseFrame, surfacePatch, surfaceStrip, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pinna, pinnaAt, place, quadruped, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pillarLeg, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

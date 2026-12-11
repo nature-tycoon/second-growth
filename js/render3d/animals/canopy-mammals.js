@@ -1,6 +1,7 @@
 // Primate, sloth and pangolin models.
 import { canopyWalkerBends } from '../canopy-walker-profile.js';
-import { P, SCALE, SPH_HI, col, eyes, grad, hash3, locks, loftBody, place, shade, smooth, tmp, tube } from './model-core.js';
+import * as THREE from 'three';
+import { P, SPH_HI, col, eyes, grad, hash3, locks, loftBody, pinna, pixelCoat, place, rumpTail, sculpt, shade, smooth, solid, surfacePatch, surfaceStrip, tmp, tube } from './model-core.js';
 
 // Sumatran orangutan, clambering over the top of the canopy: no branch of its own (it's drawn on
 // an actual woody branch), with long forward arms, bent elbows and short tucked legs.
@@ -94,6 +95,9 @@ function orangutan(m, s) {
 
 // Sunda pangolin: an arched body and a long, thick, tapering tail, all armoured in big overlapping
 // scales like a pine cone; a small pointed head, short legs, and big curved claws on the forefeet.
+// (model-pass-2 s6, after the armadillo's one-sculpt shell: one smooth skin each for the body, the tail
+// and the head, the scales drawn on them per pixel (coatFish kind 9), where hundreds of little
+// ellipsoids were; the rows counted back from the nose so they run on from body to tail and head)
 function pangolin(m, s) {
   const L = s.len;
   // the spine from nose to tail tip: [x, y, half-height, half-width]
@@ -103,28 +107,30 @@ function pangolin(m, s) {
     for (let k = 1; k < SP.length; k++) if (x >= SP[k][0]) { const a = SP[k - 1], b = SP[k], t = (x - b[0]) / (a[0] - b[0]); return b.map((v, n) => v + (a[n] - v) * t); }
     return SP[SP.length - 1];
   };
-  const skin = col(shade(s.belly, -0.3)), belly = col(s.belly), sc = col(s.color);
-  // the soft body underneath, pale on the belly and the bare pointed face
-  for (let x = SP[0][0]; x > SP[SP.length - 1][0]; x -= L * 0.06) {
-    const [, y, ry, rz] = at(x), part = x < -L * 0.4 ? { part: P.TAIL, pivot: [-L * 0.4, L * 0.2, 0] } : x > L * 0.36 ? { part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] } : {};
-    m.ell([x, y, 0], [L * 0.07, ry * 0.97, rz * 0.97], u => (x > L * 0.38 ? skin : u.y < -0.25 ? belly : tmp.copy(sc).multiplyScalar(0.55)), { ...part, lo: true });
-  }
-  // scales: staggered rings of raised, overlapping plates, their free rear edges lifted and catching the light
-  let row = 0;
-  for (let x = L * 0.47; x > SP[SP.length - 1][0] + L * 0.04; row++) {
-    const [, y, ry, rz] = at(x), ahead = at(x + L * 0.02), slope = Math.atan2(ahead[1] - y, L * 0.02);
-    const head = x > L * 0.36, tail = x < -L * 0.4, r = Math.max(ry, rz);
-    const w = Math.max(L * 0.045, r * 0.62), range = head ? 1.15 : tail ? 2.5 : 2.05, n = Math.max(3, Math.round(2 * range * r / (w * 0.85)));
-    const o = tail ? { part: P.TAIL, pivot: [-L * 0.4, L * 0.2, 0] } : head ? { part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] } : {};
-    for (let j = 0; j < n; j++) {
-      const th = -range + (2 * range) * (j + (row % 2 ? 0.75 : 0.25)) / n, tint = 0.8 + hash3(row, j, 9) * 0.3;
-      const c = [x, y + Math.cos(th) * ry * 0.92, Math.sin(th) * rz * 0.92];
-      m.add(SCALE, place(c, [th, 0, slope - 0.22], [w * 0.72, w * 0.16, w * 0.56]), u => tmp.copy(sc).multiplyScalar(tint * (0.62 + 0.5 * smooth(0.5, -0.9, u.x)) * (u.y > 0 ? 1 : 0.7)), o);
-    }
-    x -= w * 0.62;
-  }
+  // scale rows back from the nose: a row every 0.42 of the local radius (plates about as long as wide)
+  const ROW = [], dx = L * 0.005;
+  for (let x = SP[0][0], n = 0; x >= SP[SP.length - 1][0] - dx; x -= dx) { ROW.push(n); const [, , ry, rz] = at(x); n += dx / Math.max(L * 0.016, 0.42 * (ry + rz) / 2); }
+  const rowAt = c => { const i = (SP[0][0] - c.x) / dx, k = Math.max(0, Math.min(ROW.length - 2, Math.floor(i))); return ROW[k] + (ROW[k + 1] - ROW[k]) * Math.max(0, Math.min(1, i - k)); };
+  const skin = col(shade(s.belly, -0.3)).clone().lerp(col('#8a6e66'), 0.55), belly = col(s.belly), sc = col(s.color), out = col('#000').clone(); // (the bare face a pinkish grey-brown)
+  const scales = paint => pixelCoat('fish', paint, [9, 16 / (2 * Math.PI), 0, 0, 0, 0, 0, 0], shade(s.color, -0.55), shade(s.belly, 0.05)); // (coatFish 9; one coat for every piece, so one slot)
+  const pts = (x0, x1, n) => Array.from({ length: n }, (_, i) => { const x = x0 + (x1 - x0) * i / (n - 1), [, y, ry, rz] = at(x); return { p: [x, y, 0], r: [ry, rz] }; });
+  const lay = (P0, paint, o) => tube(m, P0.map(q => q.p), P0.map(q => q.r), paint, { up: [0, 1, 0], along: rowAt, ...o });
+  // the body: scaled down the sides, the soft pale belly bare
+  const body = scales(u => out.copy(sc).lerp(belly, smooth(-0.35, -0.6, u.y)));
+  body.coatFade = u => smooth(-0.62, -0.38, u.y);
+  lay(pts(L * 0.42, -L * 0.46, 8), body, { sub: 4, seg: 16, capRings: 3 });
+  // the tail: as thick as the body where it leaves it (rooted inside), scaled all round
+  lay(pts(-L * 0.32, SP[SP.length - 1][0], 8), scales(solid(s.color)), { sub: 4, seg: 14, capRings: 3, part: P.TAIL, pivot: [-L * 0.4, L * 0.2, 0] });
+  // the head: small, pointed and smooth; the scales come forward over the crown and the back of the
+  // head to between the eyes, the snout, face and throat bare (model-pass-3 s4, Cole: the head read as
+  // ridged, and should be scaled on top: the crown's scales ran out behind the eyes in a ragged edge and
+  // a 12-sided skin showed its facets as ridges down the face; now 16 sides close up)
+  const shell = (u, p) => Math.max(smooth(L * 0.43, L * 0.39, p.x) * smooth(-0.75, -0.45, u.y), smooth(L * 0.48, L * 0.445, p.x) * smooth(-0.45, -0.15, u.y), smooth(0.15, 0.42, u.y) * smooth(L * 0.545, L * 0.505, p.x)); // (neck, back of the head down to the cheek, crown)
+  const face = scales((u, p) => out.copy(skin).lerp(sc, shell(u, p)));
+  face.coatFade = shell; // (where the scales show)
+  lay(pts(L * 0.34, SP[0][0], 6), face, { seg: m.close ? 16 : 12, capRings: 2, part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] });
   const hd = { part: P.HEAD, pivot: [L * 0.36, L * 0.22, 0] };
-  eyes(m, [L * 0.5, L * 0.18, 0], 0, L * 0.015, L * 0.055, L * 0.012, P.HEAD, hd.pivot);
+  eyes(m, [L * 0.5, L * 0.18, 0], 0, L * 0.02, L * 0.07, L * 0.012, P.HEAD, hd.pivot); // (small, on the head's surface)
   m.ell([L * 0.625, L * 0.115, 0], [L * 0.015, L * 0.014, L * 0.016], '#2a1a16', { ...hd, lo: true }); // nose
   // legs: short and stout; long, curved claws on the forefeet, folded under as it walks on its knuckles
   const claw = '#d8c8a4', leg = shade(s.color, -0.2);
@@ -184,17 +190,167 @@ function siamang(m, s) {
   }
 }
 
-// Monkeys walk the branches on all fours with the prehensile tail curled up behind.
-// Red-handed howler: black with rusty hands, feet and tail tip, and a bearded throat.
-// Spider monkey: pot-bellied and long in every limb, with a pale ring round the face.
+// Monkey faces (model-pass s8), one shared head for every monkey but the apes (the langur's since model-pass-2 s9):
+// one smooth skin (sculpt) holding a round cranium flattened in front into the bare face, a brow
+// ridge over close-set, forward-facing eyes, a muzzle and, where the animal has one, a deep jaw and
+// throat. Each face type (sprite faceType) is a row of numbers in head radii (x forward, y up, z out):
+//   cran: the cranium's radii; face: where the flat face stands; eye: [up, apart, radius];
+//   brow: [depth, height, width]; muzzle: [length, centre height, depth, width]; jaw: [x, y, rx, ry, rz]
+//   (a howler's deep jaw over the swollen hyoid, under a beard); skin: [centre height, up, across]
+//   of the oval of bare skin; cap: a dark crown from this height (sloping down to the nape); ears:
+//   [radius] or 0 (hidden in the fur); cheeks/blaze/rings: pale fur and skin marks.
+// Colours come from the sprite: skin (bare face), hood (fur framing it), cheeks, rings, iris.
+const MONKEY_FACE = {
+  // howlers: a low flat crown and a low brow, small close-set eyes, a projecting muzzle over a deep
+  // jaw and throat swelling under a beard, the small ears lost in the fur; the face bare and black
+  // (roar: the open mouth of the dawn roar, howler-roar.js, at [x, y] under the nose)
+  howler: { cran: [0.86, 0.7, 0.78], cranX: -0.06, face: 0.56, eye: [0.06, 0.19, 0.12], eyeIn: 0.03, brow: [0.09, 0.07, 0.36], muzzle: [0.62, -0.26, 0.34, 0.32], jaw: [0.14, -0.6, 0.64, 0.56, 0.46], skin: [-0.12, 0.5, 0.42], ears: 0, beard: true, iris: '#6a4020', roar: [1.02, -0.48] },
+  // spider monkeys: a small round head, a flat bare face, a short muzzle, pale rings of skin round
+  // the eyes and the muzzle, white cheeks and a pale blaze on the brow (white-cheeked); the small
+  // ears lie hidden in the fur
+  spider: { cran: [0.86, 0.86, 0.8], face: 0.66, eye: [0.12, 0.2, 0.125], brow: [0.09, 0.07, 0.34], muzzle: [0.3, -0.28, 0.26, 0.28], skin: [-0.08, 0.5, 0.38], ears: 0, cheeks: true, blaze: true, rings: true, iris: '#6a4220' },
+  // capuchins: a round head, a black cap on the crown, the bare pink face in a pale hood over the
+  // forehead, cheeks and throat, round dark eyes, a short muzzle, the small ears hidden in the hood
+  capuchin: { cran: [0.88, 0.88, 0.84], face: 0.66, eye: [0.12, 0.2, 0.13], brow: [0.09, 0.07, 0.36], muzzle: [0.28, -0.3, 0.28, 0.29], skin: [-0.1, 0.42, 0.34], cap: 0.42, ears: 0, iris: '#6a4020' },
+  // macaques: a long, doglike muzzle, a jutting brow, smaller eyes, a dark cap and paler cheek fur
+  macaque: { cran: [0.88, 0.84, 0.84], face: 0.58, eye: [0.16, 0.19, 0.12], eyeIn: 0.04, brow: [0.12, 0.09, 0.38], muzzle: [0.8, -0.3, 0.34, 0.33], jaw: [0.35, -0.44, 0.6, 0.3, 0.32], skin: [-0.05, 0.45, 0.36], cap: 0.2, ears: 0.2, cheeks: true, iris: '#8a5a26' },
+  // langurs (model-pass-2 s9): a round head and a short muzzle (a leaf eater's), the bare black face
+  // inside a ring of white fur (halo: sprite face), a dark band over the brow rising into a tall,
+  // pointed crest on the crown, raked a little back and narrow side to side (crest: [x, y, rx, ry, rz],
+  // grown in the skin like the brow), the ears hidden in the fur
+  langur: { cran: [0.86, 0.84, 0.8], face: 0.64, eye: [0.1, 0.2, 0.125], brow: [0.1, 0.07, 0.36], muzzle: [0.3, -0.3, 0.27, 0.27], skin: [-0.1, 0.46, 0.34], ears: 0, halo: true, crest: [-0.16, 0.86, 0.3, 0.62, 0.15], iris: '#5a3818' },
+};
+
+// A monkey's eye: a brown iris round a round black pupil, painted on the eyeball turned to look ahead,
+// both eyes the same way (eyes() gaze), the iris filling what shows.
+function primateEye(iris) {
+  const ir = col(iris).clone(), pupil = col('#070505').clone(), o = new THREE.Color();
+  const paint = u => (u.y > 0.94 ? pupil : u.y > 0 ? o.copy(pupil).lerp(ir, smooth(0.95, 0.86, u.y)) : pupil);
+  paint.gaze = [1, 0.02, 0.18];
+  return paint;
+}
+
+const sdEll = (x, y, z, rx, ry, rz) => { const k0 = Math.hypot(x / rx, y / ry, z / rz), k1 = Math.hypot(x / rx / rx, y / ry / ry, z / rz / rz); return k0 * (k0 - 1) / (k1 || 1e-6); };
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+const HEAD_CLOSE = new THREE.SphereGeometry(1, 30, 20), HEAD_FAR = new THREE.SphereGeometry(1, 16, 12);
+const MOUTH = [new THREE.SphereGeometry(1, 8, 6), new THREE.SphereGeometry(1, 5, 3)]; // (the roar's mouth: fixed spheres, not refined on the close-up)
+const MUZZLE_AXIS = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, -0.35, 0).normalize());
+
+function monkeyHead(m, s, hp, hr, hd) {
+  const F = MONKEY_FACE[s.faceType] || MONKEY_FACE.capuchin, [ml, my, mh, mw] = F.muzzle, fx = F.face, [ey, ez, er] = F.eye;
+  // the head's skin as a distance (in head radii): the cranium cut flat in front, the brow, muzzle and jaw blended in
+  const field = (x, y, z) => {
+    let d = sdEll(x - (F.cranX ?? 0), y - 0.04, z, ...F.cran);
+    d = -smin(-d, -(x - fx), 0.2); // (a soft cut: the flat face)
+    d = smin(d, sdEll(x - fx + F.brow[0] * 0.3, y - ey - er * 1.15, z, F.brow[0], F.brow[1], F.brow[2]), 0.08);
+    d = smin(d, sdEll(x - fx - ml * 0.5 + 0.22, y - my, z, ml * 0.5 + 0.22, mh, mw), 0.14);
+    if (F.jaw) d = smin(d, sdEll(x - F.jaw[0], y - F.jaw[1], z, F.jaw[2], F.jaw[3], F.jaw[4]), 0.2);
+    if (F.crest) { const [cx, cy, rx, ry, rz] = F.crest, h = y - cy; d = smin(d, sdEll(x - cx + h * 0.25, h, z, rx * (1 - 0.6 * smooth(-0.2, 0.6, h)), ry, rz * (1 - 0.5 * smooth(-0.2, 0.6, h))), 0.22); } // (tapering to its point, raked back)
+    return d;
+  };
+  const O = [0.12, -0.14, 0], D = new THREE.Vector3();
+  const surf = d => { // (the outermost crossing along a ray from inside, so the muzzle and jaw come out whole)
+    D.copy(d).applyQuaternion(MUZZLE_AXIS);
+    let t = 0;
+    for (let k = 1; k <= 160; k++) { const q = k * 0.015; if (field(O[0] + D.x * q, O[1] + D.y * q, O[2] + D.z * q) < 0) t = q; }
+    let a = t, b = t + 0.015;
+    for (let k = 0; k < 10; k++) { const c = (a + b) / 2; if (field(O[0] + D.x * c, O[1] + D.y * c, O[2] + D.z * c) < 0) a = c; else b = c; }
+    return [hp[0] + (O[0] + D.x * a) * hr, hp[1] + (O[1] + D.y * a) * hr, (O[2] + D.z * a) * hr];
+  };
+  const fur = col(s.color).clone(), base = col(s.hood || s.color).clone(), skin = col(s.skin || shade(s.color, -0.2)).clone();
+  const cap = col(s.cap || shade(s.color, -0.4)).clone(), pale = col(s.cheeks || s.belly).clone(), out = new THREE.Color();
+  const halo = F.halo && col(s.face).clone(), crestC = F.crest && col(s.crest).clone();
+  const [sy, sh, sw] = F.skin, nose = col(shade(s.skin || s.color, -0.55)).clone(), tipX = fx + ml, noseY = my + mh * (ml > 0.7 ? 0.4 : 0.5);
+  const paint = (d, p) => {
+    const x = (p.x - hp[0]) / hr, y = (p.y - hp[1]) / hr, z = p.z / hr, az = Math.abs(z);
+    out.copy(base);
+    if (F.cap != null) out.lerp(cap, smooth(-0.08, 0.1, y - F.cap - 0.3 * Math.max(0, x)));
+    if (F.beard) out.multiplyScalar(1 - 0.25 * smooth(-0.3, -0.65, y) * hash3(Math.round(x * 9), 1, Math.round(z * 12))); // (the beard: long, streaky)
+    out.multiplyScalar(0.88 + hash3(Math.round(x * 7), Math.round(y * 16), Math.round(z * 7)) * 0.18); // (hair)
+    // pale cheeks beside the face (sideburns), and a spider monkey's small pale blaze above the brow
+    if (F.cheeks) out.lerp(pale, smooth(0.2, 0.42, az) * smooth(0.75, 0.45, az) * smooth(0.2, -0.1, y) * smooth(-0.75, -0.35, y) * smooth(-0.1, 0.35, x) * (F.blaze ? 0.75 : 0.5));
+    if (F.blaze) out.lerp(pale, smooth(0.3, 0.6, x) * smooth(ey + er, ey + er + 0.2, y) * smooth(0.26, 0.06, az + (y - ey - er - 0.1) * 0.5) * smooth(0.7, 0.45, y) * 0.65);
+    // a langur's ring of white fur round the face (wider at the cheeks and chin), and the dark band
+    // over the brow running up into its crest
+    const q = Math.hypot((y - sy) / sh, z / sw);
+    if (halo) out.lerp(halo, smooth(2.05, 1.45, Math.hypot((y - sy) / (sh * (y > sy ? 0.85 : 1.2)), z / (sw * 1.15))) * smooth(fx - 0.85, fx - 0.45, x) * smooth(0.95, 1.4, q)); // (its inner edge soft: hard against the face it showed the mesh as a saw edge)
+    if (crestC) out.lerp(crestC, smooth(sy + sh * 1.32, sy + sh * 1.62, y + 0.12 * Math.max(0, x)) * 0.9);
+    // the bare face: an oval round the eyes and down the muzzle (not under a howler's beard)
+    const oval = smooth(1, 0.72, q), front = smooth(fx - 0.2, fx - 0.04, x);
+    const muzzle = smooth(fx - 0.04, fx + 0.12, x) * smooth(my - mh * (F.beard ? 0.55 : 0.95), my - mh * (F.beard ? 0.25 : 0.6), y);
+    out.lerp(skin, Math.max(front * oval, muzzle));
+    out.lerp(nose, smooth(1, 0.55, Math.hypot((y - noseY) / (mh * 0.36), z / (mw * (ml > 0.7 ? 0.5 : 0.66)))) * smooth(tipX - 0.5, tipX - 0.3, x) * 0.85); // (the nose: broad and flat with the nostrils set wide, a New World monkey's, or narrower at the tip of a long muzzle)
+    if (F.rings && !m.close) out.lerp(col(s.rings), front * Math.max(smooth(er * 1.9, er * 1.2, Math.hypot(y - ey, az - ez)), muzzle * 0.7)); // (the usual model paints the pale rings)
+    return out;
+  };
+  sculpt(m, surf, paint, hd, m.close ? HEAD_CLOSE : HEAD_FAR); // (the usual model no dearer than the old ball head)
+  const head = m.parts[m.parts.length - 1], from = [hp[0], hp[1] - hr * 0.1, 0], H = (x, y, z) => [hp[0] + x * hr, hp[1] + y * hr, z * hr];
+  m.headGeo = head;
+  // pale rings of bare skin round the eyes and over the muzzle, laid on the face
+  if (F.rings && m.close) {
+    const ring = { ...hd, color: s.rings, strength: 0.85, rings: 3, eps: hr * 0.02 };
+    for (const side of [1, -1]) surfacePatch(m, [head], from, H(fx, ey, side * ez), { ...ring, r: [er * hr * 1.75, er * hr * 1.6] });
+    surfacePatch(m, [head], from, H(fx + ml + 0.3, my - 0.04, 0), { ...ring, r: [mw * hr * 1.05, mh * hr * 1.05], strength: 0.7 });
+  }
+  // on the close-up, the mouth's line under the nose, back toward each corner
+  if (m.close) surfaceStrip(m, [head], from, [-0.6, -0.3, 0, 0.3, 0.6].map(k => H(tipX + 0.4 - Math.abs(k) * 0.3, my - mh * 0.45 + Math.abs(k) * 0.06, k * mw)), { ...hd, color: shade(s.skin || s.color, -0.55), strength: 0.5, width: hr * 0.04, eps: hr * 0.012 });
+  // the dawn roar's open mouth, on the close-up only (model-pass-2 s9): a dark oval tipped back with
+  // the head, the upper canines at its top corners, in the tongue slot, which the canopy walkers'
+  // shader draws shrunk to nothing at its centre (aExt) and opens with the roar (howler-roar.js)
+  if (F.roar && m.close) {
+    const [rx, ry] = F.roar, at = H(rx, ry, 0), mo = { ...hd, part: P.TONGUE, ext: place(at, [0, 0, 0], [1e-5, 1e-5, 1e-5]) };
+    // (a thin oval lying along the muzzle's front, which slopes back under it to the chin: a ball here read as a red nose)
+    m.add(MOUTH[0], place(at, [0, 0, -0.85], [hr * 0.05, hr * 0.21, hr * 0.17]), '#140605', mo); // (inside, its rim the face's own dark lips)
+    for (const side of [1, -1]) m.add(MOUTH[1], place(H(rx + 0.1, ry + 0.11, side * 0.085), [0, 0, -0.85], [hr * 0.025, hr * 0.06, hr * 0.025]), '#e4dccb', mo); // (the upper canines)
+  }
+  // eyes: close-set in the flat face, under the brow, looking ahead
+  const ex = fx - (F.eyeIn ?? 0.07) - er * 0.12; // (well forward: half the eyeball out of the face, the brow over it)
+  if (m.close) { // (painted, on the plain sphere turned to look ahead: the finest sphere cost 3k more for two eyes)
+    const paint = primateEye(s.iris || F.iris), first = m.parts.length;
+    m.eyeSpot ||= H(ex, ey, ez);
+    for (const side of [1, -1]) {
+      const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...paint.gaze).multiply(new THREE.Vector3(1, 1, side)).normalize()));
+      m.ell(H(ex, ey, side * ez), [er * hr, er * hr, er * hr], paint, { ...hd, gloss: 2, rot: [e.x, e.y, e.z] });
+    }
+    for (let i = first; i < m.parts.length; i++) m.parts[i].userData.eye = true;
+  } else eyes(m, hp, ex * hr, ey * hr, ez * hr, er * hr, P.HEAD, hd.pivot, '#140d09');
+  m.eyeAt = H(ex + er, ey, ez); m.eyePivot = hd.pivot;
+  // small round ears low on the side of the head, set back (none to see on a howler)
+  if (F.ears) for (const side of [1, -1]) pinna(m, H(-0.08, 0.02, side * F.cran[2] * 0.86), H(-0.14, 0.02 + F.ears * 1.9, side * (F.cran[2] + F.ears * 0.5)), F.ears * hr * 1.6, s.hood || s.color, { ...hd, shape: 'round', cup: 0.5, face: [0.55, 0, side], inner: s.skin || shade(s.color, 0.2) });
+}
+
+// A monkey's hand or foot on the close-up (model-pass-2 s9), in place of the usual model's ball: a
+// flat palm on the branch, three fingers (a foot's toes as two) curled down over its outer side and
+// the thumb (or big toe) down its inner side, so the grip closes round the wood. thumb: its length, 0 for none (a spider
+// monkey's hands); size: a foot's longer sole. Every point stays above the palm's underside, so the
+// grips' support height (animal-model.js supportY, the lowest limb point) is the ball hand's.
+function monkeyHand(m, [x, z], side, L, paint, o, thumb, size) {
+  const k = L * size, y = L * 0.03, pal = { ...o, lo: true }, dig = { ...o, seg: 3, sub: 1, capRings: 1 };
+  m.ell([x, y + k * 0.004, z], [k * 0.05, k * 0.024, k * 0.038], paint, pal);
+  for (const [f, reach] of size > 1 ? [[0.02, 0.95], [-0.012, 0.95]] : [[0.024, 0.9], [0.002, 1], [-0.02, 0.85]]) { // (a foot: two toes, broader, for the triangle budget)
+    const fx = x + k * f, r = k * (size > 1 ? 0.0125 : 0.0105), w = k * 0.022 * reach;
+    tube(m, [[fx, y + k * 0.008, z + side * k * 0.018], [fx + k * 0.008, y + k * 0.006, z + side * (k * 0.018 + w)], [fx + k * 0.006, y - k * 0.014, z + side * (k * 0.022 + w * 1.25)]], [r, r * 0.95, r * 0.8], paint, dig);
+  }
+  if (thumb > 0) {
+    const tx = x - k * 0.018, r = k * 0.012, w = k * 0.026 * thumb;
+    tube(m, [[tx, y + k * 0.006, z - side * k * 0.016], [tx + k * 0.01, y + k * 0.004, z - side * (k * 0.016 + w)], [tx + k * 0.016, y - k * 0.014, z - side * (k * 0.02 + w * 1.15)]], [r, r * 0.95, r * 0.8], paint, dig);
+  }
+}
+
+// Monkeys walk the branches on all fours with the prehensile tail curled up behind; every face is
+// monkeyHead's, by sprite faceType.
+// Howlers: black, a deep bearded jaw; red-handed with rusty hands, feet and tail tip, mantled with a
+// golden fringe along the flanks (mantle).
+// Spider monkey: pot-bellied and long in every limb.
+// White-faced capuchin: a pale hood over the throat, chest and shoulders (hood).
 // Thomas's langur (crest): grey above and white below, a tall pointed black crest on the crown, a
 // black bare face in a ring of white fur, and a long tail that hangs down behind instead of curling.
-// Southern pig-tailed macaque (shortTail): sturdy and brown, a dark cap on the crown, a bare
-// pinkish-brown face with a long muzzle, and a short, thin tail carried in an arch like a pig's.
+// Southern pig-tailed macaque (shortTail): sturdy and brown, grizzled darker down the back, and a
+// short, thin tail carried in an arch like a pig's.
 // (The siamang and other apes (ape) have their own builder: see siamang.)
 // The head sits on a short neck growing out of the shoulders, which is where it dips from.
 function monkey(m, s, onBranches = false) {
-  const L = s.len, long = !!s.long, mac = !!s.shortTail, lang = !!s.crest, legL = L * (long ? 0.62 : 0.45), by = legL;
+  const L = s.len, long = !!s.long, mac = !!s.shortTail, legL = L * (long ? 0.62 : 0.45), by = legL;
   // A branch is held between the hands/feet. A broad ground-walking stance
   // leaves all four grips visibly floating beside a narrow canopy limb.
   const stance = onBranches ? .04 : .12;
@@ -202,73 +358,55 @@ function monkey(m, s, onBranches = false) {
   const g0 = grad(s.color, s.belly, -0.2, 0.5);
   // the macaque's coat is grizzled, darker down the middle of the back
   const fur = mac ? u => tmp.copy(g0(u)).lerp(col(shade(s.color, -0.35)), u.y > 0.8 && u.x > -0.7 ? 0.5 : 0).multiplyScalar(0.9 + hash3(Math.round(u.x * 20), Math.round(u.y * 8), Math.round(u.z * 8)) * 0.18) : g0;
-  loftBody(m, { x0: -L * 0.34, x1: L * 0.3, cy0: by + L * 0.02, cy1: by + L * 0.1, ry0: L * 0.17, ry1: L * 0.16, rz0: L * 0.14, rz1: L * 0.13, sag: L * (long ? 0.03 : 0.01), fine: mac }, fur);
+  // hood: a pale cape over the chest and the front of the shoulders (a capuchin's); mantle: a long
+  // golden fringe of hair low along each flank (a mantled howler's), both soft-edged and streaky
+  const hood = s.hood && col(s.hood).clone(), mantle = s.mantle && col(s.mantle).clone();
+  const coat = !hood && !mantle ? fur : u => {
+    const c = fur(u);
+    if (hood) c.lerp(hood, smooth(0.42, 0.75, u.x) * smooth(0.95, 0.55, u.y - (u.x - 0.75) * 1.2));
+    if (mantle) c.lerp(mantle, smooth(0.6, 0.9, Math.abs(u.z)) * smooth(0.5, 0.15, u.y) * smooth(-0.6, -0.25, u.y) * smooth(0.7, 0.35, Math.abs(u.x + 0.05)) * (0.35 + hash3(Math.round(u.x * 22), 3, Math.round(u.z * 4)) * 0.4));
+    return c;
+  };
+  loftBody(m, { x0: -L * 0.34, x1: L * 0.3, cy0: by + L * 0.02, cy1: by + L * 0.1, ry0: L * 0.17, ry1: L * 0.16, rz0: L * 0.14, rz1: L * 0.13, sag: L * (long ? 0.03 : 0.01), fine: mac }, coat);
+  m.bodyGeo = m.parts[m.parts.length - 1]; // (the trunk, for the tail grown out of it: rumpTail)
   const hr = L * (mac ? 0.12 : 0.13), hp = mac ? [L * 0.45, by + L * 0.21, 0] : [L * 0.44, by + L * 0.24, 0];
   const neck = [L * 0.2, by + L * 0.1, 0], hd = { part: P.HEAD, pivot: neck };
-  tube(m, [neck, [hp[0] - hr * 0.5, hp[1] - hr * 0.3, 0]], [L * 0.095, hr * 0.68], fur, { ...hd, seg: 10, sub: 2, capRings: 2 }); // the neck
-  if (mac) {
-    const face = col(s.face), cap = shade(s.color, -0.45);
-    m.ell(hp, [hr * 0.95, hr * 0.9, hr * 0.88], fur, hd);
-    m.ell([hp[0] - hr * 0.12, hp[1] + hr * 0.5, 0], [hr * 0.78, hr * 0.42, hr * 0.74], cap, hd);                         // dark cap
-    m.ell([hp[0] + hr * 0.5, hp[1] - hr * 0.1, 0], [hr * 0.55, hr * 0.72, hr * 0.66], face, hd);                          // bare face
-    m.ell([hp[0] + hr * 0.9, hp[1] - hr * 0.45, 0], [hr * 0.55, hr * 0.36, hr * 0.42], shade(s.face, 0.06), { ...hd, rot: [0, 0, -0.25] }); // the long muzzle
-    m.ell([hp[0] + hr * 1.38, hp[1] - hr * 0.5, 0], [hr * 0.1, hr * 0.14, hr * 0.24], shade(s.face, -0.3), { ...hd, lo: true }); // nose
-    m.ell([hp[0] + hr * 1.12, hp[1] - hr * 0.72, 0], [hr * 0.3, hr * 0.05, hr * 0.32], shade(s.face, -0.4), { ...hd, lo: true }); // mouth
-    m.ell([hp[0] + hr * 0.82, hp[1] + hr * 0.24, 0], [hr * 0.26, hr * 0.13, hr * 0.62], shade(s.face, -0.22), hd);         // brow ridge
-    for (const side of [1, -1]) {
-      m.ell([hp[0] + hr * 0.95, hp[1] + hr * 0.05, side * hr * 0.25], [hr * 0.1, hr * 0.1, hr * 0.08], '#6a4418', { ...hd, lo: true });
-      m.ell([hp[0] + hr * 1.02, hp[1] + hr * 0.05, side * hr * 0.25], [hr * 0.05, hr * 0.06, hr * 0.05], '#140c08', { ...hd, lo: true, gloss: 2 });
-      m.ell([hp[0] - hr * 0.05, hp[1] + hr * 0.08, side * hr * 0.86], [hr * 0.16, hr * 0.22, hr * 0.08], shade(s.face, -0.12), { ...hd, lo: true }); // ears
-      m.ell([hp[0] + hr * 0.2, hp[1] - hr * 0.35, side * hr * 0.58], [hr * 0.4, hr * 0.32, hr * 0.3], s.belly, hd);        // pale cheek fur
-    }
-    m.eyeAt = [hp[0] + hr * 1.0, hp[1] + hr * 0.05, hr * 0.25]; m.eyePivot = neck;
-  } else if (lang) {
-    m.ell(hp, [hr, hr * 0.95, hr * 0.9], fur, hd);
-    m.ell([hp[0] + hr * 0.42, hp[1] - hr * 0.08, 0], [hr * 0.6, hr * 0.84, hr * 0.8], s.face, hd);                        // ring of white fur
-    m.ell([hp[0] + hr * 0.72, hp[1] - hr * 0.05, 0], [hr * 0.38, hr * 0.56, hr * 0.5], '#262220', hd);                   // black bare face
-    m.ell([hp[0] + hr * 0.98, hp[1] - hr * 0.32, 0], [hr * 0.24, hr * 0.24, hr * 0.32], '#302a28', hd);                  // short muzzle
-    m.ell([hp[0] + hr * 0.55, hp[1] + hr * 0.5, 0], [hr * 0.4, hr * 0.16, hr * 0.62], s.crest, hd);                     // dark brow band
-    eyes(m, hp, hr * 1.0, hr * 0.1, hr * 0.2, hr * 0.09, P.HEAD, neck, '#7a4a18');
-    m.eyeAt = [hp[0] + hr * 1.0, hp[1] + hr * 0.1, hr * 0.2]; m.eyePivot = neck;
-    // a tall, pointed crest of hair standing straight up off the crown
-    m.limb([hp[0] - hr * 0.1, hp[1] + hr * 0.55, 0], [hp[0] - hr * 0.3, hp[1] + hr * 1.75, 0], hr * 0.42, hr * 0.04, s.crest, hd);
-    m.ell([hp[0] - hr * 0.12, hp[1] + hr * 0.75, 0], [hr * 0.45, hr * 0.4, hr * 0.32], s.crest, hd);
-  } else {
-    m.ell(hp, [hr, hr * 0.95, hr * 0.9], fur, hd);
-    if (s.face) m.ell([hp[0] + hr * 0.55, hp[1], 0], [hr * 0.55, hr * 0.75, hr * 0.7], s.face, hd);
-    m.ell([hp[0] + hr * 0.85, hp[1] - hr * 0.2, 0], [hr * 0.35, hr * 0.4, hr * 0.5], shade(s.face || s.color, -0.35), hd); // muzzle
-    if (!long) m.ell([hp[0] + hr * 0.3, hp[1] - hr * 0.85, 0], [hr * 0.6, hr * 0.6, hr * 0.62], shade(s.color, 0.08), hd); // howler's beard
-    eyes(m, hp, hr * (s.face ? 0.95 : 0.86), hr * 0.15, hr * 0.35, hr * 0.12, P.HEAD, neck, '#3a2210'); // (half out of the face, or the head without one)
-  }
+  tube(m, [neck, [hp[0] - hr * 0.5, hp[1] - hr * 0.3, 0]], [L * 0.095, hr * 0.68], hood ? u => tmp.copy(hood).lerp(col(s.color), smooth(0.35, 0.8, u.y)) : fur, { ...hd, seg: 10, sub: 2, capRings: 2 }); // the neck (a hood's pale throat, dark nape)
+  monkeyHead(m, s, hp, hr, hd);
   const bends = canopyWalkerBends(L, by / L);
+  // a capuchin's cream hood runs on over the shoulders and down the upper arms to about the elbow
+  const arm = hood ? (u, p) => tmp.copy(col(limbC)).lerp(hood, smooth(by * 0.62, by * 0.86, p.y)) : limbC;
   for (const side of [1, -1]) {
     const sh = [L * 0.22, by + L * 0.06, side * L * 0.1], fl = { part: side > 0 ? P.LEG_FL : P.LEG_FR, pivot: sh };
     const el = s.canopyWalkerMotion ? bends[side > 0 ? 0 : 1] : [L * 0.26, by * 0.5, side * L * 0.12];
-    m.limb(sh, el, L * 0.065, L * 0.05, limbC, fl);
+    m.limb(sh, el, L * 0.065, L * 0.05, arm, fl);
     const fore = s.canopyWalkerMotion ? { ...fl, pivot: el } : fl;
     m.limb(el, [L * 0.3, L * 0.04, side * L * stance], L * 0.05, L * 0.04, limbC, fore);
-    m.ell([L * 0.32, L * 0.03, side * L * stance], [L * 0.06, L * 0.03, L * 0.045], hands, { ...fore, lo: true });
+    if (m.close) monkeyHand(m, [L * 0.315, side * L * stance], side, L, hands, fore, s.thumb ?? 1, 1);
+    else m.ell([L * 0.32, L * 0.03, side * L * stance], [L * 0.06, L * 0.03, L * 0.045], hands, { ...fore, lo: true });
     const hip = [-L * 0.26, by, side * L * 0.1], hl = { part: side > 0 ? P.LEG_BL : P.LEG_BR, pivot: hip };
     const kn = s.canopyWalkerMotion ? bends[side > 0 ? 2 : 3] : [-L * 0.16, by * 0.52, side * L * 0.13];
     m.limb(hip, kn, L * 0.08, L * 0.055, limbC, hl);
     const shin = s.canopyWalkerMotion ? { ...hl, pivot: kn } : hl;
     m.limb(kn, [-L * 0.24, L * 0.04, side * L * stance], L * 0.055, L * 0.04, limbC, shin);
-    m.ell([-L * 0.2, L * 0.03, side * L * stance], [L * 0.07, L * 0.03, L * 0.045], hands, { ...shin, lo: true });
+    if (m.close) monkeyHand(m, [-L * 0.205, side * L * stance], side, L, hands, shin, 1, 1.15); // (every monkey's foot has its big toe, the spider monkey's too)
+    else m.ell([-L * 0.2, L * 0.03, side * L * stance], [L * 0.07, L * 0.03, L * 0.045], hands, { ...shin, lo: true });
   }
   if (s.shortTail) {
     // a short, thin tail arching up and over like a pig's
-    const to = { part: P.TAIL, pivot: [-L * 0.32, by + L * 0.08, 0] }, a = [-L * 0.33, by + L * 0.1, 0], b = [-L * 0.42, by + L * 0.24, 0], c = [-L * 0.5, by + L * 0.22, 0], d = [-L * 0.54, by + L * 0.12, 0];
-    m.limb(a, b, L * 0.03, L * 0.025, limbC, to); m.limb(b, c, L * 0.025, L * 0.02, limbC, to); m.limb(c, d, L * 0.02, L * 0.014, limbC, to);
+    // (one tube grown out of the rump, rumpTail: no joints between pieces)
+    rumpTail(m, [[-L * 0.3, by + L * 0.08, 0], [-L * 0.37, by + L * 0.15, 0], [-L * 0.43, by + L * 0.24, 0], [-L * 0.5, by + L * 0.22, 0], [-L * 0.54, by + L * 0.12, 0]],
+      [L * 0.04, L * 0.03, L * 0.025, L * 0.02, L * 0.012], limbC, { seg: 7, sub: 3, capRings: 2 });
     return;
   }
   if (s.crest) {
     // a langur's long tail hangs down behind in a loose curve, the tip trailing back
-    const to = { part: P.TAIL, pivot: [-L * 0.3, by + L * 0.05, 0] }, n = 10;
-    let prev = [-L * 0.32, by + L * 0.04, 0];
-    for (let k = 1; k <= n; k++) {
-      const t = k / n, p = [-L * 0.32 - L * 0.22 * t - L * 0.5 * t * t, by + L * 0.04 - by * 0.8 * Math.sin(t * Math.PI * 0.6) / Math.sin(Math.PI * 0.6), 0];
-      m.limb(prev, p, L * 0.04 * (1 - (k - 1) / n * 0.4), L * 0.04 * (1 - k / n * 0.4), limbC, to); prev = p;
+    const n = 10, pts = [[-L * 0.26, by + L * 0.05, 0]], rad = [L * 0.05];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      pts.push([-L * 0.32 - L * 0.22 * t - L * 0.5 * t * t, by + L * 0.04 - by * 0.8 * Math.sin(t * Math.PI * 0.6) / Math.sin(Math.PI * 0.6), 0]); rad.push(L * 0.04 * (1 - t * 0.4));
     }
+    rumpTail(m, pts, rad, limbC, { seg: 7, sub: 2, capRings: 2 }); // (one tube grown out of the rump: no joints between pieces)
     return;
   }
   // the tail rises behind in a long arc and curls at the tip
@@ -277,8 +415,9 @@ function monkey(m, s, onBranches = false) {
     const t = k / n, a = t * Math.PI * 1.25;
     pts.push([-L * 0.32 - Math.sin(a * 0.8) * tl * 0.45 + (t > 0.75 ? (t - 0.75) * tl * 0.6 : 0), by + L * 0.05 + (1 - Math.cos(a * 0.8)) * tl * 0.32, 0]);
   }
-  const to = { part: P.TAIL, pivot: [-L * 0.3, by + L * 0.05, 0] };
-  for (let k = 1; k <= n; k++) m.limb(pts[k - 1], pts[k], L * 0.045 * (1 - (k - 1) / n * 0.5), L * 0.045 * (1 - k / n * 0.5), k > n - 2 && s.hands ? s.hands : limbC, to);
+  // one tube grown out of the rump (rumpTail), the tip in the hands' colour where they're coloured
+  const tipC = s.hands ? col(s.hands).clone() : null, tailC = col(limbC).clone(), tc = u => tipC && u.x > 0.62 ? tmp.copy(tailC).lerp(tipC, smooth(0.62, 0.72, u.x)) : tailC;
+  rumpTail(m, [[-L * 0.26, by + L * 0.05, 0], ...pts], [L * 0.055, ...pts.map((_, k) => L * 0.045 * (1 - k / n * 0.5))], tc, { seg: 7, sub: 2, capRings: 2 });
 }
 
 // Brown-throated three-toed sloth, in its classic pose: hanging under a branch from long arms

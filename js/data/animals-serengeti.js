@@ -94,7 +94,7 @@ export default function buildSerengetiAnimals(def) {
     def({ key: 'warthog', wallow: { size: 0.7 }, kg: 70, name: 'Warthog', sci: 'Phacochoerus africanus', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 6, max: 18, minK: 2, groupSize: [2, 5], sources: ['N', 'E', 'W'], mig: 0.4, breed: [9, 10], litter: [2, 4], life: 12, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
-      sprite: { kind: 'warthog', len: 24, h: 13, leg: 9, color: '#6a5a50', belly: '#7a6a5e', dark: '#2a2420' },
+      sprite: { kind: 'warthog', len: 24, h: 13, leg: 9, color: '#6c645e', belly: '#78706a', dark: '#2a2420', mane: '#4a3a2c' }, // (grey, almost bare skin; a dark brown mane)
       desc: 'Kneels to graze, runs with its tail straight up like a flag, and backs into old aardvark burrows at night.',
       hint: 'Short grass and bare patches near water.' });
   }
@@ -225,7 +225,7 @@ export default function buildSerengetiAnimals(def) {
       speed: 1.5, hr: 6, max: 30, minK: 3, groupSize: [3, 6], sources: ['N', 'S', 'W'], mig: 0.45, breed: [1, 2, 9], litter: [2, 3], life: 6, mature: 0.6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
       req: g => Math.min(1, g.forestTiles / 40),
-      sprite: { kind: 'songbird', size: 11, color: '#d8b020', breast: '#f0cc28', head: '#1a1a14', flight: '#6a5a2a' },
+      sprite: { kind: 'songbird', billShape: 'cone', beak: 0.14, posture: 0.4, legH: 0.18, headR: 0.19, tailLength: 0.34, size: 11, color: '#d8b020', breast: '#f0cc28', head: '#1a1a14', flight: '#6a5a2a' },
       desc: 'Colonies of these yellow birds knot hundreds of hanging grass nests into a single acacia.',
       hint: 'Acacias for nesting colonies, with grass and water nearby.' });
   }
@@ -235,7 +235,7 @@ export default function buildSerengetiAnimals(def) {
       speed: 1.6, hr: 10, max: 12, sources: ['N', 'E', 'W'], mig: 0.4, breed: [8, 9], litter: [2, 3], life: 10, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * Math.min(1, W.insects[i])) * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.meadowTiles / 800),
-      sprite: { kind: 'songbird', size: 14, color: '#6a8a6a', breast: '#b888c8', head: '#6ab0a8', flight: '#2a5ab8', tail: '#2a6ab0' },
+      sprite: { kind: 'songbird', billShape: 'stout', beak: 0.18, billDroop: 0.14, beakR: 0.06, posture: 0.55, legH: 0.1, headR: 0.21, forkTail: true, tailLength: 0.75, size: 14, color: '#6a8a6a', breast: '#b888c8', head: '#6ab0a8', flight: '#2a5ab8', tail: '#2a6ab0' },
       desc: 'Perches on a dead branch, then dives for grasshoppers, flashing electric blue wings.',
       hint: 'Open savanna with perches (snags, lone trees) and plenty of insects.' });
   }

@@ -1,6 +1,6 @@
 // Compatibility exports for the world geometry builders.
 export { prep, merge, bakeAO } from './geometry/primitives.js';
-export { MID, conifer, broadleaf, bareTree, TREE_SHAPES, treeParts, palm, oilPalm, banana, fanPalm, cecropia, emergent, baobab, mangrove, euphorbia } from './geometry/trees.js';
+export { MID, conifer, broadleaf, forkHeight, bareTree, TREE_SHAPES, treeParts, palm, oilPalm, banana, fanPalm, cecropia, emergent, baobab, mangrove, euphorbia } from './geometry/trees.js';
 export { staghorn, tableCoral, boulderCoral, brainCoral, platingCoral, clamShell } from './geometry/corals.js';
 export { shadeCloth, reefStar, snag, log, floorLitter, stump, rocks, brushPile, nestbox, treeGuard, treeGuardFar, barkStrip, blind, fencePost, fenceRail, picketPost, picketRail, boardwalk, dam, canalBlock, culvert, contactShadow, blob, hummock, wallowDish, wallowWater } from './geometry/features.js';
 export { FAR_SHRUBS, shrub, twigs } from './geometry/shrubs.js';

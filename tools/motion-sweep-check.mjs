@@ -264,7 +264,7 @@ export function sweep(map, { seed = SEEDS[0], days = DAYS, fps = FPS, onHit } = 
     }
     for (const id of last.keys()) if (!seen.has(id)) last.delete(id);
   }
-  return { map, seed, by, why, known };
+  return { map, seed, by, why, known, species: cat.animals.map(d => d.key) };
 }
 
 // Both seeds together, per species, and what breaks a limit.
@@ -294,7 +294,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       if (!COUNTS.some(k => c[k])) continue;
       console.log(key.padEnd(16) + String(c.frames).padStart(7) + COUNTS.map(k => cell(c[k] ? rate(c, k).toFixed(1) + (broken.some(b => b.startsWith(`${key} ${k} `)) ? '!' : '') : '·')).join(''));
     }
-    console.log(`(${Object.keys(by).length} species drawn; those with nothing counted are left out)`);
+    // (named, with their frames: a clean species left out of the table read as one never drawn)
+    const clean = Object.keys(by).sort().filter(key => !COUNTS.some(k => by[key][k]));
+    const never = runs[0].species.filter(k => !by[k]);
+    console.log(`(${Object.keys(by).length} species drawn; ${clean.length} with nothing counted, frames: ${clean.map(k => `${k} ${by[k].frames}`).join(', ')})`);
+    if (never.length) console.log(`never drawn: ${never.join(', ')}`);
     for (const [name, sp] of Object.entries(known)) console.log(`known: ${name}: ${Object.entries(sp).map(([k, n]) => `${k} ${n}`).join(', ')} frames`);
     if (process.env.DETAIL) for (const run of runs) for (const [k, n] of Object.entries(run.why).sort((p, q) => q[1] - p[1]).slice(0, 30)) console.log(`  ${run.seed} ${String(n).padStart(6)} ${k}`);
     for (const b of broken) { console.log(`FAIL ${biome.id}: ${b}`); failed.push(`${biome.id} ${b}`); }

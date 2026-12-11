@@ -28,7 +28,8 @@ export default function buildAmazonAnimals(def) {
       breed: [10, 11], litter: [1, 1], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4),
       req: g => Math.min(1, g.forestTiles / 600),
-      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#3a3432', belly: '#4a4440', rim: '#e8e2dc' },
+      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#3a3432', belly: '#4a4440', rim: '#e8e2dc',
+        young: { until: 0.6, color: '#4c3424', belly: '#5a4232', stripes: '#e2d6c2' } }, // (young: a calf is reddish brown with pale stripes for its first half year or so)
       desc: 'South America\'s largest land mammal, "the gardener of the forest". It swallows fruit whole and plants the seeds far away.',
       hint: 'Forest with water to wallow in. Fences keep it out.' });
   }
@@ -58,7 +59,7 @@ export default function buildAmazonAnimals(def) {
     def({ key: 'peccary', name: 'Collared peccary', sci: 'Pecari tajacu', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 50, max: 16, minK: 3, groupSize: [4, 8], sources: ['N', 'E', 'W'], mig: 0.3, breed: [9, 10], litter: [1, 2], life: 10, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.6),
-      sprite: { kind: 'peccary', len: 26, h: 13, leg: 8, color: '#4a4440', belly: '#5a524a', collar: '#c8c0b0' },
+      sprite: { kind: 'peccary', len: 26, h: 13, leg: 8, color: '#4a4440', belly: '#5a524a', collar: '#c8c0b0', bristleCrest: 0.16 }, // (bristleCrest: the mane of bristles down its back)
       desc: 'A wild pig-like herd animal that roots up seeds and tubers. Jaguars follow the herds.',
       hint: 'Young forest and thickets with fallen fruit.' });
   }
@@ -91,11 +92,11 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.8 });
-    def({ key: 'howler', leaps: true, restShare: 0.55, name: 'Red-handed howler monkey', sci: 'Alouatta belzebul', group: 'Mammals', move: 'tree',
+    def({ key: 'howler', leaps: true, dawnRoar: true, restShare: 0.55, name: 'Red-handed howler monkey', sci: 'Alouatta belzebul', group: 'Mammals', move: 'tree',
       speed: 0.7, hr: 25, max: 20, minK: 3, groupSize: [4, 8], sources: ['N', 'E'], mig: 0.3, breed: [4, 5, 6], litter: [1, 1], life: 18, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),
       req: g => Math.max(0, Math.min(1, (g.forestTiles - 450) / 300)), // a good stretch of grown forest
-      sprite: { kind: 'monkey', len: 16, color: '#3a1e12', belly: '#2a160c', hands: '#b8501e', show: 1.35 },
+      sprite: { kind: 'monkey', faceType: 'howler', len: 16, color: '#3a1e12', belly: '#2a160c', hands: '#b8501e', skin: '#383030', show: 1.35 },
       desc: 'Its dawn roar carries for kilometres. Howlers only travel through the treetops, so they need an unbroken canopy.',
       hint: 'Connected canopy leading in from the rainforest edge.' });
   }
@@ -106,7 +107,7 @@ export default function buildAmazonAnimals(def) {
       breed: [9], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i) * fruit(W, i),
       req: g => Math.min(1, g.forestTiles / 1000),
-      sprite: { kind: 'monkey', len: 18, color: '#18140f', belly: '#221c16', face: '#e8dcc8', long: true, show: 1.3 },
+      sprite: { kind: 'monkey', faceType: 'spider', thumb: 0, len: 18, color: '#18140f', belly: '#221c16', face: '#e8dcc8', cheeks: '#e2d8c4', skin: '#3a2c26', rings: '#b08a78', long: true, show: 1.3 },
       desc: 'An acrobat that swings by a grasping tail and eats mostly ripe fruit, spreading more seeds than almost any other animal.',
       hint: 'Tall, fruit-rich forest canopy.' });
   }
@@ -159,7 +160,7 @@ export default function buildAmazonAnimals(def) {
       prey: ['sloth', 'howler', 'spider'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.forestTiles / 2200),
-      sprite: { kind: 'raptor', size: 32, color: '#3a3a3e', breast: '#eeeeea', head: '#b8b8b4', tail: '#3a3a3e', crest: 'double', band: '#26262a', bill: '#2a2a2a', bigFeet: true, tailBars: '#a8a8a8' },
+      sprite: { kind: 'raptor', beak: 0.19, posture: 0.65, legH: 0.22, headR: 0.17, bodyR: [0.5, 0.29, 0.27], span: 0.85, tailLength: 0.45, size: 32, color: '#3a3a3e', breast: '#eeeeea', head: '#b8b8b4', tail: '#3a3a3e', crest: 'double', band: '#26262a', bill: '#2a2a2a', bigFeet: true, tailBars: '#a8a8a8' },
       desc: 'The most powerful eagle in the world. Plucks sloths and monkeys from the canopy.',
       hint: 'A large mature forest full of sloths and monkeys.' });
   }
@@ -168,7 +169,7 @@ export default function buildAmazonAnimals(def) {
     def({ key: 'hoatzin', name: 'Hoatzin', sci: 'Opisthocomus hoazin', group: 'Birds', move: 'fly',
       speed: 0.8, hr: 8, max: 18, groupSize: [2, 5], sources: ['S'], mig: 0.4, breed: [9, 10], litter: [2, 3], life: 10, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 2, 0.1),
-      sprite: { kind: 'songbird', size: 18, color: '#5a4028', breast: '#e0c090', head: '#8a5a30', crest: 'spiky', crestColor: '#c06a30', face: '#4a7ae0', eye: '#c0201a', tail: '#4a3420', tailTip: '#e0c890' },
+      sprite: { kind: 'songbird', billShape: 'stout', beak: 0.12, beakR: 0.06, posture: 0.4, legH: 0.16, headR: 0.15, bodyR: [0.44, 0.26, 0.25], tailLength: 0.7, tailWidth: 0.2, tailGraduation: 0.15, size: 18, color: '#5a4028', breast: '#e0c090', head: '#8a5a30', crest: 'spiky', crestColor: '#c06a30', face: '#4a7ae0', eye: '#c0201a', tail: '#4a3420', tailTip: '#e0c890' },
       desc: 'The "stinkbird" digests leaves like a cow. Chicks escape predators by dropping into the water, then climb back with claws on their wings.',
       hint: 'Shrubby, leafy banks overhanging water.' });
   }
@@ -197,7 +198,7 @@ export default function buildAmazonAnimals(def) {
       speed: 1.5, hr: 10, max: 8, sources: ['S'], mig: 0.4, breed: [6, 7], litter: [3, 4], life: 6, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.fishIndex / 8),
-      sprite: { kind: 'songbird', size: 14, color: '#2a5a3a', breast: '#f2f2ee', head: '#2a5a3a', crest: true, band: '#b8502a', wingShape: 'pointed' },
+      sprite: { kind: 'songbird', billShape: 'dagger', beak: 0.45, posture: 0.55, legH: 0.07, headR: 0.22, headLong: 1.12, tailLength: 0.36, size: 14, color: '#2a5a3a', breast: '#f2f2ee', head: '#2a5a3a', crest: 'shaggy', band: '#b8502a', wingShape: 'pointed' },
       desc: 'A green-backed kingfisher that dives from branches over clear streams.',
       hint: 'Clear creeks with overhanging branches.' });
   }
@@ -258,7 +259,7 @@ export default function buildAmazonAnimals(def) {
     def({ key: 'arapaima', name: 'Arapaima (pirarucu)', sci: 'Arapaima gigas', group: 'River life', move: 'swim',
       speed: 1, hr: 20, max: 6, minK: 2, sources: ['S'], mig: 0.2, intro: 6000, breed: [6, 7], litter: [2, 3], life: 20, mature: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
-      sprite: { kind: 'fish', size: 34, back: '#4a5a4a', flank: '#7a8a6a', belly: '#c8b89a', spots: '#c83a30', tailRed: true, long: true, rearFins: true, tailShape: 'round' },
+      sprite: { kind: 'fish', size: 34, back: '#4a5a4a', flank: '#7a8a6a', belly: '#c8b89a', scales: '#26302a', tailRed: true, long: true, rearFins: true, tailShape: 'round' },
       desc: 'One of the largest freshwater fish on Earth, up to 3 m. It gulps air at the surface every few minutes.',
       hint: 'Deep, clean ponds and oxbow lakes.' });
   }
@@ -267,7 +268,7 @@ export default function buildAmazonAnimals(def) {
     def({ key: 'piranha', name: 'Red-bellied piranha', sci: 'Pygocentrus nattereri', group: 'River life', move: 'swim',
       speed: 1.6, hr: 4, max: 40, minK: 4, groupSize: [4, 8], sources: ['S'], mig: 0.5, breed: [10, 11, 0], litter: [4, 8], life: 6, mature: 0.8,
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0.5),
-      sprite: { kind: 'fish', size: 10, back: '#6a7078', flank: '#9aa0a8', belly: '#e0402a', spots: '#c8c8c8', deep: true, jaw: true, tailShape: 'truncate', finEdge: '#2a2a30', show: 1.3 },
+      sprite: { kind: 'fish', size: 10, back: '#6a7078', flank: '#9aa0a8', belly: '#e0402a', spots: '#c8c8c8', deep: true, jaw: true, tailShape: 'truncate', finEdge: '#2a2a30', lowerFin: '#c84428', eye: '#d84a28', show: 1.3 },
       desc: 'More scavenger than monster. Schools clean up the river and feed caiman, otters, herons and dolphins.',
       hint: 'Rivers and connected creeks.' });
   }

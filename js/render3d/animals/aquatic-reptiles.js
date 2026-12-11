@@ -1,6 +1,6 @@
 // Aquatic wildlife, reptiles and amphibians.
 import * as THREE from 'three';
-import { P, col, cyl, eyes, flat, grad, hash3, loftBody, pixelCoat, place, shade, smooth, solid, tmp, tube, wingShape } from './model-core.js';
+import { P, col, crest, cyl, eyes, flat, grad, hash3, loftBody, pixelCoat, place, shade, smooth, solid, surfacePatch, tmp, tube, wingShape } from './model-core.js';
 
 // ---------------------------------------------------------------- herps and fish
 // Frogs sit up on folded hind legs: thigh back, shin forward, long foot flat on the ground.
@@ -325,8 +325,12 @@ function snake(m, s) {
 //   stripe: a dark line along the side (snook's thin lateral line; bass's broad blotchy band)
 //   bars: faint vertical bars (bluegill); ear: the dark gill-cover flap; jaw: a big mouth line back under the eye
 //   catfish: a broad flat head with barbels, long low fins and a rounded tail
+//   coho: a spawning salmon's dark green head, red flanks and hooked jaw
+//   lowerFin: colour of the pectoral and anal fins, and adds a pair of pelvics (roach, piranha)
+//   noAdipose: no little fleshy fin before the tail (a trout has one, a carp-family fish doesn't)
+//   spotsHigh: round dots, most over the back and upper flank, a few just below the lateral line (a sea trout's)
 function fish(m, s) {
-  const S = s.size, cy = S * 0.2, coho = !!s.head, cat = !!s.catfish, D = (s.deep === 2 ? 2.2 : s.deep ? 1.7 : 1) * (cat ? 0.85 : 1);
+  const S = s.size, cy = S * 0.2, coho = !!s.coho, cat = !!s.catfish, D = (s.deep === 2 ? 2.2 : s.deep ? 1.7 : 1) * (cat ? 0.85 : 1);
   const X = s.needle ? 2 : s.short ? 0.78 : s.long ? 1.18 : 1, bx = S * 0.44 * X;
   const back = s.back || (coho ? '#2f4a38' : '#66784a'), flank = s.flank || (coho ? '#c5403a' : '#c6bd86'), belly = s.belly || (coho ? '#9a6a60' : '#ece6d2');
   const red = col('#b8322a'), dk = col(s.stripeColor || shade(back, -0.45));
@@ -347,7 +351,7 @@ function fish(m, s) {
   // markings, the blue tang's dark "palette" (a band from the eye to the tail along the upper flank,
   // with a blue window in it), a bass's ragged band of blotches, a snook's line, the cleaner wrasse's
   // stripe widening toward the tail, the hawkfish's red checks, the parrotfish's pink-rimmed scales
-  const marks = s.spots ? ['fish', [0, coho ? 1 : 0], s.spots] : s.bars ? ['bars', [0, 15, 0, 0.45, 0.32, -0.35], dk] : s.bands ? ['fish', [2], '#141210', s.bands]
+  const marks = s.spots ? ['fish', [0, coho ? 1 : s.spotsHigh ? 2 : 0], s.spots] : s.bars ? ['bars', [0, 15, 0, 0.45, 0.32, -0.35], dk] : s.bands ? ['fish', [2], '#141210', s.bands]
     : s.lines ? ['fish', [3], s.lines] : s.palette ? ['fish', [4], s.palette] : s.stripe ? ['fish', [5, { band: 0, line: 1, cleaner: 2 }[s.stripe] ?? 1], dk]
     : s.grid ? ['fish', [6], s.grid] : s.scales ? ['fish', [7], s.scales] : null;
   // one smooth body from the tail stock to the snout (no seam where a head would join): a thin
@@ -415,7 +419,7 @@ function fish(m, s) {
       prev = pt;
     }
     const pe = surf(ex - S * 0.12, -0.45, side, 1);
-    m.ell([pe[0] - S * 0.03, pe[1], pe[2] + side * S * 0.01], [S * 0.07, S * 0.012, S * 0.03], shade(flank, -0.1), { rot: [side * 0.5, 0.3 * side, -0.4] }); // pectoral
+    m.ell([pe[0] - S * 0.03, pe[1], pe[2] + side * S * 0.01], [S * 0.07, S * 0.012, S * 0.03], s.lowerFin || shade(flank, -0.1), { rot: [side * 0.5, 0.3 * side, -0.4] }); // pectoral
   }
   // the tail that sweeps side to side: forked, or rounded on a catfish
   const tailC = s.tailRed ? '#9a2a22' : s.finColor || shade(s.back || (coho ? back : '#7a8452'), -0.05), tailCol = s.tailColor || tailC;
@@ -472,7 +476,7 @@ function fish(m, s) {
     if (s.longAnal) { // a long, low anal fin, mirroring the dorsal
       const ribbon = flat(sh => { sh.moveTo(0.5, 0); sh.quadraticCurveTo(0.35, 1, 0.1, 1); sh.lineTo(-0.4, 1); sh.quadraticCurveTo(-0.5, 0.6, -0.5, 0); sh.lineTo(0.5, 0); });
       m.add(ribbon, place([-bx * 0.42, cy - S * 0.12 * D * 0.86, 0], [Math.PI, 0, 0], [bx * 0.85, S * 0.09, S * 0.011]), s.analColor || tailC);
-    } else m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D * 0.9, 0], [Math.PI, 0, 0], [S * 0.11, S * 0.08, S * 0.01]), shade(flank, -0.15));
+    } else m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D * 0.9, 0], [Math.PI, 0, 0], [S * 0.11, S * 0.08, S * 0.01]), s.lowerFin || shade(flank, -0.15));
   } else if (s.rearFins || s.needle) {
     // the arapaima's (and a longtom's) dorsal and anal fins sit far back, just in front of the tail, like a paddle
     const ribbon = flat(sh => { sh.moveTo(0.5, 0); sh.quadraticCurveTo(0.3, 0.9, 0.0, 1); sh.quadraticCurveTo(-0.45, 0.9, -0.5, 0); sh.lineTo(0.5, 0); });
@@ -482,9 +486,11 @@ function fish(m, s) {
   } else {
     // dorsal, adipose and anal fins
     m.add(fin, place([S * 0.02, cy + S * 0.12 * D, 0], [0, 0, 0], [S * 0.13, S * 0.1, S * 0.01]), tailC);
-    m.ell([-bx * 0.68, cy + S * 0.075, 0], [S * 0.035, S * 0.025, S * 0.008], tailC, { lo: true });
-    m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D, 0], [Math.PI, 0, 0], [S * 0.09, S * 0.07, S * 0.01]), shade(flank, -0.15));
+    if (!s.noAdipose) m.ell([-bx * 0.68, cy + S * 0.075, 0], [S * 0.035, S * 0.025, S * 0.008], tailC, { lo: true });
+    m.add(fin, place([-bx * 0.5, cy - S * 0.11 * D, 0], [Math.PI, 0, 0], [S * 0.09, S * 0.07, S * 0.01]), s.lowerFin || shade(flank, -0.15));
   }
+  if (s.lowerFin) for (const side of [1, -1]) // the pelvics, under the belly between the pectorals and the anal fin
+    m.add(fin, place([0, cy - S * 0.12 * D, side * S * 0.025], [Math.PI + side * 0.35, 0, 0], [S * 0.08, S * 0.07, S * 0.008]), s.lowerFin);
 }
 
 // A smooth fish body lofted along x: deepest at tm (0 = tail end, 1 = snout), easing off to a thin
@@ -672,8 +678,10 @@ function caiman(m, s) {
   // rows of scutes over a pale belly, and the gharial's dark crossbands (in model space, so they run
   // on across the body and tail; only on the upper side), drawn per pixel: coatCaiman
   const belly = col(s.belly), plain = u => u.y < -0.35 ? belly : tmp.copy(col(s.color)).lerp(belly, smooth(0.1, -0.35, u.y) * 0.6);
-  const hide = (tail, base) => pixelCoat('caiman', base, [L, cy, gh ? 1 : 0, tail ? 1 : 0, belly.r, belly.g, belly.b], shade(s.color, -0.3), shade(s.color, -0.5));
-  loftBody(m, { x0: -L * 0.3, x1: L * 0.24, cy0: cy, cy1: cy, ry0: L * 0.075, ry1: L * 0.08, rz0: L * 0.11, rz1: L * 0.13, fine: true }, hide(false, plain));
+  const hide = base => pixelCoat('caiman', base, [L, cy, gh ? 1 : 0, 0, belly.r, belly.g, belly.b], shade(s.color, -0.3), shade(s.color, -0.5));
+  // trunk and tail, one skin (lizardSkin, as the lizards): long and low, wider than deep, the hips just
+  // ahead of the vent at about half the total length, the tail flattened side to side and lying low
+  const body = lizardSkin(m, CROC_BODY, L, cy, 40, hide(plain), { around: 16 });
   const neck = [L * 0.22, cy, 0], hd = { part: P.HEAD, pivot: neck };
   // (pale below the jaw line; on the false gharial's thin snout only right underneath, since its
   // distant model squeezes the snout's top and underside to about the same size: animal-lod-check)
@@ -707,6 +715,7 @@ function caiman(m, s) {
     const pinch = 1 - 0.07 * Math.exp(-(((c - mouth) / 0.1) ** 2));
     return [x * L, cy + (c > 0 ? top * sq(c, 0.6) : low * sq(c, 0.8)) * L, sq(sn, c > 0 ? 0.6 : 0.8) * w * pinch * L];
   };
+  let headGeo;
   {
     const R = m.seg(gh ? 72 : 40), A = m.seg(22), pos = [], unit = [], idx = [];
     for (let i = 0; i <= R; i++) for (let j = 0; j <= A; j++) {
@@ -718,17 +727,21 @@ function caiman(m, s) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     paintGeo.setAttribute('position', new THREE.Float32BufferAttribute(unit, 3));
     m.add(g, new THREE.Matrix4(), head, { ...hd, paintGeo }); g.dispose(); paintGeo.dispose();
+    headGeo = m.parts[m.parts.length - 1];
   }
-  const dark = shade(s.color, -0.3), ms = Math.sin(Math.acos(mouth)), eyeX = 0.3, eyeZ = gh ? 0.03 : 0.033;
+  const dark = shade(s.color, -0.3), ms = Math.sin(Math.acos(mouth)), eyeX = 0.3, eyeZ = gh ? 0.03 : 0.033, eyeLift = 0.014;
   // the nostrils, raised on a knob at the tip of the snout
   const nx = x1 - (gh ? 0.022 : 0.02), nTop = prof(nx)[1];
-  m.ell([nx * L, cy + nTop * L, 0], [L * 0.016, L * 0.008, L * 0.017], head, hd);
-  for (const side of [1, -1]) m.ell([(nx + 0.003) * L, cy + (nTop + 0.007) * L, side * L * 0.006], [L * 0.004, L * 0.0015, L * 0.0025], dark, { ...hd, lo: true });
+  // (swellings grown out of the head's surface, never lumps stuck on it)
+  const swell = (x, z, r, lift) => surfacePatch(m, [headGeo], [x * L, cy, z * L * 0.3], [x * L, cy + prof(x)[1] * L, z * L], { r: [r[0] * L, r[1] * L], lift: lift * L, rings: 3, segs: 10, eps: L * 0.0004, ...hd });
+  swell(nx, 0, [0.017, 0.015], 0.011);
+  for (const side of [1, -1]) m.ell([(nx + 0.003) * L, cy + (nTop + 0.0105) * L, side * L * 0.006], [L * 0.004, L * 0.0015, L * 0.0025], dark, { ...hd, lo: true });
   if (!gh && !croc) m.ell([L * 0.335, cy + L * 0.043, 0], [L * 0.01, L * 0.005, L * 0.034], shade(s.color, -0.1), hd); // the "spectacles" ridge between the eyes
+  const eyeY = cy + L * (prof(eyeX)[1] * 0.95 + eyeLift * 0.6);
   for (const side of [1, -1]) {
     // the eyes, raised in bony turrets on top of the skull, looking out and up, with slit pupils
-    m.ell([eyeX * L, cy + L * 0.042, side * eyeZ * L], [L * 0.026, L * 0.013, L * 0.017], head, hd);
-    const eye = [(eyeX + 0.004) * L, cy + L * 0.053, side * (eyeZ + 0.004) * L];
+    swell(eyeX, side * eyeZ, [0.022, 0.026], eyeLift);
+    const eye = [(eyeX + 0.004) * L, eyeY, side * (eyeZ + 0.004) * L];
     m.ell(eye, [L * 0.011, L * 0.009, L * 0.01], '#c8a030', { ...hd, lo: true, gloss: 2 });
     m.ell([eye[0] + L * 0.003, eye[1] + L * 0.003, eye[2] + side * L * 0.008], [L * 0.0016, L * 0.006, L * 0.002], '#15130c', { ...hd, lo: true, gloss: 2 });
     // the jaw line from the tip back under the eye, rising a little at the gape
@@ -746,22 +759,29 @@ function caiman(m, s) {
     }
     if (croc) { const p = at(x1 - 0.05, mouth, side * ms); m.limb([p[0], p[1] - L * 0.004, p[2] * 1.03], [p[0], p[1] + L * 0.012, p[2] * 1.06], L * 0.0035, L * 0.0007, '#e4dcc0', { ...hd, seg: 4, caps: false }); }
   }
-  m.eyeSpot = [(eyeX + 0.004) * L, cy + L * 0.053, (eyeZ + 0.004) * L]; // (eyes)
-  // the tail starts well inside the haunches (where the body is still thick) so there's no pinch
-  const base = [-L * 0.17, cy, 0], to = { part: P.TAIL, pivot: [-L * 0.24, cy, 0] };
-  for (let k = 0; k < 7; k++) {
-    const t0 = k / 7, t1 = (k + 1) / 7, p = t => [base[0] - L * 0.6 * t, cy - L * 0.012 * t, 0];
-    const r = t => L * (0.074 - t * 0.064);
-    m.limb(p(t0), p(t1), r(t0), r(t1), hide(true, solid(s.color)), { ...to, caps: k === 0 || k === 6 });
-    if (t0 > 0.1) for (const side of [1, -1]) m.ell([p(t0 + 0.07)[0], cy + r(t0) * 0.92, side * L * 0.02 * (1 - t0 * 0.9)], [L * 0.016, L * 0.006, L * 0.007], shade(s.color, -0.25), { ...to, lo: true });
+  m.eyeSpot = [(eyeX + 0.004) * L, eyeY, (eyeZ + 0.004) * L]; // (eyes)
+  // armour: rows of keeled osteoderms down the back (the outer rows lower), the big nuchal scutes behind
+  // the skull, and the tail's paired crests merging into one row about halfway along. Each a low
+  // three-sided keel rooted inside the skin, standing out along its facing and leaning back.
+  const scute = shade(s.color, -0.22);
+  const keel = (x, a, len, r) => {
+    const [, c, up, , w] = body.at(x), ca = Math.cos(a), sa = Math.sin(a), n = [0, ca / Math.max(up, 1e-6), sa / Math.max(w, 1e-6)], nl = Math.hypot(n[1], n[2]);
+    const N = [0, n[1] / nl, n[2] / nl], p = [x, c + ca * up, sa * w], d = [-0.7, N[1] + 0.4, N[2]], dl = Math.hypot(...d);
+    m.limb(p.map((v, i) => v - N[i] * r * 1.2), p.map((v, i) => v + d[i] / dl * len), r, r * 0.15, scute, { caps: false, seg: 3 });
+  };
+  for (const [a, h] of [[0.22, 1], [0.55, 0.7]]) for (const side of [1, -1]) {
+    for (let k = 0; k < 4 && a < 0.3; k++) keel(L * (0.215 - k * 0.012), side * 0.3, L * 0.013, L * 0.007); // (nuchal)
+    for (let k = 0; k < 11; k++) keel(L * (0.15 - k * 0.026), side * a, L * 0.009 * h, L * 0.006 * h); // (back)
   }
-  for (const [x, side, part] of [[L * 0.16, 1, P.LEG_FL], [L * 0.16, -1, P.LEG_FR], [-L * 0.2, 1, P.LEG_BL], [-L * 0.2, -1, P.LEG_BR]]) {
-    const hip = [x, cy - L * 0.01, side * L * 0.09], el = [x + L * 0.02, cy - L * 0.02, side * L * 0.17];
-    m.limb(hip, el, L * 0.035, L * 0.028, s.color, { part, pivot: hip });
-    m.limb(el, [x + L * 0.05, L * 0.008, side * L * 0.19], L * 0.028, L * 0.022, s.color, { part, pivot: hip });
-    m.ell([x + L * 0.07, L * 0.008, side * L * 0.19], [L * 0.03, L * 0.008, L * 0.025], s.color, { part, pivot: hip, lo: true });
-  }
+  for (let k = 0; k < 12; k++) { const t = k / 11; for (const side of [1, -1]) keel(L * (-0.13 - t * 0.33), side * (0.42 - t * 0.2), L * (0.022 - t * 0.008), L * 0.007); }
+  for (let k = 0; k < 11; k++) { const t = k / 10; keel(L * (-0.49 - t * 0.26), 0, L * (0.016 - t * 0.01), L * 0.006 * (1 - t * 0.5)); }
+  // legs sprawled as the lizards', thick, short-toed, the hind foot webbed with four toes
+  sprawlLegs(m, L, cy, body, [0.16, -0.1], 1.05, hide(solid(s.color)), s.color, { toe: 0.7, hindToes: 4 });
 }
+// A crocodilian's trunk and tail: [x, centre rise, up, down, half-width] in body lengths (lizardSkin)
+const CROC_BODY = [[-0.78, -0.045, 0, 0, 0], [-0.7, -0.042, 0.012, 0.01, 0.006], [-0.58, -0.035, 0.022, 0.018, 0.012], [-0.45, -0.027, 0.032, 0.026, 0.019],
+  [-0.32, -0.018, 0.042, 0.036, 0.027], [-0.2, -0.008, 0.052, 0.048, 0.04], [-0.12, -0.002, 0.058, 0.058, 0.065], [-0.04, 0, 0.062, 0.064, 0.1],
+  [0.06, 0.002, 0.064, 0.066, 0.118], [0.16, 0.004, 0.06, 0.062, 0.108], [0.24, 0.006, 0.054, 0.054, 0.085], [0.32, 0.008, 0, 0, 0]];
 
 // Boto, the Amazon river dolphin: pink and flexible, with a long slender beak, a bulging
 // melon, a low ridge instead of a tall dorsal fin, and broad paddle flippers.
@@ -845,39 +865,189 @@ function ray(m, s) {
   m.limb([-S * 0.24, cy, 0], [-S * 0.62, cy + S * 0.01, 0], S * 0.02, S * 0.006, back, { part: P.TAIL, pivot: [-S * 0.24, cy, 0] });
 }
 
-// Nile monitor: a long, low lizard on sprawling legs, with a snaky neck, a narrow pointed head,
-// a flicking forked tongue and a thick tail as long as the rest of it. Dark olive with pale
-// yellow bands and spots.
+// Lizards, one builder for every one (model-pass s7, from what the real animals look like): trunk and
+// tail lofted as one skin (a tail tube stuck on the hips stood out as a cone), the neck and head as a
+// second skin riding the head part, sprawling legs (upper arm and thigh out sideways, elbows up, the
+// forearm and shin down to a flat foot with five clawed toes). What differs per body is a table
+// (LIZARD, by sprite.lizard; none is a monitor): [x/S, centre rise, half-height up, half-height down,
+// half-width] stations from the tail tip forward, and the head's the same from inside the shoulders to
+// the snout tip. Markings per pixel (coatMonitor, by pattern): the Nile monitor's rows of pale spots
+// and banded tail, the water monitor's pale eye-rings (sprite ocelli), dark bands for the spiny-tailed
+// iguana and the green iguana's tail; the anole plain.
+const LIZARD = {
+  // Nile and Asian water monitors: long and low, wider than deep, a long neck, a narrow flat-topped
+  // head tapering to the snout, a tail half as long again as head and body, flattened side to side.
+  monitor: {
+    body: [[-1.16, -0.095, 0, 0, 0], [-1.02, -0.088, 0.008, 0.007, 0.005], [-0.85, -0.074, 0.018, 0.015, 0.011], [-0.66, -0.055, 0.029, 0.024, 0.018],
+      [-0.46, -0.035, 0.04, 0.032, 0.028], [-0.28, -0.016, 0.05, 0.042, 0.042], [-0.16, -0.006, 0.056, 0.05, 0.06], [-0.06, 0, 0.064, 0.056, 0.085],
+      [0.04, 0.002, 0.068, 0.058, 0.095], [0.13, 0.004, 0.064, 0.055, 0.082], [0.21, 0.008, 0.05, 0.045, 0.058], [0.27, 0.014, 0, 0, 0]],
+    head: [[0.15, 0.01, 0, 0, 0], [0.18, 0.012, 0.046, 0.04, 0.05], [0.25, 0.02, 0.037, 0.034, 0.037], [0.31, 0.028, 0.033, 0.036, 0.033],
+      [0.36, 0.032, 0.033, 0.036, 0.038], [0.41, 0.034, 0.027, 0.033, 0.031], [0.46, 0.032, 0.019, 0.025, 0.022], [0.5, 0.029, 0.012, 0.016, 0.014],
+      [0.518, 0.027, 0.006, 0.006, 0.007], [0.527, 0.026, 0, 0, 0]],
+    eye: [0.406, 0.0085], iris: '#7a5426', tongue: '#3c3450', nostril: [0.465, 1.0, 0.0045, 1.6], ear: 0.33, legs: [0.13, -0.1], leg: 1, vent: -0.16, cy: 0.115, bands: 0.11, spots: 0.024, specks: 0.37,
+  },
+  // green iguana: deeper than wide, a short thick neck, a short deep head with heavy jowls and a blunt
+  // snout, the big round shield low on the cheek, a dewlap hanging from chin to throat, a comb of
+  // spines from the nape down the back and dwindling along a tail nearly twice head and body
+  iguana: {
+    body: [[-1.25, -0.1, 0, 0, 0], [-1.1, -0.092, 0.007, 0.006, 0.005], [-0.9, -0.078, 0.014, 0.012, 0.01], [-0.68, -0.06, 0.022, 0.019, 0.016],
+      [-0.46, -0.04, 0.031, 0.027, 0.023], [-0.28, -0.02, 0.04, 0.036, 0.032], [-0.17, -0.008, 0.05, 0.046, 0.045], [-0.08, 0, 0.064, 0.058, 0.06],
+      [0.02, 0.004, 0.07, 0.064, 0.064], [0.11, 0.008, 0.066, 0.06, 0.057], [0.18, 0.014, 0.054, 0.05, 0.047], [0.24, 0.02, 0, 0, 0]],
+    head: [[0.12, 0.015, 0, 0, 0], [0.15, 0.018, 0.05, 0.05, 0.048], [0.21, 0.026, 0.046, 0.06, 0.047], [0.26, 0.033, 0.055, 0.064, 0.046],
+      [0.31, 0.04, 0.048, 0.046, 0.037], [0.345, 0.04, 0.038, 0.029, 0.03], [0.372, 0.038, 0.028, 0.022, 0.024], [0.393, 0.036, 0.017, 0.015, 0.017],
+      [0.404, 0.035, 0.008, 0.007, 0.008], [0.408, 0.034, 0, 0, 0]],
+    eye: [0.318, 0.0085], eyeUp: 0.72, iris: '#a8742a', nostril: [0.383, 0.45, 0.0045, 1], ear: 0.251, legs: [0.11, -0.11], leg: 1, vent: -0.17, cy: 0.12, bands: 0.11,
+    shield: [0.28, -0.03, 0.016], dewlap: [0.37, 0.16, 0.058, 0.75], crest: [0.04, 0.03, 0.016],
+  },
+  // black spiny-tailed iguana: stockier, the head a little longer, a low crest on the nape and back, and
+  // whorls of spiny scales round the tail
+  ctenosaur: {
+    body: [[-1.12, -0.096, 0, 0, 0], [-0.98, -0.09, 0.009, 0.008, 0.007], [-0.8, -0.076, 0.018, 0.016, 0.014], [-0.6, -0.058, 0.028, 0.025, 0.023],
+      [-0.42, -0.038, 0.037, 0.033, 0.032], [-0.27, -0.02, 0.046, 0.042, 0.044], [-0.16, -0.008, 0.054, 0.05, 0.058], [-0.07, 0, 0.066, 0.058, 0.074],
+      [0.03, 0.004, 0.07, 0.062, 0.078], [0.12, 0.008, 0.066, 0.058, 0.07], [0.19, 0.014, 0.054, 0.05, 0.054], [0.25, 0.02, 0, 0, 0]],
+    head: [[0.13, 0.014, 0, 0, 0], [0.16, 0.017, 0.05, 0.047, 0.05], [0.22, 0.026, 0.044, 0.046, 0.047], [0.27, 0.033, 0.04, 0.044, 0.046],
+      [0.31, 0.038, 0.035, 0.033, 0.036], [0.345, 0.038, 0.029, 0.027, 0.03], [0.372, 0.036, 0.022, 0.021, 0.023], [0.393, 0.034, 0.014, 0.013, 0.015],
+      [0.404, 0.033, 0.007, 0.006, 0.007], [0.409, 0.032, 0, 0, 0]],
+    eye: [0.31, 0.0085], eyeUp: 0.55, iris: '#8a5a24', nostril: [0.385, 0.6, 0.0045, 1], ear: 0.25, legs: [0.12, -0.11], leg: 1.1, vent: -0.16, cy: 0.12, bands: 0.15, bandsFrom: 0.1,
+    crest: [0.018, 0.013, 0.008], whorls: 12,
+  },
+  // green anole: slender and light, a long wedge of a head and a thin whip of a tail twice head and body,
+  // the pink dewlap folded under the throat
+  anole: {
+    body: [[-1.3, -0.1, 0, 0, 0], [-1.14, -0.094, 0.004, 0.004, 0.003], [-0.92, -0.08, 0.009, 0.008, 0.007], [-0.68, -0.062, 0.015, 0.013, 0.012],
+      [-0.44, -0.042, 0.022, 0.019, 0.018], [-0.26, -0.022, 0.031, 0.027, 0.026], [-0.16, -0.01, 0.04, 0.036, 0.036], [-0.07, 0, 0.05, 0.045, 0.046],
+      [0.03, 0.004, 0.054, 0.048, 0.05], [0.12, 0.008, 0.05, 0.045, 0.046], [0.19, 0.013, 0.042, 0.038, 0.038], [0.25, 0.018, 0, 0, 0]],
+    head: [[0.14, 0.014, 0, 0, 0], [0.17, 0.016, 0.038, 0.036, 0.037], [0.23, 0.024, 0.034, 0.034, 0.034], [0.28, 0.03, 0.033, 0.031, 0.036],
+      [0.33, 0.033, 0.028, 0.025, 0.03], [0.38, 0.032, 0.02, 0.019, 0.021], [0.43, 0.029, 0.012, 0.012, 0.012], [0.46, 0.027, 0.006, 0.006, 0.006],
+      [0.47, 0.026, 0, 0, 0]],
+    eye: [0.325, 0.0095], iris: '#4a3a22', nostril: [0.45, 0.7, 0.003, 1.3], ear: 0.27, legs: [0.12, -0.1], leg: 0.8, vent: -0.15, cy: 0.11,
+    dewlap: [0.37, 0.13, 0.007, 0.9], dewlapColor: '#b8707a', dewlapOut: [0.375, 0.13, 0.075, 0.8], dewlapOutColor: '#e8607c',
+  },
+};
+// A lizard's eye: a coloured iris round a round black pupil, the eyeball turned to look out to the side.
+function lizardEye(iris) {
+  const a = col(iris).clone(), pupil = col('#0a0806').clone(), o = new THREE.Color();
+  const paint = u => (u.y > 0.86 ? pupil : u.y > 0.25 ? o.copy(pupil).lerp(a, smooth(0.86, 0.8, u.y)) : a);
+  paint.gaze = [0.3, 0.12, 0.95];
+  return paint;
+}
+// One lizard skin through stations [x/S, centre rise, up, down, half-width] (Catmull-Rom along them, the
+// ends closed to a point), an oval round each with its own top and bottom. Paint gets u as a tube's: u.x
+// along -1..1, u.y up, u.z out. Returns the geometry and the shape at any x, for spines laid on it.
+function lizardSkin(m, K, S, cy, R, paint, o) {
+  const cr = (t, c) => {
+    const f = t * (K.length - 1), i = Math.min(K.length - 2, Math.floor(f)), u = f - i;
+    const p0 = K[Math.max(0, i - 1)][c], p1 = K[i][c], p2 = K[i + 1][c], p3 = K[Math.min(K.length - 1, i + 2)][c];
+    return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
+  };
+  const Rn = m.seg(R), A = m.seg(o.around ?? 12), pos = [], uv = [], idx = [], rows = [];
+  for (let i = 0; i <= Rn; i++) {
+    const t = i / Rn, end = i === 0 || i === Rn, x = cr(t, 0) * S, c = cy + cr(t, 1) * S;
+    const up = end ? 0 : Math.max(0, cr(t, 2)) * S, dn = end ? 0 : Math.max(0, cr(t, 3)) * S, w = end ? 0 : Math.max(0, cr(t, 4)) * S;
+    rows.push([x, c, up, dn, w]);
+    for (let j = 0; j <= A; j++) { const a = j / A * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); pos.push(x, c + ca * (ca > 0 ? up : dn), sa * w); uv.push(2 * t - 1, ca, sa); }
+  }
+  for (let i = 0; i < Rn; i++) for (let j = 0; j < A; j++) { const a = i * (A + 1) + j, b = a + A + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const unitG = new THREE.BufferGeometry(); unitG.setAttribute('position', new THREE.Float32BufferAttribute(uv, 3));
+  m.add(g, new THREE.Matrix4(), paint, { ...o, paintGeo: unitG });
+  // (the shape at x: rows run from the first station to the last, x rising)
+  const at = x => {
+    let k = 1; while (k < rows.length - 1 && rows[k][0] < x) k++;
+    const a = rows[k - 1], b = rows[k], f = Math.min(1, Math.max(0, (x - a[0]) / ((b[0] - a[0]) || 1)));
+    return a.map((v, n) => v + (b[n] - v) * f);
+  };
+  return { geo: m.parts[m.parts.length - 1], at };
+}
 function monitor(m, s) {
-  const S = s.size, cy = S * 0.13, iguana = s.lizard === 'iguana', anole = s.lizard === 'anole', spiny = iguana || s.lizard === 'ctenosaur';
-  // (bands, spots and belly drawn per pixel, coatMonitor)
-  const marks = bands => pixelCoat('monitor', solid(s.color), [S * 0.14, S * 0.03, bands ? 0 : 1], shade(s.belly, -0.1), s.belly), skin = marks(true);
-  loftBody(m, { x0: -S * 0.3, x1: S * 0.28, cy0: cy, cy1: cy + S * 0.005, ry0: S * 0.075, ry1: S * 0.08, rz0: S * 0.1, rz1: S * 0.1 }, skin);
-  const neck = [S * 0.24, cy + S * 0.01, 0], hd = { part: P.HEAD, pivot: neck };
-  tube(m, [neck, [S * 0.33, cy + S * 0.025, 0], [S * 0.42, cy + S * 0.04, 0]], [S * 0.065, S * 0.058, S * 0.045], skin, hd);                  // long neck
-  m.ell([S * 0.46, cy + S * 0.045, 0], [S * (iguana ? 0.09 : 0.08), S * (iguana ? 0.062 : 0.04), S * (iguana ? 0.062 : 0.045)], skin, hd);           // head
-  m.ell([S * 0.54, cy + S * 0.035, 0], [S * 0.045, S * 0.025, S * 0.028], s.color, hd);      // pointed snout
-  eyes(m, [S * 0.46, cy + S * 0.045, 0], S * 0.03, S * 0.02, S * (iguana ? 0.052 : 0.037), S * 0.011, P.HEAD, neck, '#c8a030'); // (on the head's surface: the iguana's is wider)
-  if (!s.lizard) for (const side of [1, -1]) m.limb([S * 0.585, cy + S * 0.03, 0], [S * 0.64, cy + S * 0.03, side * S * 0.012], S * 0.005, S * 0.003, '#8a3a4a', { ...hd, caps: false }); // forked tongue
-  // tail: thick at the base, tapering, as long again as the body
-  const tb = [-S * 0.28, cy, 0];
-  tube(m, [tb, [-S * 0.43, cy - S * 0.006, S * 0.01], [-S * 0.62, cy - S * 0.026, S * 0.035], [-S * 0.81, cy - S * 0.047, S * 0.02], [-S * 0.95, cy - S * 0.06, 0]],
-    [S * 0.07, S * 0.057, S * 0.038, S * 0.018, S * 0.004], skin, { part: P.TAIL, pivot: tb, seg: 14, sub: 5 });
-  if (iguana || anole) {
-    const dewlap = flat(sh => { sh.moveTo(0, 0); sh.quadraticCurveTo(-0.05, -0.2, -0.25, -0.17); sh.quadraticCurveTo(-0.32, -0.07, -0.32, 0); sh.lineTo(0, 0); });
-    m.add(dewlap, place([S * 0.47, cy + S * 0.025, 0], [0, 0, 0], [S * (anole ? 0.55 : 0.8), S * (anole ? 0.55 : 0.8), S * 0.012]), anole ? '#bb5c68' : shade(s.belly, -0.08), hd);
-    if (iguana) for (const side of [-1, 1]) m.ell([S * 0.435, cy + S * 0.022, side * S * 0.062], [S * 0.025, S * 0.027, S * 0.007], shade(s.belly, 0.1), hd);
+  const S = s.size, L = LIZARD[s.lizard] || LIZARD.monitor, cy = S * L.cy, dark = s.dark || shade(s.color, -0.42);
+  // (coatMonitor: A band spacing, spot cell, 1 on the legs; B pattern (0 spots, 1 eye-rings, 2 dark
+  // bands), where the tail starts, how strong. Pale marks for the monitors, dark bands for the iguanas)
+  const pattern = L.spots ? (s.ocelli ? 1 : 0) : L.bands ? 2 : -1;
+  // (the legs keep the back's colour all round: a tube's underside painted as belly ran down them as a pale stripe)
+  const marks = legs => (pattern < 0 ? (legs ? s.color : grad(s.color, s.belly, -0.55, 0.25))
+    : pixelCoat('monitor', solid(s.color), [S * L.bands, S * (L.spots || 0.03), legs ? 1 : 0, S * (L.specks ?? 9), pattern, S * (L.bandsFrom ?? L.vent), 0.85],
+      pattern === 2 ? dark : shade(s.belly, -0.1), legs ? shade(s.color, 0.06) : s.belly));
+  const skin = marks(false);
+  // trunk and tail, one skin (the swim and walk wave bends it as one)
+  const body = lizardSkin(m, L.body, S, cy, 36, skin, {});
+  // neck and head, one skin on the head part, its root inside the shoulders
+  const neck = [S * L.head[1][0], cy + S * L.head[1][1], 0], hd = { part: P.HEAD, pivot: neck };
+  const head = lizardSkin(m, L.head, S, cy, 18, skin, hd);
+  // (eyes high on the head's side, sunk so a little more than half the eyeball shows: never on top of the skull)
+  const [ex, er] = L.eye, [, ec, eu, , ew] = head.at(S * ex);
+  eyes(m, [S * ex, ec, 0], 0, eu * (L.eyeUp ?? 0.57 * 0.8), ew * 0.82 - S * er * 0.35, S * er, P.HEAD, neck, lizardEye(L.iris));
+  // nostrils (fitted to Commons profiles: a monitor's halfway up the snout's side, well back from the tip;
+  // an iguana's high on the snout near the tip): a dark oval sunk into the skin, [x, angle from the top,
+  // radius, length:height]
+  if (L.nostril && m.close) { // (close-up only: a pixel at play zoom)
+    const [nx, na, nr, stretch] = L.nostril, [, c, up, , w] = head.at(S * nx);
+    for (const side of [-1, 1]) m.ell([S * nx, c + Math.cos(na) * up * 0.93, side * Math.sin(na) * w * 0.93], [nr * S * stretch, nr * S, nr * S * 0.6], '#17130e', { ...hd, lo: true, rot: [side * (na - Math.PI / 2), 0, 0] });
   }
-  if (spiny) for (let k = 0; k < 13; k++) {
-    const x = S * (0.23 - k * 0.068), tail = x < -S * 0.28, h = S * (iguana ? 0.04 : 0.025) * (1 - k / 18);
-    m.limb([x, cy + (tail ? S * (0.045 - (-x / S - 0.28) * 0.1) : S * 0.074), 0], [x - S * 0.012, cy + (tail ? S * (0.045 - (-x / S - 0.28) * 0.1) : S * 0.074) + h, 0], S * 0.012, S * 0.001, s.dark || shade(s.color, -0.3), tail ? { part: P.TAIL, pivot: tb } : {});
+  // a monitor's long forked tongue, flicked out now and then (uTongue, as the snakes'); it rides the head's
+  // nod about the neck (uTongueNod), so it never floats off the snout of a monitor nodding to eat
+  if (L.tongue) {
+    const tip = L.head[L.head.length - 1], root = [S * (tip[0] - 0.012), cy + S * (tip[1] - 0.006), 0], to = { part: P.TONGUE, pivot: root, seg: 5, caps: false };
+    m.limb(root, [root[0] + S * 0.05, root[1] - S * 0.003, 0], S * 0.0035, S * 0.0022, L.tongue, to);
+    for (const side of [-1, 1]) m.limb([root[0] + S * 0.047, root[1] - S * 0.003, 0], [root[0] + S * 0.075, root[1] - S * 0.006, side * S * 0.011], S * 0.002, S * 0.0007, L.tongue, to);
+    m.tongueNod = neck;
   }
-  // legs splay out sideways from the body, elbows up, feet flat with claws
-  const legs = [[S * 0.17, 1, P.LEG_FL], [S * 0.17, -1, P.LEG_FR], [-S * 0.2, 1, P.LEG_BL], [-S * 0.2, -1, P.LEG_BR]];
-  for (const [x, side, part] of legs) {
-    const hip = [x, cy, side * S * 0.07], knee = [x + S * 0.02, cy + S * 0.02, side * S * 0.17], foot = [x + S * 0.04, S * 0.01, side * S * 0.2], o = { part, pivot: hip };
-    tube(m, [hip, knee, foot], [S * 0.035, S * 0.028, S * 0.018], marks(false), o); // (spotted, but a band across a leg would ring it)
-    for (const t of [-2, -1, 0, 1, 2]) m.limb(foot, [foot[0] + S * (0.045 - Math.abs(t) * 0.006), S * 0.004, foot[2] + t * S * 0.014], S * 0.006, S * 0.002, '#2a2418', { ...o, caps: false });
+  // (review tools: the snout tip and the ear opening, side on, for the photo overlay's head mode)
+  const tip = L.head[L.head.length - 1];
+  m.noseAt = [S * tip[0], cy + S * tip[1]];
+  if (L.ear) { const h = head.at(S * L.ear); m.earMarks = { base: [S * L.ear, h[1] + h[2] * 0.15], tip: [S * L.ear, h[1] + h[2]] }; }
+  // the iguana's big round shield low on the cheek, sunk so only its face shows
+  if (L.shield) {
+    const [sx, sy, sr] = L.shield, h = head.at(S * sx);
+    for (const side of [-1, 1]) m.ell([S * sx, h[1] + S * sy, side * (h[4] * Math.sqrt(1 - Math.min(0.9, (S * sy / h[3]) ** 2)) - S * 0.002)], [sr * S, sr * S, S * 0.0035], col(s.belly).clone().lerp(col(s.color), 0.35), { ...hd, rot: [0, 0, 0] });
+  }
+  // dewlap: a thin fold of skin hanging under the chin and throat, its top edge inside the throat
+  // (the iguana's a big hanging flap; the anole's folded away to a pink line unless it displays)
+  // (a displaying anole, sprite.dewlapOut from render3d/lizard-mood.js: the fan spread wide and bright)
+  const fan = s.dewlapOut && L.dewlapOut;
+  if (L.dewlap) {
+    const [x0, len, depth, sink] = fan ? L.dewlapOut : L.dewlap, h = head.at(S * x0), hb = head.at(S * (x0 - len)), tilt = Math.atan2((h[1] - h[3]) - (hb[1] - hb[3]), S * len);
+    const sheet = flat(sh => { sh.moveTo(0, 0.02); sh.lineTo(0, -0.05); sh.quadraticCurveTo(-0.08, -1, -0.45, -0.9); sh.quadraticCurveTo(-0.85, -0.6, -1, 0.02); sh.lineTo(0, 0.02); });
+    m.add(sheet, place([S * x0, h[1] - h[3] * sink, 0], [0, 0, tilt], [S * len, S * depth, S * 0.006]), (fan ? L.dewlapOutColor : L.dewlapColor) || shade(s.color, 0.06), hd);
+  }
+  // crest: spines down the nape and back, dwindling along the tail (crest(): grown out of the top)
+  if (L.crest) {
+    const [nape, back, tail] = L.crest, spine = shade(s.color, -0.12), o = { seg: 3, lean: 0.55 };
+    crest(m, [head.geo], S * 0.16, S * 0.27, 7, t => S * (back + (nape - back) * Math.sin(t * Math.PI)), S * 0.004, spine, { ...o, ...hd });
+    crest(m, [body.geo], S * 0.12, S * L.vent, 11, t => S * (back - (back - tail) * t * 0.4), S * 0.004, spine, o);
+    crest(m, [body.geo], S * (L.vent - 0.06), S * -0.75, 12, t => S * tail * (1 - t * 0.8), S * 0.0035, spine, o);
+  }
+  // the spiny-tailed iguana's whorls: rings of short spines pointing back round the tail's top and sides
+  if (L.whorls) for (let k = 0; k < L.whorls; k++) {
+    const x = S * (L.vent - 0.04 - k * 0.055), [, c, up, , w] = body.at(x), len = S * 0.013 * (1 - k / (L.whorls + 4));
+    for (let j = -3; j <= 3; j++) {
+      const a = j * 0.42 + (k % 2) * 0.21, ca = Math.cos(a), sa = Math.sin(a), n = [0, ca * w, sa * up], nl = Math.hypot(n[1], n[2]) || 1;
+      if (ca < 0.05) continue;
+      const base = [x, c + ca * up * 0.9, sa * w * 0.9], d = [-0.9, n[1] / nl, n[2] / nl];
+      m.limb(base, base.map((v, i) => v + d[i] * len), S * 0.0045, S * 0.0006, dark, { caps: false, seg: 3 });
+    }
+  }
+  sprawlLegs(m, S, cy, body, L.legs, L.leg, marks(true), s.color, {});
+}
+// Legs sprawled out sideways from a lizardSkin body (lizards, crocodilians), elbows up, feet flat on the
+// ground with clawed toes fanned forward and out, the hind foot's fourth the longest. [fx, hx]: the fore
+// and hind leg's x (shares of S); lw: thickness. o.toe scales the toes, o.hindToes 4 for a crocodilian's
+// webbed hind foot (its outer toe clawless and hidden in the web).
+function sprawlLegs(m, S, cy, body, [fx, hx], lw, legSkin, color, o0) {
+  const claw = col('#2a2418'), tw = o0.toe ?? 1;
+  const legs = [[fx, 1, P.LEG_FL, false], [fx, -1, P.LEG_FR, false], [hx, 1, P.LEG_BL, true], [hx, -1, P.LEG_BR, true]];
+  for (const [lx, side, part, hind] of legs) {
+    const x = S * lx, bw = body.at(x)[4], hip = [x, cy - S * 0.01, side * bw * 0.7], o = { part, pivot: hip };
+    const knee = [x + S * (hind ? 0.03 : -0.015), cy + S * 0.004, side * (bw + S * (hind ? 0.1 : 0.085))];
+    const foot = [x + S * (hind ? 0.0 : 0.012), S * 0.014, side * (bw + S * (hind ? 0.12 : 0.105))];
+    tube(m, [hip, knee, foot], [S * (hind ? 0.04 : 0.032) * lw, S * (hind ? 0.026 : 0.022) * lw, S * 0.014 * lw], legSkin, { ...o, seg: 7, sub: 3, capRings: 2 });
+    for (const t of (hind && o0.hindToes === 4 ? [-2, -1, 0, 1] : [-2, -1, 0, 1, 2])) {
+      const len = S * (hind ? [0.035, 0.05, 0.062, 0.075, 0.045][t + 2] : [0.03, 0.042, 0.048, 0.044, 0.032][t + 2]) * lw * tw;
+      const ang = (t * 0.38 + 0.15) * side, tip = [foot[0] + Math.cos(ang) * len, S * 0.004, foot[2] + Math.sin(ang) * len];
+      const toe = (u, p) => (Math.hypot(p.x - foot[0], p.z - foot[2]) > len * 0.8 ? claw : col(color));
+      m.limb(foot, tip, S * 0.007 * lw, S * 0.0025 * lw, toe, { ...o, caps: false, seg: 3 });
+    }
   }
 }
 

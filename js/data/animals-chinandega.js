@@ -12,11 +12,11 @@ export default function buildChinandegaAnimals(def) {
 
   // ------------------------------------------------------------------ Mammals
   {
-    def({ key: 'congo', leaps: true, restShare: 0.65, name: 'Mantled howler monkey', sci: 'Alouatta palliata', group: 'Mammals', move: 'tree',
+    def({ key: 'congo', leaps: true, dawnRoar: true, restShare: 0.65, name: 'Mantled howler monkey', sci: 'Alouatta palliata', group: 'Mammals', move: 'tree',
       speed: 0.7, hr: 60, max: 12, minK: 3, groupSize: [3, 5], sources: ['N'], mig: 0.3, intro: 6000, breed: [2, 3, 4], litter: [1, 1], life: 20, mature: 3,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.6 ? 1 : 0),
       req: g => Math.min(1, (g.forestTiles || 0) / 250),
-      sprite: { kind: 'monkey', len: 18, color: '#2a1a12', belly: '#3a2418', hands: '#6a3a1e', show: 1.3 },
+      sprite: { kind: 'monkey', faceType: 'howler', len: 18, color: '#221610', belly: '#2e1e14', hands: '#2a1a12', skin: '#383030', mantle: '#8a6436', show: 1.3 },
       desc: 'Mono congo. Its roar at dawn carries for kilometres. It eats leaves and never comes down to the ground, so it can only live where the tree crowns join up.',
       hint: 'Tall dry forest whose crowns connect, joined to the forest on the volcano.' });
   }
@@ -25,7 +25,7 @@ export default function buildChinandegaAnimals(def) {
       speed: 1.2, hr: 80, max: 10, minK: 3, groupSize: [3, 5], sources: ['N'], mig: 0.25, breed: [2, 3], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.6 ? 0.6 + 0.4 * Math.min(1, W.berries[i] * 2) : 0),
       req: g => Math.min(1, (g.forestTiles || 0) / 350),
-      sprite: { kind: 'monkey', len: 16, color: '#1a1612', belly: '#1a1612', face: '#f0e8d8', show: 1.25 },
+      sprite: { kind: 'monkey', faceType: 'capuchin', len: 16, color: '#1a1612', belly: '#1a1612', face: '#f0e8d8', hood: '#e8dcc0', skin: '#d6a08e', show: 1.25 },
       desc: 'Mono cara blanca. A clever, noisy monkey that eats fruit, insects and eggs, and uses stones as tools.',
       hint: 'Big patches of dry forest with fruit trees.' });
   }
@@ -73,7 +73,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'raccoon', name: 'Crab-eating raccoon', sci: 'Procyon cancrivorus', group: 'Mammals', move: 'semi',
       speed: 1.1, hr: 30, max: 8, sources: ['S', 'E'], mig: 0.35, breed: [3], litter: [2, 4], life: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.2),
-      sprite: { kind: 'raccoon', len: 22, color: '#8a8278', belly: '#b0a89c', dark: '#2a2622' },
+      sprite: { kind: 'raccoon', lean: true, len: 22, color: '#8a8278', belly: '#b0a89c', dark: '#2a2622' },
       desc: 'Mapache cangrejero. It hunts crabs among the mangrove roots at low tide.',
       hint: 'Mangroves and tidal mud full of crabs.' });
   }
@@ -108,7 +108,11 @@ export default function buildChinandegaAnimals(def) {
       herd: true, herdR: 3, herdMax: 12, speed: 0.9, hr: 14, max: 48, sources: [], mig: 0, breed: [2, 3, 4], litter: [1, 1], life: 14, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.graze[i] * 1.5)) * (W.canopy[i] > 0.2 || W.distForest[i] <= 2 ? 1.2 : 1),
       req: g => Math.min(1.3, 0.6 + stat(g, 'silvo') / 400),
-      sprite: { kind: 'buffalo', len: 38, h: 20, leg: 14, color: '#e4ded2', belly: '#f0ece2', dark: '#7a7266' },
+      // (a Brahman: pale grey-white, a hump over the shoulders, a deep dewlap, long hanging ears, short upcurved horns;
+      // the bulls bigger, with a taller hump and darker grey over the neck, hump and shoulders)
+      sprite: { kind: 'buffalo', horns: 'zebu', len: 38, h: 20, leg: 14, color: '#e2ddd3', belly: '#eeebe3', dark: '#3a3530', hornColor: '#7a7064',
+        lump: 0.22, dewlap: 1, earDrop: 1, hornLen: 0.75,
+        male: { h: 21, lump: 0.36, dewlap: 1.2, hornLen: 0.8, hornThick: 1.25, cape: '#8d8a84' }, maleName: 'bull' },
       desc: 'Ganado. The cooperative\'s herd of white, heat-tough Brahman cows. With shade trees and living fences in the pasture they stay cool through the dry season, give more milk, and share the farm with the wildlife instead of pushing it out.',
       hint: 'Pasture with shade trees in it: silvopasture.' });
   }
@@ -122,7 +126,7 @@ export default function buildChinandegaAnimals(def) {
       // it digs its nest burrow in the banks of a shaded quebrada: the bare, sun-baked stream the
       // finca starts with (about an eighth of it shaded) isn't enough
       req: g => Math.max(0, Math.min(1, (stat(g, 'shadedCreek') / Math.max(1, stat(g, 'creek')) - 0.18) / 0.2)),
-      sprite: { kind: 'songbird', size: 15, color: '#3a8a6a', breast: '#c8803a', head: '#2a7a5a', face: '#50c8e8', tail: '#2a5a8a', tailTip: '#50a0d8', tailRackets: true, tailLength: 0.3 },
+      sprite: { kind: 'songbird', billShape: 'stout', beak: 0.2, billDroop: 0.08, beakR: 0.055, posture: 0.5, legH: 0.1, headR: 0.2, size: 15, color: '#3a8a6a', breast: '#c8803a', head: '#2a7a5a', face: '#50c8e8', tail: '#2a5a8a', tailTip: '#50a0d8', tailRackets: true, tailLength: 0.3 },
       desc: 'Guardabarranco, the national bird of Nicaragua. It swings its racket-tipped tail like a pendulum and nests in burrows it digs in the banks of the quebradas.',
       hint: 'Dry forest near stream banks, with plenty of insects, and a quebrada with shade along its banks (at least a fifth of it, more is better).' });
   }
@@ -150,7 +154,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'urraca', name: 'White-throated magpie-jay', sci: 'Calocitta formosa', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 16, max: 14, groupSize: [2, 4], sources: ['N', 'E', 'W'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 8,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'songbird', size: 16, color: '#3a5aa8', breast: '#f2f2ee', head: '#3a5aa8', crest: 'spiky', crestColor: '#1a1a2a', tail: '#3a5aa8' },
+      sprite: { kind: 'songbird', billShape: 'stout', posture: 0.3, legH: 0.26, tailLength: 1.2, tailGraduation: 0.55, tailWidth: 0.14, size: 16, color: '#3a5aa8', breast: '#f2f2ee', head: '#3a5aa8', crest: 'spiky', crestColor: '#1a1a2a', tail: '#3a5aa8' },
       desc: 'Urraca. A loud blue-and-white jay with a curled crest and a very long tail, always in a gang.',
       hint: 'Open dry forest and forest edges.' });
   }
@@ -189,7 +193,7 @@ export default function buildChinandegaAnimals(def) {
       speed: 2.8, hr: 120, max: 2, sources: ['N', 'E'], mig: 0.25, breed: [0, 1], litter: [1, 1], life: 12,
       prey: ['boa', 'iguana'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'raptor', size: 22, color: '#5a4030', breast: '#f0e0c0', head: '#f0e0c0', tail: '#2a2622', tailBars: '#f0e0c0' },
+      sprite: { kind: 'raptor', beak: 0.11, posture: 0.75, legH: 0.14, headR: 0.19, span: 0.8, tailLength: 0.55, size: 22, color: '#5a4030', breast: '#f0e0c0', head: '#f0e0c0', tail: '#2a2622', tailBars: '#f0e0c0' },
       desc: 'Guaco. A falcon that hunts snakes, and whose loud "guaco, guaco" call, people say, brings the rain.',
       hint: 'Tall trees at the forest edge with snakes to hunt.' });
   }
@@ -200,7 +204,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'iguana', name: 'Green iguana', sci: 'Iguana iguana', group: 'Reptiles', move: 'semi',
       speed: 0.7, hr: 8, max: 20, sources: ['S', 'N', 'E'], mig: 0.3, breed: [0, 1], litter: [4, 8], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.35),
-      sprite: { kind: 'monitor', lizard: 'iguana', size: 26, color: '#5a9a3a', belly: '#b8c878' },
+      sprite: { kind: 'monitor', lizard: 'iguana', size: 26, color: '#5a9a3a', dark: '#34502a', belly: '#b8c878' },
       desc: 'Garrobo verde. It eats leaves high in the trees along water, and dives in when danger comes. Hunted for food, it has become rare.',
       hint: 'Trees along the quebrada and the estuary.' });
   }
@@ -209,7 +213,7 @@ export default function buildChinandegaAnimals(def) {
     def({ key: 'ctenosaur', kg: 1, name: 'Black spiny-tailed iguana', sci: 'Ctenosaura similis', group: 'Reptiles', move: 'ground',
       speed: 1.2, hr: 6, max: 20, sources: ['N', 'E', 'W'], mig: 0.4, breed: [0], litter: [4, 8], life: 12, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * (W.distRocks[i] <= 4 || W.distLog[i] <= 4 ? 1 : 0.6),
-      sprite: { kind: 'monitor', lizard: 'ctenosaur', size: 22, color: '#4a4a3a', belly: '#9a9a70' },
+      sprite: { kind: 'monitor', lizard: 'ctenosaur', size: 22, color: '#7a735c', dark: '#2e2b24', belly: '#b0aa88' },
       desc: 'Garrobo negro. It basks on rocks and old fences and is the fastest lizard in the world on land.',
       hint: 'Sunny rocks, logs and shrubs.' });
   }

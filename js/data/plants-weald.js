@@ -97,11 +97,11 @@ export default function buildWealdPlants(def, mix, get) {
   // The thorny ones are the nurseries: grazers can't reach a young oak growing up inside them.
   def({ key: 'blackthorn', name: 'Blackthorn', sci: 'Prunus spinosa', layer: 1, clonal: true, moist: [0.15, 0.85], light: [0.4, 1],
     grow: 0.011, spread: 0.016, radius: 3, life: 40, browse: 0.3, cost: 8,
-    look: { type: 'shrub', leaf: '#3e6a34', flower: '#f6f4ee', bloom: [0], crownBloom: true, berry: '#3a3a68', fruit: [6, 7, 8], fall: '#8a6a3a', deciduous: true },
+    look: { type: 'shrub', leaf: '#3a6232', flower: '#f6f4ee', bloom: [0], crownBloom: true, berry: '#3a3a68', fruit: [6, 7, 8], fall: '#8a6a3a', deciduous: true, scale: 0.85 }, // (a low, dark, dense thicket)
     desc: 'White blossom on black twigs in March, then sloes in autumn. It suckers outwards in a thorny front a metre or two a year, and the turtle doves and nightingales nest inside it.' });
   def({ key: 'hawthorn', name: 'Hawthorn', sci: 'Crataegus monogyna', layer: 1, moist: [0.1, 0.85], light: [0.4, 1],
     grow: 0.009, spread: 0.014, radius: 4, life: 150, browse: 0.4, cost: 9,
-    look: { type: 'shrub', leaf: '#4a7a3a', flower: '#f6f0e8', bloom: [2], crownBloom: true, berry: '#b8201e', fruit: [6, 7, 8, 9], fall: '#a8603a', deciduous: true },
+    look: { type: 'shrub', leaf: '#4e7e3a', flower: '#f6f0e8', bloom: [2], crownBloom: true, berry: '#b8201e', fruit: [6, 7, 8, 9], fall: '#a8603a', deciduous: true, scale: 1.25 }, // (grows into a small tree, bigger than the blackthorn round it)
     desc: 'May blossom, then red haws that thrushes and redwings strip all winter. Thrushes spread the seeds into open grassland, and each bush becomes a fortress for a young oak.' });
   def({ key: 'dogrose', name: 'Dog rose', sci: 'Rosa canina', layer: 1, clonal: true, moist: [0.1, 0.8], light: [0.45, 1],
     grow: 0.01, spread: 0.014, radius: 3, life: 25, browse: 0.35, cost: 8,
@@ -117,15 +117,15 @@ export default function buildWealdPlants(def, mix, get) {
     desc: 'Pussy willow. Its fluffy seed blows in and comes up on bare ground: soil the pigs have rooted, or the old plough furrows. Purple emperor caterpillars eat nothing else, and the sallow of a Sussex rewilding made it the best purple emperor site in Britain.' });
   def({ key: 'hazel', name: 'Hazel', sci: 'Corylus avellana', layer: 1, moist: [0.2, 0.8], light: [0.15, 1], soil: 0.2,
     grow: 0.009, spread: 0.01, radius: 3, life: 80, browse: 0.6, cost: 10,
-    look: { type: 'shrub', leaf: '#5a8a44', flower: '#e8d870', bloom: [11, 0], fall: '#d8b840', deciduous: true, airy: true },
+    look: { type: 'shrub', leaf: '#5a8a44', flower: '#e8d870', bloom: [11, 0], fall: '#d8b840', deciduous: true, airy: true, habit: 'vase' }, // (many upright stems from one stool)
     desc: 'Yellow catkins in February and nuts in autumn. The old coppice of the Weald woods, and home to the hazel dormouse.' });
   def({ key: 'guelder', name: 'Guelder rose', sci: 'Viburnum opulus', layer: 1, moist: [0.55, 1], light: [0.3, 1], wetOK: true,
     grow: 0.009, spread: 0.012, radius: 3, life: 40, browse: 0.4, cost: 10,
-    look: { type: 'shrub', leaf: '#5a8a44', flower: '#f6f4ea', bloom: [2, 3], berry: '#e0201e', fruit: [6, 7, 8], fall: '#b8302a', deciduous: true },
+    look: { type: 'shrub', leaf: '#5a8a44', flower: '#f6f4ea', bloom: [2, 3], berry: '#e0201e', fruit: [6, 7, 8], fall: '#b8302a', deciduous: true, flowerHead: 'umbel' }, // (flat lacecap heads)
     desc: 'Lacy white flowers and glassy red berries along streams and wet woods.' });
   def({ key: 'elder', name: 'Elder', sci: 'Sambucus nigra', layer: 1, moist: [0.25, 0.85], light: [0.25, 1],
     grow: 0.013, spread: 0.014, radius: 4, life: 30, browse: 0.2, cost: 8,
-    look: { type: 'shrub', leaf: '#5a8a48', flower: '#f4f0d8', bloom: [2, 3], berry: '#2a1a2a', fruit: [5, 6], fall: '#8a8a48', deciduous: true },
+    look: { type: 'shrub', leaf: '#628e4a', flower: '#f4f0d8', bloom: [2, 3], berry: '#2a1a2a', fruit: [5, 6], fall: '#8a8a48', deciduous: true, habit: 'vase', flowerHead: 'umbel', scale: 1.15 }, // (arching stems, flat plates of flowers, hanging berry clusters)
     desc: 'Flat plates of creamy flowers, then black berries. Thrives on the rich, disturbed ground round badger setts and rooting pigs.' });
   def({ key: 'dogwood', name: 'Common dogwood', sci: 'Cornus sanguinea', layer: 1, clonal: true, moist: [0.2, 0.9], light: [0.3, 1],
     grow: 0.01, spread: 0.012, radius: 3, life: 30, browse: 0.5, cost: 9,
@@ -145,15 +145,15 @@ export default function buildWealdPlants(def, mix, get) {
     desc: 'The tree of the Weald. Oaks feed more kinds of insect than any other British tree, and the old ones live 600 years or more. Jays bury the acorns; the seedlings only survive the grazers where thorns protect them, and once they are big enough, they shade out the thorns.' });
   def({ key: 'ash', barkStrip: 0.3, leafOut: 8, name: 'Ash', sci: 'Fraxinus excelsior', layer: 2, heightM: 28, moist: [0.35, 0.9], light: [0.4, 1], soil: 0.2,
     grow: 0.004, spread: 0.012, radius: 5, life: 200, browse: 0.5, cost: 20,
-    look: { type: 'ash', leaf: '#5a8a46', fall: '#c8c060', deciduous: true, bark: '#8a8880' },
+    look: { type: 'ash', leaf: '#66964e', fall: '#c8c060', deciduous: true, bark: '#8a8880', habit: 'vase' }, // (limbs swept up into a high, open dome)
     desc: 'A tall, airy tree with winged seeds. Ash dieback, a fungus from Asia, is killing most of Britain\'s ash; a few resistant trees survive.' });
   def({ key: 'fieldmaple', barkStrip: 0.8, name: 'Field maple', sci: 'Acer campestre', layer: 2, heightM: 15, moist: [0.15, 0.8], light: [0.3, 1],
     grow: 0.0038, spread: 0.009, radius: 4, life: 250, browse: 0.6, cost: 18,
-    look: { type: 'maple', leaf: '#5a8a40', fall: '#e8c030', deciduous: true, bark: '#6a5e4e' },
+    look: { type: 'balanites', leaf: '#5a8a40', fall: '#e8c030', deciduous: true, bark: '#6a5e4e' }, // (small, round and low-branched)
     desc: 'A small, round-crowned hedgerow tree that turns butter-yellow in autumn.' });
   def({ key: 'hornbeam', barkStrip: 0.7, name: 'Hornbeam', sci: 'Carpinus betulus', layer: 2, heightM: 22, moist: [0.3, 0.85], light: [0.1, 1], soil: 0.2,
     grow: 0.0034, spread: 0.008, radius: 4, life: 300, browse: 0.5, cost: 20,
-    look: { type: 'maple', leaf: '#4e7e3c', fall: '#c89a3a', deciduous: true, bark: '#8a8c88' },
+    look: { type: 'mahogany', leaf: '#4a7a3a', fall: '#c89a3a', deciduous: true, bark: '#8a8c88', scale: 0.95 }, // (a dense, tall oval crown on a smooth grey trunk)
     desc: 'Grey fluted trunks in the old Wealden woods. Coppiced for centuries for firewood and charcoal.' });
   def({ key: 'crab', name: 'Crab apple', sci: 'Malus sylvestris', layer: 2, heightM: 9, moist: [0.2, 0.8], light: [0.45, 1],
     grow: 0.0036, spread: 0.008, radius: 3, life: 100, browse: 0.7, cost: 16,
@@ -161,19 +161,19 @@ export default function buildWealdPlants(def, mix, get) {
     desc: 'Wild apple, pink-white in spring. Badgers, foxes, deer and the pigs all come for the windfalls.' });
   def({ key: 'service', barkStrip: 0.4, name: 'Wild service tree', sci: 'Sorbus torminalis', layer: 2, heightM: 20, moist: [0.3, 0.8], light: [0.25, 1], soil: 0.3,
     grow: 0.003, spread: 0.006, radius: 4, life: 250, browse: 0.7, cost: 24,
-    look: { type: 'ash', leaf: '#4e7e3a', flower: '#f6f2e6', bloom: [2], fall: '#c8402a', deciduous: true, bark: '#6a5a4a' },
+    look: { type: 'maple', leaf: '#40703a', flower: '#f6f2e6', bloom: [2], fall: '#c8402a', deciduous: true, bark: '#6a5a4a' }, // (a broad dome of dark, glossy leaves)
     desc: 'A rare tree of the Weald clay and a sign of ancient woodland. Its brown "chequer" berries were once sold in Sussex markets.' });
   def({ key: 'birch', barkStrip: 0.3, name: 'Silver birch', sci: 'Betula pendula', layer: 2, heightM: 22, moist: [0.15, 0.8], light: [0.6, 1],
     grow: 0.0058, spread: 0.014, radius: 7, life: 80, browse: 0.4, beaverFood: true, cost: 14,
-    look: { type: 'alder', leaf: '#7aa452', fall: '#e8c83c', deciduous: true, bark: '#ece8e0' },
+    look: { type: 'cottonwood', leaf: '#84ac58', fall: '#e8c83c', deciduous: true, bark: '#ece8e0', habit: 'spire', scale: 0.93 }, // (narrow and light, on a white stem)
     desc: 'A pioneer with white bark. Its tiny winged seeds blow into open ground, and it lives fast and dies young.' });
   def({ key: 'alder', name: 'Alder', sci: 'Alnus glutinosa', layer: 2, heightM: 22, moist: [0.55, 1], light: [0.45, 1], nfix: true, wetOK: true,
     grow: 0.005, spread: 0.012, radius: 5, life: 100, browse: 0.3, beaverFood: true, cost: 16,
-    look: { type: 'alder', leaf: '#3e6e38', fall: '#6a7a40', deciduous: true, bark: '#5a5650' },
+    look: { type: 'alder', leaf: '#3a6836', fall: '#6a7a40', deciduous: true, bark: '#5a5650', habit: 'spire' }, // (a dark cone of a crown)
     desc: 'Lines the river with dark leaves and fixes nitrogen in its roots. Otters hold up in the roots along the bank.' });
   def({ key: 'crackwillow', name: 'Crack willow', sci: 'Salix × fragilis', layer: 2, heightM: 20, moist: [0.65, 1], light: [0.55, 1], wetOK: true,
     grow: 0.0065, spread: 0.01, radius: 5, life: 60, browse: 0.8, beaverFood: true, cost: 14,
-    look: { type: 'cottonwood', leaf: '#86a46a', fall: '#d0c050', deciduous: true, bark: '#7a7266' },
+    look: { type: 'sausage', leaf: '#8aa872', fall: '#d0c050', deciduous: true, bark: '#7a7266', habit: 'vase' }, // (a broad, untidy crown off a short, thick trunk)
     desc: 'Big, leaning willows along the Adur. Branches snap off in floods, wash downstream and root where they land, and the beavers coppice it.' });
 
   // ---------- Seed mixes ----------

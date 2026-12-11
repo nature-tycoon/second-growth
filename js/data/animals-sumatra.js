@@ -44,7 +44,7 @@ export default function buildSumatraAnimals(def) {
       breed: [5, 6], litter: [1, 1], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * canopy(W, i),
       req: g => Math.max(0, Math.min(1, (g.forestTiles - 150) / 250)),
-      sprite: { kind: 'monkey', len: 15, color: '#8a8884', belly: '#e8e6e0', face: '#ece8e0', crest: '#3a3836', long: true, show: 1.35 },
+      sprite: { kind: 'monkey', faceType: 'langur', thumb: 0.6, len: 15, color: '#8a8884', belly: '#e8e6e0', face: '#ece8e0', skin: '#2a2624', crest: '#3a3836', long: true, show: 1.35 },
       desc: 'A grey leaf monkey with a punk crest and a white face, found only in northern Sumatra. It eats young leaves, so it settles into young forest sooner than the fruit eaters.',
       hint: 'Young or old forest canopy, especially along streams.' });
   }
@@ -54,7 +54,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.2, hr: 30, max: 22, minK: 4, groupSize: [5, 10], sources: ['N', 'E', 'W'], mig: 0.35,
       breed: [8, 9, 10], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.5),
-      sprite: { kind: 'monkey', len: 16, color: '#8a6a44', belly: '#c8b08a', face: '#c89a88', shortTail: true, show: 1.4 },
+      sprite: { kind: 'monkey', faceType: 'macaque', len: 16, color: '#8a6a44', belly: '#c8b08a', face: '#c89a88', skin: '#a07862', cap: '#3e2c1c', shortTail: true, show: 1.4 },
       desc: 'Bold troops that spend as much time on the ground as in the trees, and raid oil palm fruit along the plantation edge. In villages, some are trained to pick coconuts.',
       hint: 'Forest and scrub with fruit. They will forage in the palms too.' });
   }
@@ -118,7 +118,7 @@ export default function buildSumatraAnimals(def) {
       speed: 0.8, hr: 300, max: 2, sources: ['N'], mig: 0.04, breed: [8], litter: [1, 1], life: 35, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 4, 0.3),
       req: g => Math.min(1, g.forestTiles / 2800) * Math.min(1, g.matureTiles / 300), // old, quiet forest
-      sprite: { kind: 'rhino', len: 30, h: 15, leg: 9, color: '#6a5242', belly: '#5a4636', dark: '#3a2c22', hairy: true, show: 1.3 },
+      sprite: { kind: 'rhino', len: 30, h: 15, leg: 9, color: '#5e4a3e', belly: '#524034', dark: '#34281f', hairy: true, hair: '#3a2a1e', folds: 1, horns: [0.3, 0.09], headAng: -0.6, mud: true, horn: '#3a3028', show: 1.3 }, // (small horns, the rear a nub; plain folds; coarse dark hair; muddy from the wallow)
       desc: 'The smallest and hairiest rhino, and the most endangered: fewer than fifty are left. It browses saplings in old forest and wallows in mud every day.',
       hint: 'Old, undisturbed forest with mud wallows, joined to Leuser. It almost never comes.' });
   }
@@ -129,7 +129,8 @@ export default function buildSumatraAnimals(def) {
       breed: [10, 11], litter: [1, 1], life: 25, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 5, 0.4),
       req: g => Math.min(1, g.forestTiles / 600),
-      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#1c1a1a', belly: '#262222', rim: '#e8e2dc', saddle: '#e6e2da' },
+      sprite: { kind: 'tapir', len: 44, h: 22, leg: 13, color: '#1c1a1a', belly: '#262222', rim: '#e8e2dc', saddle: '#e6e2da',
+        young: { until: 0.6, color: '#3c2c22', belly: '#4a382c', stripes: '#e2d6c2', saddle: null } }, // (young: a calf is reddish brown with pale stripes, no saddle yet, for its first half year or so)
       desc: 'Black at both ends with a white saddle in between, which breaks up its outline in the moonlit forest. It browses at night and swims well, often walking along the riverbed.',
       hint: 'Forest with streams and swamp. Fences keep it out.' });
   }
@@ -161,7 +162,9 @@ export default function buildSumatraAnimals(def) {
     def({ key: 'boar', wallow: { size: 0.7 }, name: 'Banded wild boar', sci: 'Sus scrofa vittatus', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 24, max: 24, minK: 3, groupSize: [3, 7], sources: ['W', 'N', 'E'], mig: 0.35, breed: [9, 10, 11], litter: [3, 5], life: 10, mature: 1.2,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.55),
-      sprite: { kind: 'peccary', len: 30, h: 13, leg: 9, color: '#5a4c40', belly: '#6a5c50', beard: '#d8ccb8' },
+      sprite: { kind: 'peccary', len: 30, h: 13, leg: 9, color: '#554a42', belly: '#62574e', beard: '#d8ccb8',
+        male: { tusks: true }, maleName: 'adult boar',
+        young: { until: 0.4, color: '#6e5238', belly: '#7a6046', stripes: '#d6c296' } }, // (young: piglets are russet with pale stripes along the back for their first few months) // (a boar's tusks show; a sow's barely do)
       desc: 'Wild pigs with a pale band across the snout. They grow fat on fallen palm fruit and root up the plantation floor, but in the forest they turn the soil and are what tigers eat most.',
       hint: 'Almost anywhere with fallen fruit, palms included.' });
   }
@@ -242,7 +245,7 @@ export default function buildSumatraAnimals(def) {
       prey: ['python', 'monitor', 'flyingfrog'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.4),
       req: g => Math.min(1, g.forestTiles / 400),
-      sprite: { kind: 'raptor', size: 26, color: '#4a3826', breast: '#8a6440', head: '#2a2018', tail: '#2a2018', crest: 'mane', tailBars: '#e8e0d0', bill: '#5a5a58' },
+      sprite: { kind: 'raptor', beak: 0.12, posture: 0.65, legH: 0.2, headR: 0.19, headLong: 0.95, tailLength: 0.38, size: 26, color: '#4a3826', breast: '#8a6440', head: '#2a2018', tail: '#2a2018', crest: 'mane', tailBars: '#e8e0d0', bill: '#5a5a58' },
       desc: 'Circles over the forest calling a loud, ringing "kek-kek-kek-kweeee", and drops on snakes and lizards. It raises a black-and-white crest when alarmed.',
       hint: 'Forest edges with tall perches and snakes or lizards.' });
   }
@@ -263,7 +266,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.4, hr: 10, max: 8, sources: ['S'], mig: 0.4, breed: [2, 3], litter: [2, 4], life: 8, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.4),
       req: g => Math.min(1, g.fishIndex / 8),
-      sprite: { kind: 'songbird', size: 16, color: '#2e8aa0', breast: '#eab070', head: '#a48a5a', bill: '#d8281a', wingShape: 'pointed' },
+      sprite: { kind: 'songbird', billShape: 'dagger', beak: 0.5, beakR: 0.085, posture: 0.5, legH: 0.06, headR: 0.24, tailLength: 0.3, size: 16, color: '#2e8aa0', breast: '#eab070', head: '#a48a5a', bill: '#d8281a', wingShape: 'pointed' },
       desc: 'A big kingfisher with an enormous red bill, watching from branches over shady streams before plunging in.',
       hint: 'Clear creeks and canals with overhanging branches.' });
   }
@@ -282,7 +285,7 @@ export default function buildSumatraAnimals(def) {
     def({ key: 'bulbul', eatsFruit: 'peck', name: 'Sooty-headed bulbul', sci: 'Pycnonotus aurigaster', group: 'Birds', move: 'fly',
       speed: 1.3, hr: 4, max: 30, sources: ['W', 'N', 'E'], mig: 0.5, breed: [1, 2, 3], litter: [2, 3], life: 5, mature: 0.5,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.4),
-      sprite: { kind: 'songbird', size: 11, color: '#8a8478', breast: '#e8e4dc', head: '#1a1816', crest: true, tail: '#3a3630', vent: '#d83a2a' },
+      sprite: { kind: 'songbird', billShape: 'thrush', beak: 0.12, crest: 'nub', posture: 0.5, legH: 0.14, tailLength: 0.52, size: 11, color: '#8a8478', breast: '#e8e4dc', head: '#1a1816', tail: '#3a3630', vent: '#d83a2a' },
       desc: 'A cheerful crested songbird of scrub and regrowth that eats berries all day and drops the seeds as it goes, planting the next generation of shrubs.',
       hint: 'Scrub and young forest with berries.' });
   }
@@ -294,7 +297,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1, hr: 18, max: 10, sources: ['S', 'W'], mig: 0.35, breed: [3, 4], litter: [4, 8], life: 15, mature: 2,
       prey: ['woodrat', 'snakehead'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.3),
-      sprite: { kind: 'monitor', size: 32, color: '#3a3a2a', belly: '#d0c060' },
+      sprite: { kind: 'monitor', ocelli: true, size: 32, color: '#2e2e24', belly: '#d0c060' },
       desc: 'A two-metre lizard that swims canals with its tail, eats almost anything, and cleans up dead fish and carrion. It does well wherever there is water.',
       hint: 'Canals, streams and swamp edges.' });
   }
@@ -336,7 +339,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1, hr: 10, max: 8, minK: 2, sources: ['S'], mig: 0.15, breed: [6, 7], litter: [2, 3], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
       req: g => Math.min(1, g.cleanWater / 50) * Math.min(1, g.forestTiles / 500),
-      sprite: { kind: 'fish', size: 22, back: '#5a5a3a', flank: '#d8a83a', belly: '#e8d8a0', long: true, rearFins: true, finColor: '#c8402a', tailShape: 'round' },
+      sprite: { kind: 'fish', size: 22, back: '#5a5a3a', flank: '#d8a83a', belly: '#e8d8a0', long: true, rearFins: true, scales: '#8a6420', finColor: '#c8402a', tailShape: 'round' },
       desc: 'The "dragon fish", with big shining scales and chin barbels. The fathers carry the eggs and young in their mouths. Prized and poached for aquariums, it lives in blackwater peat swamps.',
       hint: 'Clean, still blackwater: rewetted peat pools and blocked canals.' });
   }
@@ -346,7 +349,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.2, hr: 6, max: 30, minK: 2, groupSize: [2, 4], sources: ['S'], mig: 0.45, breed: [5, 6, 7], litter: [4, 8], life: 8, mature: 1.5,
       breathesAir: true, // (Channa: gulps air, and crosses wet ground between swamp pools)
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]),
-      sprite: { kind: 'fish', size: 20, back: '#2a3a30', flank: '#6a7a60', belly: '#d8dcc8', long: true, spots: '#1a2018', tailShape: 'round' },
+      sprite: { kind: 'fish', size: 20, back: '#1e2a34', flank: '#56646a', belly: '#e4e6de', long: true, spots: '#10161a', noAdipose: true, tailShape: 'round' },
       desc: 'Toman: a big predatory fish that can breathe air, so it lives even in murky canals and swamp pools. Both parents guard their bright orange fry.',
       hint: 'Canals, ponds and swamp water.' });
   }
@@ -356,7 +359,7 @@ export default function buildSumatraAnimals(def) {
       speed: 1.4, hr: 8, max: 18, minK: 2, groupSize: [2, 4], sources: ['S'], mig: 0.35, breed: [8, 9], litter: [3, 6], life: 15, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * (W.connected[i] ? 1 : 0.2),
       req: g => Math.min(1, g.cleanWater / 30),
-      sprite: { kind: 'fish', size: 18, back: '#4a5a4a', flank: '#b8a878', belly: '#e8e0c8', finColor: '#c8603a', tailShape: 'fork', show: 1.3 },
+      sprite: { kind: 'fish', size: 18, back: '#4a5a4a', flank: '#b8a878', belly: '#e8e0c8', scales: '#6c5c34', noAdipose: true, finColor: '#c8603a', tailShape: 'fork', show: 1.3 },
       desc: 'Ikan kelah: a big, bronze-scaled river fish that swims up clear forest streams to eat fallen fruit and seeds. It vanishes when streams run muddy and bare.',
       hint: 'Clear, shaded streams connected to the river.' });
   }

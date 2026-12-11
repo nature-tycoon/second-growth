@@ -53,6 +53,8 @@
 //   restShare     a primate: the share of the daylight hours it spends resting, sitting in a crown
 //                 (or on the ground for a ground monkey), most of it through the midday heat, and
 //                 asleep at night (primate-behavior.js primateRest, decision 0049)
+//   dawnRoar      a howler: sitting on a branch at sunrise it throws its head back and roars, and
+//                 with the howler recording whenever it plays (drawing only: render3d/howler-roar.js)
 //   crossesGround  a climber that comes down and walks over open ground to the next tree when its
 //                 canopy is only a lone tree or a few: primates, tree squirrels (canopy-links.js groundCrossing)
 //   crownLeap     a small climber that leaps the gap between two crowns up to this many metres across
@@ -102,6 +104,8 @@
 //   rests         how a grazer takes its rest bouts (sim/lying-rest.js, decision 0066): 'cud' lies down
 //                 to chew the cud (ruminants), 'stand' dozes on three legs and lies only briefly
 //                 (horses, zebras), 'flat' lies flat on its side (pigs). Drawn by lie-pose.js
+//   kneelsToGraze grazing on the spot it goes down on its front knees, its hind legs straight (the
+//                 warthog; drawing only: actors-ground.js liePose's fore fold, held while it crops)
 // Traits set on a species only (no kind default):
 //   wallow        { size, rut }: it wears a wallow in damp ground, `size` how big a dish (1 for an
 //                 elk), `rut` only in the rut (the bulls' wallows) (wallows.js, decision 0034)
@@ -142,7 +146,7 @@ const smallBird = { restless: true, fearsHunters: true };
 export const KIND_TRAITS = {
   deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
   rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: { ...graze, rests: 'flat' }, agouti: graze,
-  gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat' }, // (antelope: topi, hartebeest)
+  gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat', kneelsToGraze: true }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true, rests: 'stand' }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
   rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
@@ -180,4 +184,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial dawnRoar';

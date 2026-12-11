@@ -65,7 +65,7 @@ export default function buildAtlantaAnimals(def) {
     def({ key: 'cardinal', name: 'Northern cardinal', sci: 'Cardinalis cardinalis', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 10, max: 18, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3, 4], litter: [2, 3], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.4),
-      sprite: { kind: 'songbird', size: 12, color: '#a88b6a', breast: '#c8ac88', head: '#b89a78', crest: true, flight: '#a64a42', tail: '#b45648', bill: '#e87832', face: '#5a4438', mask: true,
+      sprite: { kind: 'songbird', billShape: 'cone', posture: 0.45, headR: 0.2, tailLength: 0.6, tailGraduation: 0.1, size: 12, color: '#a88b6a', breast: '#c8ac88', head: '#b89a78', crest: 'peak', flight: '#a64a42', tail: '#b45648', bill: '#e87832', face: '#5a4438', mask: true,
         male: { color: '#c8202a', breast: '#d83a30', head: '#c8202a', flight: '#a82028', tail: '#b82028', face: '#24201c' }, maleName: 'adult male' },
       desc: 'Males are bright red; females are warm brown with red wings and tails. Both have crests and orange bills, and nest low in dense shrubs.',
       hint: 'Thick shrubs next to open ground.' });
@@ -75,7 +75,7 @@ export default function buildAtlantaAnimals(def) {
     def({ key: 'wren', name: 'Carolina wren', sci: 'Thryothorus ludovicianus', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 8, max: 14, sources: ['N', 'E', 'S', 'W'], mig: 0.4, breed: [1, 2, 3], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 1, 0.3) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
-      sprite: { kind: 'songbird', size: 9, color: '#9a6a3a', breast: '#e0b67a', head: '#9a6a3a', cocked: true },
+      sprite: { kind: 'songbird', billShape: 'needle', beak: 0.19, billDroop: 0.08, posture: 0.3, legH: 0.2, headR: 0.18, bodyR: [0.35, 0.26, 0.24], size: 9, color: '#9a6a3a', breast: '#e0b67a', head: '#9a6a3a', cocked: true },
       desc: 'A tiny bird with a huge voice: "teakettle-teakettle!" Hunts insects in brush piles and tangles.',
       hint: 'Dense native shrubs and brush piles, with plenty of insects.' });
   }
@@ -84,7 +84,7 @@ export default function buildAtlantaAnimals(def) {
     def({ key: 'bluebird', nestHole: true, name: 'Eastern bluebird', sci: 'Sialia sialis', group: 'Birds', move: 'fly',
       speed: 2.6, hr: 14, max: 12, sources: ['N', 'E', 'W'], mig: 0.4, breed: [1, 2, 3], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * (W.distNest[i] <= 6 ? 1 : 0.2) * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
-      sprite: { kind: 'songbird', size: 11, color: '#3a6ac8', breast: '#d8783a', head: '#3a6ac8' },
+      sprite: { kind: 'songbird', billShape: 'thrush', beak: 0.11, posture: 0.55, legH: 0.16, headR: 0.2, bodyR: [0.37, 0.26, 0.24], span: 0.72, tailLength: 0.36, size: 11, color: '#3a6ac8', breast: '#d8783a', head: '#3a6ac8' },
       desc: 'Sky-blue on top, rusty below. Hunts insects in open meadows and nests in tree holes and nest boxes.',
       hint: 'Open meadow full of insects, with a nest box or dead tree nearby.' });
   }
@@ -94,7 +94,7 @@ export default function buildAtlantaAnimals(def) {
       speed: 2.6, hr: 10, max: 16, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [4, 5], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, (g.meadowTiles || 0) / 70),
-      sprite: { kind: 'songbird', size: 10, color: '#92904e', breast: '#c8bd72', head: '#a49c58', flight: '#2a2a1a', tail: '#2a2a1a',
+      sprite: { kind: 'songbird', billShape: 'cone', posture: 0.35, legH: 0.15, headR: 0.19, bodyR: [0.34, 0.24, 0.22], forkTail: true, tailLength: 0.38, size: 10, color: '#92904e', breast: '#c8bd72', head: '#a49c58', flight: '#2a2a1a', tail: '#2a2a1a',
         male: { color: '#e8c828', breast: '#f0d030', head: '#e8c828', cap: '#1a1a14' }, maleName: 'adult male',
         breedingPlumage: [3, 4, 5, 6, 7, 8], winter: { color: '#9a9178', breast: '#c4b99a', head: '#a89c80', cap: null } },
       desc: 'Waits until late summer to nest, when the coneflowers and thistles go to seed, and lines the nest with the fluff.',
@@ -107,7 +107,7 @@ export default function buildAtlantaAnimals(def) {
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * Math.min(1, W.insects[i] * 1.4)),
       // one brood of chickadees needs 6,000 to 9,000 caterpillars: that means native trees, mostly oaks
       req: g => Math.min(1, stat(g, 'caterpillarTrees') / 18),
-      sprite: { kind: 'songbird', size: 9, color: '#7a8088', breast: '#ece6da', head: '#1a1a1a', face: '#f4f2ee' },
+      sprite: { kind: 'songbird', billShape: 'tiny', posture: 0.4, legH: 0.17, headR: 0.23, bodyR: [0.34, 0.27, 0.25], tailLength: 0.5, tailWidth: 0.13, size: 9, color: '#7a8088', breast: '#ece6da', head: '#1a1a1a', cheek: '#f4f2ee' },
       desc: 'Raising one brood takes thousands of caterpillars, and caterpillars need native trees. A yard of Bradford pears and crepe myrtles can\'t feed a single nest.',
       hint: 'Native trees full of caterpillars, above all oaks and black cherry.' });
   }
@@ -128,7 +128,7 @@ export default function buildAtlantaAnimals(def) {
       prey: ['chipmunk', 'toad', 'peeper'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * net(W, i, 60),
       req: g => Math.min(1, stat(g, 'canopyLargest') / 110),
-      sprite: { kind: 'owl', barred: true, size: 20, color: '#8a7658', breast: '#e0d4ba', head: '#8a7658' },
+      sprite: { kind: 'owl', barred: true, size: 20, color: '#8a7658', breast: '#e0d4ba', head: '#8a7658', bill: '#e2cf7a' },
       desc: '"Who cooks for you, who cooks for you-all?" The owl of Southern river swamps. Needs a big, connected canopy with old trees to nest in.',
       hint: 'A large, unbroken canopy near water.' });
   }
@@ -138,7 +138,7 @@ export default function buildAtlantaAnimals(def) {
       speed: 3, hr: 120, max: 2, sources: ['S', 'N'], mig: 0.3, breed: [1], litter: [1, 3], life: 10,
       prey: ['chipmunk', 'toad', 'ratsnake', 'anole'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
-      sprite: { kind: 'raptor', size: 22, color: '#7a4a2a', breast: '#c8743a', head: '#6a4228', tail: '#2a2622' },
+      sprite: { kind: 'raptor', posture: 0.6, legH: 0.2, headR: 0.15, bodyR: [0.47, 0.24, 0.22], tailLength: 0.5, size: 22, color: '#7a4a2a', breast: '#c8743a', head: '#6a4228', tail: '#2a2622' },
       desc: 'A loud woodland hawk of creeks and floodplains. It hunts frogs, snakes and chipmunks from a perch under the canopy.',
       hint: 'Woods along water with frogs, snakes and chipmunks to hunt.' });
   }
@@ -226,7 +226,7 @@ export default function buildAtlantaAnimals(def) {
       speed: 1.8, hr: 140, max: 3, sources: ['N', 'S'], mig: 0.3, breed: [1], litter: [2, 4], life: 7,
       prey: ['cottontail', 'chipmunk'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 3, 0.4),
-      sprite: { kind: 'canine', len: 26, h: 11, leg: 9, color: '#8a8a88', belly: '#f0ece2', dark: '#b8683a', fox: true },
+      sprite: { kind: 'canine', len: 26, h: 11, leg: 9, color: '#8a8a88', belly: '#f0ece2', dark: '#b8683a', fox: true, depth: 0.94 },
       desc: 'The only fox that climbs trees. It hunts rabbits and chipmunks along wooded edges.',
       hint: 'Brushy woods with rabbits and chipmunks to hunt.' });
   }
@@ -268,7 +268,10 @@ export default function buildAtlantaAnimals(def) {
     def({ key: 'anole', name: 'Green anole', sci: 'Anolis carolinensis', group: 'Reptiles & amphibians', move: 'ground',
       speed: 0.9, hr: 3, max: 30, sources: ['N', 'E', 'S', 'W'], mig: 0.4, breed: [2, 3, 4], litter: [1, 2], life: 4, mature: 0.4,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
-      sprite: { kind: 'monitor', lizard: 'anole', size: 9, color: '#5ab040', belly: '#c8e0a0' },
+      sprite: { kind: 'monitor', lizard: 'anole', size: 9, color: '#5ab040', belly: '#c8e0a0',
+        // (drawing only, render3d/lizard-mood.js: brown in the cold months (0 = March), on some days in the
+        // cool ones and in a little shade, or scared; adult males flash the dewlap in the breeding months)
+        colorChange: { brown: { color: '#6b5636', belly: '#c0b090' }, cold: [9, 10, 11], cool: [0, 7, 8], shade: 0.12, display: [1, 2, 3, 4, 5], every: 14, bout: 3 } },
       desc: 'Georgia\'s little native lizard. It changes from green to brown and flashes a pink throat fan to show off.',
       hint: 'Sunny shrubs and garden beds full of insects.' });
   }
@@ -342,7 +345,7 @@ export default function buildAtlantaAnimals(def) {
       breed: [1], litter: [1, 2], life: 8,
       prey: ['cottontail', 'chipmunk'], preyPer: 12,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c' },
+      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86 },
       desc: 'An adaptable hunter that follows wooded corridors through the suburbs. Rabbits and small mammals support just a few residents.',
       hint: 'Connected meadow and brushy woodland with plenty of rabbits and chipmunks.' });
   }

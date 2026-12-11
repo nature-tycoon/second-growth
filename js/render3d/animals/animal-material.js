@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
+import { ROAR_TILT } from '../howler-roar.js';
 import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
 import { LIE, COCK, FOLD_UP, FOLD_BACK } from './lie-pose.js';
 
@@ -79,9 +80,32 @@ const COAT_GLSL = `
   // the cell grid round a body's axis: along it (cells of A.z) and round it (A.w per radian)
   vec2 coatAround(vec3 p, vec4 A) { return vec2(p.x / A.z, atan(p.z, p.y - A.x) * A.w); }
   // leopard and ocelot: rings broken into a few blotches round a warmer centre, under the belly line
-  // (A: axis height, body depth, cell, cells per radian; B.x: ring width)
+  // (A: axis height, body depth, cell, cells per radian; B.x: ring width; B.y 1: the ocelot's chains)
   vec3 coatRosettes(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
-    vec2 g = coatAround(p, A), cell, dv = coatJitter(g, 0.3, cell);
+    vec2 g = coatAround(p, A), cell, dv;
+    if (B.y > 0.5) {
+      // ocelot: rows of long open links along the flanks, black-rimmed round a darker tawny middle and
+      // joined end to end into chains (a missing link breaks one), pale lanes between the rows; two broken
+      // dark lines along the spine; solid spots on the pale belly. Soft edges: fur, not paint.
+      float y = (p.y - A.x) / A.y, a = atan(p.z, p.y - A.x), flank = smoothstep(-0.66, -0.5, y);
+      // (each link kept inside its own cell, so no neighbour's edge cuts it; ends: none round the end caps,
+      // where the rows all meet)
+      vec2 h = vec2(g.x + floor(g.y) * 0.5, g.y);
+      cell = floor(h); dv = h - cell - 0.5; dv.y -= (coatHash(vec3(cell, 2.0)) - 0.5) * 0.14; // (jittered up and down only: each link spans its cell's length)
+      float id = coatHash(vec3(cell, 3.0)), ang = atan(dv.y, dv.x), ends = smoothstep(0.9, 0.78, u.x) * smoothstep(-0.97, -0.86, u.x);
+      float link = step(0.14, id) * smoothstep(0.24, 0.4, abs(a)) * ends;
+      float d = length(vec2(dv.x * 0.6, dv.y * 0.9)) / (1.0 + sin(ang * 4.0 + id * 9.0) * 0.07 + sin(ang * 7.0 + id * 3.0) * 0.04);
+      float outer = 0.25 + id * 0.04, inner = outer - B.x * (0.85 + id * 0.3), w = fwidth(d) + 0.025;
+      float open = step(0.55, coatHash(vec3(cell, 8.0))) * (1.0 - smoothstep(-0.5, -0.2, sin(ang * 2.0 + id * 11.0)));
+      float body = smoothstep(outer + w, outer - w, d) * (1.0 - open), core = smoothstep(inner + w, inner - w, d);
+      float spine = (1.0 - smoothstep(0.05, 0.09, abs(abs(a) - 0.17))) * smoothstep(-0.5, -0.2, sin(g.x * 2.4 + step(0.0, a) * 1.9));
+      vec2 bc, bg = vec2(p.x, p.z) / (A.y * 0.36);
+      float bd = length(coatJitter(bg, 0.5, bc)), spot = smoothstep(0.24, 0.16, bd) * step(0.2, coatHash(vec3(bc, 7.0))) * (1.0 - flank) * smoothstep(-1.3, -0.95, y);
+      float detail = coatDetail(g.x);
+      float ring = mix(0.26, max(max(max(body - core, 0.0) * link * flank, spine * flank * ends), spot * ends), detail), fill = mix(0.12, core * link * flank, detail);
+      return mix(mix(base, mid, fill), dark, ring);
+    }
+    dv = coatJitter(g, 0.3, cell);
     float id = coatHash(vec3(cell, 3.0)), angle = atan(dv.y, dv.x), d = length(dv) / (1.0 + sin(angle * 5.0 + id * 8.0) * 0.16);
     float outer = 0.3 + id * 0.06, inner = outer - B.x, broken = smoothstep(-0.35, -0.15, sin(angle * 4.0 + id * 11.0));
     float detail = coatDetail(g.x), body = smoothstep(-0.6, -0.5, (p.y - A.x) / A.y);
@@ -110,11 +134,33 @@ const COAT_GLSL = `
     float line = B.w > 0.0 ? coatIn(abs(y - B.z), B.w) * smoothstep(0.55, 0.3, abs(u.x + 0.05)) * smoothstep(0.0, 0.3, abs(p.z) / A.y) : 0.0;
     return mix(base, dark, max(spot, line));
   }
+  // a soft stroke from a to b (x, y side on), w half wide at a thinning to 0.55 w at b, fading out at b
+  float coatStroke(vec2 q, vec2 a, vec2 b, float w) {
+    vec2 ab = b - a; float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0), d = length(q - a - ab * t), ww = w * (1.0 - 0.45 * t), e = fwidth(d) + w * 0.35;
+    return (1.0 - smoothstep(ww - e, ww + e, d)) * (1.0 - smoothstep(0.8, 1.0, t)) * smoothstep(0.0, 0.08, t);
+  }
   // small solid spots scattered in 3D (heads and legs): the surface cuts spheres of varied depth (A: cell size)
+  // (B.x 1: an ocelot's head, A.yzw its centre x, y and the body depth H: spots on the crown and the back
+  // of the cheeks only, two black stripes back across each cheek from the eye, lines from the inner
+  // corners of the eyes up over the forehead and the crown, a pair outside them from above the eyes;
+  // places in H, feline's head and eyes for a spotted cat; B.yz the eye's place in H ahead of and above the centre,
+  // B.w how much narrower the head is than the one the marks were placed on, model-pass-2 s4's OCELOT_HEAD)
   vec3 coatSpots(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
     vec3 g = p / A.x, cell = floor(g);
     float d = length(g - cell - 0.5 - (vec3(coatHash(cell), coatHash(cell.yzx + 4.0), coatHash(cell.zxy + 9.0)) - 0.5) * 0.3);
-    return mix(base, dark, mix(0.12, coatIn(d, 0.36), coatDetail(g.x)));
+    float spot = mix(0.12, coatIn(d, 0.36), coatDetail(g.x));
+    if (B.x > 0.5) {
+      vec3 q = vec3(p.x - A.y, p.y - A.z, abs(p.z) * max(B.w, 1.0)) / A.w;
+      vec2 e = B.y > 0.0 ? B.yz : vec2(0.151, 0.092); float er = 0.045;
+      float side = smoothstep(0.12, 0.17, q.z), f = smoothstep(e.x + 1.6 * er, -0.29, q.x), up = smoothstep(e.y - 0.4 * er, e.y + 0.6 * er, q.y);
+      float m = side * max(coatStroke(q.xy, e + vec2(-1.1, -0.1) * er, vec2(-0.2, -0.04), 0.55 * er), coatStroke(q.xy, e + vec2(-0.4, -1.9) * er, vec2(-0.165, -0.22), 0.52 * er));
+      float lw = 0.034, zIn = 0.13 - 0.062 * f, zOut = 0.218 - 0.062 * f;
+      m = max(m, up * smoothstep(e.x + 3.8 * er, e.x + 2.8 * er, q.x) * (1.0 - smoothstep(lw * 0.35, lw * 0.6, abs(q.z - zIn))));
+      m = max(m, up * smoothstep(e.y + 0.6 * er, e.y + 1.4 * er, q.y) * smoothstep(e.x, e.x - 0.8 * er, q.x) * (1.0 - smoothstep(lw * 0.35, lw * 0.6, abs(q.z - zOut))));
+      spot *= smoothstep(e.x - 0.6 * er, e.x - 1.6 * er, q.x) * smoothstep(-0.3, -0.22, q.x) * 0.9;
+      return mix(base, dark, max(spot, m * 0.9));
+    }
+    return mix(base, dark, spot);
   }
   // clouded leopard: black-rimmed blotches with darker fills between pale lanes, a few spots on the belly (A: cell size)
   vec3 coatClouds(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
@@ -175,8 +221,18 @@ const COAT_GLSL = `
   // rings along a tail (or a tube, or across a sphere: u.x runs -1..1 along it) (A: rings along it,
   // their half width, its growth along it, where they start; B: where they end, where a solid
   // tip starts, and up to where along it they skip the underside below u.y = B.z)
+  // (A.x below 0: a spotted cat's tail, -A.x rows of spots round it that join into rings by A.w along it,
+  // a jaguar's, leopard's or ocelot's: four spots a row, each row turned its own way, a few missing near the root)
   vec3 coatRings(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
-    float t = u.x * 0.5 + 0.5, q = t * A.x, w = A.y + t * A.z;
+    float t = u.x * 0.5 + 0.5, q = t * abs(A.x), w = A.y + t * A.z;
+    if (A.x < 0.0) {
+      float row = floor(q), ar = (atan(u.z, u.y) / 6.2832 + 0.5) * 4.0 + coatHash(vec3(row, 3.0, 7.0));
+      float join = smoothstep(A.w - 0.25, A.w, t), arc = mix(0.26, 0.95, join);
+      vec2 d = vec2(abs(fract(q) - 0.5) / w, abs(fract(ar) - 0.5) / arc);
+      float spot = coatIn(max(d.x, d.y) * 0.5 + length(d) * 0.5, 1.0) * max(join, step(0.2, coatHash(vec3(row, floor(ar), 5.0))));
+      spot = mix(w * (0.4 + 0.6 * join), spot, coatDetail(q)) * coatIn(t, B.x) * max(coatOver(u.y, B.z), step(B.w, t));
+      return mix(base, dark, max(spot, coatOver(t, B.y)));
+    }
     float ring = mix(2.0 * w, coatIn(abs(fract(q) - 0.5), w), coatDetail(q)) * coatOver(t, A.w) * coatIn(t, B.x);
     ring *= max(coatOver(u.y, B.z), step(B.w, t));
     return mix(base, dark, max(ring, coatOver(t, B.y)));
@@ -197,15 +253,27 @@ const COAT_GLSL = `
     float band = coatOver(y, B.x) * coatIn(y, B.y) * coatOver(x, B.z) * coatIn(x, B.w);
     return mix(mix(base, mid, coatIn(y, B.x) * body), dark, band);
   }
-  // a monitor lizard: pale bands across the back and pale spots over the top, in model space so they
-  // run on from body to neck, tail and legs, over a pale belly (u.y, each part's own up) (A: band
-  // spacing, spot cell, 1 for no bands (the legs); dark: the pale marks, mid: the belly)
+  // a lizard (model-pass s7), in model space so the marks run on from body to neck, tail and legs, over a
+  // pale belly (u.y, each part's own up). A: band spacing, spot cell, 1 on the legs (spots only, no
+  // bands round them), where the head's fine specks begin. B.x the pattern: 0 rows of pale spots across the back with a few scattered (the
+  // Nile monitor), 1 rows of pale eye-rings (the water monitor), each with solid pale bands on the tail
+  // (behind B.y); 2 soft dark bands behind B.y (the spiny-tailed iguana's from the shoulders, the green iguana's on its tail), B.z how dark. dark: the marks, mid: the belly.
   vec3 coatMonitor(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
-    float q = p.x / A.x + sin(p.z / A.x * 2.0) * 0.12, band = mix(0.2, coatIn(abs(fract(q) - 0.5), 0.1), coatDetail(q)) * coatOver(u.y, -0.3) * (1.0 - A.z);
-    vec3 g = p / A.y, cell = floor(g);
-    float d = length(g - cell - 0.5 - (vec3(coatHash(cell), coatHash(cell.yzx + 4.0), coatHash(cell.zxy + 9.0)) - 0.5) * 0.4);
-    float spot = mix(0.08, coatIn(d, 0.3) * step(0.45, coatHash(cell * 1.7)), coatDetail(g.x)) * coatOver(u.y, 0.1);
-    return mix(mix(base, dark, max(band, spot)), mid, coatIn(u.y, -0.5));
+    float q = p.x / A.x + sin(p.z / A.x * 2.0) * 0.12, row = abs(fract(q) - 0.5), legs = A.z;
+    float tail = smoothstep(B.y + A.x * 0.3, B.y - A.x * 0.3, p.x), back = coatOver(u.y, -0.3), mark;
+    if (B.x > 1.5) {
+      float band = 1.0 - smoothstep(0.12, 0.24, row);
+      mark = mix(0.3, band, coatDetail(q)) * coatOver(u.y, -0.45) * (1.0 - legs) * tail * B.z;
+    } else {
+      vec3 g = p / A.y, cell = floor(g);
+      float d = length(g - cell - 0.5 - (vec3(coatHash(cell), coatHash(cell.yzx + 4.0), coatHash(cell.zxy + 9.0)) - 0.5) * 0.3), h = coatHash(cell * 1.7);
+      float spot = coatIn(d, 0.32), ring = spot - coatIn(d, 0.17);
+      float rows = coatIn(row, 0.26) * (B.x > 0.5 ? ring : spot) * step(0.2, h) + spot * step(0.72, h) * (1.0 - B.x);
+      float body = mix(rows, coatIn(row, 0.1), tail) * (1.0 - legs) + spot * step(0.5, h) * legs;
+      body = mix(body, coatIn(d, 0.16) * step(0.35, h), smoothstep(A.w - A.x * 0.15, A.w + A.x * 0.15, p.x)); // (the head ahead of A.w: fine pale specks)
+      mark = mix(0.15, body, coatDetail(g.x)) * back;
+    }
+    return mix(mix(base, dark, mark), mid, coatIn(u.y, -0.5));
   }
   // snakes (A.x: which; A.yzw: the belly; B.xyz: the back; mid: the light markings): the garter
   // snake's stripes and red checks (0), the python's net (1), the boa's saddles (2), the rat snake's
@@ -258,8 +326,25 @@ const COAT_GLSL = `
     float bar = mix(acos(A.w) / 3.14159, coatOver(sin(q), A.w), coatDetail(q / 6.283));
     return mix(base, dark, bar * B.x * coatOver(u.y, B.y));
   }
-  // a barred owl's front: bars across the upper breast, streaks down the belly
+  // a barred owl's front: bars across the upper breast, streaks down the belly (A.x 0: a level
+  // songbird's, a cuckoo's bars; A.x 1: an upright owl's body, whose u.x runs up it and u.y < 0 is
+  // its breast: a collar of brown bars round the neck and upper breast, long broken brown streaks
+  // spaced down the pale belly, and pale bars across the brown back, in mid)
   vec3 coatBarred(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
+    if (A.x > 0.5) {
+      float qc = u.x * 56.0, collar = smoothstep(0.22, 0.34, u.x);
+      float bars = collar * mix(0.36, smoothstep(0.15, 0.6, sin(qc)), coatDetail(qc / 6.283));
+      float qs = u.z * 8.0, lane = floor(qs + 0.5), off = coatHash(vec3(lane, 2.0, 5.0));
+      float run = fract(u.x * 1.6 + off), taper = sin(run * 3.14159) * step(run, 0.999);
+      float streak = mix(0.25, 1.0 - smoothstep(0.1, 0.19, abs(qs - lane) / max(taper, 0.05)), coatDetail(qs / 6.283)) * step(0.25, off);
+      float belly = (1.0 - collar) * smoothstep(0.2, -0.1, u.y) * smoothstep(-0.85, -0.6, u.x);
+      // (the back: rows of soft pale spots, each row offset half a spot from the next)
+      vec2 gb = vec2(u.x * 7.0, 0.0); gb.y = u.z * 4.5 + floor(gb.x) * 0.5;
+      vec2 fb = (fract(gb) - 0.5) * vec2(1.5, 0.8); float db = length(fb), eb = fwidth(db) + 0.04;
+      float back = smoothstep(-0.05, 0.3, u.y) * (1.0 - collar * 0.6);
+      float pale = back * mix(0.15, 1.0 - smoothstep(0.24 - eb, 0.24 + eb, db), coatDetail(gb.x));
+      return mix(mix(base, dark, max(bars, streak * belly)), mid, pale * 0.55);
+    }
     float q = u.y > -0.12 ? u.y * 24.0 : u.z * 25.0;
     float bar = mix(0.39, coatOver(sin(q), 0.35), coatDetail(q / 6.283));
     return mix(base, dark, bar * coatOver(u.x, 0.05) * coatIn(u.y, 0.35));
@@ -318,16 +403,39 @@ const COAT_GLSL = `
     return mix(mix(mix(base, mid, B.z + 0.5 * B.x), dark, A.w * 1.5), mix(plate, dark, coatIn(c.x, A.w)), detail); // (too small to draw: the plates' average tone)
   }
   // fish, by u (u.x -1 tail .. 1 nose, u.yz round the body; A.x: which): 0 spots in dark (A.y: 1 for a
-  // coho's, evenly spread), 2 a clownfish's bands (mid, edged in dark), 3 the humphead's squiggles on
+  // coho's, evenly spread; 2 a sea trout's round dots, most above the lateral line), 2 a clownfish's bands (mid, edged in dark), 3 the humphead's squiggles on
   // its face (mid), 4 the blue tang's palette (dark), 5 a stripe along the flank (dark; A.y: 0 a bass's
   // ragged band, 1 a thin line, 2 widening toward the tail), 6 the hawkfish's checks (mid), 7 the
-  // parrotfish's scales edged in mid, 8 a blacktip's pale flank band (mid). (Flank bars: coatBars.)
+  // parrotfish's scales edged in mid, 8 a blacktip's pale flank band (mid), 9 a pangolin's armour (below). (Flank bars: coatBars.)
   vec3 coatFish(vec3 u, vec3 p, vec3 base, vec4 A, vec4 B, vec3 dark, vec3 mid) {
     float t = (1.0 - u.x) * 0.5, ang = atan(u.z, u.y), a = abs(ang), kind = A.x;
+    if (kind > 8.5) {
+      // a pangolin's scales (model-pass-2 s6): staggered rows of broad plates, each row's free rear
+      // edges lying over the row behind. u.x counts rows back from the nose (tube's along), A.y plates
+      // per radian round (a whole number round the body, so the rows meet underneath). The top plate is
+      // the frontmost one covering the point; it brightens toward its free edge, which is pale (mid), and
+      // the plate ahead casts a dark line just behind its edge (dark). Too small to draw: their average.
+      float sx = u.x, sa = ang * A.y, f = floor(sx), lx = 0.5, d = 1.0, id = 0.5, r = f;
+      for (int k = 0; k < 2; k++) {
+        float q = f + float(k), off = mod(q, 2.0) * 0.5, j = floor(sa - off + 0.5);
+        float dd = length(vec2((sx - q) / 0.85, (sa - off - j) / 0.6));
+        if (dd < 1.0) { r = q; d = dd; lx = (sx - q) / 0.85; id = coatHash(vec3(q, j, 5.0)); break; }
+      }
+      float po = mod(r - 1.0, 2.0) * 0.5, pj = floor(sa - po + 0.5), dp = length(vec2((sx - r + 1.0) / 0.85, (sa - po - pj) / 0.6));
+      vec3 plate = base * (0.74 + 0.36 * smoothstep(-0.7, 0.85, lx)) * (0.88 + 0.24 * id);
+      plate = mix(plate, mid, 0.32 * smoothstep(0.72, 0.97, d) * smoothstep(0.05, 0.45, lx));
+      plate = mix(plate, dark, 0.6 * (1.0 - smoothstep(1.0, 1.16, dp)));
+      return mix(base * 0.86, plate, coatDetail(sx) * coatDetail(sa));
+    }
     if (kind < 0.5) {
       vec2 g = vec2(u.x * 13.0, ang * 3.2), cell = floor(g);
       float dens = A.y > 0.5 ? 0.95 : 0.96 - t * 0.1, on = step((dens - 0.86) * 7.0, coatHash(vec3(cell, 7.0)));
       vec2 d = g - cell - 0.5 - (vec2(coatHash(vec3(cell, 1.0)), coatHash(vec3(cell, 2.0))) - 0.5) * 0.5;
+      if (A.y > 1.5) { // a sea trout's (model-pass-3 s5, Cole: "no X's at all; real sea trout have dots"): round
+        // black dots, many over the back and upper flank, thinning out just below the lateral line, none on the belly
+        float many = mix(0.1, 0.55, smoothstep(-0.3, 0.15, u.y)), spot = step(1.0 - many, coatHash(vec3(cell, 7.0)));
+        return mix(base, dark, mix(0.07, coatIn(length(vec2(d.x, d.y * 0.85)), 0.19) * spot, coatDetail(g.x)) * coatOver(u.y, -0.42));
+      }
       return mix(base, dark, mix(0.08, coatIn(length(vec2(d.x, d.y * 0.8)), 0.2) * on, coatDetail(g.x)) * coatOver(u.y, -0.35));
     }
     if (kind < 2.5) {
@@ -404,13 +512,13 @@ export function faunaMaterial(motion) {
   const u = {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
-    uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uFlap: { value: motion.flap },
+    uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uTailFlag: { value: motion.tailFlag ?? 0 }, uFlap: { value: motion.flap },
     uHead: { value: motion.head ?? 0.9 },
     uDipA: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.base, ...motion.dip.poll] : [0, 0, 0, 0])) },
     uDipB: { value: new THREE.Vector4(...(motion.dip ? [motion.dip.turn, motion.dip.tuck, motion.dip.stretch, motion.dip.band] : [0, 0, 0, 0])) },
     uDipC: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.split, motion.dip.top, motion.dip.pitch] : [0, 0, 0, 0])) },
     uDipD: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.hip, SPLAY, DIP_STRIDE] : [0, 0, 0, 0])) }, uWave: { value: motion.wave }, uWaveK: { value: motion.waveK }, uWaveHead: { value: motion.waveHead }, uWaveLen: { value: motion.waveLen },
-    uVerticalWave: { value: motion.verticalWave ?? 0 }, uWaveMin: { value: motion.waveMin ?? 0.25 }, uWavePow: { value: motion.wavePow ?? 1 }, uWaveRest: { value: motion.waveRest ?? .35 }, uTongue: { value: motion.tongue ?? 0 }, uBend: { value: motion.bend ?? 0 },
+    uVerticalWave: { value: motion.verticalWave ?? 0 }, uWaveMin: { value: motion.waveMin ?? 0.25 }, uWavePow: { value: motion.wavePow ?? 1 }, uWaveRest: { value: motion.waveRest ?? .35 }, uTongue: { value: motion.tongue ?? 0 }, uTongueNod: { value: new THREE.Vector4(...(motion.tongueNod ? [...motion.tongueNod, 1] : [0, 0, 0, 0])) }, uBend: { value: motion.bend ?? 0 },
     uSlither: { value: motion.slither?.amp ?? 0 }, uSlitherLen: { value: motion.slither?.len ?? 1 }, uSlitherNose: { value: motion.slither?.nose ?? 0 }, uSlitherBody: { value: motion.slither?.body ?? 1 },
     uFur: { value: motion.fur ?? 1 }, uSkyRim: skyRim,
     // (a bird afloat: the point on its waterline it turns about, actors-fly.js dabblePose)
@@ -446,7 +554,8 @@ export function faunaMaterial(motion) {
       ${motion.canopyFeet ? 'attribute vec4 aGripA; attribute vec4 aGripB; attribute vec4 aGripC;' : ''}
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
       uniform vec4 uDipA, uDipB, uDipC, uDipD; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll, the withers' height, the forehand's pitch; the hind hips, the forelegs' splay. neck-dip.js)
-      uniform float uPrimate, uLength, uLeg, uBob, uTail, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
+      uniform vec4 uTongueNod;
+      uniform float uPrimate, uLength, uLeg, uBob, uTail, uTailFlag, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
       vec3 rotZ(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z); }
@@ -731,6 +840,10 @@ export function faunaMaterial(motion) {
         } else if (tail) {
           // (lying down, the tail laid back along the ground rather than hanging into it: lie-pose.js)
           if (lieH > 0.0) { float lay = -0.35 * lieH, side = 0.5 * lieH; p = aPivot + (p - aPivot) * (1.0 - 0.4 * lieH); p = rotZ(p, aPivot, lay); n = rotZ(n, zero, lay); p = rotY(p, aPivot, side); n = rotY(n, zero, side); } // (shortened: the rest of it curled on the ground)
+          // (a warthog's tail: hanging at rest and walking, up as a flag at a run, gait over a walk's 1:
+          // bent at its root, where it leaves the rump, the root inside the body staying put. uTailFlag the
+          // angle; 0 for every other animal, so no new program)
+          if (uTailFlag > 0.0) { float up = uTailFlag * smoothstep(1.08, 1.3, gait) * smoothstep(-0.01 * uLength, 0.03 * uLength, aPivot.y - p.y); p = rotZ(p, aPivot, -up); n = rotZ(n, zero, -up); }
           float sway = sin(ph * 0.5 + 1.3) * uTail * (0.35 + gait);
           if (uWave > 0.0) {
             // A swimmer's tail rides the body's wave (begin_vertex): it turns with the body's slope at
@@ -748,6 +861,8 @@ export function faunaMaterial(motion) {
         } else if (aPart > 8.5 && uTongue > 0.5) {
           float flick = smoothstep(0.91, 0.99, sin(ph * 0.31));
           p = aPivot + (p - aPivot) * flick;
+          // (a lizard's tongue rides the head's nod about the neck, uTongueNod.xyz; a snake's, w 0, doesn't nod)
+          if (uTongueNod.w > 0.5) { float tg = aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w, tn = -min(tg, 1.0) * uHead; p = rotZ(p, uTongueNod.xyz, tn); n = rotZ(n, zero, tn); }
         } else if (aPart > 7.5) {
           ${motion.billSweep ? 'float sweep = sin(ph * 1.6) * max(0.0, aAnim.w) * .45; p = rotY(p, aPivot, sweep); n = rotY(n, zero, sweep);' : ''}
           // (the turn fades out behind the pivot, so the neck's root, back in the shoulders, stays put
@@ -762,6 +877,11 @@ export function faunaMaterial(motion) {
             // (the skull, model-core SKULL_Z: ears, antlers, horns, the whole head turn as one; only the neck fades.
             // Faded, a rabbit's ears laid back behind the pivot stayed up while its face went down: Cole 2026-12-06)
             float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * (aPivot.z > 0.5 ? 1.0 : smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x));
+            ${motion.canopyFeet ? `// (a howler's dawn roar, howler-roar.js: on a branch the slot below -1 carries -(1 + r); the head goes back
+            // and the open mouth, the tongue slot, grows from its centre (aExt), shrunk to nothing the rest of the time)
+            float roar = clamp(-g - 1.0, 0.0, 1.0);
+            if (aPart > 8.5) p = aExt + (p - aExt) * roar;
+            nod += ${ROAR_TILT.toFixed(2)} * roar * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);` : ''}
             p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
           }
         }

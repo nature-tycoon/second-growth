@@ -825,10 +825,12 @@ export class UI {
     const ageY = lifeAge(a) / 120;
     const status = this.agentStatus(a, def);
     const ageTxt = ageY < 1 ? `${Math.max(1, Math.round(ageY * 12))} months` : `${ageY.toFixed(1)} years`;
+    // (translated one by one: joined to the status they'd be a whole string no dictionary holds)
+    const tags = [a.spawner && 'spawning run', a.juvenile && 'juvenile', isMaleVariant(def, a) && (def.sprite.maleName || 'adult male')].filter(Boolean).map(t => ` (${tr(t)})`).join('');
     return `<button class="close">×</button>
       <div class="animal-hero"><img src="${animalThumb(def.key, this.game.catalog, isMaleVariant(def, a))}"><div><h3>${def.name}</h3><div class="small"><i>${def.sci}</i></div></div></div>
       <div class="info-actions"><button type="button" class="primary" data-watch title="Watch this animal: the camera follows it, at watch pace">${PILL.watch}Watch</button><button type="button" class="${this.habitatShown(def.index) ? 'on' : ''}" data-overlay="${def.index}" aria-pressed="${this.habitatShown(def.index)}" title="${this.habitatShown(def.index) ? 'Hide its habitat on the map' : 'Show where its habitat is on the map'}">${PILL.habitat}${this.habitatShown(def.index) ? 'Hide habitat' : 'Habitat'}</button>${st.pop > 1 ? `<button type="button" data-next="${def.key}" title="Jump to another ${def.name.toLowerCase()}">${PILL.next}Find next</button>` : ''}<button type="button" data-guide="${def.key}" title="Open the field guide">${PILL.guide}Guide</button></div>
-      <div class="kv"><span class="k">Status</span><span>${status}${a.spawner ? ' (spawning run)' : ''}${a.juvenile ? ' (juvenile)' : ''}${isMaleVariant(def, a) ? ` (${def.sprite.maleName || 'adult male'})` : ''}</span>
+      <div class="kv"><span class="k">Status</span><span>${tr(status)}${tags}</span>
       <span class="k">Age</span><span>${ageTxt}</span>
       <span class="k">Population</span><span>${st.pop} here · room for ${Math.floor(st.K)}</span></div>
       <p class="info-desc">${def.desc}</p>

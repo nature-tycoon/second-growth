@@ -41,7 +41,7 @@ export default function buildReefAnimals(def) {
     speed: 0.8, hr: 5, max: 30, minK: 2, groupSize: [2, 5], sources: ['E', 'W'], mig: 0.4, breed: [8, 9, 10], litter: [2, 4], life: 10, mature: 1,
     suit: (W, i) => Math.max(reef[W.habitat[i]] * (0.6 + 0.4 * coral(W, i)), has(W, i, 'ground', 'halimeda') ? 0.7 : 0), // (it grazes Halimeda too)
     req: g => Math.min(1, g.forestTiles / 120),
-    sprite: { kind: 'fish', size: 9, back: '#2450d0', flank: '#3060e0', belly: '#4a7ae8', finColor: '#1c2c8a', tailColor: '#f0cc20', palette: '#141830', spiny: true, longAnal: true, tailShape: 'truncate', deep: true, short: true, swim: 0.35, show: 3.91 },
+    sprite: { kind: 'fish', size: 9, back: '#2450d0', flank: '#3060e0', belly: '#4a7ae8', finColor: '#1c2c8a', tailColor: '#f0cc20', palette: '#141830', finEdge: '#10122a', spiny: true, longAnal: true, tailShape: 'truncate', deep: true, short: true, swim: 0.35, show: 3.91 },
     desc: 'Royal blue with a lemon-yellow tail. Surgeonfish like this one graze algae off the reef all day, keeping it clear for young corals.',
     hint: 'Living coral reef.' });
   def({ key: 'parrotfish', reef: true, name: 'Steephead parrotfish', sci: 'Chlorurus microrhinos', group: 'Fish', move: 'ground',
@@ -145,7 +145,7 @@ export default function buildReefAnimals(def) {
   def({ key: 'noddy', groundFeed: false, flightBout: 'aerial', fishes: 'dip', name: 'Black noddy', sci: 'Anous minutus', group: 'Seabirds', move: 'fly',
     speed: 2.6, hr: 30, max: 40, minK: 4, groupSize: [4, 8], sources: ['N', 'E'], mig: 0.6, breed: [7, 8, 9], litter: [1, 1], life: 18, mature: 2,
     suit: (W, i) => (W.tree[i] === W.catalog.plant.pisonia?.id && W.treeG[i] > 0.45 ? 1 : 0),
-    sprite: { kind: 'songbird', size: 12, color: '#2e2a28', breast: '#3a3430', head: '#34302c', cap: '#ecebe6', tailLength: 0.4, tailGraduation: -0.08, wingShape: 'pointed', bill: '#1a1a1a' },
+    sprite: { kind: 'songbird', billShape: 'spike', beak: 0.3, posture: 0.15, legH: 0.1, bodyR: [0.45, 0.22, 0.21], span: 0.95, wingRest: 1.1, size: 12, color: '#2e2a28', breast: '#3a3430', head: '#34302c', cap: '#ecebe6', tailLength: 0.4, tailGraduation: -0.08, wingShape: 'pointed', bill: '#1a1a1a' },
     desc: 'A small dark tern with a white cap. It nests by the thousand in the cay\'s pisonia trees, and its droppings feed the island and the reef around it.',
     hint: 'Pisonia trees on the cay to nest in.' });
 

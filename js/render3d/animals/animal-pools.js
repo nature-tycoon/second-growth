@@ -165,7 +165,7 @@ export class Fauna {
     this.m.compose(this.v.set(x, y, z), this.q, this.s.set(scale, scale, scale));
     p.mesh.setMatrixAt(k, this.m);
     const a = p.anim.array;
-    a[k * 4] = remains ? carcassPhase(remains) : phase; a[k * 4 + 1] = gait; a[k * 4 + 2] = fly; a[k * 4 + 3] = grips ? -1 : graze;
+    a[k * 4] = remains ? carcassPhase(remains) : phase; a[k * 4 + 1] = gait; a[k * 4 + 2] = fly; a[k * 4 + 3] = grips ? Math.min(-1, graze) : graze; // (on a branch -1 says gripping; a howler's roar rides below it: howler-roar.js)
     if (p.grips) {
       // Four xyz offsets occupy three attributes, staying within WebGL's
       // minimum attribute budget. Primates do not use the grazing slot.

@@ -22,6 +22,8 @@ const FORMS = {
   beebalm: 'crown', mimosa: 'puff', dormilona: 'puff', fireball: 'globe',
   skunk: 'spathe', heliconia: 'claw', costus: 'cone', calathea: 'spathe',
   bluelily: 'waterlily', waterlily: 'waterlily', lotus: 'waterlily', hyacinth: 'camas',
+  // (Sussex: told apart by their heads, all on the plain two-stem leaves, so no extra draw calls: flora.js STAR_LEAVES)
+  oxeye: 'daisy', fleabane: 'daisy', knapweed: 'crown', thistle: 'puff', balsam: 'trumpet', rattle: 'trumpet',
 };
 export function flowerForm(p) {
   if (!p.look.flower) return null;
@@ -36,6 +38,7 @@ const FRUITS = {
   rose: 'hips', cacao: 'pod', pricklypear: 'tuna', seagrape: 'grape', rattan: 'grape', oregongrape: 'grape',
   durian: 'spiky', terap: 'spiky', rambutan: 'hairy', mangosteen: 'capped', cempedak: 'oblong',
   petai: 'pods', jengkol: 'pods', fig: 'figs', jicaro: 'gourd', inga: 'pods', acai: 'grape',
+  elder: 'umbel', dogrose: 'hips', // (Sussex)
 };
 
 export function fruitForm(p) {
