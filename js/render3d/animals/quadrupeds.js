@@ -507,7 +507,7 @@ function sumatranElephant(m, s) {
   // rump, a plain wrist or ankle, a broad round foot flat on the ground), toenails set in its front rim
   for (const [x, side, part, zz] of [[12.4, 1, P.LEG_FL, 4.3], [12.4, -1, P.LEG_FR, 4.3], [-14.8, 1, P.LEG_BL, 4.4], [-14.8, -1, P.LEG_BR, 4.4]]) {
     const z = side * zz * W, hind = part >= P.LEG_BL, o = { part, pivot: X(x, 29, z) };
-    const f = pillarLeg(m, x * k, z * k, 29.5 * k, 20.5 * k, 4.7 * k * W, 3.75 * k * W, hind, legC, o, { thigh: 1.32, ankle: 0.97, foot: 1.08, hock: 0.3, seg: 16 });
+    const f = pillarLeg(m, x * k, z * k, 29.5 * k, 20.5 * k, 4.7 * k * W, 3.75 * k * W, hind, legC, o, { thigh: 1.25, seg: 16 });
     for (const t of hind ? [-0.5, 0, 0.5] : [-0.78, -0.26, 0.26, 0.78]) m.ell([f.foot[0] + Math.cos(t) * f.r * 0.9, f.r * 0.22, f.foot[2] + Math.sin(t) * f.r * 0.9], [f.r * 0.1, f.r * 0.15, f.r * 0.17], nail, { ...o, lo: true, rot: [0, -t, 0] });
   }
 
@@ -1996,13 +1996,13 @@ const MAMMALS = {
     // the eyes: small, low on the side of the head about halfway down it, behind the rear horn
     const eyeR = Lh * 0.038, eyeAt = at(0.44, 0.36, 0.2 - eyeR * 0.4 / Lh);
     const hR = [H * 0.24, H * 0.2, H * 0.17], hP = [eyeAt[0] - hR[0] * 0.42, eyeAt[1] - hR[1] * 0.28];
-    const nb = [L * 0.32, by + H * 0.08, 0], nh = at(0.24, 0.4), nm = [(nb[0] + nh[0]) / 2, (nb[1] + nh[1]) / 2 + H * 0.03, 0];
+    const nb = [L * 0.32, by + H * 0.08, 0], nh = at(0.24, 0.47), nm = [(nb[0] + nh[0]) / 2, (nb[1] + nh[1]) / 2 - H * 0.02, 0]; // (model-pass-3 s7: the throat's end lower and deeper, so the underside runs on from the chest along the throat into the jaw with no step down to it; the top line stays)
     return {
       H, leg, bodyLen: L, detail: true, fine: true, wide: 1.2, rumpWide: 0.26, tuck: 0.06, keel: 0.14, sag: 0.05, hip: 0.05, shoulder: 0.07, chest: 1.08, haunch: 1.04, shoulderBulk: 0.1, front: 0.48, // (the chest reaching over the forelegs, so their tops stay inside it)
-      legR0: H * 0.2, legR1: H * 0.105, straight: true, legSeg: 14, pillar: { sub: 2 }, // (pillarLeg: a heavy thigh or elbow, a plain wrist or ankle, a broad three-toed foot)
+      legR0: H * 0.2, legR1: H * 0.105, straight: true, legSeg: 14, pillar: { thigh: 1.5, side: 1.2, taper: 0.95, ankle: 1.1, foot: 1.34 }, // (pillarLeg: a heavy thigh or elbow tapering evenly to a slimmer wrist or ankle, a broad three-toed foot; legR1 is narrow, so the ankle and foot are a larger share of it)
       legColor: legC, coat: hide, neckColor: hide(solid(s.color)), // (model-pass-3 s3: these three sat inside the comment above from batch 1 on, so the hide, folds, hair and mud never drew)
       legMotion: 0.25, bobMotion: 0.018,
-      neckPath: [nb, nm, nh], neckRadii: [[H * 0.36, H * 0.3], [H * 0.34, H * 0.28], [Lh * 0.27, Lh * 0.2]], neckSub: 6, // (ending inside the head, never round it: a thick end ring stood up as a hood; its underside meets the jaw's, so the throat runs on into it)
+      neckPath: [nb, nm, nh], neckRadii: [[H * 0.36, H * 0.3], [H * 0.39, H * 0.28], [Lh * 0.33, Lh * 0.2]], neckSub: 6, // (ending inside the head, never round it: a thick end ring stood up as a hood; its underside meets the jaw's, so the throat runs on into it)
       head: hP, headR: hR, snout: H * 0.04, nose: false, horse: F, horseTip: 0.1, horseChin: 0.3, horseSquare: 2.3, headPaint: head,
       ears: 'none', eyeR, eyeOut: eyeAt[2] / hR[2], eyeColor: deerEye(), eyeFar: '#141110',
       // three blunt toes, hoof-nailed, round the front rim of the broad round foot (pillarLeg's)
@@ -2109,7 +2109,7 @@ const MAMMALS = {
     return {
       tuck: 0.1, // (a heavy body: little waist)
       H, leg, bodyLen: L, detail: true, fine: true, wide: 1.16, hip: 0.06, shoulder: 0.14, chest: 1.07, sag: 0.095,
-      legR0: H * 0.22, legR1: H * 0.16, straight: true, legSeg: 16, pillar: { sub: 2, thigh: 1.3, ankle: 0.97, foot: 1.08, hock: 0.3 }, // (pillarLeg: a thick upper leg tapering to a plain wrist and ankle, the round foot hardly broader)
+      legR0: H * 0.22, legR1: H * 0.16, straight: true, legSeg: 16, pillar: { thigh: 1.25 }, // (pillarLeg: a thick upper leg tapering evenly to a slimmer wrist and ankle over a broad round foot)
       coat: hide, legMotion: 0.22, bobMotion: 0.015,
       neckPath: [[L * 0.29, by + H * 0.16, 0], [L * 0.4, by + H * 0.24, 0], [L * 0.5, by + H * 0.26, 0]], neckRadii: [H * 0.36, H * 0.33, H * 0.3],
       head: [L * 0.51, by + H * 0.25], headR: [H * 0.36, H * 0.4, H * 0.32], snout: H * 0.1, noMuzzle: true, nose: false, eyeR: H * 0.04, eyeOut: 0.86, ears: 'none',

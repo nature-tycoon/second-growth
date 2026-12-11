@@ -807,35 +807,39 @@ function horseHead(m, f, paint, o, hd) {
   return F;
 }
 
-// A pillar leg (model-pass-3 s3; Cole: rhinos, elephants and the hippo "still have tube legs"): a heavy
-// column, broad front to back where it leaves the body (the thigh, or the upper arm and elbow), narrowing
-// steadily down the shank to a plain wrist or ankle a fifth of the way up, the round foot hardly broader,
-// flat on the ground. A hind thigh reaches back toward the buttock and its back runs down to a low hock;
-// a foreleg's elbow sits back against the chest. x, z: the leg's line; top: where it starts inside the
-// body; leg: the belly's height; r0, r1: the upper and lower leg's radii. o: thigh (the thigh's or upper
-// arm's half-length front to back, a share of r0), ankle (the waist, a share of r1), foot (the foot's
-// radius, a share of r1), wrist (the waist's height, a share of leg), hock, sub, seg, capRings. Returns the
-// foot's centre on the ground, its radius and the leg's back line at half height (for rumpEnd).
+// A pillar leg (model-pass-3 s3 and s7; Cole: rhinos, elephants and the hippo "still have tube legs", then
+// "way worse and chunky looking. They should slim to the ankle"): a straight column under the body, heavy
+// where it leaves the body (the thigh, or the upper arm and elbow, broad front to back), its radius
+// falling evenly all the way down to a clearly slimmer wrist or ankle a fifth of the way up, then
+// spreading into a broad round foot, flat on the ground. Never a thick block that steps in halfway down,
+// a swollen shank or a knee ball, and never swept back: the shank stands upright over the foot, only the
+// thigh's top reaches back into the rump inside the body. x, z: the leg's line; top: where it starts inside
+// the body; leg: the belly's height; r0, r1: the upper and lower leg's radii. o: thigh (the thigh's or
+// upper arm's half-length front to back where it leaves the body, a share of r0), ankle (the waist, a
+// share of r1), foot (the foot's radius, a share of r1), wrist (the waist's height, a share of leg), taper
+// (the fall's power: 1 even, more spends the bulk higher up), side (its width across there, a share of r0), reach (how far back of the leg line its middle sits there, a share of its half-length), hock (how far a hind shank leans back to the
+// hock; 0 upright), rings (rings from the body to the wrist), seg, sub, capRings. The rings are laid out
+// here and drawn with sub 1, so the radius falls evenly between them (tube eases between rings). Returns
+// the foot's centre on the ground, its radius and the leg's back line at half height.
 function pillarLeg(m, x, z, top, leg, r0, r1, hind, paint, lo, o = {}) {
-  const th = o.thigh ?? (hind ? 1.4 : 1.2), an = o.ankle ?? 0.96, fr = r1 * (o.foot ?? 1.06), wy = leg * (o.wrist ?? 0.2), sole = fr * 0.12; // (sole: the last ring's height; the cap below it is as short, so the foot stands flat on the ground)
-  const sh = (r0 + r1) / 2, hk = o.hock ?? 1; // (hock: how far the hind leg's lower half steps back at the hock; an elephant's hardly)
+  const th = o.thigh ?? (hind ? 1.3 : 1.15), ra = r1 * (o.ankle ?? 0.84), fr = r1 * (o.foot ?? 1.12), wy = leg * (o.wrist ?? 0.2), sole = fr * 0.12; // (sole: the last ring's height; the cap below it is as short, so the foot stands flat on the ground)
+  const pw = o.taper ?? 1.15, hk = o.hock ?? 0, K = o.rings ?? 5, out = Math.max(leg * 0.9, top); // (out: the taper starts at the hip, not the belly line: the chest and rump curve up in front of and behind the leg, and a leg full width up to there showed as a block on a post)
   // (the first ring sits well up inside the body, drawn in toward the middle and narrower across, so
-  // no rim of the leg's top shows on the flank; the second is where the leg leaves the body)
-  const up = top + r0 * 0.7, zi = z * 0.65;
-  const pts = hind ? [
-    [x - r0 * 0.4, up, zi], [x - r0 * 0.36, leg * 0.86, z], [x - r0 * 0.08 * hk, leg * 0.52, z], [x - r1 * 0.12 * hk, leg * 0.34, z], [x, wy, z], [x + r1 * 0.1, wy * 0.5, z], [x + r1 * 0.14, sole, z],
-  ] : [
-    [x + r0 * 0.1, up, zi], [x - r0 * 0.1, leg * 0.84, z], [x - r0 * 0.02, leg * 0.52, z], [x + r1 * 0.04, leg * 0.34, z], [x + r1 * 0.04, wy, z], [x + r1 * 0.12, wy * 0.5, z], [x + r1 * 0.16, sole, z],
-  ];
-  // (Cole, 2026-12-10: "too bulbous ... if anything they taper towards the foot": the radius falls
-  // steadily from the thigh or elbow to just above the foot, the wrist only a hair narrower, and the
-  // foot spreads only a little, never a bell)
-  const mid = r0 * 0.72 + r1 * 0.28, low = r1 * 1.16;
-  const rad = hind
-    ? [[r0 * th * 0.95, r0 * 0.6], [r0 * th * 0.88, r0 * 0.95], [mid * 1.08, mid], [low * 1.04, low], [r1 * an, r1 * an], [fr * 0.97, fr * 0.95], [fr, fr * 0.96]]
-    : [[r0 * th, r0 * 0.6], [r0 * th * 0.86, r0 * 0.92], [mid * 1.04, mid], [low * 1.02, low], [r1 * an, r1 * an], [fr * 0.97, fr * 0.95], [fr, fr * 0.96]];
-  tube(m, pts, rad, paint, { ...lo, up: [1, 0, 0], sub: o.sub ?? 2, seg: o.seg ?? lo.seg ?? 14, capRings: o.capRings ?? 2, capLen: 0.12 / 0.96 });
-  return { foot: [pts[6][0], 0, z], r: fr, back: pts[2][0] - rad[2][0] };
+  // no rim of the leg's top shows on the flank; the thigh's top reaches back into the rump there)
+  const pts = [[x - r0 * (hind ? 0.38 : 0.06), top + r0 * 0.7, z * 0.65]], rad = [[r0 * th * 0.92, r0 * 0.6]];
+  const ux = -r0 * th * (o.reach ?? (hind ? 0.22 : 0.08)), ox = r0 * th, oz = r0 * (o.side ?? 0.96); // (where it leaves the body: broad front to back, its middle a little back, so the front line runs straight down and the back slopes in)
+  for (let i = 0; i <= K; i++) {
+    const t = 1 - i / K, f = t ** pw, y = wy + (out - wy) * t; // (t 1 at the body, 0 at the wrist)
+    const lean = hind ? -r1 * 0.12 * hk * Math.sin(Math.PI * (1 - t)) : 0; // (a hint of a hock behind, if asked)
+    pts.push([x + ux * t + lean, y, z]);
+    rad.push([ra + (ox - ra) * f, ra + (oz - ra) * f]);
+  }
+  // the foot: spreading from the slim wrist or ankle into a broad round pad, its front a little forward
+  pts.push([x + r1 * 0.08, wy * 0.5, z], [x + r1 * 0.08, sole, z]); // (its last two in line, so the sole's ring lies level: a tilted one sank its back edge into the ground)
+  rad.push([fr * 0.93, fr * 0.92], [fr, fr * 0.97]);
+  tube(m, pts, rad, paint, { ...lo, up: [1, 0, 0], sub: o.sub ?? 1, seg: o.seg ?? lo.seg ?? 14, capRings: o.capRings ?? 2, capLen: 0.12 / 0.97 });
+  const tm = (leg * 0.5 - wy) / (out - wy);
+  return { foot: [pts[pts.length - 1][0], 0, z], r: fr, back: x + ux * tm - (ra + (ox - ra) * tm ** pw) };
 }
 
 function quadruped(m, s, o) {

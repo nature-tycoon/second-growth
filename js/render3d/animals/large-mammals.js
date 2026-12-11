@@ -160,7 +160,7 @@ function hippo(m, s) {
   for (const [x, z, top, r0, part] of [[L * 0.2, H * 0.29, by - H * 0.1, H * 0.26, P.LEG_FL], [L * 0.2, -H * 0.29, by - H * 0.1, H * 0.26, P.LEG_FR],
     [-L * 0.32, H * 0.3, by - H * 0.05, H * 0.28, P.LEG_BL], [-L * 0.32, -H * 0.3, by - H * 0.05, H * 0.28, P.LEG_BR]]) {
     const hind = part >= P.LEG_BL, o = { part, pivot: [x, top, z] };
-    const f = pillarLeg(m, x, z, top, leg, r0, H * 0.2, hind, lc, o, { thigh: 1.05, ankle: 0.97, foot: 1.1, wrist: 0.24, hock: 0.3, seg: 8, sub: 1, capRings: 1 });
+    const f = pillarLeg(m, x, z, top, leg, r0, H * 0.2, hind, lc, o, { thigh: 1.05, wrist: 0.24, rings: 3, seg: 8, capRings: 1 });
     if (m.close) for (const t of [-0.75, -0.25, 0.25, 0.75]) m.ell([f.foot[0] + Math.cos(t) * f.r * 0.9, f.r * 0.2, z + Math.sin(t) * f.r * 0.9], [f.r * 0.1, f.r * 0.14, f.r * 0.16], nail, { ...o, lo: true, rot: [0, -t, 0] });
   }
   const tb = [-L * 0.47, by + H * 0.2, 0];

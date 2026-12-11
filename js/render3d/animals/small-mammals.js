@@ -1,6 +1,6 @@
 // Rodents, squirrels, rabbits and bears.
 import * as THREE from 'three';
-import { P, SPH_HI, col, grad, hash3, pinna, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, tmp } from './model-core.js';
+import { P, SPH_HI, col, grad, hash3, pinna, pillarLeg, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, tmp } from './model-core.js';
 
 // A vole is a furry egg with a blunt nose: tiny feet, ears tucked in the fur, a short tail.
 // A chipmunk (stripes) is the same egg, perkier: head up, bold back stripes, a striped face
@@ -220,11 +220,13 @@ function bear(m, s) {
     }
   }
   for (const [x, side, part, top] of [[L * 0.24, 1, P.LEG_FL, by - 2 * k], [L * 0.24, -1, P.LEG_FR, by - 2 * k], [-L * 0.24, 1, P.LEG_BL, by], [-L * 0.24, -1, P.LEG_BR, by]]) {
-    const z = side * H * (sun ? 0.25 : 0.23), hip = [x, top, z], o = { part, pivot: hip };
-    // heavy thigh (the black bear's kept inside the rump's curve, so it fills out the haunch rather than bulging off it)
-    if (part >= P.LEG_BL) m.ell(sun ? [x + L * 0.03 - 1 * k, by - 2 * k, z * 1.05] : [x + L * 0.03, by - 1.5 * k, z * 1.05], // (forward a little, so it fills the shorter rump without standing out behind it)
-       sun ? [H * 0.3, H * 0.4, H * 0.2] : [H * 0.27, H * 0.38, H * 0.2], coat, o);
-    m.limb(hip, [x + 0.6 * k, 3 * k, z], H * 0.25, H * 0.17, coat, o);
+    const z = side * H * (sun ? 0.22 : 0.2), hip = [x, top, z], o = { part, pivot: hip };
+    // bear legs (model-pass-3 s7; Cole: "just tubes, so they stick out oddly at the back"): pillarLeg's
+    // column, a thick upper arm or thigh grown up inside the body and broad front to back where it leaves
+    // it, tapering to the wrist or ankle over the big paw; no thigh ball and no tube end to show behind
+    pillarLeg(m, x, z, top - H * 0.12, s.leg, H * 0.24, H * 0.17, part >= P.LEG_BL, coat, o, part >= P.LEG_BL // (its top sunk a little and the thigh's middle a little forward, so it never shows over or behind the short rump)
+      ? { thigh: 1.05, reach: -0.12, side: 0.86, taper: 0.9, ankle: 0.8, foot: 0.95, wrist: 0.25, rings: 4, seg: 12, capRings: 1 }
+      : { thigh: 1.05, side: 0.86, taper: 0.95, ankle: 0.82, foot: 0.95, wrist: 0.25, rings: 4, seg: 12, capRings: 1 });
     paw(m, [x + 1.6 * k, 1.6 * k, z], [H * 0.21, H * 0.09, H * 0.17], '#0e0b09', o);
     // long, curved pale claws, longest on the front feet
     if (sun) for (const t of [-1, 0, 1]) {
