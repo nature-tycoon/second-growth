@@ -79,3 +79,4 @@ Rules:
 3. Show Cole: a 3–5 line summary of what landed (sessions done, skipped, failed, branch name), then the questions. Ask choice-shaped ones through AskUserQuestion (recommended first), list the rest briefly.
 4. Start one preview on port 8347 for the batch branch and leave it open (AGENTS.md), and commit `plan.md` and `open.md`. Don't push.
 5. Offer to run Cole's answers and the new ideas as the next batch.
+6. If the batch changed how animals or plants look, recapture the website's field guide portraits once it ships (the whole set; see animal-model's "Done when"). Offer it in the same wrap-up as the push.
