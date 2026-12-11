@@ -253,6 +253,8 @@ necks, snouts too long, cattle heads harsh and angular. The causes, and what to 
 `node tools/animal-eyes-check.mjs`, `node tools/motion-sweep-check.mjs <map>` (foot slide and sinking
 after leg or paw changes), `node tools/animal-culling-check.mjs`, `node tools/perf-guard-check.mjs`,
 `node tools/first-frame-profile.mjs` (no new shader programs), `node tools/species-name-count.mjs`,
+`node tools/animal-body-check.mjs` (body length, rump, thighs, brisket, leg taper; `--update` the baseline only
+after Cole has approved the pictures, decision 0069),
 then the headless suite through the `checker` subagent. Read `.claude/skills/testing/SKILL.md` first;
 close extra tabs, leave one preview for Cole.
 

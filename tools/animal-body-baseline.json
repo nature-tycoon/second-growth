@@ -1,0 +1,842 @@
+{
+ "amazon:jaguar close": {
+  "len": 0.9206,
+  "overhang": 0.1574,
+  "thigh": 0.1562,
+  "brisket": -0.0102
+ },
+ "amazon:jaguar usual": {
+  "len": 0.9035,
+  "overhang": 0.1402,
+  "thigh": 0.1557,
+  "brisket": -0.0251
+ },
+ "amazon:ocelot close": {
+  "len": 0.9172,
+  "overhang": 0.1504,
+  "thigh": 0.1379,
+  "brisket": -0.0444
+ },
+ "amazon:ocelot usual": {
+  "len": 0.9022,
+  "overhang": 0.1364,
+  "thigh": 0.1379,
+  "brisket": -0.0262
+ },
+ "amazon:peccary close": {
+  "len": 0.9028,
+  "overhang": 0.1386,
+  "thigh": 0.1303,
+  "brisket": -0.0729
+ },
+ "amazon:peccary usual": {
+  "len": 0.9028,
+  "overhang": 0.1383,
+  "thigh": 0.1242,
+  "brisket": -0.0733
+ },
+ "amazon:agouti close": {
+  "len": 0.9017,
+  "overhang": 0.1557,
+  "thigh": 0.1267,
+  "brisket": -0.0119
+ },
+ "amazon:agouti usual": {
+  "len": 0.9017,
+  "overhang": 0.1556,
+  "thigh": 0.1267,
+  "brisket": -0.0195
+ },
+ "amazon:anteater close": {
+  "len": 0.9019,
+  "overhang": 0.1381,
+  "thigh": 0.143,
+  "brisket": -0.0588
+ },
+ "amazon:anteater usual": {
+  "len": 0.9019,
+  "overhang": 0.1379,
+  "thigh": 0.1412,
+  "brisket": -0.0413
+ },
+ "amazon:armadillo close": {
+  "len": 0.6596,
+  "overhang": 0.1697,
+  "thigh": 0.0864,
+  "brisket": 0.1069
+ },
+ "amazon:armadillo usual": {
+  "len": 0.6596,
+  "overhang": 0.1756,
+  "thigh": 0.0841,
+  "brisket": 0.1101
+ },
+ "atlanta:chipmunk close": {
+  "len": 0.7496,
+  "overhang": 0.1939,
+  "thigh": 0.1001,
+  "brisket": -0.1904
+ },
+ "atlanta:chipmunk usual": {
+  "len": 0.7267,
+  "overhang": 0.1702,
+  "thigh": 0.0979,
+  "brisket": -0.154
+ },
+ "atlanta:cottontail close": {
+  "len": 0.5367,
+  "overhang": 0.0294,
+  "thigh": 0.2811,
+  "brisket": -0.1437
+ },
+ "atlanta:cottontail usual": {
+  "len": 0.5349,
+  "overhang": 0.0174,
+  "thigh": 0.2383,
+  "brisket": -0.1158
+ },
+ "atlanta:opossum close": {
+  "len": 0.9017,
+  "overhang": 0.1501,
+  "thigh": 0.1307,
+  "brisket": -0.0224
+ },
+ "atlanta:opossum usual": {
+  "len": 0.9017,
+  "overhang": 0.1499,
+  "thigh": 0.1294,
+  "brisket": -0.0328
+ },
+ "atlanta:raccoon close": {
+  "len": 0.9096,
+  "overhang": 0.1526,
+  "thigh": 0.1372,
+  "brisket": -0.0011
+ },
+ "atlanta:raccoon usual": {
+  "len": 0.9036,
+  "overhang": 0.1457,
+  "thigh": 0.133,
+  "brisket": -0.0006
+ },
+ "atlanta:fox close": {
+  "len": 0.9461,
+  "overhang": 0.1678,
+  "thigh": 0.1588,
+  "brisket": -0.0207
+ },
+ "atlanta:fox usual": {
+  "len": 0.9222,
+  "overhang": 0.144,
+  "thigh": 0.1528,
+  "brisket": -0.0066
+ },
+ "atlanta:deer close": {
+  "len": 0.9017,
+  "overhang": 0.1475,
+  "thigh": 0.1566,
+  "brisket": 0.0063
+ },
+ "atlanta:deer usual": {
+  "len": 0.9017,
+  "overhang": 0.1474,
+  "thigh": 0.0843,
+  "brisket": 0.0122
+ },
+ "atlanta:coyote close": {
+  "len": 0.9423,
+  "overhang": 0.1622,
+  "thigh": 0.1539,
+  "brisket": 0.0108
+ },
+ "atlanta:coyote usual": {
+  "len": 0.9228,
+  "overhang": 0.1427,
+  "thigh": 0.1478,
+  "brisket": 0.0039
+ },
+ "chinandega:deer close": {
+  "len": 0.9017,
+  "overhang": 0.1477,
+  "thigh": 0.1562,
+  "brisket": 0.0065
+ },
+ "chinandega:deer usual": {
+  "len": 0.9017,
+  "overhang": 0.1476,
+  "thigh": 0.0841,
+  "brisket": 0.0125
+ },
+ "chinandega:coati close": {
+  "len": 0.9188,
+  "overhang": 0.1653,
+  "thigh": 0.1284,
+  "brisket": -0.0185
+ },
+ "chinandega:coati usual": {
+  "len": 0.9017,
+  "overhang": 0.148,
+  "thigh": 0.1292,
+  "brisket": -0.027
+ },
+ "chinandega:armadillo close": {
+  "len": 0.6596,
+  "overhang": 0.1697,
+  "thigh": 0.0864,
+  "brisket": 0.1069
+ },
+ "chinandega:armadillo usual": {
+  "len": 0.6596,
+  "overhang": 0.1756,
+  "thigh": 0.0841,
+  "brisket": 0.1101
+ },
+ "chinandega:agouti close": {
+  "len": 0.9017,
+  "overhang": 0.1557,
+  "thigh": 0.1267,
+  "brisket": -0.0119
+ },
+ "chinandega:agouti usual": {
+  "len": 0.9017,
+  "overhang": 0.1556,
+  "thigh": 0.1267,
+  "brisket": -0.0195
+ },
+ "chinandega:ocelot close": {
+  "len": 0.9153,
+  "overhang": 0.1529,
+  "thigh": 0.1358,
+  "brisket": -0.0147
+ },
+ "chinandega:ocelot usual": {
+  "len": 0.9017,
+  "overhang": 0.1403,
+  "thigh": 0.131,
+  "brisket": -0.0229
+ },
+ "chinandega:cattle close": {
+  "len": 0.924,
+  "overhang": 0.1476,
+  "thigh": 0.1184,
+  "brisket": -0.0374
+ },
+ "chinandega:cattle usual": {
+  "len": 0.9,
+  "overhang": 0.1408,
+  "thigh": 0.107,
+  "brisket": -0.0308
+ },
+ "pnw:vole close": {
+  "len": 0.7413,
+  "overhang": 0.183,
+  "thigh": 0.1001,
+  "brisket": -0.1493
+ },
+ "pnw:vole usual": {
+  "len": 0.7222,
+  "overhang": 0.1679,
+  "thigh": 0.0979,
+  "brisket": -0.1793
+ },
+ "pnw:rabbit close": {
+  "len": 0.5367,
+  "overhang": 0.0294,
+  "thigh": 0.2811,
+  "brisket": -0.1437
+ },
+ "pnw:rabbit usual": {
+  "len": 0.5349,
+  "overhang": 0.0174,
+  "thigh": 0.2383,
+  "brisket": -0.1158
+ },
+ "pnw:deer close": {
+  "len": 0.9017,
+  "overhang": 0.1475,
+  "thigh": 0.1566,
+  "brisket": 0.0063
+ },
+ "pnw:deer usual": {
+  "len": 0.9017,
+  "overhang": 0.1474,
+  "thigh": 0.0843,
+  "brisket": 0.0122
+ },
+ "pnw:elk close": {
+  "len": 0.9017,
+  "overhang": 0.1489,
+  "thigh": 0.1684,
+  "brisket": 0.0108
+ },
+ "pnw:elk usual": {
+  "len": 0.9017,
+  "overhang": 0.1488,
+  "thigh": 0.1696,
+  "brisket": 0.0136
+ },
+ "pnw:raccoon close": {
+  "len": 0.9096,
+  "overhang": 0.1526,
+  "thigh": 0.1372,
+  "brisket": -0.0011
+ },
+ "pnw:raccoon usual": {
+  "len": 0.9036,
+  "overhang": 0.1457,
+  "thigh": 0.133,
+  "brisket": -0.0006
+ },
+ "pnw:coyote close": {
+  "len": 0.9423,
+  "overhang": 0.1622,
+  "thigh": 0.1539,
+  "brisket": 0.0108
+ },
+ "pnw:coyote usual": {
+  "len": 0.9228,
+  "overhang": 0.1427,
+  "thigh": 0.1478,
+  "brisket": 0.0039
+ },
+ "pnw:bobcat close": {
+  "len": 0.9181,
+  "overhang": 0.1158,
+  "thigh": 0.1669,
+  "brisket": -0.0788
+ },
+ "pnw:bobcat usual": {
+  "len": 0.9095,
+  "overhang": 0.1071,
+  "thigh": 0.1637,
+  "brisket": -0.064
+ },
+ "pnw:bear close": {
+  "len": 0.82,
+  "overhang": 0.0415,
+  "thigh": 0.2302,
+  "brisket": -0.0474
+ },
+ "pnw:bear usual": {
+  "len": 0.82,
+  "overhang": 0.0426,
+  "thigh": 0,
+  "brisket": -0.0821
+ },
+ "pnw:cougar close": {
+  "len": 0.9076,
+  "overhang": 0.1374,
+  "thigh": 0.1855,
+  "brisket": -0.0307
+ },
+ "pnw:cougar usual": {
+  "len": 0.9042,
+  "overhang": 0.134,
+  "thigh": 0.1868,
+  "brisket": -0.0392
+ },
+ "serengeti:wildebeest close": {
+  "len": 0.9079,
+  "overhang": 0.1379,
+  "thigh": 0.1501,
+  "brisket": -0.0795
+ },
+ "serengeti:wildebeest usual": {
+  "len": 0.905,
+  "overhang": 0.1349,
+  "thigh": 0.1338,
+  "brisket": -0.0759
+ },
+ "serengeti:zebra close": {
+  "len": 0.9236,
+  "overhang": 0.0619,
+  "thigh": 0.1258,
+  "brisket": -0.07
+ },
+ "serengeti:zebra usual": {
+  "len": 0.9196,
+  "overhang": 0.0578,
+  "thigh": 0.1227,
+  "brisket": -0.0647
+ },
+ "serengeti:gazelle close": {
+  "len": 0.9029,
+  "overhang": 0.1426,
+  "thigh": 0.1037,
+  "brisket": -0.0412
+ },
+ "serengeti:gazelle usual": {
+  "len": 0.9029,
+  "overhang": 0.1425,
+  "thigh": 0.1009,
+  "brisket": -0.0694
+ },
+ "serengeti:impala close": {
+  "len": 0.9092,
+  "overhang": 0.1463,
+  "thigh": 0.0942,
+  "brisket": -0.0421
+ },
+ "serengeti:impala usual": {
+  "len": 0.9036,
+  "overhang": 0.1406,
+  "thigh": 0.0875,
+  "brisket": -0.0326
+ },
+ "serengeti:giraffe close": {
+  "len": 0.9087,
+  "overhang": 0.1277,
+  "thigh": 0.1531,
+  "brisket": -0.0879
+ },
+ "serengeti:giraffe usual": {
+  "len": 0.9071,
+  "overhang": 0.1259,
+  "thigh": 0.1627,
+  "brisket": -0.1032
+ },
+ "serengeti:elephant close": {
+  "len": 1.0062,
+  "overhang": 0.0603,
+  "thigh": 0,
+  "brisket": 0
+ },
+ "serengeti:elephant usual": {
+  "len": 1.0062,
+  "overhang": 0.0712,
+  "thigh": 0,
+  "brisket": 0
+ },
+ "serengeti:buffalo close": {
+  "len": 0.9088,
+  "overhang": 0.11,
+  "thigh": 0.1893,
+  "brisket": -0.1068
+ },
+ "serengeti:buffalo usual": {
+  "len": 0.9087,
+  "overhang": 0.1096,
+  "thigh": 0.1891,
+  "brisket": -0.1072
+ },
+ "serengeti:warthog close": {
+  "len": 0.8048,
+  "overhang": 0.14,
+  "thigh": 0.1202,
+  "brisket": -0.1452
+ },
+ "serengeti:warthog usual": {
+  "len": 0.8034,
+  "overhang": 0.1384,
+  "thigh": 0.1213,
+  "brisket": -0.1463
+ },
+ "serengeti:rhino close": {
+  "len": 1.0442,
+  "overhang": 0.0452,
+  "thigh": 0.1719,
+  "brisket": -0.0708
+ },
+ "serengeti:rhino usual": {
+  "len": 1.0412,
+  "overhang": 0.0535,
+  "thigh": 0.1719,
+  "brisket": -0.0613
+ },
+ "serengeti:lion close": {
+  "len": 0.9145,
+  "overhang": 0.1526,
+  "thigh": 0.1323,
+  "brisket": -0.0203
+ },
+ "serengeti:lion usual": {
+  "len": 0.9036,
+  "overhang": 0.1415,
+  "thigh": 0.1291,
+  "brisket": -0.0312
+ },
+ "serengeti:cheetah close": {
+  "len": 0.9171,
+  "overhang": 0.1508,
+  "thigh": 0.1098,
+  "brisket": -0.0141
+ },
+ "serengeti:cheetah usual": {
+  "len": 0.9036,
+  "overhang": 0.1372,
+  "thigh": 0.1133,
+  "brisket": -0.0221
+ },
+ "serengeti:leopard close": {
+  "len": 0.9187,
+  "overhang": 0.1366,
+  "thigh": 0.1573,
+  "brisket": -0.0423
+ },
+ "serengeti:leopard usual": {
+  "len": 0.9054,
+  "overhang": 0.1232,
+  "thigh": 0.1574,
+  "brisket": -0.0508
+ },
+ "serengeti:hyena close": {
+  "len": 0.9078,
+  "overhang": 0.1378,
+  "thigh": 0.1342,
+  "brisket": -0.0637
+ },
+ "serengeti:hyena usual": {
+  "len": 0.9045,
+  "overhang": 0.1343,
+  "thigh": 0.1192,
+  "brisket": -0.0753
+ },
+ "serengeti:topi close": {
+  "len": 0.9092,
+  "overhang": 0.1483,
+  "thigh": 0.1472,
+  "brisket": -0.07
+ },
+ "serengeti:topi usual": {
+  "len": 0.9036,
+  "overhang": 0.1423,
+  "thigh": 0.1623,
+  "brisket": -0.0719
+ },
+ "serengeti:hartebeest close": {
+  "len": 0.9092,
+  "overhang": 0.1482,
+  "thigh": 0.1831,
+  "brisket": -0.0962
+ },
+ "serengeti:hartebeest usual": {
+  "len": 0.9036,
+  "overhang": 0.1421,
+  "thigh": 0.0807,
+  "brisket": -0.0884
+ },
+ "sumatra:macaque close": {
+  "len": 0.64,
+  "overhang": 0.06,
+  "thigh": 0,
+  "brisket": 0
+ },
+ "sumatra:macaque usual": {
+  "len": 0.64,
+  "overhang": 0.062,
+  "thigh": 0,
+  "brisket": 0
+ },
+ "sumatra:tiger close": {
+  "len": 0.9754,
+  "overhang": 0.0498,
+  "thigh": 0.1441,
+  "brisket": 0.0438
+ },
+ "sumatra:tiger usual": {
+  "len": 0.9576,
+  "overhang": 0.0315,
+  "thigh": 0.147,
+  "brisket": 0.0389
+ },
+ "sumatra:clouded close": {
+  "len": 0.9323,
+  "overhang": 0.1632,
+  "thigh": 0.1477,
+  "brisket": -0.0293
+ },
+ "sumatra:clouded usual": {
+  "len": 0.9036,
+  "overhang": 0.1342,
+  "thigh": 0.1412,
+  "brisket": -0.0231
+ },
+ "sumatra:leopardcat close": {
+  "len": 0.919,
+  "overhang": 0.137,
+  "thigh": 0.1573,
+  "brisket": -0.0423
+ },
+ "sumatra:leopardcat usual": {
+  "len": 0.9054,
+  "overhang": 0.1232,
+  "thigh": 0.1574,
+  "brisket": -0.0508
+ },
+ "sumatra:sunbear close": {
+  "len": 0.8,
+  "overhang": 0.052,
+  "thigh": 0.1771,
+  "brisket": -0.0088
+ },
+ "sumatra:sunbear usual": {
+  "len": 0.797,
+  "overhang": 0.0499,
+  "thigh": 0,
+  "brisket": 0.0045
+ },
+ "sumatra:gajah close": {
+  "len": 1.1092,
+  "overhang": 0.1161,
+  "thigh": 0,
+  "brisket": 0
+ },
+ "sumatra:gajah usual": {
+  "len": 1.101,
+  "overhang": 0.1157,
+  "thigh": 0,
+  "brisket": 0
+ },
+ "sumatra:sumrhino close": {
+  "len": 1.0442,
+  "overhang": 0.0495,
+  "thigh": 0.1633,
+  "brisket": -0.0535
+ },
+ "sumatra:sumrhino usual": {
+  "len": 1.0413,
+  "overhang": 0.0573,
+  "thigh": 0.1633,
+  "brisket": -0.0573
+ },
+ "sumatra:sambar close": {
+  "len": 0.9024,
+  "overhang": 0.1478,
+  "thigh": 0.1576,
+  "brisket": 0.0092
+ },
+ "sumatra:sambar usual": {
+  "len": 0.9018,
+  "overhang": 0.1471,
+  "thigh": 0.0852,
+  "brisket": 0.0119
+ },
+ "sumatra:mousedeer close": {
+  "len": 0.9086,
+  "overhang": 0.1004,
+  "thigh": 0.0535,
+  "brisket": 0.0648
+ },
+ "sumatra:mousedeer usual": {
+  "len": 0.9086,
+  "overhang": 0.1003,
+  "thigh": 0.049,
+  "brisket": 0.0445
+ },
+ "sumatra:boar close": {
+  "len": 0.9017,
+  "overhang": 0.1477,
+  "thigh": 0.1108,
+  "brisket": -0.038
+ },
+ "sumatra:boar usual": {
+  "len": 0.9017,
+  "overhang": 0.1475,
+  "thigh": 0.1069,
+  "brisket": -0.0648
+ },
+ "sumatra:pangolin close": {
+  "len": 1.1045,
+  "overhang": 0.3533,
+  "thigh": 0.0849,
+  "brisket": 0.2561
+ },
+ "sumatra:pangolin usual": {
+  "len": 1.1045,
+  "overhang": 0.3553,
+  "thigh": 0.067,
+  "brisket": 0.2649
+ },
+ "sumatra:civet close": {
+  "len": 0.911,
+  "overhang": 0.169,
+  "thigh": 0.1089,
+  "brisket": 0.0127
+ },
+ "sumatra:civet usual": {
+  "len": 0.9086,
+  "overhang": 0.1659,
+  "thigh": 0.1088,
+  "brisket": 0.0125
+ },
+ "sumatra:woodrat close": {
+  "len": 0.7413,
+  "overhang": 0.183,
+  "thigh": 0.1001,
+  "brisket": -0.1493
+ },
+ "sumatra:woodrat usual": {
+  "len": 0.7222,
+  "overhang": 0.1679,
+  "thigh": 0.0979,
+  "brisket": -0.1793
+ },
+ "weald:longhorn close": {
+  "len": 0.9273,
+  "overhang": 0.1494,
+  "thigh": 0.135,
+  "brisket": -0.0437
+ },
+ "weald:longhorn usual": {
+  "len": 0.9225,
+  "overhang": 0.1453,
+  "thigh": 0.1367,
+  "brisket": -0.0418
+ },
+ "weald:pony close": {
+  "len": 0.8698,
+  "overhang": 0.0612,
+  "thigh": 0.1458,
+  "brisket": -0.1012
+ },
+ "weald:pony usual": {
+  "len": 0.8658,
+  "overhang": 0.0571,
+  "thigh": 0.1498,
+  "brisket": -0.1042
+ },
+ "weald:tamworth close": {
+  "len": 0.9018,
+  "overhang": 0.1423,
+  "thigh": 0.1311,
+  "brisket": -0.0434
+ },
+ "weald:tamworth usual": {
+  "len": 0.9018,
+  "overhang": 0.142,
+  "thigh": 0.1263,
+  "brisket": -0.0281
+ },
+ "weald:tauros close": {
+  "len": 0.9275,
+  "overhang": 0.1488,
+  "thigh": 0.1332,
+  "brisket": -0.0356
+ },
+ "weald:tauros usual": {
+  "len": 0.9225,
+  "overhang": 0.1447,
+  "thigh": 0.1265,
+  "brisket": -0.0315
+ },
+ "weald:fallow close": {
+  "len": 0.9021,
+  "overhang": 0.1462,
+  "thigh": 0.1597,
+  "brisket": 0.008
+ },
+ "weald:fallow usual": {
+  "len": 0.9021,
+  "overhang": 0.1461,
+  "thigh": 0.086,
+  "brisket": 0.0107
+ },
+ "weald:reddeer close": {
+  "len": 0.9019,
+  "overhang": 0.147,
+  "thigh": 0.1724,
+  "brisket": 0.0089
+ },
+ "weald:reddeer usual": {
+  "len": 0.9019,
+  "overhang": 0.1468,
+  "thigh": 0.1743,
+  "brisket": 0.0116
+ },
+ "weald:roedeer close": {
+  "len": 0.9024,
+  "overhang": 0.1448,
+  "thigh": 0.1625,
+  "brisket": 0.003
+ },
+ "weald:roedeer usual": {
+  "len": 0.9024,
+  "overhang": 0.1447,
+  "thigh": 0.1028,
+  "brisket": 0.009
+ },
+ "weald:bison close": {
+  "len": 0.991,
+  "overhang": 0.1373,
+  "thigh": 0.197,
+  "brisket": -0.0456
+ },
+ "weald:bison usual": {
+  "len": 0.9877,
+  "overhang": 0.1351,
+  "thigh": 0.1317,
+  "brisket": -0.0393
+ },
+ "weald:fox close": {
+  "len": 0.947,
+  "overhang": 0.1633,
+  "thigh": 0.1619,
+  "brisket": -0.0183
+ },
+ "weald:fox usual": {
+  "len": 0.9235,
+  "overhang": 0.1399,
+  "thigh": 0.1546,
+  "brisket": -0.0046
+ },
+ "weald:badger close": {
+  "len": 0.9194,
+  "overhang": 0.1633,
+  "thigh": 0.1304,
+  "brisket": -0.0098
+ },
+ "weald:badger usual": {
+  "len": 0.9036,
+  "overhang": 0.1467,
+  "thigh": 0.1265,
+  "brisket": -0.0153
+ },
+ "weald:hare close": {
+  "len": 0.4266,
+  "overhang": 0.058,
+  "thigh": 0.2027,
+  "brisket": 0
+ },
+ "weald:hare usual": {
+  "len": 0.427,
+  "overhang": 0.0598,
+  "thigh": 0.1995,
+  "brisket": 0
+ },
+ "weald:rabbit close": {
+  "len": 0.5367,
+  "overhang": 0.0294,
+  "thigh": 0.2811,
+  "brisket": -0.1437
+ },
+ "weald:rabbit usual": {
+  "len": 0.5349,
+  "overhang": 0.0174,
+  "thigh": 0.2383,
+  "brisket": -0.1158
+ },
+ "weald:vole close": {
+  "len": 0.8087,
+  "overhang": 0.1996,
+  "thigh": 0.1092,
+  "brisket": -0.1629
+ },
+ "weald:vole usual": {
+  "len": 0.7878,
+  "overhang": 0.1832,
+  "thigh": 0.1068,
+  "brisket": -0.1956
+ },
+ "weald:dormouse close": {
+  "len": 0.9924,
+  "overhang": 0.1991,
+  "thigh": 0.2526,
+  "brisket": 0
+ },
+ "weald:dormouse usual": {
+  "len": 0.9887,
+  "overhang": 0.2054,
+  "thigh": 0.2062,
+  "brisket": -0.3801
+ }
+}
