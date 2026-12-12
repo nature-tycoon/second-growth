@@ -25,7 +25,7 @@ Sessions 1–8 as proposed, plus: brush preview with a box to switch it off, "Ab
 | 5 | Marten follow-ups | Drawn climb crown→ground hunt; ground catch eaten on the ground; drink before hunting when thirsty; paws in hollows; spring nest raids | opus | M | done |
 | 6 | Walk round structures | Walkers avoid farm buildings and machinery (0023); crossing primates avoid logs and trunks | opus | S–M | done |
 | 7 | Ears and reach | Ear pose by mood; rabbits' neck dip; cats, dogs, bears crouch to drink | opus | M | done |
-| 8 | Sumatra's missing species | Monitor, python, arowana, otter, serpent eagle, leopard cat fill their room | opus | M | |
+| 8 | Sumatra's missing species | Monitor, python, arowana, otter, serpent eagle, leopard cat fill their room | opus | M | done |
 | 9 | Pioneer clearings | Big gaps and elephant-kept ground stay pioneer ground on forest maps | opus | M | |
 | 10 | Acorn ecology and wallows | Mast years feed squirrels and jays + Report line; Atlanta blue jay; agouti on `caches`; wallows hold water in winter | opus | M | |
 

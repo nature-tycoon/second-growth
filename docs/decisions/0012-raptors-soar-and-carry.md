@@ -12,6 +12,7 @@
 - A flier catches only once `a.stoop` reaches 1 (the dive reaches the ground over its prey). A raptor hunting from a perch (`hunt.perch`) drops straight on. `carryCatch` mantles by where the prey was.
 - Vultures find carrion through `scavenge` (fliers, 40 tiles, checked every half sim-day), then `circleDown` spirals them over it; circling claims no meal, landing feeds through `feedAt`. `circleDown` is only for soaring birds with no prey; hawks and eagles never circle down.
 - Catch odds, hunger and population ecology are unchanged by carrying.
+- A bird of prey hunts only the young of prey more than `BIG_KILL` (3) times its own weight, both by adult `kg` (`tooBigToKill` in `canHuntPrey`, `sim/animal-life.js`; 2026-12-12). Prey without a `kg` is never too big, so give both sides a `kg` where a raptor's diet names big prey (Sumatra's serpent eagle 1.5 kg on pythons 50 kg and monitors 20 kg). Before, serpent eagles killed 8-15 grown pythons and 13-27 grown monitors in 15 years. Being off the list also means the grown prey doesn't flee that hunter.
 - Trait `hovers` (the buzzard, 2026-12-06): for the last `HOVER_T` of the hunt's `circle` phase it stops wheeling and hangs where it is, turned to the prey (`H.hover`), then stoops from the same distance as before, so catch odds don't change; drawn beating hard, body raised (`HOVER_PITCH` in `flightPose`). Species without it are unchanged.
 - Checks: `tools/bird-behavior-check.mjs`, `tools/bird-flight-check.mjs`, `challenging-ecology-check`, `scavenger-arrival-check`.
 
