@@ -29,6 +29,17 @@ try {
   await b.waitFor('document.querySelector(".creek-film").currentTime > 0', 'Creek film plays', 15000);
   await ev('document.querySelector(".film-toggle").click()');
   assert.ok(await ev('document.querySelector(".creek-film").paused && document.querySelector(".compare").offsetWidth > 0'), 'Back to slider');
+  await ev('document.querySelector(".trial-toggle").click()');
+  for (const step of ['first-fence','first-deer','creek-open','creek-planted','creek-later']) {
+    await ev('document.querySelector(".trial img").decode()');
+    assert.equal(await ev('document.querySelector(".trial img").getAttribute("src")'), 'review-media/'+step+'.jpg');
+    if (step !== 'creek-later') await ev('document.querySelector(".trial button").click()');
+  }
+  assert.ok(await ev('!document.querySelector(".visit-result").hidden'));
+  await ev('document.querySelector(".trial-toggle").click()');
+  await ev('document.querySelector(".first-look").open=true;document.querySelector(".first-look video").play()');
+  await b.waitFor('document.querySelector(".first-look video").currentTime > 0','First move plays',15000);
+  await ev('document.querySelector(".first-look").open=false');
   for (const slug of ['cougar', 'north-american-beaver', 'pine-marten']) {
     await ev(`document.querySelector('.chains a[href="guide/${slug}/"]').closest("details").querySelector("summary").click()`);
     assert.equal(await ev('document.querySelector(".chains details[open] a").getAttribute("href")'), `guide/${slug}/`);
@@ -40,6 +51,20 @@ try {
   assert.equal(await ev('document.querySelectorAll(".map-choice[aria-pressed=true]").length'), 1);
   assert.equal(await ev('document.querySelector("meta[name=referrer]").content'), 'strict-origin-when-cross-origin');
   assert.deepEqual(await ev('window.policyViolations'), [], 'Homepage content and selectors comply');
+  b.assertHealthy();
+  assert.equal(await ev('document.querySelector(".explore-land").getAttribute("href")'), 'landscapes/serengeti/');
+  await b.navigate('/guide/index.html');
+  assert.ok(await ev('document.querySelector(".daily strong").textContent.length'));
+  await ev('document.querySelector(".calls-only").click()');
+  assert.ok(await ev('[...document.querySelectorAll("li[data-slug]:not([hidden])")].every(li=>li.dataset.call==="true")'));
+  await ev('document.querySelector(".calls-only").click(); const select=document.querySelector(".status-filter");select.value="Endangered";select.dispatchEvent(new Event("change"))');
+  assert.ok(await ev('document.querySelectorAll("li[data-slug]:not([hidden])").length>0 && [...document.querySelectorAll("li[data-slug]:not([hidden])")].every(li=>li.dataset.status==="Endangered")'));
+  // Audio playback requires a user gesture even when muted.
+  const playback = await b.send('Runtime.evaluate', {userGesture:true, awaitPromise:true,
+    expression:'document.querySelector(".sound-shelf").open=true; document.querySelector("audio").muted=true; document.querySelector("audio").play()'}, b.sessionId);
+  assert.ok(!playback.exceptionDetails, playback.exceptionDetails?.exception?.description);
+  await b.waitFor('document.querySelector("audio").currentTime > 0','Field recording plays',10000);
+  assert.deepEqual(await ev('window.policyViolations'), []);
   b.assertHealthy();
   console.log('Checking gallery CSP');
   await b.navigate('/visuals.html');

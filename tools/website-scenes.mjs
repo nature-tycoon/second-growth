@@ -17,7 +17,7 @@ try {
     const response=await fetch('/dist/website-capture-source/'+(stage?'creek-'+stage:source)+'.json');
     if(!response.ok||!g.restoreSave(await response.json()))throw Error('Cannot restore capture '+(stage||source));
     if(source){g.wildlife.flyovers=[];g.visitors.agents=[];g.weather='clear';g.snow=0;}
-  }else g=releaseGame(map,'forest').game;
+  }else g=releaseGame(map,params.get('study')||'forest').game;
   const w=g.world;
   const placed=[];
   const pose=posing(g,placed);
@@ -26,7 +26,7 @@ try {
     keystone=websiteMoment(g,pose);
     placed.splice(0,placed.length,...g.wildlife.agents.map(a=>({key:a.key,tile:w.idx(Math.floor(a.x),Math.floor(a.y)),x:a.x,y:a.y,state:a.state,juvenile:!!a.juvenile})));
   }
-  if(!stage&&!keystone){
+  if(!stage&&!keystone&&!params.has('study')){
     if(map==='pnw'){
       for(let y=54;y<=61;y++)for(let x=55;x<=57;x++){const i=w.idx(x,y);w.tree[i]=0;w.treeG[i]=0;}
       pose('elk',59,55);pose('elk',60,57);pose('deer',58,59);pose('beaver',55,59);pose('heron',54,57,'shallows');pose('woodduck',54,55,'water');

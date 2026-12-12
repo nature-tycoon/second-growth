@@ -17,10 +17,11 @@ window.websiteVideo={ready:false};
 try{
   if(!clip)throw Error('Unknown clip '+params.get('clip'));
   const fps=30,dt=1/fps,g=clip.createGame?.()??releaseGame(clip.map,'forest').game,placed=[];
-  const shot=clip.setup(g,posing(g,placed),g.wildlife);
+  const shot=clip.setup(g,posing(g,placed),g.wildlife,innerHeight>innerWidth);
   g.wildlife.recount();
   const r=new Renderer(document.getElementById('view'),{preserveDrawingBuffer:true});
   r.applySettings({quality:'high',qualityChosen:true,shadows:true,wind:true,dayCycle:true,weather:false});
+  if(shot.framing){r.frame={...shot.framing};r.frameGoal={...shot.framing};}
   r.autoRes=false;r.todClock=clip.time*DAY_CYCLE;
   r.drawFX=()=>r.ux.clearRect(0,0,r.ui.width,r.ui.height);
   const ui={clean:true,overlay:'none'};

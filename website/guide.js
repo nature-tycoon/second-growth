@@ -10,11 +10,28 @@ if (input) {
   const toggle = $('.kind-toggle'), count = $('.guide-count'), empty = $('.guide-empty');
   const lands = new Set(sections.map(s => s.id));
   const state = { land: 'all', kind: 'all' };
-  toggle.hidden = false;
+  const status = $('.status-filter'), calls = $('.calls-only');
+  const cards = [...new Map($$('.guide-map li[data-slug]').map(li => [li.dataset.slug,li])).values()];
+  const daily = $('.daily');
+  const pick = cards[Math.floor(Date.now() / 86400000) % cards.length];
+  daily.href = $('a',pick).href;
+  $('img',daily).src = $('img',pick).src;
+  $('strong',daily).textContent = $('strong',pick).textContent;
+  $('.surprise').addEventListener('click', () => {
+    const pool = cards.filter(li => shown.has(li.dataset.slug));
+    if (pool.length) location.assign($('a',pool[Math.floor(Math.random()*pool.length)]).href);
+  });
+  for (const audio of $$('audio')) audio.addEventListener('play', () => {
+    for (const other of $$('audio')) if (other !== audio) other.pause();
+  });
+  toggle.hidden = status.hidden = calls.hidden = $('.discovery').hidden = false;
+  const shown = new Set();
 
   function apply() {
     const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const shown = new Set(), perLand = {};
+    shown.clear();
+    const perLand = {}, all = new Set();
+    const withCall = calls.getAttribute('aria-pressed') === 'true';
     for (const section of sections) {
       const landOk = state.land === 'all' || section.id === state.land;
       const matches = new Set();
@@ -23,21 +40,21 @@ if (input) {
         const kindOk = state.kind === 'all' || group.dataset.kind === state.kind;
         let inGroup = 0;
         for (const li of group.querySelectorAll('li')) {
-          const match = kindOk && words.every(w => li.dataset.search.includes(w));
-          if (match) matches.add(li.dataset.slug);
+          const match = kindOk && (!status.value || li.dataset.status === status.value)
+            && (!withCall || li.dataset.call === 'true') && words.every(w => li.dataset.search.includes(w));
+          if (match) { matches.add(li.dataset.slug); all.add(li.dataset.slug); }
           li.hidden = !(match && landOk);
           if (!li.hidden) { inGroup++; shown.add(li.dataset.slug); }
         }
+        $('h3 small', group).textContent = inGroup;
         group.hidden = !inGroup;
         visible += inGroup;
       }
       section.hidden = !visible;
       perLand[section.id] = matches.size;
     }
-    perLand.all = new Set(sections.flatMap(s => $$('li', s).filter(li => {
-      const group = li.closest('.kind-group');
-      return (state.kind === 'all' || group.dataset.kind === state.kind) && words.every(w => li.dataset.search.includes(w));
-    }).map(li => li.dataset.slug))).size;
+    perLand.all = all.size;
+    $('.surprise').disabled = !shown.size;
     for (const chip of chips) {
       chip.setAttribute('aria-current', chip.dataset.land === state.land ? 'true' : 'false');
       const small = $('small', chip);
@@ -55,6 +72,17 @@ if (input) {
   };
   const fromHash = () => { state.land = lands.has(location.hash.slice(1)) ? location.hash.slice(1) : 'all'; apply(); };
 
+  status.addEventListener('change', () => {
+    if (status.value) state.kind = 'animal';
+    apply(); toResults();
+  });
+  calls.addEventListener('click', () => {
+    const on = calls.getAttribute('aria-pressed') !== 'true';
+    calls.setAttribute('aria-pressed', String(on));
+    calls.textContent = on ? 'Include species without calls' : 'Show only species with calls';
+    if (on) state.kind = 'animal';
+    apply();
+  });
   input.addEventListener('input', apply);
   for (const chip of chips) chip.addEventListener('click', event => {
     event.preventDefault();
@@ -67,6 +95,11 @@ if (input) {
     const button = event.target.closest('button');
     if (!button) return;
     state.kind = button.dataset.kind;
+    if (state.kind !== 'animal') {
+      status.value = '';
+      calls.setAttribute('aria-pressed', 'false');
+      calls.textContent = 'Show only species with calls';
+    }
     apply();
     toResults();
   });

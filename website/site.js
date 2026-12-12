@@ -6,6 +6,14 @@ const fadeIn = image => { if (!calm.matches && image.animate) image.animate([{ o
 // The floating header turns solid once the page has scrolled past the top of the hero.
 const header = document.querySelector('.home .header');
 if (header) {
+  const menu = header.querySelector('.menu-toggle');
+  const close = () => menu.setAttribute('aria-expanded', 'false');
+  menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')));
+  document.addEventListener('click', event => { if (!menu.contains(event.target)) close(); });
+  header.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { close(); menu.focus(); }
+  });
+  header.addEventListener('focusout', event => { if (!header.contains(event.relatedTarget)) close(); });
   const solid = () => header.classList.toggle('scrolled', scrollY > 40);
   addEventListener('scroll', solid, { passive: true });
   solid();
@@ -25,6 +33,7 @@ for (const choice of choices) {
   choice.addEventListener('click', () => {
     for (const button of choices) button.setAttribute('aria-pressed', String(button === choice));
     for (const [key, element] of Object.entries(fields)) element.textContent = choice.dataset[key];
+    document.querySelector('.explore-land').href = choice.dataset.page;
     mapImage.src = choice.dataset.image;
     fadeIn(mapImage);
     mapImage.alt = choice.dataset.alt;
@@ -83,6 +92,12 @@ if (compare) {
     hint.observe(compare);
   }
 }
+const firstLook = document.querySelector('.first-look');
+firstLook?.addEventListener('toggle', () => {
+  const clip = firstLook.querySelector('video');
+  if (!firstLook.open) clip.pause();
+  else clip.poster = 'review-media/first-fence.jpg';
+});
 // ------------------------------------------------------------ game footage
 // Every clip is real game footage (review-media/video/, see video-provenance.json). Nothing
 // downloads until the page has loaded, nothing plays with reduced motion or Save-Data (the posters
@@ -97,22 +112,56 @@ const film = document.querySelector('.creek-film');
 if (film) {
   const toggle = document.querySelector('.film-toggle');
   const caption = document.querySelector('.sequence-description');
-  const original = caption.textContent, watch = toggle.textContent;
-  toggle.hidden = false;
-  toggle.addEventListener('click', () => {
-    const showing = film.hidden;
-    film.hidden = !showing;
-    compare.hidden = showing;
-    toggle.textContent = showing ? '↔ Compare years' : watch;
-    caption.textContent = showing ? 'Two game years pass in 11 seconds.' : original;
-    if (!showing) return film.pause();
-    if (!film.src) film.src = pick(film.dataset.mp4, film.dataset.webm);
-    film.play().catch(() => {}); // Native controls remain available if playback needs another tap.
+  const trial = document.querySelector('.trial'), tryButton = document.querySelector('.trial-toggle');
+  const original = caption.textContent, watch = toggle.textContent, start = tryButton.textContent;
+  const steps = [
+    ['first-fence', 'Black-tailed deer are waiting beyond the farm fence.', 'Open the fence'],
+    ['first-deer', 'The deer are in. Downstream, a culvert blocks the salmon run.', 'Remove the culvert'],
+    ['creek-open', 'The crossing is clear. Now the stream needs shade.', 'Plant both banks'],
+    ['creek-planted', 'The young trees are in. Will they fill the gaps?', 'Let two years pass'],
+    ['creek-later', 'The trees have grown in. Try it yourself on a fresh farm.', 'Play again'],
+  ];
+  let step = 0;
+  function showStep() {
+    const [image, message, action] = steps[step];
+    const picture = trial.querySelector('img');
+    picture.src = 'review-media/' + image + '.jpg';
+    picture.alt = message;
+    trial.querySelector('p').textContent = message;
+    trial.querySelector('button').textContent = action;
+    trial.querySelector('.visit-result').hidden = step !== steps.length - 1;
+    fadeIn(picture);
+  }
+  trial.querySelector('button').addEventListener('click', () => {
+    step = (step + 1) % steps.length;
+    showStep();
   });
+  function display(view) {
+    film.hidden = view !== film;
+    trial.hidden = view !== trial;
+    compare.hidden = view !== compare;
+    toggle.textContent = film.hidden ? watch : '↔ Compare years';
+    tryButton.textContent = trial.hidden ? start : '↔ Compare years';
+    caption.textContent = view === trial ? 'Guided preview · Your game starts fresh.' :
+      view === film ? 'Two game years pass in 11 seconds.' : original;
+    if (view === trial) {
+      showStep();
+      trial.querySelector('button').focus({preventScroll:true});
+    }
+    if (view !== compare) view.scrollIntoView({block:'nearest', behavior:calm.matches ? 'instant' : 'smooth'});
+    if (view !== film) return film.pause();
+    if (!film.src) film.src = pick(film.dataset.mp4, film.dataset.webm);
+    film.play().catch(() => {}); // Native controls remain available.
+  }
+  toggle.hidden = tryButton.hidden = false;
+  tryButton.addEventListener('click', () => display(trial.hidden ? trial : compare));
+  toggle.addEventListener('click', () => display(film.hidden ? film : compare));
   film.addEventListener('error', () => {
-    film.hidden = toggle.hidden = true;
-    compare.hidden = false;
-    caption.textContent = 'Time-lapse unavailable. ' + original;
+    toggle.hidden = true;
+    if (!film.hidden) {
+      display(compare);
+      caption.textContent = 'Time-lapse unavailable. ' + original;
+    }
   });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) film.pause(); }).observe(film.parentElement);

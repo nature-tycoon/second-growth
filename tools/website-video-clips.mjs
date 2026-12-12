@@ -109,13 +109,15 @@ export const CLIPS = [
     // (the hero, full screen: 2560×1440 at 7 Mbit/s keeps about 87% of the rendered detail, against 77% at 1920×1080 and 2.9)
     scale: 4 / 3, bitrate: { mp4: 7e6, webm: 5.5e6 }, budget: 9.4e6,
     kind: 'staged restored habitat study',
-    setup(g, pose) {
+    setup(g, pose, wildlife, portrait) {
       const animals = hollisCreek(g, pose);
+      if (portrait) animals[0].wait = 30; // Hold the lead elk in the clearing while the camera turns.
       return {
         focus: animals[0],
-        description: 'A steady drift up the restored Hollis creek at golden hour, at watch pace: Roosevelt elk, a black-tailed deer, a beaver, a great blue heron and wood ducks posed at the water, then left to their own behaviour.',
-        // up the creek past the elk's bank at one steady speed, the view turning a little as it goes
-        shots: [{ until: Infinity, camera: 'map', ease: 'linear', keys: [
+        description: portrait ? 'Follow one Roosevelt elk above the phone title at golden hour.' : 'A steady drift up the restored Hollis creek at golden hour, at watch pace: Roosevelt elk, a black-tailed deer, a beaver, a great blue heron and wood ducks posed at the water, then left to their own behaviour.',
+        framing: portrait ? { x: .5, y: .26 } : null,
+        shots: portrait ? [{ until: Infinity, camera: 'follow', zoom: [10,13], az: [Q-.25,Q+.3] }] :
+          [{ until: Infinity, camera: 'map', ease: 'linear', keys: [
           { x: 56.4, y: 62, zoom: 3.1, az: Q - .06 }, { x: 57.6, y: 53, zoom: 3.1, az: Q + .06 },
         ] }],
       };
