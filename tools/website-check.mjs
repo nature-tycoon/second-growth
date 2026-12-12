@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildWebsite } from './build-website.mjs';
-import { publicWebsitePaths, websiteFacts, websiteOrigin, websiteText } from './website-discovery.mjs';
+import { landscapePath, publicWebsitePaths, websiteFacts, websiteOrigin, websiteText } from './website-discovery.mjs';
 import { GUIDE_CSP, guidePaths } from './build-field-guide.mjs';
 import { fieldGuide } from './field-guide-data.mjs';
 import { helpPaths } from './build-help.mjs';
@@ -80,6 +80,14 @@ for (const clip of videoProvenance.clips) {
     assert.ok(bytes.length <= 30_000_000 && file.checked?.duration, `${file.file}: 30 MB or less, played back when filmed`); // (constant quality: docs/ideas/2026-11-21-first-minutes/film-playback.md)
     freshFiles.add(file.file.replace(/^website\/review-media\//, ''));
   }
+}
+const extras = JSON.parse(await readFile(join(root,'website/review-media/extras.json'),'utf8'));
+for (const [file, record] of Object.entries(extras)) {
+  assert.ok(record.source && /^[0-9a-f]{40}$/.test(record.revision));
+  const bytes = await readFile(join(root,'website/review-media',file));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),record.sha256,file);
+  assert.ok(bytes.length < (file.endsWith('.mp4') ? 5_000_000 : 1_500_000),file);
+  freshFiles.add(file);
 }
 // Nothing but recorded captures in review-media: generated art can't slip in beside them.
 for (const dir of ['', 'video/']) for (const name of await readdir(join(root, 'website/review-media', dir))) {
@@ -170,7 +178,19 @@ assert.ok(robots.includes('Sitemap: ' + websiteOrigin + '/sitemap.xml'));
 const sitemap = await readFile(join(output, 'sitemap.xml'), 'utf8');
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const guide = fieldGuide();
-assert.deepEqual(locations, [...publicWebsitePaths, ...guidePaths(guide), ...helpPaths].map(path => websiteOrigin + path));
+const destinations = facts.maps.map(m => landscapePath(m.map));
+for (const map of facts.maps) {
+  const path = landscapePath(map.map);
+  assert.equal('/' + map.page, path);
+  const html = await readFile(join(output,path,'index.html'),'utf8');
+  assert.ok(html.includes(`rel="canonical" href="${websiteOrigin}${path}"`) && html.includes(`href="../../${map.play}"`));
+  for (const phase of ['start','forest']) {
+    const file = map.map + '-' + phase + '.jpg';
+    assert.ok(html.includes(file) && extras[file].source.map === map.map);
+  }
+  assert.deepEqual(extras[map.map+'-start.jpg'].source.frame,extras[map.map+'-forest.jpg'].source.frame);
+}
+assert.deepEqual(locations, [...publicWebsitePaths, ...guidePaths(guide), ...helpPaths, ...destinations].map(path => websiteOrigin + path));
 // lastmod comes from git history; a shallow clone gives none rather than every page dated today.
 assert.ok([...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every(([, d]) => /^\d{4}-\d{2}-\d{2}$/.test(d)), 'sitemap lastmod is a plain date');
 // IndexNow: one key file, its name is its content, and only new or re-dated pages are sent.
@@ -247,7 +267,7 @@ for (const map of facts.maps) {
   assert.equal(map.play, `play/?map=${map.map}`, `${map.name} needs its own play link`);
 }
 assert.ok(homepage.includes(`id="map-play" href="${facts.maps[0].play}"`), 'The play link starts on the first landscape shown');
-for (const name of ['index.html', 'visuals.html', 'privacy/index.html', 'site.css', 'guide.css', 'play/index.html', 'guide/index.html', ...guide.map(e => `guide/${e.slug}/index.html`)]) {
+for (const name of ['index.html', 'visuals.html', 'privacy/index.html', 'site.css', 'guide.css', 'play/index.html', 'guide/index.html', ...destinations.map(path => path.slice(1)+'index.html'), ...guide.map(e => `guide/${e.slug}/index.html`)]) {
   const path = join(output, name), source = await readFile(path, 'utf8');
   const links = [...source.matchAll(/(?:src|srcset|href|data-image|poster|data-(?:wide-|tall-)?(?:mp4|webm))="([^"#]+)"|url\(['"]?([^)'"\s]+)['"]?\)/g)].map(m => m[1] || m[2]);
   for (const link of links) {

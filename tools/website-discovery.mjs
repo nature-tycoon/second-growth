@@ -3,6 +3,9 @@
 export const websiteOrigin = 'https://secondgrowth.earth';
 export const publicWebsitePaths = ['/', '/play/', '/visuals.html', '/privacy/'];
 
+const slugs = {pnw:'pacific-northwest', chinandega:'nicaragua', reef:'great-barrier-reef', weald:'sussex'};
+export const landscapePath = id => '/landscapes/' + (slugs[id] || id) + '/';
+
 export function websiteText(html) {
   return html.replace(/<br\s*\/?\s*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&(?:amp|quot|apos|lt|gt|nbsp|#39|#x[\da-f]+|#\d+);/gi, entity => {
     const value = entity.slice(1, -1);
@@ -48,7 +51,7 @@ export function websiteDiscovery(homepage, extraPaths = [], lastmod = {}) {
     '[Play Second Growth](' + home + 'play/)', '', '## About the game', '',
     'Second Growth is an independent game in active development. Work with habitat conditions and observe ecological processes through play.', '',
     modelNote, '', '## Landscapes', ''];
-  for (const map of maps) lines.push('### ' + map.name, '', map.region, '', map.habitat + '.', '', map.copy, '',
+  for (const map of maps) lines.push('### ' + map.name, '', '[Explore ' + map.name + '](' + home + map.page + ')', '', map.region, '', map.habitat + '.', '', map.copy, '',
     'Species represented: ' + map.species + '.', '', 'Keystone moment: ' + map['moment-title'] + '. ' + map['moment-description'], '');
   lines.push('## Playing Second Growth', '');
   for (const {question, answer} of questions) lines.push('### ' + question, '', answer, '');

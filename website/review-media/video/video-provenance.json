@@ -1,8 +1,8 @@
 {
-  "sourceRevision": "0d890c4bfd717cd359ac1cf9d216315b14c3ebfa",
+  "sourceRevision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
   "sourceDate": "2026-12-11",
-  "uncommittedGameChanges": false,
-  "capturedAt": "2026-12-12T04:49:56.275Z",
+  "uncommittedGameChanges": true,
+  "capturedAt": "2026-12-12T05:06:42.945Z",
   "method": "Production renderer, models and per-step simulation (Game.update's wildlife steps, the calendar held so no day redraw lands mid-shot) in headless Chrome on the GPU, at a fixed 30 fps timestep. The creek-years time-lapse instead advances the calendar through two years on a new farm. Other scenes are seeded restored maps (release-fixtures, Math.random seeded) with posed animals that then behave on their own; keystone clips start from production moment triggers (website-moment-fixtures). Encoded in the page with WebCodecs (H.264 High, VP9), muxed by tools/video-mux.mjs. Crossfade loops dissolve the last second into the first; a dissolve joins the overhead view to eye level. Nothing is generated or painted.",
   "seed": {
     "map": 1987,
@@ -558,7 +558,7 @@
     {
       "id": "hollis-creek-flyover-vertical",
       "clip": "hollis-creek-flyover",
-      "sourceRevision": "92c8c635985df815ca36838001679ecfb54695d3",
+      "sourceRevision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
       "title": "Hollis creek flyover",
       "map": "pnw",
       "kind": "staged restored habitat study",
@@ -568,6 +568,7 @@
       "frames": 300,
       "renderedFrames": 300,
       "seconds": 10,
+      "prerollSeconds": 0,
       "loop": "none",
       "keyframeEvery": 60,
       "timeOfDay": 0.79,
@@ -576,11 +577,11 @@
         "mp4": 3937500,
         "webm": 3093750
       },
-      "description": "A steady drift up the restored Hollis creek at golden hour, at watch pace: Roosevelt elk, a black-tailed deer, a beaver, a great blue heron and wood ducks posed at the water, then left to their own behaviour.",
+      "description": "Follow one Roosevelt elk above the phone title at golden hour.",
       "moment": null,
       "focus": {
         "key": "elk",
-        "id": 18
+        "id": 32
       },
       "posedSpecies": [
         {
@@ -628,184 +629,177 @@
         "shots": [
           {
             "until": null,
-            "camera": "map",
-            "keys": [
-              {
-                "x": 56.4,
-                "y": 62,
-                "zoom": 3.1,
-                "az": 0.7253981633974482
-              },
-              {
-                "x": 57.6,
-                "y": 53,
-                "zoom": 3.1,
-                "az": 0.8453981633974483
-              }
+            "camera": "follow",
+            "zoom": [
+              10,
+              13
             ],
-            "ease": "linear"
+            "az": [
+              0.5353981633974483,
+              1.0853981633974483
+            ]
           }
         ],
         "everyHalfSecond": [
           {
             "t": 0,
-            "x": 56.4,
-            "y": 62,
-            "zoom": 3.1,
-            "az": 0.7254
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10,
+            "az": 0.5354
           },
           {
             "t": 0.5,
-            "x": 56.46,
-            "y": 61.55,
-            "zoom": 3.1,
-            "az": 0.7314
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10.132,
+            "az": 0.5629
           },
           {
             "t": 1,
-            "x": 56.52,
-            "y": 61.1,
-            "zoom": 3.1,
-            "az": 0.7374
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10.2658,
+            "az": 0.5904
           },
           {
             "t": 1.5,
-            "x": 56.58,
-            "y": 60.65,
-            "zoom": 3.1,
-            "az": 0.7434
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10.4014,
+            "az": 0.6179
           },
           {
             "t": 2,
-            "x": 56.64,
-            "y": 60.2,
-            "zoom": 3.1,
-            "az": 0.7494
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10.5387,
+            "az": 0.6454
           },
           {
             "t": 2.5,
-            "x": 56.7,
-            "y": 59.75,
-            "zoom": 3.1,
-            "az": 0.7554
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10.6779,
+            "az": 0.6729
           },
           {
             "t": 3,
-            "x": 56.76,
-            "y": 59.3,
-            "zoom": 3.1,
-            "az": 0.7614
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10.8189,
+            "az": 0.7004
           },
           {
             "t": 3.5,
-            "x": 56.82,
-            "y": 58.85,
-            "zoom": 3.1,
-            "az": 0.7674
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 10.9618,
+            "az": 0.7279
           },
           {
             "t": 4,
-            "x": 56.88,
-            "y": 58.4,
-            "zoom": 3.1,
-            "az": 0.7734
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 11.1065,
+            "az": 0.7554
           },
           {
             "t": 4.5,
-            "x": 56.94,
-            "y": 57.95,
-            "zoom": 3.1,
-            "az": 0.7794
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 11.2532,
+            "az": 0.7829
           },
           {
             "t": 5,
-            "x": 57,
-            "y": 57.5,
-            "zoom": 3.1,
-            "az": 0.7854
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 11.4018,
+            "az": 0.8104
           },
           {
             "t": 5.5,
-            "x": 57.06,
-            "y": 57.05,
-            "zoom": 3.1,
-            "az": 0.7914
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 11.5523,
+            "az": 0.8379
           },
           {
             "t": 6,
-            "x": 57.12,
-            "y": 56.6,
-            "zoom": 3.1,
-            "az": 0.7974
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 11.7049,
+            "az": 0.8654
           },
           {
             "t": 6.5,
-            "x": 57.18,
-            "y": 56.15,
-            "zoom": 3.1,
-            "az": 0.8034
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 11.8594,
+            "az": 0.8929
           },
           {
             "t": 7,
-            "x": 57.24,
-            "y": 55.7,
-            "zoom": 3.1,
-            "az": 0.8094
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 12.016,
+            "az": 0.9204
           },
           {
             "t": 7.5,
-            "x": 57.3,
-            "y": 55.25,
-            "zoom": 3.1,
-            "az": 0.8154
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 12.1747,
+            "az": 0.9479
           },
           {
             "t": 8,
-            "x": 57.36,
-            "y": 54.8,
-            "zoom": 3.1,
-            "az": 0.8214
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 12.3354,
+            "az": 0.9754
           },
           {
             "t": 8.5,
-            "x": 57.42,
-            "y": 54.35,
-            "zoom": 3.1,
-            "az": 0.8274
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 12.4983,
+            "az": 1.0029
           },
           {
             "t": 9,
-            "x": 57.48,
-            "y": 53.9,
-            "zoom": 3.1,
-            "az": 0.8334
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 12.6634,
+            "az": 1.0304
           },
           {
             "t": 9.5,
-            "x": 57.54,
-            "y": 53.45,
-            "zoom": 3.1,
-            "az": 0.8394
+            "x": 59.533,
+            "y": 55.475,
+            "zoom": 12.8306,
+            "az": 1.0579
           }
         ]
       },
       "motion": {
-        "median": 5.91,
+        "median": 1.73,
         "jumps": [
           {
-            "frame": 299,
-            "change": 6.6,
-            "times": 1.1
+            "frame": 66,
+            "change": 3.12,
+            "times": 1.8
           },
           {
-            "frame": 297,
-            "change": 6.58,
-            "times": 1.1
+            "frame": 65,
+            "change": 3.09,
+            "times": 1.8
           },
           {
-            "frame": 298,
-            "change": 6.58,
-            "times": 1.1
+            "frame": 47,
+            "change": 3.08,
+            "times": 1.8
           }
         ]
       },
@@ -814,8 +808,8 @@
           "file": "hollis-creek-flyover-vertical.mp4",
           "role": "video",
           "type": "video/mp4; codecs=\"avc1.640028\"",
-          "bytes": 4973245,
-          "sha256": "96b538309a53bfef3ce5ad0278216a6a56f84e9da42db52229abdc32b9223ab7",
+          "bytes": 4967391,
+          "sha256": "719caaa99638079d19e1d7ab744fa1a22d173fe66eddd93dde0c0243decc488f",
           "checked": {
             "duration": 10,
             "width": 1080,
@@ -826,8 +820,8 @@
           "file": "hollis-creek-flyover-vertical.webm",
           "role": "video",
           "type": "video/webm; codecs=\"vp9\"",
-          "bytes": 3939049,
-          "sha256": "7af8289581011f3293e7f5bae02151a03730d2cb72a04ecbed8a03959be31022",
+          "bytes": 3607227,
+          "sha256": "2221147167ad78c03d01d2f9e74f184716598538f74132224481c5312048d85c",
           "checked": {
             "duration": 10,
             "width": 1080,
@@ -838,8 +832,8 @@
           "file": "hollis-creek-flyover-vertical.jpg",
           "role": "poster",
           "type": "image/jpeg",
-          "bytes": 406260,
-          "sha256": "74eafbba826413d34859a0511897bff9389c8df9e68577102e263628ac943a66"
+          "bytes": 243381,
+          "sha256": "f92961a535b9d983eb9370efca3b28cc9b202c9c5025737acccf4f2ef317c41c"
         }
       ]
     },

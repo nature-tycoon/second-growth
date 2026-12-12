@@ -1,0 +1,232 @@
+{
+  "pnw-start.jpg": {
+    "source": {
+      "map": "pnw",
+      "phase": "start",
+      "frame": [
+        57,
+        58,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "a54aebd90d6e11d6c5b07c16a0d282bd593217440f41b453dc0eb1224f24ef08"
+  },
+  "pnw-forest.jpg": {
+    "source": {
+      "map": "pnw",
+      "phase": "forest",
+      "frame": [
+        57,
+        58,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "a47076c9a54aa05889597716292405606c21bbe0adf276cda745ee7de4ca97c4"
+  },
+  "amazon-start.jpg": {
+    "source": {
+      "map": "amazon",
+      "phase": "start",
+      "frame": [
+        53,
+        48,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "b3d7e344bb4baf53f99349b81740d1dc1e597b2c96162b27a18706891205d000"
+  },
+  "amazon-forest.jpg": {
+    "source": {
+      "map": "amazon",
+      "phase": "forest",
+      "frame": [
+        53,
+        48,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "42cb96de40fae6447878984babbabf037580717a412b5d322bee850d6279b851"
+  },
+  "serengeti-start.jpg": {
+    "source": {
+      "map": "serengeti",
+      "phase": "start",
+      "frame": [
+        48,
+        43,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "747e05e5d6834234e38d912acdab4b0d44c2b04c94a386301fecfd8f3479c89c"
+  },
+  "serengeti-forest.jpg": {
+    "source": {
+      "map": "serengeti",
+      "phase": "forest",
+      "frame": [
+        48,
+        43,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "4ab03ff8d0b025758a72d434178ae2b82f3a21a5a371028bba6ffe234e0dbde6"
+  },
+  "atlanta-start.jpg": {
+    "source": {
+      "map": "atlanta",
+      "phase": "start",
+      "frame": [
+        31,
+        25,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "ada6051da725620f92b99bddd3c9f074c3c4d69f5a194d6e79ae71d8e999818f"
+  },
+  "atlanta-forest.jpg": {
+    "source": {
+      "map": "atlanta",
+      "phase": "forest",
+      "frame": [
+        31,
+        25,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "9911bc273b566a73bdd0d177b86caf61fa66089c511da4253ccb1c3ba7acbe0e"
+  },
+  "chinandega-start.jpg": {
+    "source": {
+      "map": "chinandega",
+      "phase": "start",
+      "frame": [
+        45,
+        44,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "b0a5be674d3e62c118bfa9c2939f64643cd7177ef932185c4f38ba415290123c"
+  },
+  "chinandega-forest.jpg": {
+    "source": {
+      "map": "chinandega",
+      "phase": "forest",
+      "frame": [
+        45,
+        44,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "313f910d1b4517d78e2ad55d2906349fffc79f9a7cd089fb9c13aba25938dd5c"
+  },
+  "reef-start.jpg": {
+    "source": {
+      "map": "reef",
+      "phase": "start",
+      "frame": [
+        55,
+        61,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "f87419cd79c17b33defcfd559f6a0c61090be8c788b8651e32760d52ee55e064"
+  },
+  "reef-forest.jpg": {
+    "source": {
+      "map": "reef",
+      "phase": "forest",
+      "frame": [
+        55,
+        61,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "1b960d98a64a676f83cd7a9f8978c65f7948e13d4c72f2b073439cb88eed997a"
+  },
+  "sumatra-start.jpg": {
+    "source": {
+      "map": "sumatra",
+      "phase": "start",
+      "frame": [
+        61,
+        39,
+        0.79,
+        2
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "800773ddc784988c139a81823b47251d856cca33d5d79681f875173d6049d555"
+  },
+  "sumatra-forest.jpg": {
+    "source": {
+      "map": "sumatra",
+      "phase": "forest",
+      "frame": [
+        61,
+        39,
+        0.79,
+        2
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "912b0b8e29c07952a50d0b0157268b09b0fd33e77abd8cc8b8b5a1f2433dcfbf"
+  },
+  "weald-start.jpg": {
+    "source": {
+      "map": "weald",
+      "phase": "start",
+      "frame": [
+        104,
+        57,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "47056c5c4ff282357d29b1ccfc36fb29ef076bb1076e368df3816b2231cbfcd0"
+  },
+  "weald-forest.jpg": {
+    "source": {
+      "map": "weald",
+      "phase": "forest",
+      "frame": [
+        104,
+        57,
+        0.79
+      ]
+    },
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "324c4615c2291c072ed92e7eb654e31528742029ecb68619b5d62bf563f44135"
+  },
+  "first-fence.jpg": {
+    "source": "First visit before opening the fence",
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "a7be5ebb96b14a9350e001e647be56e45ef298b11188a74af991c7485ed3cc77"
+  },
+  "first-deer.jpg": {
+    "source": "First visit after opening the fence",
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "ee10b54e56e63d589964bb968b1a946c76cc64f13b70400c97b9357618b5f890"
+  },
+  "first-visit.mp4": {
+    "source": "First visit, fence tool and deer, 96 UI captures at 12 fps",
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "548fdb725b0a8e35bdb83b5e749f9415142200389745bcd0f36260e6419acf9a"
+  },
+  "creek-open.jpg": {
+    "source": "Creek before save with the culvert removed through Demolish",
+    "revision": "5a12061b58c2bc6416106cac84c3d9d68a896593",
+    "sha256": "2b0cb3066114bf2297141adeae21214ff94e6cbcbbfd9047f93886b3facabc1c"
+  }
+}

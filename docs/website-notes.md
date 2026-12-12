@@ -7,6 +7,14 @@ Everything an agent needs before touching `website/`, the site's media pipeline,
 - The creek slider and film share the player actions in `tools/creek-restoration.mjs`. The two slider photos come from one save. The film is a separate seeded playthrough. Refilm with `nice -n 15 node tools/capture-site-video.mjs --clips=creek-years` and check the samples in `dist/website-video-frames/creek-years/`. The calendar advances one day per frame for 240 frames. Finish the plant redraw each day or the trees only appear at the end. The visitor starts the film explicitly.
 - The site build fills the four `data-count` elements from the map picker and field guide. Keep the numbers in the source HTML as readable fallbacks. The three wildlife stories use native details and link to the matching guide entries. Run `node tools/website-check.mjs` and `nice -n 15 node tools/website-security-browser-check.mjs` after changing these controls.
 
+## Landscape pages, guided preview and example visits
+
+- Each picker button carries a public `data-page` link and a separate `data-play` game link. Keep the slug stable in `landscapePath` in `tools/website-discovery.mjs`. Add a challenge in `tools/build-landscapes.mjs`. The build resolves the picker’s featured species against the local field guide, creates the destination, and adds it to the sitemap.
+- `nice -n 15 node tools/capture-site-extras.mjs maps` captures the start and staged habitat at the same viewpoint with the release fixtures. These are illustrative comparisons. Only the creek slider is a before and after from one played save. The script records hashes in `website/review-media/extras.json`.
+- Use the same command with `opening` for the two first-visit pictures and silent interface clip, or `creek` for the open crossing. The latter needs the creek source saves from `tools/capture-site-content.mjs --creek`. The guided preview links to the real year 3 visit after its last step. The portrait hero has a separate close camera. Refilm it with `nice -n 15 node tools/capture-site-video.mjs --clips=hollis-creek-flyover --vertical-only`.
+- `node tools/capture-site-extras.mjs farms` packages local capture saves from the creek and Sussex (`--maps=weald`) runs. Only the two built-in examples are accepted by `?example=` in `sharedFarmAtBoot`. They use the same validation and save protection as shared files. Run `node tools/share-file-check.mjs` after a save format change.
+- For a player feature, get publication permission first, use the player's existing revocable `play/?farm=` link in the gallery, and remove the feature if it expires or the player withdraws it. Keep examples labeled separately. Update the dated stories beside the newsletter in `website/index.html` when selecting new features.
+
 ## Adding a new map to the website
 
 Do every step; Sussex (2026-12-06) shipped first with the farmyard as its still and stale portraits.

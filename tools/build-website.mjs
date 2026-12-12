@@ -2,8 +2,9 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-import { websiteDiscovery, websiteFacts } from './website-discovery.mjs';
+import { websiteDiscovery, websiteFacts, landscapePath } from './website-discovery.mjs';
 import { buildFieldGuide, guidePaths } from './build-field-guide.mjs';
+import { buildLandscapes } from './build-landscapes.mjs';
 import { buildHelp, helpPaths } from './build-help.mjs';
 import { execFileSync } from 'node:child_process';
 
@@ -45,14 +46,20 @@ export async function buildWebsite() {
   await writeFile(join(websiteOutput, 'CNAME'), 'secondgrowth.earth\n');
   let homepage = await readFile(join(websiteOutput, 'index.html'), 'utf8');
   // The field guide: a page per species, named for the landscapes as the homepage names them.
-  const landscapes = Object.fromEntries(websiteFacts(homepage).maps.map(map => [map.map, map.name]));
+  const maps = websiteFacts(homepage).maps;
+  const landscapes = Object.fromEntries(maps.map(map => [map.map, map.name]));
   const { portraits } = JSON.parse(await readFile(join(root, 'website/guide-media/guide-provenance.json'), 'utf8'));
   const guide = await buildFieldGuide(websiteOutput, landscapes, portraits);
   const animals = guide.filter(entry => entry.kind === 'animal').length;
   const totals = { maps: Object.keys(landscapes).length, animals, plants: guide.length - animals, species: guide.length };
   homepage = homepage.replace(/data-count="(\w+)">\d+/g, (_, key) => `data-count="${key}">${totals[key]}`);
   await buildHelp(websiteOutput, landscapes);
-  const discovery = websiteDiscovery(homepage, [...guidePaths(guide), ...helpPaths], sitemapDates(guide));
+  await buildLandscapes(websiteOutput, maps, guide, portraits);
+  const paths = maps.map(m => landscapePath(m.map));
+  const dates = sitemapDates(guide);
+  const changed = lastChanged(['website/index.html', 'tools/build-landscapes.mjs', 'tools/build-field-guide.mjs', 'js/data']);
+  for (const path of paths) dates[path] = changed;
+  const discovery = websiteDiscovery(homepage, [...guidePaths(guide), ...helpPaths, ...paths], dates);
   const schema = JSON.stringify(discovery.schema, null, 2).replace(/</g, '\\u003c');
   await writeFile(join(websiteOutput, 'index.html'), homepage.replace('</head>', `  <script type="application/ld+json" id="site-schema">\n${schema}\n  </script>\n</head>`));
   await writeFile(join(websiteOutput, 'index.md'), discovery.markdown);
