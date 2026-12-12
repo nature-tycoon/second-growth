@@ -357,6 +357,11 @@ export class Terrain {
     const uv = g.attributes.uv.array, col = g.attributes.color.array;
     const month = game.month, season = game.season;
     const tint = this.tint;
+    // The atlas gives litter and grass the same neutral base. Move the old litter
+    // colour into the tint so the GPU can interpolate across the woodland edge.
+    const litter = new THREE.Color(game.catalog.definition.look.litter || S.DUFF_BASE);
+    const turf = new THREE.Color(S.TURF_BASE);
+    litter.r /= turf.r; litter.g /= turf.g; litter.b /= turf.b;
     const TW = this.TW, TH = this.TH, VW = TW + 1;
     // how readily each tile holds snow: open high ground most, under trees less, water not at all
     const snowT = this.snowT || (this.snowT = new Float32Array(this.TW * this.TH));
@@ -481,6 +486,9 @@ export class Terrain {
       const b = 0.95 + hash2(x, y, 5) * 0.1;
       const dim = inside || own ? 1 : 0.8;
       tint[k * 3] = lin(c[0] * b * dim); tint[k * 3 + 1] = lin(c[1] * b * dim); tint[k * 3 + 2] = lin(c[2] * b * dim);
+      if (tex === T.DUFF) {
+        tint[k * 3] *= litter.r; tint[k * 3 + 1] *= litter.g; tint[k * 3 + 2] *= litter.b;
+      }
       // UVs, rotated per tile so repeats don't line up
       const ak = tex * 64 + v; // (season is fixed for the whole pass)
       let at = atlasKeys.get(ak);
@@ -491,6 +499,8 @@ export class Terrain {
       }
       const r = at.r;
       const td = this.tileData, crisp = t === T.ROAD || t === T.TRAIL || t === T.FIELD;
+      // Filter this mask with the colour. Only natural land shares a tint across high contrast edges.
+      this.tintData[k * 4 + 3] = !crisp && !isWater(t) && !def.look.underwater && (tex === S.TURF || tex === T.DUFF) ? 255 : 0;
       td[k * 4] = at.slot; td[k * 4 + 1] = (t === T.FIELD ? 0 : (v & 3) * 64) + Math.round(bare * 31) + (mud ? 32 : 0); // plowed furrows all run the same way; low bits: bare earth, mud
       td[k * 4 + 2] = crisp ? 0 : kind; td[k * 4 + 3] = inside && trailSurface(w, i) ? 255 : 0;
       // (corners 0-3 of the atlas cell are (r0,r1) (r2,r1) (r2,r3) (r0,r3); the tile's six vertices
@@ -547,7 +557,7 @@ export class Terrain {
     { const td = this.tintData, enc = v => Math.round(Math.sqrt(clamp(v / 1.5, 0, 1)) * 255);
       for (let ty = T0.ty0; ty <= T0.ty1; ty++) for (let tx = T0.tx0; tx <= T0.tx1; tx++) {
         const k = ty * TW + tx;
-        td[k * 4] = enc(tint[k * 3]); td[k * 4 + 1] = enc(tint[k * 3 + 1]); td[k * 4 + 2] = enc(tint[k * 3 + 2]); td[k * 4 + 3] = 255;
+        td[k * 4] = enc(tint[k * 3]); td[k * 4 + 1] = enc(tint[k * 3 + 1]); td[k * 4 + 2] = enc(tint[k * 3 + 2]);
       } }
     const R = TRAIL_RESOLUTION, width = TW * R, sourceWidth = w.w * R;
     for (let ty = T0.ty0; ty <= T0.ty1; ty++) for (let tx = T0.tx0; tx <= T0.tx1; tx++) {

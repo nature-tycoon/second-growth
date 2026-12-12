@@ -42,6 +42,20 @@ check('Soil, mud and plowed fields are bare; grass is not; the rotation still re
   assert.equal(grass.bare, 0); assert.equal(grass.rot, 3);
 });
 
+check('Only natural ground blends across contrasting edges, including after a local repaint', () => {
+  const natural = [T.PASTURE, T.SOIL, T.MUD, T.DUFF];
+  const protectedTiles = [T.ROAD, T.TRAIL, T.FIELD, T.GRAVEL, T.POND, T.CREEK, T.MARSH, T.RIVER];
+  const cells = [...natural, ...protectedTiles].map((kind, j) => [20 + j, 20, kind]);
+  const { t, g, w } = paint('pnw', cells);
+  const mask = x => t.tintData[((20 - t.Y0) * t.TW + x - t.X0) * 4 + 3];
+  for (const [x, , kind] of cells) assert.equal(mask(x), natural.includes(kind) ? 255 : 0);
+  for (const kind of [T.ROAD, T.DUFF]) {
+    w.terrain[w.idx(20, 20)] = kind;
+    t.updateSurface(g, { x0: 20, y0: 20, x1: 20, y1: 20 });
+    assert.equal(mask(20), kind === T.ROAD ? 0 : 255);
+  }
+});
+
 check('Groundcover growing on soil hides the bare earth', () => {
   const { g, w, t } = paint('pnw', [[20, 20, T.SOIL]]);
   const p = g.catalog.plants.find(p => p && p.layer === 0 && !p.aquatic && p.look.type === 'grass');
