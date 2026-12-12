@@ -336,6 +336,47 @@ function understoryDay(w, i, gf, rng) {
   else w.understoryG[i] = g;
 }
 
+// Big gaps are pioneer ground (backlog s9, 0028 §3). Saplings waiting under a forest take a small
+// gap at once, as they should, but in a big blowdown the falling trunks and crowns crush most of them
+// and the sudden full sun scorches the shade-grown rest, while the soil's seed bank of light-demanding
+// pioneers (mahang and senduduk, cecropia and balsa) comes up in the light (Brokaw 1985, Ecology 66;
+// Denslow 1980). Before this, waiting saplings filled every storm gap and the pioneers faded on the
+// forest maps. A map opts in with `gapSeeds` (its seed bank, like burnSeeds); elsewhere nothing changes.
+export const BIG_GAP = 0.3; // share of the 24 tiles round a fallen tree with no grown tree left: a big gap (7 tiles, about 470 m², where pioneers take over from the saplings in the field; 0.5 was too rare to matter)
+export const GAP_CRUSH = 0.7; // odds a released sapling in a big gap is lost to the fall or the sun
+export const GAP_GERM = 0.6; // odds the seed bank puts up a pioneer on an empty big-gap tile
+export function gapOpen(w, i) {
+  const x = i % w.w, y = (i / w.w) | 0;
+  let open = 0, n = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    if ((!dx && !dy) || !w.inb(x + dx, y + dy)) continue;
+    const j = w.idx(x + dx, y + dy);
+    n++; if (!(w.tree[j] && w.treeG[j] > 0.5)) open++;
+  }
+  return n ? open / n : 1;
+}
+// One pioneer from the map's seed bank tries tile i (it takes only where trySeed lets it).
+export function gapSeed(w, i, rng) {
+  const seeds = w.catalog.definition.gapSeeds;
+  if (!seeds?.length || rng() >= GAP_GERM) return false;
+  w.seedFrom = 'gap';
+  const took = trySeed(w, w.catalog.plant[seeds[Math.floor(rng() * seeds.length)]], i, rng);
+  w.seedFrom = 'parent';
+  return took;
+}
+// After a storm: where the trees it threw left a big gap, most saplings released into it are lost and
+// the seed bank comes up on the empty tiles.
+export function bigGapRegrowth(w, tiles, rng) {
+  if (!w.catalog.definition.gapSeeds?.length) return 0;
+  let lost = 0;
+  for (const i of tiles) {
+    if (gapOpen(w, i) < BIG_GAP) continue; // (a small gap: the sapling waiting below keeps it)
+    if (w.tree[i] && w.treeG[i] <= ESTABLISHED_TREE && rng() < GAP_CRUSH) { removeTree(w, i, 'wind', rng, { deadwood: false }); lost++; }
+    if (!w.tree[i]) gapSeed(w, i, rng);
+  }
+  return lost;
+}
+
 // The understory sapling on tile i dies with whatever killed it (fire, a flood, the player clearing the tile).
 export function clearUnderstory(w, i) { w.understory[i] = 0; w.understoryG[i] = 0; }
 
@@ -512,7 +553,8 @@ export function updatePlants(game) {
       const p = game.catalog.plants[id];
       const s = plantSuit(w, i, p);
       let g = w.shrubG[i];
-      if (s >= 0.3) g += p.grow * gf * (s - 0.3) / 0.7 * 1.4 * grazedGrowth(w, i, p, g);
+      // (a young bush down in a thick grass sward competes with the grass's roots, as a sapling does: swardGrowth)
+      if (s >= 0.3) g += p.grow * gf * (s - 0.3) / 0.7 * 1.4 * grazedGrowth(w, i, p, g) * swardGrowth(w, i, p, g);
       else if (g < 0.9) g -= p.grow * 0.5 * (0.3 - s) / 0.3 * (gf > 0.1 ? 1 : 0.3);
       else if (rng() < 0.004 * (0.3 - s) / 0.3) g = 0; // shaded out
       if (droughtKills(w, i, g, gf, rng) || grazedSeedlingLost(w, i, p, g, rng) || trampledSeedling(w, i, p, g, rng)) g = 0;
@@ -555,7 +597,7 @@ export function updatePlants(game) {
       // a wire guard (sim/tree-guard.js) keeps browsers and treading hooves off; it comes off once the trunk has outgrown it
       const caged = w.guard[i] === GUARDED;
       if (caged && w.treeAge[i] >= GUARD_YEARS * DAYS_PER_YEAR) w.guard[i] = 0; // (PLANTED stays: beavers cut grown planted trees too, and the offer follows the first)
-      let dies = null, lost = 'stress'; // dies: the cause of a death that leaves deadwood; lost: why g fell to 0
+      let dies = null, lost = 'stress', felled = false; // dies: the cause of a death that leaves deadwood; lost: why g fell to 0
       if (g < 0.95) {
         if (s >= 0.3) g += p.grow * gf * (s - 0.3) / 0.7 * 1.4 * (caged ? 1 : grazedGrowth(w, i, p, g)) * swardGrowth(w, i, p, g);
         else if (g < 0.5) g -= p.grow * 0.5 * (0.3 - s) / 0.3 * (gf > 0.1 ? 1 : 0.3);
@@ -569,7 +611,7 @@ export function updatePlants(game) {
       else if (r >= 120 - LEAN_HAZARD && stormLeaned(w, i)) dies ||= 'wind'; // (a storm-leaned tree, its roots torn: the top end of the same draw, so no other tree's odds move)
       else if (droughtKills(w, i, g, gf, rng)) { g = 0; lost = 'drought'; }
       else if (!caged && (grazedSeedlingLost(w, i, p, g, rng) || trampledSeedling(w, i, p, g, rng))) { g = 0; lost = 'browse'; }
-      else if (elephantFelled(w, i, p, g, rng)) { if (g < 0.7) { g = 0; lost = 'browse'; } else dies = 'browse'; } // (pushed over or ring-barked: 0033)
+      else if (elephantFelled(w, i, p, g, rng)) { if (g < 0.7) { g = 0; lost = 'browse'; } else { dies = 'browse'; felled = true; } } // (pushed over or ring-barked: 0033)
       else if (bank && p.invasive && bank[i] && bankK > 0 && w.ground[i] && !game.catalog.plants[w.ground[i]].invasive && w.groundG[i] > 0.5 && rng() < 0.0012 * bankK) g = 0;
       // savanna: in the dry months, trees packed into a thicket run short of water and some die back
       else if (game.catalog.definition.savanna && gf < 0.6 && !p.invasive && w.distWater[i] > 3 && rng() < 0.006 && crowded(w, i, 3)) dies = 'drought';
@@ -589,6 +631,9 @@ export function updatePlants(game) {
           if (y < w.h - 1) w.soil[i + W] += 0.0002 * g;
         }
       }
+      // (ground elephants keep breaking open stays pioneer ground: the seed bank comes up where they bring a grown tree down;
+      // a seedling trodden flat in the open leaves the ground open, 0033)
+      if (felled && !w.tree[i]) gapSeed(w, i, rng);
       if (w.understory[i]) understoryDay(w, i, gf, rng);
     }
 

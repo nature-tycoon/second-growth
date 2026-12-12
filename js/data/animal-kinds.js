@@ -99,6 +99,10 @@
 //   caches        a scatter-hoarder: it carries seeds off and buries them, and the ones it forgets
 //                 come up. The number is how far it typically carries one, in tiles (about 8 m):
 //                 squirrels tens of metres, jays hundreds (sim/acorns.js: oaks, `cached` plants)
+//   eatsMast      how much of its autumn and winter food is acorns (0-1): after a mast autumn the
+//                 woods carry more of it and it raises more young, after the lean year fewer
+//                 (sim/acorns.js mastFeed; squirrels, chipmunks, jays, deer, wood ducks, woodpigeons).
+//                 Managed domestic herds never follow it
 //   wades         a bird that stands and feeds in the shallows, legs in the water, stepping
 //                 about and striking at its feet: herons, cranes, dippers (animal-terrain.js
 //                 shallowsFor, wildlife-water.js wade; drawn legs-deep: animal-model.js wadeDepth)
@@ -156,7 +160,7 @@ const cud = { rests: 'cud' }, graze = { idleEat: 'graze' }, nibble = { idleEat: 
 const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
-  deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
+  deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6], eatsMast: 0.2 }, // (cast early March, clean by late August: elk and most temperate deer)
   rabbit: { ...graze, jinks: true, freezes: true }, rodent: { ...graze, earMood: 0.5 }, peccary: { ...graze, rests: 'flat' }, agouti: graze,
   gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat', kneelsToGraze: true }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
@@ -172,7 +176,7 @@ export const KIND_TRAITS = {
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
   marten: { crownLeap: 4, leaps: true, crossesGround: true, groundForage: 0.3, berryMeal: 3, midHunter: true, walksToWater: true, raidsNests: 0.6 }, // (a pine marten leaps 2-4 m crown to crown and hunts on the ground as much as in the trees)
-  squirrel: { caches: 4, crownLeap: 3, leaps: true, crossesGround: true, groundForage: 0.2 }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
+  squirrel: { caches: 4, eatsMast: 0.6, crownLeap: 3, leaps: true, crossesGround: true, groundForage: 0.2 }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
   hummer: { ...smallBird, bathes: false, nestType: 'cup' },

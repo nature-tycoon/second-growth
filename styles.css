@@ -292,7 +292,7 @@ button.ghost:hover { background: var(--paper-3); }
 }
 .top-actions select:hover { background-color: var(--paper-3); }
 button.ghost.on { background: var(--moss); color: #fff; border-color: var(--moss-2); }
-.top-actions .icon-btn, #btn-menu { background: transparent; border-color: transparent; }
+.top-actions .icon-btn { background: transparent; border-color: transparent; }
 button:focus-visible, select:focus-visible, .tool-card:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
 .badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--rust); color: #fff; font-size: 11px; margin-left: 5px; }
 
@@ -317,17 +317,20 @@ button:focus-visible, select:focus-visible, .tool-card:focus-visible { outline: 
   top: var(--ui-top); left: 100px; width: 296px; max-height: calc(100dvh - var(--ui-top) - var(--ui-edge));
   display: flex; flex-direction: column; z-index: 9; overflow: hidden;
 }
-.tp-head { padding: 18px 18px 10px; position: relative; flex: none; }
-.tp-collapse { position: absolute; right: 14px; top: 14px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent; background: transparent; cursor: pointer; font-size: 18px; font-weight: 800; line-height: 1; color: var(--ink-2); }
+.tp-head { padding: 12px 14px; flex: none; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; }
+.tp-actions { grid-area: 1 / 2; display: flex; gap: 4px; }
+.tp-actions button { padding: 0 10px; height: 34px; border-radius: 18px; border: none; cursor: pointer; font-weight: 700; font-size: 12px; }
+.tp-collapse { color: var(--ink-2); background: var(--paper-2); }
 .tp-collapse:hover { background: var(--paper-3); }
-#toolpanel.collapsed .tp-head { padding-bottom: 18px; }
-#toolpanel.collapsed .tabs, #toolpanel.collapsed .tool-grid, #toolpanel.collapsed .tool-desc { display: none; }
-.tp-head h2 { padding-right: 34px; }
+.tp-done { color: white; background: var(--moss); }
+.tp-done:hover { background: var(--moss-2); }
+#toolpanel.collapsed .tp-head p { display: none; }
+#toolpanel.collapsed h2 { font: 800 14px/1.25 var(--ui); }
 .tp-head h2 { margin: 0; font-family: var(--display); font-size: 21px; color: var(--moss-2); }
-.tp-head p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.tabs { display: flex; gap: 6px; padding: 2px 18px 12px; flex-wrap: wrap; flex: none; }
-.tabs button { border: 1px solid transparent; background: transparent; color: var(--ink-2); border-radius: 20px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-.tabs button:hover { background: var(--paper-2); }
+.tp-head p { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 2px 14px 12px; flex: none; }
+.tabs button { border: 1px solid transparent; background: var(--paper-2); color: var(--ink-2); border-radius: 20px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.tabs button:hover { background: var(--paper-3); }
 .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 2px 18px 16px; overflow-y: auto; min-height: 0; }
 .tool-card {
@@ -681,7 +684,6 @@ body.menu-effects-off .toast { background: rgba(28, 38, 30, 0.86); -webkit-backd
 .fb-contact { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .fb-status { color: var(--bad); margin-top: 8px; min-height: 1em; }
 .feedback a { color: var(--moss-2); font-weight: 700; }
-@media (max-width: 1180px) { #btn-feedback { padding-left: 8px; padding-right: 8px; } }
 
 /* ---------------------------------------------------------------- phones and tablets */
 html { -webkit-text-size-adjust: 100%; }
@@ -714,6 +716,11 @@ body.mini-collapsed #view-ctrls { bottom: 52px; }
   #view-ctrls .sep { width: auto; height: 1px; margin: 4px 8px; }
   /* (too short a window for both: the pair sits side by side at the foot of the tool bar instead) */
   body.view-ctrls-beside #view-ctrls, body.view-ctrls-beside.mini-collapsed #view-ctrls { top: auto; bottom: var(--ui-edge); left: calc(var(--ui-edge) + 78px); width: auto; flex-direction: row; }
+  /* An open palette takes the lower left corner. Park the camera above the map. */
+  body.view-ctrls-beside #toolpanel:not(.hidden):not(.collapsed) ~ #view-ctrls {
+    left: auto; right: var(--ui-edge); bottom: 226px;
+  }
+  body.view-ctrls-beside.mini-collapsed #toolpanel:not(.hidden):not(.collapsed) ~ #view-ctrls { bottom: 52px; }
   body.view-ctrls-beside #view-ctrls button { width: 56px; }
   body.view-ctrls-beside #view-ctrls .sep { width: 1px; height: auto; margin: 8px 2px; }
   #infopanel { max-height: calc(100dvh - var(--ui-top) - 230px); }
@@ -777,10 +784,15 @@ html.upright-ok #rotate-hint { display: none; }
 @media (max-height: 520px) {
   #topbar { top: 6px; height: 46px; left: calc(6px + env(safe-area-inset-left)); right: calc(6px + env(safe-area-inset-right)); padding: 0 6px; gap: 4px; border-radius: 12px; }
   .logo { width: 26px; height: 26px; }
-  #topbar .brand { padding: 0; margin-right: 0; background: transparent; }
-  .brand > div, #stat-weather, #stat-season, #stat-date, #btn-journal, #btn-trees, #btn-feedback { display: none !important; }
+  #topbar .brand, #stat-weather, #stat-season, #stat-date, #btn-journal, #btn-trees, #btn-settings, #btn-sound { display: none !important; }
   .stat.money { font-size: 15px; }
-  .speed button { width: 28px; height: 28px; }
+  #topbar .stat { padding: 2px 6px; gap: 4px; min-height: 40px; }
+  #topbar .stat.money { min-width: 0; }
+  .speed button { width: 38px; height: 38px; }
+  #topbar button.ghost { min-width: 40px; height: 38px; }
+  #topbar #stat-score > div:last-child { display: block; }
+  #stat-score .label { font-size: 11px; }
+  #stat-species .small { display: block; font-size: 10px; }
   .speed { margin-inline: 0; padding: 3px; gap: 2px; }
   .top-actions { gap: 4px; padding-left: 6px; }
   #stat-score { padding-left: 10px; }
@@ -794,16 +806,16 @@ html.upright-ok #rotate-hint { display: none; }
   #toolbar button svg { width: 21px; height: 21px; }
   #toolbar .sep { margin: 1px 4px; }
   #toolpanel { top: 58px; left: calc(66px + env(safe-area-inset-left)); width: 270px; max-height: calc(100dvh - 64px); }
-  .tp-head { padding: 8px 12px 4px; }
+  .tp-head { padding: 4px 8px 4px 12px; position: sticky; top: 0; z-index: 1; background: var(--glass-solid); }
+  .tp-actions button { height: 38px; padding: 0 12px; }
   .tp-head h2 { font-size: 16px; }
   .tp-head p { display: none; }
-  #toolpanel.collapsed .tp-head p { display: block; margin: 2px 0 4px; font-size: 12px; } /* folded: which tool is in hand */
   #toolpanel { overflow-y: auto; -webkit-overflow-scrolling: touch; }
   #toolpanel .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px 10px; overflow: visible; flex: none; }
   #toolpanel .tool-desc { flex: none; max-height: none; overflow: visible; }
-  .tp-collapse { top: 6px; right: 8px; }
-  .tabs { padding: 6px 10px; gap: 4px; }
-  .tabs button { padding: 4px 8px; }
+
+  .tabs { padding: 4px 10px; }
+  .tabs button { padding: 6px; min-height: 32px; }
   .tool-desc .prefs span { font-size: 10.5px; padding: 1px 6px; }
   .tool-card { min-height: 74px; padding: 4px 3px; }
   .tool-card img { width: 38px; height: 38px; }
@@ -812,7 +824,7 @@ html.upright-ok #rotate-hint { display: none; }
   .tool-desc { font-size: 11.5px; padding: 8px 10px; }
   .tool-desc b { margin-bottom: 2px; }
   .brush { gap: 6px; margin-top: 8px; }
-  .brush button { width: 30px; height: 26px; }
+  .brush button { width: 34px; height: 36px; }
   .prefs { margin-top: 6px; }
   #infopanel { top: 58px; right: calc(6px + env(safe-area-inset-right)); width: 250px; max-height: calc(100dvh - 150px); padding: 10px 12px; }
   #banner { top: 58px; font-size: 12px; padding: 5px 8px; }
@@ -999,23 +1011,21 @@ body.quest-on #banner { top: 154px; }
 }
 
 /* ---------------------------------------------------------------- top bar fitting */
-/* the see-through, journal and feedback buttons live in the ☰ menu except on very wide screens */
+/* the see-through and journal buttons live in Menu except on very wide screens */
 @media (max-width: 1599px) { #btn-trees, #btn-journal { display: none !important; } }
-@media (max-width: 1499px) { #btn-feedback { display: none !important; } }
 .top-actions { flex-shrink: 0; }
 #stat-money { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* if it still doesn't fit, fold lower-priority pieces away (set from JS) */
 #topbar.tight-1 .brand > div { display: none; }
 #topbar.tight-1 .brand { padding: 0; background: transparent; }
 #stat-visitors[hidden] { display: none !important; } /* maps without visitors */
-#topbar.tight-2 .stat .small:not(#stat-date), #topbar.tight-2 #stat-score > div:last-child { display: none !important; }
-#topbar.tight-3 #stat-visitors, #topbar.tight-3 #stat-weather, #topbar.tight-3 #stat-season, #topbar.tight-3 #stat-date { display: none !important; }
+#topbar.tight-2 #stat-visitors .small, #topbar.tight-2 #stat-score .small { display: none !important; }
+#topbar.tight-3 #stat-species .small, #topbar.tight-3 #stat-score > div:last-child, #topbar.tight-3 #stat-visitors, #topbar.tight-3 #stat-weather, #topbar.tight-3 #stat-season, #topbar.tight-3 #stat-date { display: none !important; }
 #topbar.tight-3 #stat-date-short { display: block; }
 #topbar.tight-4 .top-actions select { display: none !important; }
 /* small phones: the species count (it's in the field guide) and then the mute button (it's in Settings) */
 #topbar.tight-5 #stat-species { display: none !important; }
-#topbar.tight-6 #btn-sound, #topbar.tight-6 #btn-goals .gl { display: none !important; } /* (Goals shrinks to its 3/17 badge) */
-#topbar.tight-6 #btn-goals .badge { margin-left: 0; }
+#topbar.tight-6 #btn-sound, #topbar.tight-6 #btn-goals .badge { display: none !important; }
 #btn-sound .snd-x { display: none; }
 #btn-sound.muted .snd-x { display: inline; }
 #btn-sound.muted .snd-waves { display: none; }
@@ -1218,7 +1228,7 @@ body.moment-on #joystick, body.moment-on #view-ctrls, body.moment-on #toolpanel,
   #btn-undo-float { display: grid; place-items: center; position: fixed; z-index: 7; left: calc(176px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom));
     width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--paper-2); color: var(--ink-2); box-shadow: 0 3px 10px rgba(20, 30, 15, 0.25); }
   #btn-undo-float svg { width: 22px; height: 22px; }
-  #btn-undo-float:disabled { opacity: 0.45; }
+  #btn-undo-float:disabled { display: none; }
   #btn-undo-float:active:not(:disabled) { background: var(--moss); color: #fff; }
   body.moment-on #btn-undo-float, body.photo-mode #btn-undo-float { opacity: 0; pointer-events: none; }
 }
@@ -1232,7 +1242,35 @@ body.moment-on #joystick, body.moment-on #view-ctrls, body.moment-on #toolpanel,
   body:not(.mini-collapsed) #toasts { right: calc(200px + env(safe-area-inset-right)); }
   body:not(.panels-hidden):has(#toolpanel:not(.hidden):not(.collapsed)) #toasts { left: calc(344px + env(safe-area-inset-left)); }
   .toast > .toast-text, .toast.season > .toast-text { -webkit-line-clamp: 3; }
-  body.mini-collapsed #view-ctrls { bottom: 78px; }
+  /* A single right-hand column leaves the whole notification readable beside it. */
+  body.mini-collapsed #view-ctrls { bottom: 54px; flex-direction: column; }
+  body.mini-collapsed #view-ctrls .sep { display: none; }
+  body.mini-collapsed #view-ctrls button { min-height: 44px; font-size: 10px; }
+  #minimap-wrap.collapsed #mini-toggle { height: 42px; width: 60px; border-radius: 20px; }
+  #toasts .toast.sticky > .toast-text { display: block; }
+  .toast.sticky .toast-act { margin-left: 0; max-width: 100%; white-space: normal; }
+  /* A resting brush previews the middle tile. Its price otherwise covers the first task. */
+  body:has(#toasts .sticky) #cursor-tip {
+    left: auto !important; right: calc(76px + env(safe-area-inset-right)); top: 62px !important;
+    max-width: calc(100vw - 420px - env(safe-area-inset-left) - env(safe-area-inset-right)); white-space: normal;
+  }
+  .menu-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .menu-groups .menu-list { gap: 4px; }
+  .menu-groups button { min-height: 40px; padding: 6px 9px; font-size: 13px; }
+  .menu-groups button small { display: none; }
+  .menu-groups .menu-more summary { min-height: 40px; padding: 10px; }
+}
+@media (max-height: 379px) and (orientation: landscape) {
+  /* Keep all seven categories reachable even with the browser bar showing. */
+  #toolbar { padding-block: 2px; gap: 0; }
+  #toolbar .sep { display: none; }
+  #toolbar button { height: clamp(34px, calc((100dvh - 70px) / 7), 44px); padding: 0; justify-content: center; }
+  #toolbar button svg { height: 18px; }
+}
+@media (max-height: 520px) and (max-width: 740px) {
+  #topbar .stat { padding-inline: 3px; }
+  #topbar.tight-6 #btn-overlay { display: none !important; }
+  .speed button { width: 34px; }
 }
 /* save status: a small tag tucked under the right end of the top bar, outside its row so it never
    pushes the buttons around. "Saved" fades after a moment; a failed save stays. */

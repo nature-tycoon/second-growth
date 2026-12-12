@@ -31,7 +31,7 @@ export default function buildPnwAnimals(def) {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.35 });
     // a tree squirrel like Atlanta's gray squirrel (move 'tree', the squirrel kind's crownLeap and
     // groundForage): it lives in the conifer crowns and comes down to forage and cache
-    def({ key: 'squirrel', name: 'Douglas squirrel', sci: 'Tamiasciurus douglasii', iucn: 'LC', group: 'Mammals', move: 'tree',
+    def({ key: 'squirrel', eatsMast: 0.15, name: 'Douglas squirrel', sci: 'Tamiasciurus douglasii', iucn: 'LC', group: 'Mammals', move: 'tree',
       speed: 1.4, hr: 12, max: 20, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 5, mature: 0.5,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? w[W.habitat[i]] * (W.conifer[i] ? 1 : 0.25) : 0),
       sprite: { kind: 'squirrel', len: 14, color: '#6e4a2e', belly: '#d9954a', show: 1.25 },
@@ -51,7 +51,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.55, RIPARIAN: 0.6, SHRUB: 0.5, MARSH: 0.25 });
-    def({ key: 'elk', jinks: false, wallow: { rut: true, size: 1 }, kg: 300, herd: true, familyHerd: true, familySize: 7, herdR: 1.6,
+    def({ key: 'elk', eatsMast: 0.1, jinks: false, wallow: { rut: true, size: 1 }, kg: 300, herd: true, familyHerd: true, familySize: 7, herdR: 1.6,
       bachelorSize: 3, bachelorR: 4.5, bachelorJoin: 8, bachelorSoloAge: 6,
       name: 'Roosevelt elk', sci: 'Cervus canadensis roosevelti', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.5, hr: 120, max: 14, minK: 3, groupSize: [3, 5], sources: ['N'], mig: 0.3, intro: 15000,
@@ -181,7 +181,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.4 });
-    def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', iucn: 'LC', group: 'Birds', move: 'fly', caches: 30,
+    def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', iucn: 'LC', group: 'Birds', move: 'fly', caches: 30, eatsMast: 0.4,
       speed: 3, hr: 25, max: 10, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.conifer[i] || W.distForest[i] <= 1 ? 1 : 0.4),
       sprite: { kind: 'songbird', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.58, tailGraduation: 0.15, size: 14, color: '#2a4a8a', breast: '#3a62a8', head: '#1c1c2a', crest: 'tall' },
@@ -237,7 +237,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 1, CREEK: 0.5 });
-    def({ key: 'woodduck', nestHole: true, name: 'Wood duck', sci: 'Aix sponsa', iucn: 'LC', group: 'Birds', move: 'fly',
+    def({ key: 'woodduck', eatsMast: 0.3, nestHole: true, name: 'Wood duck', sci: 'Aix sponsa', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 20, max: 10, groupSize: [1, 2], sources: ['S'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] <= 2 || W.distNest[i] <= 3 ? 1 : 0.2),
       sprite: { kind: 'duck', size: 15, woodduck: true, color: '#786958', head: '#777873', breast: '#ada18a', mottled: true, eyePatch: true, bill: '#575a53', speculum: '#2a5aa0',

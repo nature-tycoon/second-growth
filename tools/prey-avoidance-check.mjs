@@ -179,6 +179,14 @@ check('Threat relationships follow the active difficulty', () => {
   g.difficulty = 'standard'; a.state = 'idle'; a.threat = null;
   assert.equal(watch(g.wildlife, a, g.catalog.animal.cutthroat), false);
 });
+check('Grown prey over 3x a raptor\'s weight ignores it; its young still flee (0012)', () => {
+  const g = setup('sumatra', 'standard'), w = g.world; w.terrain.fill(T.SOIL); w.tree.fill(0);
+  const adult = spawn(g, 'python'), eagle = spawn(g, 'serpenteagle', 36.5, 30.5); pursue(eagle, adult);
+  assert.equal(watch(g.wildlife, adult, g.catalog.animal.python), false, 'a grown python is no serpent eagle prey');
+  g.wildlife.agents = []; g.wildlife.recount();
+  const young = spawn(g, 'python', 40.5, 30.5, { age: 0 }), e2 = spawn(g, 'serpenteagle', 36.5, 30.5); pursue(e2, young);
+  assert.ok(watch(g.wildlife, young, g.catalog.animal.python), 'a young python watches the eagle');
+});
 check('Every map can alert prey for its registered predator diets', () => {
   let relationships = 0;
   for (const biome of BIOME_LIST) {
@@ -188,7 +196,9 @@ check('Every map can alert prey for its registered predator diets', () => {
       const pd = g.catalog.animal[key];
       w.terrain.fill(pd.move === 'swim' || pd.reef ? T.CREEK : T.SOIL);
       if (pd.move === 'tree') { w.tree.fill(1); w.treeG.fill(1); } else w.tree.fill(0);
-      const a = spawn(g, key), p = spawn(g, def.key, 36.5, 30.5); pursue(p, a);
+      // (a bird of prey hunts only the young of prey over 3x its weight, decision 0012: a serpent eagle and a python)
+      const big = def.move === 'fly' && def.kg > 0 && pd.kg > 3 * def.kg;
+      const a = spawn(g, key, 40.5, 30.5, big ? { age: 0 } : {}), p = spawn(g, def.key, 36.5, 30.5); pursue(p, a);
       assert.ok(watch(wl, a, pd), `${biome.id}/${def.key}/${key}`);
       assert.notEqual(a.state, 'idle', `${key} escapes`);
       relationships++;

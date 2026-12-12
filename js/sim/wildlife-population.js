@@ -14,6 +14,7 @@ import { herbivoryDay, rubSapling } from './herbivory.js';
 import { stripBark, barkDay } from './bark-stripping.js';
 import { decayTrails } from './animal-trails.js';
 import { wallowVisit } from './wallows.js';
+import { mastFeed } from './acorns.js';
 import { decayRisk } from './predation-risk.js';
 import { dormancySeason } from '../data/animal-dormancy.js';
 import { huntHunger } from '../data/animal-activity.js';
@@ -56,8 +57,10 @@ export class WildlifePopulation {
   updateGlobals() {
     const w = this.game.world, st = w.stats || {};
     const g = this.g;
-    let conWater = 0, isoWater = 0;
+    let conWater = 0, isoWater = 0, oaks = 0, grown = 0;
+    const plants = this.game.catalog.plants;
     for (let i = 0; i < w.n; i++) {
+      if (w.tree[i] && w.treeG[i] > 0.75) { grown++; if (plants[w.tree[i]]?.masting) oaks++; } // (grown oaks bearing acorns: mastFeed)
       if (!isWater(w.terrain[i]) || w.terrain[i] === T.RIVER) continue;
       if (w.waterQ[i] > 0.45) { if (w.connected[i]) conWater++; else isoWater++; }
     }
@@ -70,6 +73,7 @@ export class WildlifePopulation {
     }
     g.fishIndex = fish + this.salmon.juveniles * 0.2 + conWater / 12 + isoWater / 30;
     g.cleanWater = conWater; // clean ponds, creeks and marsh linked to the river
+    g.mastTrees = oaks; g.grownTrees = grown;
     g.frogIndex = frogs;
     g.snagCount = st.snags || 0;
     g.nestboxCount = st.nestboxes || 0;
@@ -133,6 +137,8 @@ export class WildlifePopulation {
       }
       // The spawning run uses qualifying creek tiles, rather than the ordinary capacity rule.
       if (def.special === 'salmon') { st.salmonHabitat = salmonHabitat; K = salmonHabitat / def.hr; }
+      // the acorn crop that fed it, for the acorn-eaters (sim/acorns.js: up after a mast autumn)
+      K *= mastFeed(this.game, def, this.g.mastTrees, this.g.grownTrees, this.g.stats?.land);
       st.K = Math.min(def.max, K);
       // fewer where a predator it dreads lives (greys in a pine marten's wood keep to the ground and
       // breed less), on top of what it kills: the whole cut once one is here (a marten's range is

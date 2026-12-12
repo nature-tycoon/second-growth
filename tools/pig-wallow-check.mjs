@@ -1,5 +1,5 @@
 // Pigs root and wallow, and never dig ponds (Sussex Tamworths: sim/rooting.js, sim/wallows.js, 0061, 0034).
-//   1. over two years of Tamworths on the Sussex map, the ground's heights never move and no tile
+//   1. over three years of Tamworths on the Sussex map, the ground's heights never move and no tile
 //      becomes water: the water the farm started with is the water it ends with
 //   2. rooting only turns pasture, field, leaf litter or soil to bare soil (T.SOIL), never anything wet
 //   3. every new wallow is worn in damp, level, open ground; its water never runs over its depth;
@@ -23,7 +23,8 @@ for (let k = 0; k < 6; k++) g.wildlife.introduce(pig, spot % w.w, (spot / w.w) |
 const heights = Float32Array.from(w.vh), water = [...w.terrain].map(isWater);
 const rootable = new Set([T.PASTURE, T.FIELD, T.DUFF, T.SOIL]);
 let made = 0, wetDays = 0, rooted = 0;
-for (let d = 0; d < 240; d++) {
+// (three years: whether one herd wears its first wallow within two is chance; some seeds took longer than two, backlog s9)
+for (let d = 0; d < 360; d++) {
   const terrain = Uint8Array.from(w.terrain), worn = Uint8Array.from(w.wallow);
   g.dailyTick(); for (let k = 0; k < 5; k++) g.wildlife.update(0.2);
   for (let i = 0; i < w.n; i++) {
@@ -46,8 +47,8 @@ let moved = 0; for (let k = 0; k < heights.length; k++) if (heights[k] !== w.vh[
 assert.equal(moved, 0, 'the pigs moved the ground\'s heights');
 const changed = water.reduce((n, was, i) => n + (was !== isWater(w.terrain[i]) ? 1 : 0), 0);
 assert.equal(changed, 0, `${changed} tiles turned to or from water under the pigs`);
-assert.ok(rooted > 50, `the pigs rooted only ${rooted} tiles in two years`);
-assert.ok(made > 0, 'the pigs wore no wallows in two years');
+assert.ok(rooted > 50, `the pigs rooted only ${rooted} tiles in three years`);
+assert.ok(made > 0, 'the pigs wore no wallows in three years');
 assert.ok(wetDays > 0, 'no wallow ever held rain');
 
 // 4. rooting alone leaves the water distances as they are

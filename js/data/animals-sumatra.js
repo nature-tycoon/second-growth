@@ -240,7 +240,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 1, RIPARIAN: 1, SHRUB: 0.5, MARSH: 0.5 });
-    def({ key: 'serpenteagle', flightBout: 'soar', name: 'Crested serpent eagle', sci: 'Spilornis cheela', iucn: 'LC', group: 'Birds', move: 'fly', carries: ['flyingfrog'],
+    def({ key: 'serpenteagle', kg: 1.5, flightBout: 'soar', name: 'Crested serpent eagle', sci: 'Spilornis cheela', iucn: 'LC', group: 'Birds', move: 'fly', carries: ['flyingfrog'],
       speed: 1.2, hr: 90, max: 3, sources: ['N', 'E'], mig: 0.2, breed: [1, 2], litter: [1, 1], life: 20, mature: 3,
       prey: ['python', 'monitor', 'flyingfrog'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.4),
@@ -293,7 +293,7 @@ export default function buildSumatraAnimals(def) {
   // ------------------------------------------------------------------ Reptiles & amphibians
   {
     const w = habW({ CREEK: 1, MARSH: 1, POND: 0.9, RIVER: 0.7, RIPARIAN: 0.8, INVASIVE: 0.4, YOUNG_FOREST: 0.4 });
-    def({ key: 'monitor', name: 'Asian water monitor', sci: 'Varanus salvator', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'monitor', kg: 20, name: 'Asian water monitor', sci: 'Varanus salvator', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 1, hr: 18, max: 10, sources: ['S', 'W'], mig: 0.35, breed: [3, 4], litter: [4, 8], life: 15, mature: 2,
       prey: ['woodrat', 'snakehead'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.3),
@@ -303,7 +303,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, RIPARIAN: 1, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.6, INVASIVE: 0.6, SHRUB: 0.6 });
-    def({ key: 'python', name: 'Reticulated python', sci: 'Malayopython reticulatus', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'python', kg: 50, name: 'Reticulated python', sci: 'Malayopython reticulatus', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.5, hr: 30, max: 4, sources: ['S', 'W'], mig: 0.2, breed: [6], litter: [4, 6], life: 20, mature: 3,
       prey: ['woodrat', 'boar', 'macaque'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 4, 0.4),

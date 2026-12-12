@@ -26,7 +26,7 @@ const browserNames = new Set(files.filter(file => file.endsWith('-browser-check.
 // equal length for checks.yml's parallel jobs. A check not listed counts as a minute. Keep the two
 // twenty-minute checks (plant-cache, intro-film-motion) honest here, or they share a part and it
 // runs into the job's 45-minute limit.
-const browserSeconds = { 'plant-cache-browser-check.mjs': 1180, 'intro-film-motion-browser-check.mjs': 1200, 'release-browser-check.mjs': 830, 'first-minutes-browser-check.mjs': 400, 'plant-view-browser-check.mjs': 355, 'plant-render-browser-check.mjs': 260, 'moments-sweep-browser-check.mjs': 220, 'impostor-browser-check.mjs': 155, 'intro-browser-check.mjs': 135, 'bird-variant-browser-check.mjs': 85 };
+const browserSeconds = { 'plant-cache-browser-check.mjs': 1180, 'intro-film-motion-browser-check.mjs': 1200, 'release-browser-check.mjs': 830, 'first-minutes-browser-check.mjs': 400, 'hud-browser-check.mjs': 160, 'plant-view-browser-check.mjs': 355, 'plant-render-browser-check.mjs': 260, 'moments-sweep-browser-check.mjs': 220, 'impostor-browser-check.mjs': 155, 'intro-browser-check.mjs': 135, 'bird-variant-browser-check.mjs': 85 };
 function browserShard() {
   const parts = Array.from({ length: shards }, () => ({ seconds: 0, files: [] }));
   const longestFirst = [...browserNames].sort((a, b) => (browserSeconds[b] ?? 60) - (browserSeconds[a] ?? 60) || a.localeCompare(b));

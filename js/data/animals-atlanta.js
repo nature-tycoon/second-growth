@@ -154,7 +154,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.9, RIVER: 0.5, CREEK: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'woodduck', nestHole: true, name: 'Wood duck', sci: 'Aix sponsa', iucn: 'LC', group: 'Birds', move: 'fly',
+    def({ key: 'woodduck', eatsMast: 0.3, nestHole: true, name: 'Wood duck', sci: 'Aix sponsa', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.4, hr: 30, max: 6, sources: ['S'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 3, 0.3),
       req: g => Math.min(1, ((g.snagCount || 0) * 2 + (g.nestboxCount || 0) * 4) / 8),
@@ -186,7 +186,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.8, RIPARIAN: 0.7, MEADOW: 0.3, DEVELOPED: 0.03 });
-    def({ key: 'chipmunk', name: 'Eastern chipmunk', sci: 'Tamias striatus', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'chipmunk', eatsMast: 0.5, name: 'Eastern chipmunk', sci: 'Tamias striatus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 6, max: 24, sources: ['N', 'E'], mig: 0.35, breed: [1, 5], litter: [3, 5], life: 3, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * (W.distLog[i] <= 3 || W.distRocks[i] <= 3 ? 1 : 0.4),
       sprite: { kind: 'rodent', len: 12, color: '#a8723e', belly: '#ecd8b0', stripes: true },
@@ -349,12 +349,25 @@ export default function buildAtlantaAnimals(def) {
       desc: 'An adaptable hunter that follows wooded corridors through the suburbs. Rabbits and small mammals support just a few residents.',
       hint: 'Connected meadow and brushy woodland with plenty of rabbits and chipmunks.' });
   }
+  {
+    // (appended after the coyote: species are saved by their place in this list, so a new one goes last)
+    // the real long-distance acorn carrier: a blue jay carries up to five acorns in its throat and
+    // bill, a kilometre or more, and pushes each into open ground (Darley-Hill & Johnson 1981,
+    // Oecologia 50). Oaks spread across the Southeast after the ice age mostly in jays' throats.
+    const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.6, SHRUB: 0.4, DEVELOPED: 0.3, MEADOW: 0.15 });
+    def({ key: 'bluejay', name: 'Blue jay', sci: 'Cyanocitta cristata', iucn: 'LC', group: 'Birds', move: 'fly', caches: 40, eatsMast: 0.5,
+      speed: 3, hr: 25, max: 8, sources: ['N', 'W'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 7,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 2, 0.4),
+      sprite: { kind: 'songbird', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.6, tailGraduation: 0.15, size: 14, color: '#4a74b8', breast: '#e4e4e0', head: '#5a84c8', crest: 'tall', flight: '#2f5ca8', tail: '#3a66b0' },
+      desc: 'Loud, crested and bright blue. In the fall it carries acorns off by the throatful and buries them far from the oak: the forgotten ones plant new oak woods.',
+      hint: 'Woods with oaks, and the edges of yards.' });
+  }
 
   return {
     groups: ['Pollinators', 'Birds', 'Mammals', 'Reptiles & amphibians', 'Fish'],
     names: {
       monarch: ['monarch', 'monarchs'], swallowtail: ['tiger swallowtail', 'tiger swallowtails'], bumblebee: ['bumblebee', 'bumblebees'],
-      hummingbird: ['ruby-throated hummingbird', 'ruby-throated hummingbirds'], cardinal: ['cardinal', 'cardinals'],
+      hummingbird: ['ruby-throated hummingbird', 'ruby-throated hummingbirds'], cardinal: ['cardinal', 'cardinals'], bluejay: ['blue jay', 'blue jays'],
       wren: ['Carolina wren', 'Carolina wrens'], bluebird: ['eastern bluebird', 'eastern bluebirds'], goldfinch: ['goldfinch', 'goldfinches'],
       chickadee: ['Carolina chickadee', 'Carolina chickadees'], woodpecker: ['pileated woodpecker', 'pileated woodpeckers'],
       owl: ['barred owl', 'barred owls'], hawk: ['red-shouldered hawk', 'red-shouldered hawks'], heron: ['great blue heron', 'great blue herons'],
@@ -369,11 +382,11 @@ export default function buildAtlantaAnimals(def) {
     // suburban wildlife is used to people; a few species still keep well away from the trails
     shy: {
       otter: 0.6, coyote: 0.5, deer: 0.4, fox: 0.6, owl: 0.4, woodpecker: 0.35, hawk: 0.25, heron: 0.4, woodduck: 0.4, boxturtle: 0.4,
-      flyingsquirrel: 0.2, ratsnake: 0.2, bluebird: 0.15, chickadee: 0.05, cardinal: 0, wren: 0.05, goldfinch: 0.05,
+      flyingsquirrel: 0.2, ratsnake: 0.2, bluebird: 0.15, chickadee: 0.05, cardinal: 0, bluejay: 0, wren: 0.05, goldfinch: 0.05,
       graysquirrel: 0, chipmunk: 0.05, cottontail: 0.1, opossum: 0, raccoon: 0, bat: 0.05, anole: 0, toad: 0.05,
       peeper: 0.1, monarch: 0, swallowtail: 0, bumblebee: 0, hummingbird: 0, bluegill: 0.05, bass: 0.1,
     },
-    frugivores: ['cardinal', 'bluebird', 'opossum', 'boxturtle'], fenced: ['deer', 'fox', 'boxturtle', 'coyote'],
+    frugivores: ['cardinal', 'bluejay', 'bluebird', 'opossum', 'boxturtle'], fenced: ['deer', 'fox', 'boxturtle', 'coyote'],
     browsers: { deer: 0.012 },
     fishHunters: { heron: 'fish' },
   };

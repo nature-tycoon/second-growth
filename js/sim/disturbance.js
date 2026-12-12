@@ -8,7 +8,7 @@
 
 import { F, DAYS_PER_MONTH, DAYS_PER_YEAR, PLACED, isWater, clamp } from '../config.js';
 import { leanByte, stormLeaned, STORM_LEAN } from './tree-lean.js';
-import { removeTree, fellSnag, ESTABLISHED_TREE } from './plants.js';
+import { removeTree, fellSnag, ESTABLISHED_TREE, bigGapRegrowth } from './plants.js';
 import { forestDamp } from './environment.js';
 
 const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
@@ -114,6 +114,7 @@ export function windstorm(game, storm) {
   const frontier = [start]; seen[start] = 1;
   const severity = storm.severity;
   const before = { ...w.understoryReleased };
+  const felled = []; // (trees it threw or snapped, for the big-gap pass)
   let sx = 0, sy = 0;
   while (frontier.length && out.area < area) {
     // grow from a random point on the edge: an irregular patch, not a disc
@@ -127,7 +128,7 @@ export function windstorm(game, storm) {
       if (how === 'lean') { w.lean[i] = leanByte(wind + Math.floor(rng() * 3) - 1, STORM_LEAN + Math.floor(rng() * 8)); out.leaned++; }
       else {
         if (w.treeG[i] > ESTABLISHED_TREE) { out.established++; sx += i % w.w; sy += (i / w.w) | 0; }
-        out.killed++;
+        out.killed++; felled.push(i);
         if (how === 'snap') { out.snapped++; snapTree(w, i, wind, rng); }
         else {
           out.thrown++;
@@ -147,6 +148,7 @@ export function windstorm(game, storm) {
     }
   }
   for (const [key, v] of Object.entries(w.understoryReleased)) if (v > (before[key] || 0)) out.released[key] = v - (before[key] || 0);
+  out.gapLost = bigGapRegrowth(w, felled, rng); // (a big gap goes to the pioneers: plants.js; out.released still counts the saplings it then lost)
   if (out.established) out.at = Math.round(sy / out.established) * w.w + Math.round(sx / out.established);
   if (out.killed) w.hydroDirty = true;
   return out;

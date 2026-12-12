@@ -131,7 +131,10 @@ export class PlantView {
   }
   covers(camera, elements) {
     if (!this.cameraReady || this.orthographic !== !!camera.isOrthographicCamera) return false;
-    if (!this.panMargin || !camera.isOrthographicCamera) return elements.every((v, k) => v === this.previous[k]);
+    // The usual stationary view exactly matches the last cull. Skip the pan and
+    // zoom tests, but remember this frame so a new zoom still gets its glide.
+    if (elements.every((v, k) => v === this.previous[k])) { this.last.set(elements); return true; }
+    if (!this.panMargin || !camera.isOrthographicCamera) return false;
     // Orthographic pans change only the translation in clip space, and zooming in only scales the
     // x and y rows: the plants picked for the culled view still cover a view panned within the
     // margin or zoomed in on it, so a wheel zoom in doesn't pick every plant again each frame of its

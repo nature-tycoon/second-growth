@@ -8,6 +8,7 @@ import { herbivoreTotals } from './herbivory.js';
 import { H, T, F, DAYS_PER_YEAR, clamp } from '../config.js';
 import { REFERENCE, referenceFor, CARBON_FRACTION, TILE_HA, BURIAL, SEAGRASS_LIVING, SEAGRASS, CO2_PER_C, CAR_CO2_YEAR } from '../data/eco-reference.js';
 import { speciesPresent, nativePlantSpecies } from './goals.js';
+import { mastKind, oakiness, ACORN_MONTHS } from './acorns.js';
 
 export { REFERENCE, CO2_PER_C, CAR_CO2_YEAR };
 
@@ -170,6 +171,7 @@ export function ecoMetrics(game) {
 // ------------------------------------------------------------------ about this place
 // The report's "About this place": where the land is, how old its trees (or coral heads) are, what
 // grows and lives here most, and how much of it is water. Only when the report opens, never monthly.
+const OAKY = 0.2;
 export function aboutPlace(game) {
   const w = game.world, ref = referenceFor(game.map), def = game.catalog.definition, plants = w.catalog.plants;
   let trees = 0, old = 0, ageSum = 0, oldest = 0, water = 0;
@@ -190,9 +192,14 @@ export function aboutPlace(game) {
   const st = game.wildlife.state;
   const topAnimals = game.catalog.animals.map((a, k) => ({ a, pop: st[k]?.pop || 0 })).filter(x => !x.a.domestic && x.pop > 0)
     .sort((x, y) => y.pop - x.pop).slice(0, 3).map(x => ({ name: x.a.name, pop: x.pop }));
+  // the acorn crop feeding the animals (sim/acorns.js mastFeed), where there are oaks enough for it to matter
+  // (OAKY: a fifth of the full effect): 'mast', 'lean' or 'ordinary', and whether it is this autumn's (from September)
+  let oaks = 0, grown = 0;
+  for (let i = 0; i < w.n; i++) if (w.tree[i] && w.treeG[i] > 0.75) { grown++; if (plants[w.tree[i]].masting) oaks++; }
+  const mast = oakiness(oaks, grown, w.stats?.land) >= OAKY ? { kind: mastKind(game) || 'ordinary', now: game.month >= ACORN_MONTHS[0] } : null;
   return { region: def.region, place: def.name, farm: def.farm, realm: ref.realm, biome: ref.biome, reef: !!ref.reef,
     trees, meanAge: trees ? ageSum / trees : 0, oldest, oldShare: trees ? old / trees : 0,
-    topPlants, topAnimals, water: water / w.n };
+    topPlants, topAnimals, water: water / w.n, mast };
 }
 
 // ------------------------------------------------------------------ saved state
