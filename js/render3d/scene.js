@@ -1580,6 +1580,10 @@ export class Renderer {
 
   updatePreview(ui) {
     const list = ui.hover && ui.previewTiles && !ui.clean ? ui.previewTiles : null;
+    // (input.js makes a new list only when the brush reaches a new tile, the tool or size changes, or
+    // twice a second: the same list is skipped without building its key)
+    if (list === this.previewList && this.previewKey != null) return;
+    this.previewList = list;
     const key = list ? list.map(p => p.i + p.color).join() : '';
     if (key === this.previewKey) return;
     this.previewKey = key;

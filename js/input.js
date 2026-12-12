@@ -2,7 +2,7 @@
 
 import { tr } from './i18n.js';
 import { T, money, clamp, WATCH_PACE } from './config.js';
-import { strokeTiles, toolCost, bestSuit, naturalFeature } from './tools.js';
+import { strokeTiles, toolCost, bestSuit, naturalFeature, plantVerdict, TAKES } from './tools.js';
 import { settings } from './settings.js';
 import { refusal } from './tool-actions.js';
 import { pendingCourse } from './maps/water-shape.js';
@@ -24,6 +24,8 @@ export class Input {
     this.stroke = null;
     this.pan = null;
     this.mouse = { x: 0, y: 0, in: false };
+    // (a phone counts as touch from the start, so the planting brush preview rests mid-screen before the first tap)
+    this.touching = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     this.tip = document.getElementById('cursor-tip');
     const cv = renderer.canvas;
     cv.addEventListener('mousedown', e => { this.touching = false; this.down(e); });
@@ -189,6 +191,16 @@ export class Input {
         if (!this.ui.moment) { this.r.frameGoal = this.ui.animalFrame(); this.r.animalFraming = true; }
       }
     }
+    // On a touch screen there's no hover: with a planting brush, the preview rests where the finger
+    // last planted (or mid-screen before the first stroke), so good ground shows before a tap, and
+    // the map can be moved under it to look for more.
+    if (this.touching && !this.touch) {
+      const tool = this.tool();
+      if (tool?.brush && tool.species && settings.brushPreview) {
+        const at = this.touchSpot || { x: this.r.vw / 2, y: this.r.vh / 2 };
+        this.mouse.x = at.x; this.mouse.y = at.y; this.mouse.in = true;
+      } else if (this.mouse.in) this.hideHover();
+    }
     if (this.mouse.in && !this.pan) this.updateHover();
   }
 
@@ -292,6 +304,7 @@ export class Input {
     const ts = e.targetTouches;
     if (ts.length === 0) {
       clearTimeout(T.timer);
+      if (T.mode === 'paint' || T.mode === 'pending') this.touchSpot = { x: T.x, y: T.y }; // (the brush preview rests here: update)
       if (T.mode === 'paint') this.up(this.fake(T.x, T.y));
       else if (T.mode === 'pending' && !T.moved) {
         // a tap: inspect, place, or dab the brush once
@@ -460,7 +473,7 @@ export class Input {
     // The preview and tip only change with the tile, tool, brush size or the land under them, so
     // they're worked out again then (painting clears the key) or twice a second for growth and
     // seasons, not every frame: on a slow laptop that alone was a few percent of each frame.
-    const now = performance.now(), key = `${t.x},${t.y},${tool.key},${ui.state.brushR}`;
+    const now = performance.now(), key = `${t.x},${t.y},${tool.key},${ui.state.brushR},${settings.brushPreview}`;
     if (key === this.hoverKey && now - this.hoverAt < 500 && ui.state.previewTiles && !this.tip.classList.contains('hidden')) { this.placeTip(); return; }
     this.hoverKey = key; this.hoverAt = now;
     let tiles = tool.brush ? strokeTiles(w, tool, t.x, t.y, ui.state.brushR) : [w.idx(t.x, t.y)];
@@ -471,11 +484,12 @@ export class Input {
     const prev = [];
     for (const i of tiles) {
       let color = 'rgba(255,250,230,0.16)';
-      if (tool.species) {
-        const layer = this.game.catalog.plants.find(p => p && p.key === tool.species[0]).layer;
-        const occupied = layer === 0 ? w.ground[i] : layer === 1 ? w.shrub[i] : w.tree[i];
-        const s = bestSuit(g, i, tool.species);
-        color = occupied ? 'rgba(80,80,80,0.2)' : s > 0.55 ? 'rgba(110,220,110,0.36)' : s > 0.3 ? 'rgba(235,210,90,0.36)' : 'rgba(220,90,70,0.34)';
+      if (tool.species && settings.brushPreview) {
+        // green where the seed takes (paler where it only just does), red where the stroke would be
+        // refused as unsuitable ground, grey where the layer is already planted: plantVerdict, the
+        // same rule as plantTool's refusal
+        const v = plantVerdict(g, tool, i);
+        color = v === 'taken' ? 'rgba(80,80,80,0.2)' : v === 'lawn' || v <= TAKES ? 'rgba(220,80,64,0.38)' : v > 0.55 ? 'rgba(100,220,100,0.38)' : 'rgba(175,220,95,0.34)';
       } else if (tool.key === 'pull') {
         const inv = (w.ground[i] && this.game.catalog.plants[w.ground[i]].invasive) || (w.shrub[i] && this.game.catalog.plants[w.shrub[i]].invasive);
         color = inv ? 'rgba(230,90,160,0.4)' : 'rgba(255,250,230,0.1)';
@@ -506,13 +520,13 @@ export class Input {
       if (w.struct[i0] >= 0 && this.game.catalog.structures[w.structures[w.struct[i0]]?.type]?.roost) txt += ` · <span class="bad">${tr('bat roost')}</span>`;
     } else if (cost) txt += ` · ${tool.brush ? tr(`${money(cost)}/tile`) : money(cost)}`;
     if (tool.species) {
-      const s = bestSuit(g, i0, tool.species);
-      txt += s > 0.55 ? ` · ${tr('good spot')}` : s > 0.3 ? ` · ${tr('okay spot')}` : ` · <span class="bad">${tr('poor spot')}</span>`;
+      const s = bestSuit(g, i0, tool.species), lawn = plantVerdict(g, tool, i0) === 'lawn';
+      txt += lawn ? ` · <span class="bad">${tr('poor spot')}</span>` : s > 0.55 ? ` · ${tr('good spot')}` : s > TAKES ? ` · ${tr('okay spot')}` : ` · <span class="bad">${tr('poor spot')}</span>`;
       const hardpan = this.game.catalog.definition.hardpan && w.terrain[i0] === T.GRAVEL && !tool.species.some(k => this.game.catalog.plants.find(p => p?.key === k)?.crustOK || this.game.catalog.plants.find(p => p?.key === k)?.gravelOK);
       if (hardpan) txt += ` · <span class="bad">${tr(this.game.catalog.definition.text.hardpanTip || 'hardpan: loosen it first')}</span>`;
       // where the tool would be refused, say why and what would grow, before the click (player data:
-      // the red preview alone wasn't read). Hover only: on touch the refused tap's warning says it.
-      if (!this.touching) txt += this.refusalTip(i0, tool, s, hardpan);
+      // the red preview alone wasn't read). Not under a painting finger: there the refused stroke's warning says it.
+      if (!this.touching || !this.touch) txt += this.refusalTip(i0, tool, s, hardpan);
     }
     if (this.stroke && this.stroke.cost) txt += ` · ${tr(`spent ${money(this.stroke.cost)}`)}`;
     this.tip.innerHTML = txt;

@@ -161,7 +161,7 @@ export function createTools(catalog) {
       let total = 0;
       const s = species.map(p => {
         const v = plantSuit(w, i, p);
-        const q = v > 0.2 ? v * v * (species.length > 1 ? plantAffinity(p, i % w.w, Math.floor(i / w.w)) : 1) : 0;
+        const q = v > TAKES ? v * v * (species.length > 1 ? plantAffinity(p, i % w.w, Math.floor(i / w.w)) : 1) : 0;
         total += q; return q;
       });
       if (total <= 0) return 'unsuitable';
@@ -541,6 +541,22 @@ onBiome(b => {
 });
 
 export const bestSuit = (game, i, keys) => Math.max(...keys.map(k => plantSuit(game.world, i, game.catalog.plant[k])));
+// A seed takes on a tile whose suitability for it is over this; a planting stroke where none of the
+// tool's species does is refused as "unsuitable ground" (plantTool), and the brush preview's red is the same.
+export const TAKES = 0.2;
+// What a planting tool would do on tile i, without planting: 'lawn' (refused: lift the sod first),
+// 'taken' (the layer already has a plant there, the tool skips it), or the best suitability among
+// its species, refused at TAKES or under. The same rule as plantTool's, for the brush preview
+// (input.js updateHover), so its green and red are where the brush takes and where it's refused.
+export function plantVerdict(game, tool, i) {
+  const w = game.world, plants = game.catalog.plants, layer = game.catalog.plant[tool.species[0]].layer;
+  const sod = w.ground[i] && plants[w.ground[i]]?.sod;
+  if (sod && !(tool.fenceLine && w.feature[i] === F.FENCE)) return 'lawn'; // (a hedge mix digs the lawn out of a fence line)
+  const ids = layer === 0 ? w.ground : layer === 1 ? w.shrub : w.tree;
+  const ley = layer === 0 && w.ground[i] && plants[w.ground[i]]?.exotic && !sod;
+  if (ids[i] && !ley && !sod) return 'taken';
+  return bestSuit(game, i, tool.species);
+}
 
 export const CATEGORIES = [
   { key: 'inspect', name: 'Inspect', icon: 'inspect', desc: 'Click tiles and animals to learn about them.' },

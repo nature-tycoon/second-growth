@@ -279,6 +279,7 @@ addStrings({
   'Rain and snow': 'Lluvia', 'Falling rain and snow over the view.': 'Lluvia cayendo sobre la vista.',
   'Time of day': 'Hora del día', 'The light drifts from midday through golden hour and dusk to dawn every few minutes.': 'La luz pasa del mediodía a la tarde, al anochecer y al amanecer cada pocos minutos.',
   'Camera pan speed': 'Velocidad de la cámara', 'WASD and arrow keys.': 'Teclas WASD y flechas.', 'Zoom speed': 'Velocidad del zoom', 'Mouse wheel and + / − keys.': 'Rueda del ratón y teclas + / −.',
+  'Show brush preview': 'Mostrar vista previa del pincel', 'Before you plant, the ground under the brush shows green where the seed will take and red where it won’t.': 'Antes de plantar, el suelo bajo el pincel se ve verde donde la semilla va a prender y rojo donde no.',
   'Brush sizes are remembered for each tool group.': 'El tamaño del pincel se recuerda para cada grupo de herramientas.',
   Detail: 'Detalle', 'Fast suits most phones. On a touch screen the resolution also adjusts itself to keep things smooth.': 'Rápida le queda bien a la mayoría de los celulares. En pantalla táctil la resolución también se ajusta sola para que todo vaya fluido.',
   'Lower it if the game feels slow. Fast also uses simpler plants until you zoom in.': 'Bajala si el juego va lento. Rápida también usa plantas más simples hasta que te acercás.',
