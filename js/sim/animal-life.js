@@ -1002,7 +1002,9 @@ export function greet(wl, a, def) {
   // (a rival at the water is still fair game: he lifts his head from drinking to meet the challenge)
   const free = b => available(b) || ((rut || light) && b.drinkT > 0 && b.state === 'idle' && !b.leaving && !b.fromFire && !b.socialWith && b.greet == null);
   for (const b of wl.agents) {
-    if (b === a || territorialRivals(def, a, b, wl.game.month) || b.sp !== a.sp || !free(b) || (!rut && b.state !== 'idle') ||
+    // (one lying down or dozing is left to its rest: woken to be greeted, it lay down again a moment
+    // later, over and over, lying-rest.js. A rutting challenger is a real stir: he gets the rival up)
+    if (b === a || territorialRivals(def, a, b, wl.game.month) || b.sp !== a.sp || !free(b) || (!rut && (b.state !== 'idle' || b.restPose)) ||
       young(b, def) || b.socialCooldown > b.age || (rut && (!antlered(def, b) || b.rutCooldown > b.age)) ||
       (light && !sparring(wl, def, b))) continue; // (a partner for a light match is in hard antler too)
     const d2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
