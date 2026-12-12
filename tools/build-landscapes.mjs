@@ -30,7 +30,7 @@ export async function buildLandscapes(output, maps, guide, portraits) {
     const top = {
       backdrop: `<div class="g-backdrop"><img src="../../${m.image}" alt="${esc(m.alt)}"></div>`,
       content: `<div class="land-intro wrap"><p class="eyebrow">${esc(m.region)}</p><h1>${name}</h1><p>${esc(m.copy)}</p>
-        <a class="button" href="../../${m.play}">Play ${name} ↗</a></div>`
+        <a class="land-next" href="#main">First challenge ↓</a></div>`
     };
     const body = `<section class="land-study"><p class="eyebrow">Your first challenge</p><h2>${task}</h2><p>${action}</p>
       <div class="land-pair">${['start','forest'].map((phase,i)=>`<figure><img src="../../review-media/${id}-${phase}.jpg" width="1280" height="800" alt="${name} · ${i?'restored habitat study':'starting landscape'}"><figcaption>${i?'One possible restoration':'At the start'}</figcaption></figure>`).join('')}</div>

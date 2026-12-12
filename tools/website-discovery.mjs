@@ -17,8 +17,9 @@ export function websiteText(html) {
 export function websiteFacts(homepage) {
   const description = websiteText(homepage.match(/<meta name="description" content="([^"]+)"/)[1]);
   const title = websiteText(homepage.match(/<title>([^<]+)<\/title>/)[1]);
-  const maps = [...homepage.matchAll(/<button class="map-choice"[^>]*>/g)].map(([button]) =>
-    Object.fromEntries([...button.matchAll(/data-([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [key, websiteText(value)])));
+  const maps = [...homepage.matchAll(/<a class="map-choice" href="([^"]+)"[^>]*>/g)].map(([link, page]) => ({
+    page, ...Object.fromEntries([...link.matchAll(/data-([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [key, websiteText(value)])),
+  }));
   const questionsSection = homepage.match(/<div class="questions">([\s\S]*?)<\/div>/)[1];
   const questions = [...questionsSection.matchAll(/<details(?: open)?><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)]
     .map(([, question, answer]) => ({question: websiteText(question), answer: websiteText(answer)}));
