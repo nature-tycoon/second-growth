@@ -23,5 +23,5 @@ None blocking. Assumptions: the sound fix is volume (and rate/range if those are
 | # | Title | Ideas | Model | Size | Done |
 |---|---|---|---|---|---|
 | 1 | Cattle snort volume | Sound | sonnet | small | [x] aaa347dd |
-| 2 | Lying-down bouts | Behaviour | opus | medium | [ ] |
+| 2 | Lying-down bouts | Behaviour | opus | medium | [x] db4dc685 (AGENTS.md 0066 line not updated: edit refused) |
 | 3 | Exmoor pony mane | Drawing | opus | small-medium | [ ] |
