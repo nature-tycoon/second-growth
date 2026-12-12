@@ -162,6 +162,8 @@ export default {
   windSeeds: ['cecropia', 'balsa', 'kapok'],
   berrySeeds: ['inga', 'fig', 'acai', 'cecropia', 'piper', 'cacao', 'heliconia'],
   floodSeeds: ['acai', 'cyperus', 'hyacinth', 'cecropia', 'buriti'],
+  // the soil's seed bank in a big storm gap (plants.js gapSeed, backlog s9)
+  gapSeeds: ['cecropia', 'cecropia', 'balsa', 'vismia', 'piper'],
   burnSeeds: ['brachiaria', 'brachiaria', 'guinea', 'andropogon', 'mimosa', 'cecropia', 'vismia'],
 
   text: {

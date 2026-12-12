@@ -503,7 +503,7 @@ export function assertCatalog(catalog) {
     for (const k of a.carries || []) if (!a.prey?.includes(k) && !a.challengePrey?.includes(k)) fail(`${q}.carries`, `${k} to be something it hunts`);
   }
   for (const [edge, values] of Object.entries(map.seedRain || {})) { choice(edge, `${path}.seedRain`, ['N', 'E', 'S', 'W']); references(values, catalog.plant, `${path}.seedRain.${edge}`); }
-  for (const key of ['windSeeds', 'berrySeeds', 'floodSeeds', 'burnSeeds']) if (map[key]) references(map[key], catalog.plant, `${path}.${key}`);
+  for (const key of ['windSeeds', 'berrySeeds', 'floodSeeds', 'burnSeeds', 'gapSeeds']) if (map[key]) references(map[key], catalog.plant, `${path}.${key}`);
   if (map.disturbance?.pathogen) references(map.disturbance.pathogen.host, catalog.plant, `${path}.disturbance.pathogen.host`);
   list(map.startWildlife, `${path}.startWildlife`, (row, q) => {
     if (!Array.isArray(row) || row.length !== 5) fail(q, '[species, count, x, y, radius]');
