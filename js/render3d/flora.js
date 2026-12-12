@@ -180,6 +180,7 @@ export class Flora {
     this.geos = new Map();
     this.view = [0, true, true, 0];
     this.far = true; // (far models with the valley in view, see setZoom; false reverts to the distant ones, for comparing)
+    this.grassBelow = 0.5; // hide individual blades below this zoom, keeping the coloured ground
     this.farBelow = 0.5; // (on Fast, the zoom under which the far models show: see setFarBelow)
   }
 
@@ -289,7 +290,7 @@ export class Flora {
     // how small they are. Eye level passes its own fixed zoom: always the close models.)
     const far = this.far;
     const v = this.light
-      ? [far && zoom < this.farBelow ? 3 : zoom < 1.4 ? 1 : zoom < 2.2 ? 2 : 0, zoom > 0.5, false, zoom < 1.8 ? 1 : 0]
+      ? [far && zoom < this.farBelow ? 3 : zoom < 1.4 ? 1 : zoom < 2.2 ? 2 : 0, zoom > this.grassBelow, false, zoom < 1.8 ? 1 : 0]
       : [far && zoom < 0.36 ? 3 : zoom < 0.5 ? 1 : zoom < 1.35 ? 2 : 0, zoom > 0.34, zoom > 0.7, zoom < 1.1 ? 1 : 0];
     if (!force && this.view && v.every((x, k) => x === this.view[k])) return;
     this.view = v;
@@ -298,8 +299,9 @@ export class Flora {
 
   // The zoom under which Fast shows the far models: a phone draws one pixel a point, so its crowns
   // are as few pixels across at its opening zoom as a 1.5x laptop's are at 0.5.
-  setFarBelow(zoom) {
-    if (zoom === this.farBelow) return;
+  setFarBelow(zoom, grassBelow = 0.5) {
+    if (zoom === this.farBelow && grassBelow === this.grassBelow) return;
+    this.grassBelow = grassBelow;
     this.farBelow = zoom;
     this.setZoom(this.zoom ?? 1, true);
   }

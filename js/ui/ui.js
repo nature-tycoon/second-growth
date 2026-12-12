@@ -260,19 +260,19 @@ export class UI {
     if (settings.notifications === 'hidden') $('#toasts').replaceChildren();
     // Menu blur is decorative, and it blurs the moving 3D view again every frame: off on Fast and on
     // any weak graphics chip (whatever its Detail), where the panels go solid paper (styles.css).
-    document.body.classList.toggle('menu-effects-off', settings.quality === 'fast' || weakGpu(this.renderer?.gpuName?.()));
+    document.body.classList.toggle('menu-effects-off', settings.quality === 'fast' || settings.quality === 'light' || weakGpu(this.renderer?.gpuName?.()));
     // the renderer asks for a lighter Detail level when this computer can't keep up, and a
     // sharper one again once it has had room for a while (see Renderer.autoQuality)
     this.renderer.onQuality ??= (quality, fps, reason, measured = {}) => {
       // (measured: the slower frames' processor and GPU ms that decided it, and on a step up whether
       // the frame rate was held to 30: see Renderer.autoQuality)
       track('auto_quality', { from: settings.quality, to: quality, fps, reason, ...measured });
-      const name = { high: 'Sharp', balanced: 'Balanced', fast: 'Fast' }[quality];
+      const name = { high: 'Sharp', balanced: 'Balanced', fast: 'Fast', light: 'Light' }[quality];
       settings.quality = quality; settings.autoQualityAt = Date.now();
       if (quality === 'fast') settings.slowFps = fps;
       if (reason === 'undo') settings.autoUpFailedAt = Date.now();
       saveSettings(); this.applySettings();
-      if (reason === 'slow') this.game.notify('The game was running slowly on this computer, so Detail is now Fast. You can change it back in Settings.', 'info');
+      if (reason === 'slow') this.game.notify(`The game was running slowly on this computer, so Detail is now ${name}. You can change it back in Settings.`, 'info');
       else if (reason === 'room') this.game.notify(`The game has been running smoothly, so Detail is back up to ${name}.`, 'info');
       else this.game.notify(`That was too much for this computer, so Detail is back to ${name}.`, 'info');
     };
@@ -1467,11 +1467,11 @@ export class UI {
         ${more('game', `${toggle('moments', 'Keystone moments', 'The camera flies to big natural events with a title card. Off: you get a notification instead, and can click it to look.')}
         ${toggle('invasives', 'Invasive species', 'Invasive plants seed in from the neighbours and spread. Off: no new ones take root; any already on the land stay until you clear them.')}`)}`],
       graphics: ['Graphics', `
-        ${choice('quality', 'Detail', TOUCH ? 'Fast suits most phones. On a touch screen the resolution also adjusts itself to keep things smooth.' : 'Lower it if the game feels slow. Fast also uses simpler plants until you zoom in.', [['high', 'Sharp'], ['balanced', 'Balanced'], ['fast', 'Fast']])}
+        ${choice('quality', 'Detail', 'Light simplifies distant plants and water, turns off shadows and wind, and targets 30 frames a second on Auto.', [['high', 'Sharp'], ['balanced', 'Balanced'], ['fast', 'Fast'], ['light', 'Light']])}
         ${toggle('shadows', 'Shadows', 'Trees and buildings cast soft shadows.')}
         ${toggle('weather', 'Rain and snow', 'Falling rain and snow over the view.')}
         ${toggle('dayCycle', 'Time of day', 'The light drifts from midday through golden hour and dusk to dawn every few minutes.')}
-        ${more('graphics', `${choice('fps', 'Frame rate', 'Auto runs at 30 frames a second on phones and on battery power, which keeps devices cool, and 60 otherwise.', [['auto', 'Auto'], ['60', 'Smooth (60)'], ['30', 'Battery saver (30)']])}
+        ${more('graphics', `${choice('fps', 'Frame rate', 'Auto runs at 30 frames a second on phones, on battery or with Light detail, and 60 otherwise.', [['auto', 'Auto'], ['60', 'Smooth (60)'], ['30', 'Battery saver (30)']])}
         ${toggle('wind', 'Wind in the plants', 'Grass, shrubs and treetops sway.')}
         ${toggle('decay', 'Carcass decay', 'A kill is eaten and rots down to bones, which scatter and disappear over a few weeks. Off: it lies whole, then fades away.')}`)}`],
       controls: ['Controls', `
@@ -1489,6 +1489,13 @@ export class UI {
       { foot: '<button class="btn secondary" data-a="reset">Restore defaults</button><button class="btn" data-a="done">Done</button>',
         onClose: () => { const back = this.afterSettings; this.afterSettings = null; back?.(); } }); // (opened from the start menu: back to it)
     m.classList.add('settings-modal');
+    const syncLight = () => {
+      for (const input of m.querySelectorAll('[data-s="shadows"], [data-s="wind"]')) {
+        input.disabled = settings.quality === 'light';
+        input.checked = !input.disabled && settings[input.dataset.s];
+      }
+    };
+    syncLight();
     m.querySelectorAll('.set-more').forEach(d => d.addEventListener('toggle', () => { (this.settingsMore ||= {})[d.dataset.more] = d.open; }));
     m.querySelectorAll('.settings-nav [data-tab]').forEach(b => b.addEventListener('click', () => this.openSettings(b.dataset.tab)));
     m.querySelector('.np-skip')?.addEventListener('click', () => { music.start(); if (music.nowPlaying) music.skip(); else music.syncPlayback(); });
@@ -1500,10 +1507,10 @@ export class UI {
         if (inp.type === 'range') inp.nextElementSibling.textContent = inp.dataset.fmt === 'pct' ? pctFmt(settings[key]) : settings[key].toFixed(1) + '×';
         if (key === 'analytics') { setAnalyticsEnabled(settings.analytics); if (settings.analytics) this.analyticsContext(); }
         else if (inp.type !== 'range') track('setting_changed', { setting: key, value: settings[key] });
-        if (key === 'quality') settings.qualityChosen = true; // (the player's choice: never lowered for them)
+        if (key === 'quality') { settings.qualityChosen = true; syncLight(); } // (the player's choice: never lowered for them)
         // back up from Fast on a computer that already struggled: say what to expect
-        if (key === 'quality' && settings.quality !== 'fast' && settings.slowFps) {
-          g.notify(`This computer ran at about ${settings.slowFps} frames a second before Detail went to Fast, so expect some lag. If it gets slow, the game lowers the resolution and turns shadows off on its own; Fast is smoothest.`, 'warn');
+        if (key === 'quality' && settings.quality !== 'fast' && settings.quality !== 'light' && settings.slowFps) {
+          g.notify(`This computer ran at about ${settings.slowFps} frames a second before Detail went to Fast, so expect some lag. If it gets slow, the game lowers the resolution and turns shadows off on its own.`, 'warn');
         }
         saveSettings();
         this.applySettings();

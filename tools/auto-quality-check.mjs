@@ -123,6 +123,25 @@ function chosen(quality, opts) {
   return r;
 }
 const slow = { frameMs: 1000 / 15, work: 40, gpu: 40 };
+check('Only sustained slow play on automatic Fast steps down to Light', () => {
+  const r = renderer();
+  play(r, 54, slow);
+  play(r, 9, { frameMs: 1000 / 30 });
+  play(r, 45, slow);
+  assert.equal(r.moves.length, 0);
+  play(r, 90, slow);
+  assert.deepEqual(r.moves.map(m => [m.to, m.reason]), [['light', 'slow']]);
+  const manual = chosen('fast');
+  play(manual, 120, slow);
+  assert.equal(manual.quality, 'fast');
+});
+check('Light recovers one step to Fast, and undoes an unsuccessful trial', () => {
+  const r = renderer({ quality: 'light' });
+  play(r, 90, {});
+  play(r, 20, slow);
+  assert.deepEqual(r.moves.map(m => [m.to, m.reason]), [['fast', 'room'], ['light', 'undo']]);
+});
+
 check('chose Sharp and runs under 20 for a minute: one hint, Detail unchanged, never again', () => {
   const r = chosen('high');
   play(r, 80, slow);
