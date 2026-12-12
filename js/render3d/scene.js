@@ -1,5 +1,5 @@
 // The isometric 3D view: an orthographic camera over a lit, shadowed heightmap diorama.
-// A transparent 2D canvas on top carries weather, sparkles and labels.
+// A transparent 2D canvas on top carries weather and labels.
 
 import { easeAnimalTarget, followHeight } from './animal-camera.js';
 import { drawGuide } from './guide.js';
@@ -108,9 +108,8 @@ const MELT_LAND = 0.25, MELT_LAND_LIFT = 1.5, MELT_SUN = 0.8, MELT_NIGHT = 0.45;
 // in the sun's colour; and the night, a darker, bluer light (was a navy veil). Tune here.
 // water at golden hour: how much sharper (shininess) and stronger (specular) its highlights get; a
 // low sun ahead already turns a creek to a bright sheet, so sharper breaks it into glints rather than
-// brighter. And the 2D sparkles on open water (drawEffects): more of them, in the sun's colour,
-// which shows whichever way the view faces.
-const WATER_GLINT = [1.5, 0.15], SPARKLE_GOLD = [0.2, 0.7];
+// brighter.
+const WATER_GLINT = [1.5, 0.15];
 // (WASH_SEASON scales the map's look.tint and the glare: as light they read stronger than as a wash)
 const WASH_SEASON = 0.6, WASH_GLARE = [236 / 255, 216 / 255, 180 / 255, 0.015], WASH_GOLD = 0.045;
 const WASH_NIGHT = [12 / 255, 20 / 255, 44 / 255, 0.12], WASH_NIGHT_REF = 0.35;
@@ -1461,7 +1460,7 @@ export class Renderer {
     // a low, warm sun flashes off the water: sharper and stronger highlights toward golden hour and
     // sunset (and dawn), none of it under the midday sun or the blue moonlight (WATER_GLINT)
     {
-      const gold = this.waterGold = this.eyeOn ? 0 : clamp(tod.sunAmt * (tod.sunCol.r - tod.sunCol.b) * 2, 0, 1);
+      const gold = this.eyeOn ? 0 : clamp(tod.sunAmt * (tod.sunCol.r - tod.sunCol.b) * 2, 0, 1);
       for (let i = 0; i < 2; i++) {
         const m = i ? this.terrain.floodMat : this.terrain.waterMat;
         if (!m) continue;
@@ -1636,27 +1635,8 @@ export class Renderer {
       Math.max(-BORDER, Math.floor(Math.min(...zs)) - 2), Math.min(w.h + BORDER - 1, Math.ceil(Math.max(...zs)) + 2)];
   }
   drawEffects(game, ui, dt) {
-    const ctx = this.ux, w = this.world;
+    const ctx = this.ux;
     const [bx0, bx1, bz0, bz1] = this.viewTiles();
-
-    // sparkles on open water
-    if (this.zoom > 0.55) {
-      ctx.lineCap = 'round'; ctx.lineWidth = 1.2;
-      // (at golden hour more of them, in the low sun's colour: SPARKLE_GOLD)
-      const gold = this.waterGold || 0, from = 0.55 - SPARKLE_GOLD[0] * gold, sc = this.tod?.sunCol, k = SPARKLE_GOLD[1] * gold;
-      const mix = (c, s) => Math.round(255 * (c / 255 + ((s ?? c / 255) - c / 255) * k)), rgb = `${mix(235, sc?.r)},${mix(248, sc?.g)},${mix(248, sc?.b)}`;
-      for (let z = bz0; z <= bz1; z++) for (let x = bx0; x <= bx1; x++) {
-        const t = this.terrain.terrainAt(x, z);
-        if (t !== T.POND && t !== T.CREEK && t !== T.RIVER) continue;
-        const h = hash2(x, z, 99);
-        const a = 0.5 + 0.5 * Math.sin(this.time * (1.2 + h) + h * 20);
-        if (a < from) continue;
-        const px = x + 0.2 + h * 0.6, pz = z + 0.2 + hash2(x, z, 98) * 0.6;
-        const p = this.project(px, w.heightAt(clamp(px, -BORDER, w.w + BORDER - 0.01), clamp(pz, -BORDER, w.h + BORDER - 0.01)) * LEVEL + 0.04, pz);
-        ctx.strokeStyle = `rgba(${rgb},${Math.min(1, (a - from) * 1.2 * (1 + gold))})`;
-        ctx.beginPath(); ctx.moveTo(p.x - 3 * this.zoom, p.y); ctx.lineTo(p.x + 3 * this.zoom, p.y); ctx.stroke();
-      }
-    }
 
     this.ambience.drawWorld(ctx, this, game, dt, bx0, bx1, bz0, bz1);
     this.drawTrails(ctx, game, dt);

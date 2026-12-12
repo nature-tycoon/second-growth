@@ -28,6 +28,10 @@
 
 ## History
 
+2026-12-12. Keep sun highlights on the 3D surface. Removed the horizontal strokes from
+`drawEffects` that looked like white dashes at dawn and dusk. For a visual check include
+the effects canvas. The standard release scene disables `drawFX`, hiding those strokes.
+
 2026-12-11. Water and reflections, after 0d890c4b. Replaced a drifting noise read with a sky gradient
 on the waves and softened micro-ripples. Clear shallows reveal more bed, deeper channels are darker.
 This approximates sky only. Matched Fast river, creek, fish, pond, evening and reef views and High
