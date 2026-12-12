@@ -191,3 +191,26 @@ items 6–8 `play-profile` before and after on one wet map and Serengeti.
 - The cost of the overlay washes (item 6) is a guess; the per-part drawing numbers now in
   `perf_sample` will say whether it's a real saving or only a better look.
 - Items 2, 3 and 11 are taste. The plan gives the levers; the picks are Cole's.
+
+## Daylight and canopy follow-up, 2026-12-11
+
+The December 10 [player review](frame-rate-review-2026-12-10.md) put the slowest players
+on Fast already. Keep the daylight treatment available there. The ground's existing noise
+texture has independent red and green fields and a blue field at four times the frequency.
+Read RG together for each of two scales of tile-edge distortion and RB for the warm and cool
+patches and smaller drying pattern. That takes three samples in place of six before trails
+and close-up soil. Keep the channels independent when changing the noise generator.
+The positions of the painted edges change, but the underlying tiles stay put.
+
+The colour across each broadleaf clump and conifer spray is baked into the cached vertices,
+including the model photographed for far cards. The sun and sky balance in lighting.js keeps
+the old low-sun values on clear days. Underwater lighting is separate, but the sea floor uses
+the shared ground shader.
+
+Compared with 3f70281c on this Mac in hardware Chrome. With automatic resolution off,
+1440×900 at device ratio 2, Fast drew 2160×1350. Three-year PNW and Amazon play and wide
+runs held 59.8–60 fps before and 59.9–60 after. PNW wide synced draws rose from 9.2 to
+10.5 ms while Amazon wide fell from 12.7 to 10. On frozen release scenes, alternating
+draws and reversing frame order, the wide Fast differences changed sign on both maps.
+Play medians stayed within 0.2 ms on both and on Sussex High (2880×1800). No consistent
+frame-time gain or loss established. Recheck on integrated laptops before claiming a speedup.

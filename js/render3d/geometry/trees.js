@@ -65,7 +65,11 @@ function skirt(y, r, drop, h, rng, lod) {
     return shade(soft(g, { lump: r * 0.05, seed: Math.floor(rng() * 1e4) }));
   };
   return [
-    build(top, g => shadeVerts(g, (x, yy, z) => 0.66 + 0.46 * Math.min(1, Math.hypot(x, z) / r) ** 1.5)),
+    // Fresh needles at the ends of the sprays, cool shade back towards the trunk.
+    build(top, g => shadeVerts(g, (x, yy, z) => {
+      const tip = Math.min(1, Math.hypot(x, z) / r) ** 2;
+      return [0.44 + 0.84 * tip, 0.55 + 0.62 * tip, 0.76 + 0.22 * tip];
+    })),
     build(belly, g => shadeVerts(g, () => 0.52)),
   ];
 }
@@ -133,7 +137,10 @@ export function broadleaf(opts, seed, lod = 0) {
     const g = soft(new THREE.IcosahedronGeometry(1, lod ? 0 : 1), { seed: seed + salt, lump: lod === -1 ? 0.14 : 0.09,
       transform: g => g.scale(s, s * sy, s).translate(...c) });
     // dark underneath, bright where it faces the sky
-    shadeVerts(g, (x, y) => shade * (0.62 + 0.48 * Math.min(1, Math.max(0, (y - c[1]) / (s * sy) * 0.5 + 0.5))));
+    shadeVerts(g, (x, y) => {
+      const sky = Math.min(1, Math.max(0, (y - c[1]) / (s * sy) * 0.5 + 0.5));
+      return [shade * (0.38 + 0.92 * sky), shade * (0.5 + 0.63 * sky), shade * (0.76 + 0.18 * sky)];
+    });
     crownParts.push(g);
   };
   // elevation of the limbs' targets on the crown shell, by habit
