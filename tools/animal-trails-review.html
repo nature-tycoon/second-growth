@@ -45,6 +45,6 @@ function toggle(){visible=!visible;draw();document.getElementById('toggle').text
 play.onclick=()=>setPlaying(!playing);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlaying(false);});window.addEventListener('pagehide',()=>setPlaying(false));
 document.getElementById('toggle').onclick=toggle;document.getElementById('quality').onclick=()=>{fast=!fast;draw();document.getElementById('quality').textContent='Detail: '+(fast?'Fast':'High');};
-window.trailReview={g,gl,terrain,flora,actors,draw,toggle,advance,setPlaying,setFast(value){fast=value;draw();},setSnow(value){snow.uSnow.value=value;render();},pixels(){const p=new Uint8Array(gl.domElement.width*gl.domElement.height*4);gl.getContext().readPixels(0,0,gl.domElement.width,gl.domElement.height,gl.getContext().RGBA,gl.getContext().UNSIGNED_BYTE,p);return p;}};
+window.trailReview={g,gl,camera,terrain,flora,actors,draw,toggle,advance,setPlaying,setFast(value){fast=value;draw();},setSnow(value){snow.uSnow.value=value;render();},pixels(){const p=new Uint8Array(gl.domElement.width*gl.domElement.height*4);gl.getContext().readPixels(0,0,gl.domElement.width,gl.domElement.height,gl.getContext().RGBA,gl.getContext().UNSIGNED_BYTE,p);return p;}};
 draw();window.trailReady=true;
 </script></html>

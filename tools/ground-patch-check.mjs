@@ -79,7 +79,16 @@ for (const map of ['pnw', 'sumatra', 'reef']) check(map + ': a day repainted ban
   assert.equal(game.month, month, 'still the same month');
   const bands = terrain.dayBands(game);
   assert.ok(bands && bands.length > 1, 'within a month the day goes in bands');
-  for (const band of bands) { terrain.updateSurface(game, band); assert.ok(terrain.lastPaint < whole, 'each band is a patch'); }
+  const uploads = [...ATTRS.map(n => terrain.mesh.geometry.attributes[n]),
+    ...['density', 'tex', 'tint'].map(n => terrain.tiles[n].value)];
+  const initial = uploads.map(a => a.version);
+  for (const [i, band] of bands.entries()) {
+    terrain.updateSurface(game, band);
+    assert.ok(terrain.lastPaint < whole, 'each band is a patch');
+    assert.deepEqual(uploads.map(a => a.version), initial.map(v => v + Number(i === bands.length - 1)),
+      'publish all ground buffers together only after the final band');
+  }
+  for (const attr of uploads.slice(0, ATTRS.length)) assert.deepEqual(attr.updateRanges, [], 'upload all rows');
   const banded = { ...snapshot(terrain), quality: terrain.water?.geometry.attributes.aQual?.array.slice() };
   terrain.updateSurface(game);
   const full = { ...snapshot(terrain), quality: terrain.water?.geometry.attributes.aQual?.array.slice() };

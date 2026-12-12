@@ -140,7 +140,13 @@ export class Terrain {
   }
 
   // The Fast graphics setting draws the ground with one texture pick per pixel instead of two.
-  setFast(on) {
+  setFast(on, lite = false) {
+    for (const mat of [this.material, this.waterMat]) {
+      const defines = mat.defines ||= {};
+      if (!!defines.LIGHT_DETAIL === lite) continue;
+      if (lite) defines.LIGHT_DETAIL = 1; else delete defines.LIGHT_DETAIL;
+      mat.needsUpdate = true;
+    }
     this.banks.setFast(on);
     const d = this.material.defines || (this.material.defines = {});
     if (!!d.GROUND_FAST === on) return;
@@ -560,7 +566,6 @@ export class Terrain {
         shore[k * 12 + j * 2 + 1] = eligible ? this.shoreVertices[v * 2 + 1] : 0;
       }
     }
-    this.banks.refresh(game.month);
     { const td = this.tintData, enc = v => Math.round(Math.sqrt(clamp(v / 1.5, 0, 1)) * 255);
       for (let ty = T0.ty0; ty <= T0.ty1; ty++) for (let tx = T0.tx0; tx <= T0.tx1; tx++) {
         const k = ty * TW + tx;
@@ -575,6 +580,10 @@ export class Terrain {
         this.trailData[target] = eligible ? Math.round(Math.min(1, w.trailDensity?.[source] || 0) * 255) : 0;
       }
     }
+    // Three keeps the last published arrays on the GPU. Stage a day's rows in the
+    // existing CPU arrays, then upload all rows together, including trails and tint.
+    if (area?.dailyBand && !area.lastBand && span) return;
+    this.banks.refresh(game.month);
     this.tiles.density.value.needsUpdate = true;
     // (the tile textures are small, 70 KB each, so they always go up whole)
     this.tiles.tex.value.needsUpdate = true; this.tiles.tint.value.needsUpdate = true;
@@ -583,7 +592,7 @@ export class Terrain {
     for (const [name, per] of [['color', 18], ['aSnow', 6], ['aShore', 12], ['uv', 12]]) {
       const attr = g.attributes[name];
       attr.clearUpdateRanges();
-      if (span) attr.addUpdateRange(k0 * per, (k1 - k0) * per);
+      if (span && !area.dailyBand) attr.addUpdateRange(k0 * per, (k1 - k0) * per);
       attr.needsUpdate = true;
     }
   }
@@ -592,7 +601,7 @@ export class Terrain {
   // repaint is a noticeable pause on older laptops, and a day's growth barely changes a band
   // before the next one follows. Each band is a patch repaint working from today's month and
   // season, so once all are done the ground matches a whole-map repaint exactly; a new month or
-  // season goes in bands too (the change sweeps across the land over a few frames). null when
+  // season goes in bands too, published together on the last frame. null when
   // it must all go at once: reshaped land, or nothing painted yet in this world.
   dayBands(game, count = 4) {
     if (this.topHv !== this.hv || !this.top || !this.vCol) return null;
@@ -600,7 +609,7 @@ export class Terrain {
     this.paintedSeason = game.season; this.paintedMonth = game.month;
     const rows = Math.ceil(this.TH / count), bands = [];
     for (let ty = 0; ty < this.TH; ty += rows) {
-      bands.push({ x0: this.X0, y0: this.Y0 + ty, x1: this.X0 + this.TW - 1, y1: this.Y0 + Math.min(this.TH, ty + rows) - 1 });
+      bands.push({ dailyBand: true, lastBand: ty + rows >= this.TH, x0: this.X0, y0: this.Y0 + ty, x1: this.X0 + this.TW - 1, y1: this.Y0 + Math.min(this.TH, ty + rows) - 1 });
     }
     return bands;
   }

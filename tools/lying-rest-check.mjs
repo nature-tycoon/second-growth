@@ -103,16 +103,22 @@ for (const map of ['weald', 'serengeti']) {
   const wl = g.wildlife, buffalo = g.catalog.animals.find(d => d.key === 'buffalo');
   let lead = null;
   const actors = frameRun(g, 40, 20, (_, f) => {});
-  // a herd lying down: wait for one in the run, else lay one down
-  lead = wl.agents.find(a => g.catalog.animals[a.sp] === buffalo && resting(a) && a.restWith == null && a.restPose === 'lie' && a.restUntil - a.age > 3);
-  if (!lead) {
-    lead = wl.agents.find(a => g.catalog.animals[a.sp] === buffalo && wl.herdLeader(a) === a);
-    if (lead) { lead.state = 'idle'; lead.path = null; lead.wait = 6; lead.restUntil = lead.age + 6; lead.restPose = 'lie'; lead.restWith = null; lead.restLook = 3; lead.restFrom = lead.age; lead.alertT = 0; }
+  // a herd lying down: one lying in the run, else lay herd leaders down one by one until one stays down
+  // for the 2 s settle (on CI's machine the first one laid down was up again before the lion: the
+  // seeded run differs a little there, and something stirred it; the check is about the lion, not that)
+  const right = new THREE.Vector3(1, 0, 0);
+  const candidates = [
+    ...wl.agents.filter(a => g.catalog.animals[a.sp] === buffalo && resting(a) && a.restWith == null && a.restPose === 'lie' && a.restUntil - a.age > 3),
+    ...wl.agents.filter(a => g.catalog.animals[a.sp] === buffalo && wl.herdLeader(a) === a),
+  ].slice(0, 6);
+  for (const a of candidates) {
+    if (!(resting(a) && a.restPose === 'lie')) { a.state = 'idle'; a.path = null; a.wait = 6; a.restUntil = a.age + 6; a.restPose = 'lie'; a.restWith = null; a.restLook = 3; a.restFrom = a.age; a.alertT = 0; }
+    for (let f = 0; f < 60; f++) { g.update(1 / 30); actors.update(g, right, 100 + f / 30); }
+    lead = a;
+    if (actors.pose.get(a.id)?.lieF > 0.9) break;
   }
   if (!lead) fail('alarm: no buffalo herd leader');
   else {
-    const right = new THREE.Vector3(1, 0, 0);
-    for (let f = 0; f < 60; f++) { g.update(1 / 30); actors.update(g, right, 100 + f / 30); }
     let follower = wl.agents.find(a => a.restWith === lead.id && resting(a));
     if (!follower) { // (lay one of its herd down by it)
       follower = wl.agents.find(a => a !== lead && g.catalog.animals[a.sp] === buffalo && a.state === 'idle' && wl.herdLeader(a) === lead);

@@ -113,7 +113,7 @@ async function boot() {
     // the player has chosen a Detail level (the step the game would otherwise take only after a
     // few slow spells). Fast on a computer keeps the screen's sharpness: see Renderer.applySettings.
     // (Once the game has measured this computer itself and changed Detail, that wins over the chip.)
-    if (weak && !settings.qualityChosen && !settings.autoQualityAt && settings.quality !== 'fast') {
+    if (weak && !settings.qualityChosen && !settings.autoQualityAt && settings.quality !== 'fast' && settings.quality !== 'light') {
       track('auto_quality', { from: settings.quality, to: 'fast', reason: 'graphics_chip', gpu: chip });
       settings.quality = 'fast'; saveSettings();
     }
@@ -175,12 +175,12 @@ async function boot() {
     await nextPaint();
 
     // Frame rate: a slow, calm game reads just as well at 30 frames a second, and half the
-    // drawing keeps phones cool and laptop batteries going. Auto means 30 on touch screens and
+    // drawing keeps phones cool and laptop batteries going. Auto means 30 on Light, on touch screens and
     // while a laptop runs on battery (where the browser says so), 60 otherwise.
     const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
     let onBattery = null; // (unknown: Safari and Firefox don't say)
     navigator.getBattery?.().then(b => { const upd = () => { onBattery = !b.charging; }; upd(); b.addEventListener('chargingchange', upd); }).catch(() => {});
-    const targetFps = () => settings.fps === '60' ? 60 : settings.fps === '30' ? 30 : touch || onBattery ? 30 : 60;
+    const targetFps = () => settings.fps === '60' ? 60 : settings.fps === '30' ? 30 : touch || onBattery || settings.quality === 'light' ? 30 : 60;
     let frame = null; // (the frame loop, made below)
     // (refresh_hz: the screen's refresh as the frame loop measured it, which decides how often it draws for the cap)
     renderer.frameCap = () => ({ target_fps: targetFps(), on_battery: onBattery, refresh_hz: frame?.pace().refreshHz ?? null });

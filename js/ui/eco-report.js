@@ -139,8 +139,14 @@ export function openEcoReport(ui, view = ui.reportView || 'overview') {
       <button class="er-badges" data-go="badges"><span class="er-k">${tr('Badges')} <b>${earned.length}</b> / ${badgeList(g).length}</span><span class="er-strip">${shown.map(b => `<span class="er-badge ${b.tier}" title="${tr(VITAL_NAMES[b.vital])}, ${tr(TIER_NAMES[b.tier])}">${b.icon}</span>`).join('') || `<span class="er-cs">${tr('Your first badge comes at 30% on any vital sign.')}</span>`}</span><span class="er-more">${tr('All badges')} ›</span></button>
       ${about()}`;
   }
-  // About this place: where it is, its trees' age, what grows and lives here most, its water
+  // About this place: where it is, its trees' age, what grows and lives here most, the acorn crop, its water
   function about() {
+    const MAST_WORDS = {
+      'mast now': 'Mast year: every oak is bearing heavily this autumn. Squirrels, jays and deer will raise more young',
+      mast: 'Mast year last autumn: squirrels, jays and deer are raising more young',
+      lean: 'A lean year after the mast: the oaks are resting, and the acorn-eaters raise fewer young',
+      ordinary: 'An ordinary crop',
+    };
     const a = aboutPlace(g);
     const row = (k, v) => `<span class="k">${tr(k)}</span><span>${v}</span>`;
     const age = a.trees ? `${tr(a.reef ? 'Coral heads average' : 'Trees average')} ${num(a.meanAge)} ${tr('years')}, ${tr('the oldest')} ${num(a.oldest)}` : tr(a.reef ? 'No coral heads yet' : 'No trees yet');
@@ -153,6 +159,7 @@ export function openEcoReport(ui, view = ui.reportView || 'overview') {
       ${a.trees ? row('Old and young', `${pct(a.oldShare)} ${tr('old')}, ${pct(1 - a.oldShare)} ${tr('young')}`) : ''}
       ${row('Most common plants', plants || tr('None yet'))}
       ${row('Most common animals', animals)}
+      ${a.mast ? row('Acorns', tr(MAST_WORDS[a.mast.kind + (a.mast.kind === 'mast' && a.mast.now ? ' now' : '')])) : ''}
       ${row('Water', a.reef ? tr('All of it: a reef lagoon round a sandy cay') : `${pct(a.water)} ${tr('of the land is creek, pond or marsh')}`)}
     </div></div>`;
   }

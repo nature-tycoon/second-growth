@@ -191,7 +191,9 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
       #ifdef USE_MAP
         // Independent fields of the same scale share a texel. One read per scale.
         wv = texture2D(uNoise, gp * 0.17).rg - 0.5;
+        #ifndef LIGHT_DETAIL
         wv += (texture2D(uNoise, gp * 0.47 + 0.2).rg - 0.5) * 0.38;
+        #endif
         vec4 ta = tileAt(gp + wv * 1.25), tb = tileAt(gp + wv.yx * vec2(-0.9, 0.9) + 0.12);
         // crisp surfaces (roads, trails, plowed fields) keep near-straight edges
         if (own.b < 0.5 || ta.b < 0.5 || tb.b < 0.5) { ta = tileAt(gp + wv * 0.14); tb = tileAt(gp + wv.yx * 0.1); wk = 0.11; }
@@ -343,6 +345,7 @@ export function waterLook(mat, time, noise, rain, sky) {
     shader.fragmentShader = 'uniform float uTime;\nuniform sampler2D uNoiseW;\nuniform float uRain;\nuniform vec3 uSky;\nvarying float vRibbon;\nvarying float vWhite;\nvarying float vRound;\nvarying float vQual;\nvarying float vBend;\nvarying float vDepth;\nvarying vec2 vFlow;\nvarying vec2 vCurrent;\nvarying vec2 vWXZ;\n' + shader.fragmentShader
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       {
+        #ifndef LIGHT_DETAIL
         // drifting ripples: two layers of noise sliding past each other tilt the normal; on moving
         // water they slide downstream (noise read at p - v t moves along +v: it read p + v t, upstream)
         vec2 r1 = vWXZ * 0.9 + vec2(uTime * 0.016, uTime * 0.01) - vFlow * uTime * 0.12;
@@ -355,6 +358,7 @@ export function waterLook(mat, time, noise, rain, sky) {
         tilt *= 0.42;
         #endif
         normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
+        #endif
       }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {
@@ -391,11 +395,13 @@ export function waterLook(mat, time, noise, rain, sky) {
         float murk = 1.0 - smoothstep(0.25, 0.66, vQual), clear = smoothstep(0.6, 0.95, vQual);
         // clear, greener shallows; deep water a richer blue-green
         diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.26, 1.25, 1.04) + vec3(0.075, 0.085, 0.035), diffuseColor.rgb * vec3(0.35, 0.61, 0.77), deep);
+        #ifndef LIGHT_DETAIL
         // sunlight dancing on the bottom of the shallows
         {
           float ca = texture2D(uNoiseW, vWXZ * 2.3 + vec2(uTime * 0.03, uTime * 0.021)).r * texture2D(uNoiseW, vWXZ * 1.9 - vec2(uTime * 0.024, -uTime * 0.017)).r;
           diffuseColor.rgb += vec3(0.05, 0.06, 0.045) * smoothstep(0.2, 0.45, ca) * (1.0 - deep) * smoothstep(0.01, 0.08, vDepth) * (1.0 - murk) * (1.0 + clear * 0.6);
         }
+        #endif
         // Let the bed show through at the margin unless silt obscures it.
         diffuseColor.a *= 1.0 - (1.0 - deep) * (0.24 - 0.17 * murk);
         {
@@ -414,6 +420,7 @@ export function waterLook(mat, time, noise, rain, sky) {
           vec2 d = vFlow / fl, p = vCurrent; // (downstream and across, laid along the channel: see flowCoords)
           float st = texture2D(uNoiseW, vec2(p.x * 0.18 - uTime * 0.025, p.y * 1.1)).r;
           diffuseColor.rgb += vec3(0.035, 0.04, 0.04) * smoothstep(0.5, 0.85, st) * fl;
+          #ifndef LIGHT_DETAIL
           // Short, bowed wavelets collect at bends; quieter stretches keep faint streaks.
           float phase = p.x * 13.0 + sin(p.y * 3.2 + uTime * 0.45) * 1.3 - uTime * 1.6;
           float width = max(fwidth(phase) * 0.65, 0.16);
@@ -421,6 +428,7 @@ export function waterLook(mat, time, noise, rain, sky) {
           float broken = smoothstep(0.45, 0.7, texture2D(uNoiseW, vWXZ * 0.7 - d * uTime * 0.015).r);
           diffuseColor.rgb += vec3(0.085, 0.11, 0.115) * ripple * broken
             * (0.15 + vBend * 0.85) * fl * smoothstep(0.008, 0.09, vDepth);
+          #endif
         }
         // A rounded waterline. The ground is a grid of tiles, so on its own the water steps round
         // a pond in tile-sized stairs. vRound is the depth over the ground smoothed a little, which
