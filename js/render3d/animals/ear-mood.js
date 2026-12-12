@@ -12,7 +12,8 @@
 // ride the skull (ear-ride-check), and holds the tip between EAR_FWD ahead of upright and EAR_BACK
 // behind it (just above level), so a laid-back ear never goes down into the neck.
 import { trait } from '../../data/animal-kinds.js';
-import { resting } from '../../sim/lying-rest.js';
+// (resting as sim/lying-rest.js has it; model code may not import sim, render-boundaries-check)
+const resting = a => a.state === 'idle' && !!a.restPose && a.restUntil > a.age;
 
 export const EAR_BACK = 1.45, EAR_FWD = 0.3;
 export const EAR_POSES = {
