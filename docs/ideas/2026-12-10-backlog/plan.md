@@ -23,7 +23,7 @@ Sessions 1–8 as proposed, plus: brush preview with a box to switch it off, "Ab
 | 3 | Field guide links and About this place | Wikipedia link + IUCN status per species; About this place block in the Report | opus | M | done |
 | 4 | Brush preview | Green/red preview under the brush before the first stroke of a mix; Settings checkbox to turn it off | opus | M | done |
 | 5 | Marten follow-ups | Drawn climb crown→ground hunt; ground catch eaten on the ground; drink before hunting when thirsty; paws in hollows; spring nest raids | opus | M | done |
-| 6 | Walk round structures | Walkers avoid farm buildings and machinery (0023); crossing primates avoid logs and trunks | opus | S–M | |
+| 6 | Walk round structures | Walkers avoid farm buildings and machinery (0023); crossing primates avoid logs and trunks | opus | S–M | done |
 | 7 | Ears and reach | Ear pose by mood; rabbits' neck dip; cats, dogs, bears crouch to drink | opus | M | |
 | 8 | Sumatra's missing species | Monitor, python, arowana, otter, serpent eagle, leopard cat fill their room | opus | M | |
 | 9 | Pioneer clearings | Big gaps and elephant-kept ground stay pioneer ground on forest maps | opus | M | |

@@ -2,7 +2,9 @@
 
 ## Rules
 
-- `sim/ground-obstacles.js` treats wood on the ground as solid for ground walkers (move `ground`/`semi`, not reef fish, leaving or airborne animals, never primates). Fliers and climbers pass through leaves.
+- `sim/ground-obstacles.js` treats wood on the ground as solid for ground walkers (move `ground`/`semi`, not reef fish, leaving or airborne animals, no primate except one crossing the ground, `a.gapTo`, 0041). Fliers and climbers pass through leaves. Macaques foraging on the ground stay exempt.
+- Structures are solid too: each footprint near a walker (`w.struct`, the whole rect from `w.structures[k]`) and a viewing blind (`BLIND_HALF`) are boxes (obstacle `kind` 2) the body capsule and rack keep out of, keep = half the body + `BOX_SLACK`. No cache: `w.struct` is already the per-tile flag. Boxes stay solid while an animal squeezes (only wood lets go); a push-out that can't be stood on is refused, so it passes rather than sticks. Blinds are impassable in routes (`passable`). Building or a blind calls `unsettle` (tools.js) so still animals are settled out of the new footprint.
+- A crossing climber's own trunks, the one it came down (`a.downAt`, saved with `a.gapTo` so a crossing loaded mid-way doesn't slide off its trunk) and the one it climbs (`a.gapTo`), are not in its way.
 - Trunk positions are shared with drawing: `trunkSpot` and `dryPoint` live in `ground-obstacles.js` and `flora.js` calls them. Change the trunk jitter in `trunkSpot` only, never in `flora.js`. Radii come from `render3d/geometry/tree-shapes.js` (or `KIND_TRUNK`).
 - `tree-shapes.js` must stay free of three.js imports (the sim and balance-sim import it).
 - Every walker path goes through the three hooks: `clearSpot` (targets within 1.5 tiles off trunks), `steerAround` (sweep both ways, keep the side, `a.dodge`), `resolveStep` (slide out; never into fence, building, water or fire). Spacing shoves can't push into wood.
@@ -12,7 +14,7 @@
 - `checkMovementProgress` measures progress to the cleared target. Walks start from `a.heading`.
 - Per-animal fields `woodLost`, `squeeze`, `trampled`, `dodge`, `dodgeOff` are declared on `Animal` and not saved. Trunks are cached per tile (`cachedTrunk`).
 - Balance: use 16+ seeds of `restore` before calling a shift real (8 can't tell a 3-elk difference from noise).
-- Check: `node tools/ground-obstacles-check.mjs`.
+- Check: `node tools/ground-obstacles-check.mjs`; the motion sweep's `struct` count (limit 0) and `trunk` count, which includes crossing climbers.
 
 ## History
 
@@ -89,6 +91,17 @@ trunk avoidance at all: 1.5). Hunters in a 45% cedar wood: 0.6 snaps per 100 til
 A fan of candidate headings scored by clearance was tried first and turned walkers 2–3× more per
 tile in every wood, because in a stand the straight lane is almost never clear. Planning round the
 cones is better.
+
+### Structures and crossing primates (2026-12-11, idea batch backlog s6)
+
+Cole saw an elk half inside the abandoned tractor. Route finding kept a walker's centre off a
+structure's tiles (`passable`), but the 0025 body capsule and antlers reached over the edge. Elk and
+deer milling round the PNW farm buildings had their body inside a footprint on 2.4% of frames, up to
+0.135 tiles deep; with the boxes, 2 frames in 185,000 at 0.006. The footprint is the box (buildings
+are drawn inside it, roofs to its edge), not the drawn model: simpler, and the tractor (0.6 × 0.5
+drawn) keeps walkers a little wider than it needs. Primates crossing the ground between trees (0041)
+used to walk through trunks and logs because `groundWalker` skipped every primate; now one with
+`a.gapTo` set counts, as martens and squirrels crossing already did.
 
 ### Gotchas
 

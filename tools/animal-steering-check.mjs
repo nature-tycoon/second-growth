@@ -154,13 +154,14 @@ export function measure(map, { seed = 1987, rut = true } = {}) {
           if (!w.inb(tx, ty)) continue;
           const tr = trunkAt(tx, ty);
           if (!tr || def.tramples && w.treeG[w.idx(tx, ty)] < 0.4) continue; // (an elephant walks through saplings)
+          if (a.gapTo != null && (w.idx(tx, ty) === a.gapTo || w.idx(tx, ty) === a.downAt)) continue; // (a climber crossing the ground walks from its trunk to the next: 0023, 0041)
           if (Math.hypot(a.x - tr[0], a.y - tr[1]) < tr[2]) inCentre = true;
           if (segDist(a.x - ux * reach, a.y - uy * reach, a.x + ux * reach, a.y + uy * reach, tr[0], tr[1]) < tr[2] + half * 0.5) inBody = true;
           // (less a hair: wood slides a rack out to exactly its edge, and rounding read that touch as inside)
           if (antlers && Math.hypot(a.x + ux * (reach + half) - tr[0], a.y + uy * (reach + half) - tr[1]) < tr[2] + r * 0.3 - 0.003) inRack = true;
         }
         if (inBody) { c.trunk++; note(`trunk ${a.key}/${a.state}`); }
-        if (inCentre && !(a.squeeze > 0)) c.trunkCentre++; // (not one squeezing through, the way out 0023 allows after 0.5 tiles lost: a hazel dormouse at seed 1987, 2026-12-05; `trunk` still counts it)
+        if (inCentre && !(a.squeeze > 0)) { c.trunkCentre++; note(`centre ${a.key}/${a.state}`); } // (not one squeezing through, the way out 0023 allows after 0.5 tiles lost: a hazel dormouse at seed 1987, 2026-12-05; `trunk` still counts it)
         if (inRack) { c.antler++; note(`antler ${a.key}/${a.state}`); }
       }
       if (a.state === 'spar' && a.sparStyle !== 'necking') {

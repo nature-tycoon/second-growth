@@ -418,6 +418,7 @@ export function createTools(catalog) {
       const w = game.world;
       if (!openLand(w, i) || w.feature[i] || w.terrain[i] === T.TRAIL) return null;
       w.feature[i] = F.BLIND; w.shrub[i] = 0; if (w.tree[i]) removeTree(w, i, 'player', null, { deadwood: false });
+      unsettle(game);
       return true;
     } });
   tool({ key: 'build_road', cat: 'visitors', name: 'Gravel road', cost: 40, icon: { terrain: T.ROAD }, size: 0,
@@ -451,12 +452,15 @@ export function createTools(catalog) {
           w.terrain[j] = T.GRAVEL;
         }
         levelBuilding(w, w.addStructure(type, x, y, 'player', false));
+        unsettle(game);
         const doneText = TOOLS['build_' + type].doneText ?? done; // (the roosts say it in their own map's words)
         if (doneText) { game.notify(doneText, 'good'); return true; }
         game.notify(type === 'parking' ? 'Trailhead parking built. Now lay a trail out from it into the best habitat.' : 'The visitor center is open. Visitors give more, and the gift shop and exhibits raise your rating.', 'good');
         return true;
       } });
   }
+  // (built where animals stand: each still one is settled afresh, out of the new footprint: ground-obstacles.js settleBody)
+  function unsettle(game) { for (const a of game.wildlife?.agents || []) a.settleKey = null; }
   // Why a building can't go with its corner at (x, y): 'edge', 'ground', 'road', or null when it fits
   // (`inside`: every footprint tile inside the property too; the stroke itself checks only the corner).
   function buildSpot(game, d, x, y, needsRoad, type, inside = false) {

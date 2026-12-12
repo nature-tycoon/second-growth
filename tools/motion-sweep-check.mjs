@@ -10,7 +10,10 @@
 //   spin      the drawn heading turning more than a full circle within a second
 //   glide     a ground walker's body moving at over half its walking pace with its legs still
 //   treadmill a ground walker striding (gait up) while its body covers under a tenth of its pace
-//   trunk     a ground walker's body inside wood (ground-obstacles.js inWood, the 0025 capsule)
+//   trunk     a ground walker's body inside wood (ground-obstacles.js inWood, the 0025 capsule); a
+//             primate or other climber crossing the ground (0041, a.gapTo) counts as a walker
+//   struct    a ground walker's body inside a structure's footprint or a viewing blind (inStructure:
+//             an elk half inside the tractor, 2026-12-11). Limit 0
 //   wet       a land walker (move 'ground') standing still on a water tile
 //   wetHeld   a land walker on water tiles, in any state (walking too), getting no further than
 //             WET_R in the time wading a tile takes it: a buffalo stuck on a marsh tile flipped
@@ -60,7 +63,7 @@ import { populate } from './animal-steering-check.mjs';
 import { mulberry32 } from '../js/rng.js';
 import { T, F, isWater, SPEEDS, ANIMAL_SPEEDS, LEVEL } from '../js/config.js';
 import { passable, canLand } from '../js/sim/animal-terrain.js';
-import { groundWalker, inWood } from '../js/sim/ground-obstacles.js';
+import { groundWalker, inWood, inStructure } from '../js/sim/ground-obstacles.js';
 import { travelSpeed } from '../js/sim/climb-pace.js';
 import { trait } from '../js/data/animal-kinds.js';
 import { landWalker } from '../js/sim/steering.js';
@@ -77,8 +80,8 @@ const SPEED = +(process.env.SPEED || 1), DAYS = +(process.env.DAYS || 6), SEEDS 
 const CRAWL = 0.35, CLUMP_N = 2, CLUMP_LEN = 1.5, CLUMP_HOLD = 4,  HOLD = 2, SNAP = 0.6, SIDEWAYS = 0.9, TAIL = 1.9, WOBBLE = 0.08, STALL_R = 0.15, STALL_DAYS = 0.5, SUSTAIN = 10, WET_R = 0.5;
 const MOVING = new Set(['walk', 'flee', 'approach', 'play']);
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
-const COUNTS = ['simJump', 'drawJump', 'snap', 'wobble', 'spin', 'glide', 'treadmill', 'trunk', 'sunk', 'wet', 'wetHeld', 'sideways', 'tailFirst', 'surfaced', 'stall', 'crawl', 'clump'];
-const PER_WALKER = new Set(['glide', 'treadmill', 'trunk', 'wetHeld', 'crawl']); // (per 1000 ground-walker frames)
+const COUNTS = ['simJump', 'drawJump', 'snap', 'wobble', 'spin', 'glide', 'treadmill', 'trunk', 'struct', 'sunk', 'wet', 'wetHeld', 'sideways', 'tailFirst', 'surfaced', 'stall', 'crawl', 'clump'];
+const PER_WALKER = new Set(['glide', 'treadmill', 'trunk', 'struct', 'wetHeld', 'crawl']); // (per 1000 ground-walker frames)
 // (sunk: hooves deeper than this in the ground, scene units: about 5% of a deer's drawn height, what grass hides)
 const SINK = .03;
 // (land: the farm's, or the border's drawn around it, where animals walk in from: g1, they were drawn sunk there)
@@ -88,7 +91,7 @@ const tt0 = (w, a, border) => {
   const b = border?.bi(x, y) ?? -1;
   return b >= 0 && !isWater(border.terrain[b]) ? 'land' : 'other';
 };
-export const LIMITS = { simJump: 6, drawJump: 6, snap: 4, wobble: 4, spin: 2, glide: 2, treadmill: 2, trunk: 10, sunk: 20, wet: 0, wetHeld: 2, sideways: 4, tailFirst: 0, surfaced: 0, stall: 160, crawl: 4, clump: 4 };
+export const LIMITS = { simJump: 6, drawJump: 6, snap: 4, wobble: 4, spin: 2, glide: 2, treadmill: 2, trunk: 10, struct: 0, sunk: 20, wet: 0, wetHeld: 2, sideways: 4, tailFirst: 0, surfaced: 0, stall: 160, crawl: 4, clump: 4 };
 const MIN_EVENTS = 3;
 const deadwoodNear = (w, a) => {
   for (let y = Math.floor(a.y) - 1; y <= Math.floor(a.y) + 1; y++) for (let x = Math.floor(a.x) - 1; x <= Math.floor(a.x) + 1; x++)
@@ -206,7 +209,8 @@ export function sweep(map, { seed = SEEDS[0], days = DAYS, fps = FPS, onHit } = 
         now.tread = ground < 0.1 && st.gait > 0.6 && a.phase > p.phase ? (p.tread || 0) + 1 : 0;
         if (now.glide > SUSTAIN) hit(r, 'glide', a, ` gait ${st.gait.toFixed(2)}`);
         if (now.tread > SUSTAIN) hit(r, 'treadmill', a);
-        if (inWood(w, a, def, a.x, a.y, a.heading)) hit(r, 'trunk', a);
+        if (inStructure(w, a, def, a.x, a.y, a.heading)) hit(r, 'struct', a, ` ${a.state}`);
+        else if (inWood(w, a, def, a.x, a.y, a.heading)) hit(r, 'trunk', a);
         // (sunk: a hoof, a third of a body length ahead or behind along the drawn heading, more than
         // SINK into the ground, with the body's drawn slope pitch: not in a leap or water. A crouch
         // lowers the body and folds the legs by st.fold (headPose), so the paws are measured above it)

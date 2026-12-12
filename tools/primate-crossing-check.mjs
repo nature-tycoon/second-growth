@@ -3,8 +3,8 @@
 // continuous canopy it never comes down (tools/primate-gap-probe.mjs). Drawing: a walker monkey on
 // the ground lets go of the wood (never held up there walking on the spot), climbs down and up at
 // its climbing pace (no drop), steps in time with the ground it covers (no foot slide), turns
-// without snapping, and stays with its simulated self. The motion sweep doesn't cover this: its
-// ground counts skip primates (ground-obstacles.js groundWalker).
+// without snapping, and stays with its simulated self. The motion sweep counts a crossing primate
+// as a ground walker (ground-obstacles.js groundWalker: a.gapTo), so its trunk and struct counts cover it.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { run } from './primate-gap-probe.mjs';
