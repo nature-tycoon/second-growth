@@ -148,7 +148,7 @@ float gameTrail(vec2 p) {
   return use * uTrailVisible;
 }
 // Let the filtered tint cross even a dark forest edge. Where the footprint
-// touches a road, field or water, retain the original contrast-sensitive edge.
+// touches a road, field or trail, retain the original contrast-sensitive edge.
 vec3 tintAt(vec2 p) {
   vec4 s = texture2D(uTint, (p - uTileOrigin) / uTileSize);
   vec3 n = texelFetch(uTint, ivec2(clamp(floor(p) - uTileOrigin, vec2(0.0), uTileSize - 1.0)), 0).rgb;

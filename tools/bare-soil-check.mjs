@@ -43,16 +43,30 @@ check('Soil, mud and plowed fields are bare; grass is not; the rotation still re
 });
 
 check('Only natural ground blends across contrasting edges, including after a local repaint', () => {
-  const natural = [T.PASTURE, T.SOIL, T.MUD, T.DUFF];
-  const protectedTiles = [T.ROAD, T.TRAIL, T.FIELD, T.GRAVEL, T.POND, T.CREEK, T.MARSH, T.RIVER];
+  const natural = [T.PASTURE, T.SOIL, T.MUD, T.DUFF, T.POND, T.CREEK, T.MARSH, T.RIVER];
+  const protectedTiles = [T.ROAD, T.TRAIL, T.FIELD, T.GRAVEL];
   const cells = [...natural, ...protectedTiles].map((kind, j) => [20 + j, 20, kind]);
   const { t, g, w } = paint('pnw', cells);
   const mask = x => t.tintData[((20 - t.Y0) * t.TW + x - t.X0) * 4 + 3];
   for (const [x, , kind] of cells) assert.equal(mask(x), natural.includes(kind) ? 255 : 0);
-  for (const kind of [T.ROAD, T.DUFF]) {
+  for (const kind of [T.ROAD, T.RIVER, T.DUFF]) {
     w.terrain[w.idx(20, 20)] = kind;
     t.updateSurface(g, { x0: 20, y0: 20, x1: 20, y1: 20 });
     assert.equal(mask(20), kind === T.ROAD ? 0 : 255);
+  }
+});
+
+check('Reef sand, rock and rubble blend, with the rubble tint restored on a patch', () => {
+  const { t, g, w } = paint('reef', [[20, 20, T.GRAVEL], [21, 20, T.PASTURE], [22, 20, T.SOIL]]);
+  const k = ((20 - t.Y0) * t.TW + 20 - t.X0) * 4;
+  for (const offset of [3, 7, 11]) assert.equal(t.tintData[k + offset], 255);
+  const rubble = t.tintData.slice(k, k + 4);
+  assert.ok(rubble[0] < 170, 'rubble colour belongs in the filtered tint');
+  for (const kind of [T.ROAD, T.GRAVEL]) {
+    w.terrain[w.idx(20, 20)] = kind;
+    t.updateSurface(g, { x0: 20, y0: 20, x1: 20, y1: 20 });
+    if (kind === T.ROAD) assert.equal(t.tintData[k + 3], 0);
+    else assert.deepEqual(t.tintData.slice(k, k + 4), rubble);
   }
 });
 
