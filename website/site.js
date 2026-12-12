@@ -18,17 +18,6 @@ if (header) {
   addEventListener('scroll', solid, { passive: true });
   solid();
 }
-// Keep shared links to a topic working when the reader arrives with its section closed.
-function revealTopic() {
-  const target = document.getElementById(location.hash.slice(1));
-  const panel = target?.closest('details.more');
-  if (!panel) return;
-  panel.open = true;
-  if (target.matches('details')) target.open = true;
-  target.scrollIntoView({behavior: 'instant'});
-}
-addEventListener('hashchange', revealTopic);
-revealTopic();
 // Before/after creek slider. Pointer drag anywhere on the picture; the
 // range input underneath keeps it usable from the keyboard.
 const compare = document.querySelector('.compare');
@@ -246,18 +235,9 @@ function startDescent() {
   }
 }
 
-// The film reel is optional. Don't fetch clips until the section is opened.
-const films = descent?.closest('details');
-if (films) {
-  const init = () => {
-    if (!films.open) return;
-    films.removeEventListener('toggle', init);
-    startDescent();
-    startReel();
-  };
-  films.addEventListener('toggle', init);
-  init();
-}
+if (descent) startDescent();
+startReel();
+
 function startReel() {
 // Keystone moments: each clip plays while at least half of it is on screen.
   for (const video of document.querySelectorAll('.moment-clip video')) {

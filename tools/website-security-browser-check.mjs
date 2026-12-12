@@ -37,12 +37,15 @@ try {
   }
   assert.ok(await ev('!document.querySelector(".visit-result").hidden'));
   await ev('document.querySelector(".trial-toggle").click()');
-  await ev('document.querySelector("#playing").closest("details").open=true');
+  assert.deepEqual(await ev('[...document.querySelectorAll("main > section[id]")].map(s=>s.id)'), ['gallery', 'places', 'the-game']);
+  assert.ok(await ev('["playing","eye-level","moments","connections","follow","about"].every(id=>document.getElementById(id).offsetHeight>0)'), 'Main topics are visible without expanding anything');
+  await ev('document.querySelector(".moment-clip").scrollIntoView({behavior:"instant",block:"center"})');
+  await b.waitFor('document.querySelector(".moment-clip video").currentTime > 0', 'Visible wildlife film plays', 15000);
   await ev('document.querySelector(".first-look").open=true;document.querySelector(".first-look video").play()');
   await b.waitFor('document.querySelector(".first-look video").currentTime > 0','First move plays',15000);
   await ev('document.querySelector(".first-look").open=false');
   await ev('location.hash="connections"');
-  await b.waitFor('document.querySelector("#connections").closest("details").open','Open a shared section link',5000);
+  await b.waitFor('Math.abs(document.querySelector("#connections").getBoundingClientRect().top) < 100','Open a shared section link',5000);
   for (const slug of ['cougar', 'north-american-beaver', 'pine-marten']) {
     await ev(`document.querySelector('.chains a[href="guide/${slug}/"]').closest("details").querySelector("summary").click()`);
     assert.equal(await ev('document.querySelector(".chains details[open] a").getAttribute("href")'), `guide/${slug}/`);
