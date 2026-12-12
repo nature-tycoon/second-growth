@@ -62,6 +62,8 @@ check('The shader paints soil only near the camera, and Fast leaves out the clod
   const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>\n#include <color_fragment>\n#include <normal_fragment_maps>' };
   t.material.onBeforeCompile(shader);
   const f = shader.fragmentShader;
+  const ground = f.slice(f.indexOf('vec2 gp = vWorldXZ'), f.indexOf('float traffic = gameTrail(gp)'));
+  assert.equal(ground.match(/texture2D\(uNoise,/g)?.length, 3, 'two edge scales and one packed colour sample per ground pixel');
   assert.ok(f.includes('float soilNear = 1.0 - smoothstep('), 'fades out once a tile texture is sharp');
   assert.ok(f.includes('if (soilK > 0.004)'), 'skipped where there is no bare ground near the camera');
   assert.ok(/#ifndef GROUND_FAST\s+if \(detail > 0\.0\)/.test(f), 'Fast: no clods or stones');

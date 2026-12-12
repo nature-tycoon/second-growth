@@ -187,8 +187,9 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
       float soilBare = 0.0, soilMud = 0.0, soilStony = 0.0, soilSand = 0.0, soilH = 0.0;
       float wk = 1.0; // how far colour wanders across tile edges (barely, on roads and trails)
       #ifdef USE_MAP
-        wv = vec2(texture2D(uNoise, gp * 0.17).r, texture2D(uNoise, gp * 0.17 + vec2(0.43, 0.71)).r) - 0.5;
-        wv += (vec2(texture2D(uNoise, gp * 0.47 + 0.2).r, texture2D(uNoise, gp * 0.47 + vec2(0.8, 0.3)).r) - 0.5) * 0.38;
+        // Independent fields of the same scale share a texel. One read per scale.
+        wv = texture2D(uNoise, gp * 0.17).rg - 0.5;
+        wv += (texture2D(uNoise, gp * 0.47 + 0.2).rg - 0.5) * 0.38;
         vec4 own = tileAt(gp);
         vec4 ta = tileAt(gp + wv * 1.25), tb = tileAt(gp + wv.yx * vec2(-0.9, 0.9) + 0.12);
         // crisp surfaces (roads, trails, plowed fields) keep near-straight edges
@@ -220,9 +221,12 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
           diffuseColor.rgb *= (tintAt(gp + wv * 1.25 * wk) + tintAt(gp + (wv.yx * vec2(-0.9, 0.9) + 0.12) * wk)) * 0.5;
         #endif
       }
-      float gn1 = texture2D(uNoise, vWorldXZ * 0.035).r;
-      float gn2 = texture2D(uNoise, vWorldXZ * 0.16 + 0.37).r;
-      diffuseColor.rgb *= 0.84 + 0.24 * gn1 + 0.12 * (gn2 - 0.5);
+      // Broad, cool pockets and warmer open patches. Blue is four times finer
+      // than red, so the smaller flecks and patchy drying ride the same read.
+      vec2 patchNoise = texture2D(uNoise, gp * 0.035).rb;
+      float gn2 = patchNoise.y;
+      diffuseColor.rgb *= mix(vec3(0.56, 0.70, 0.94), vec3(1.38, 1.21, 0.99), patchNoise.x)
+        + 0.16 * (gn2 - 0.5);
       float traffic = gameTrail(gp);
       if (traffic > 0.0) {
         float grit = texture2D(uNoise, gp * 7.0).r;
