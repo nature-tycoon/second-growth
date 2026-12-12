@@ -16,7 +16,7 @@ const clip=CLIPS.find(c=>c.id===params.get('clip'));
 window.websiteVideo={ready:false};
 try{
   if(!clip)throw Error('Unknown clip '+params.get('clip'));
-  const fps=30,dt=1/fps,{game:g}=releaseGame(clip.map,'forest'),placed=[];
+  const fps=30,dt=1/fps,g=clip.createGame?.()??releaseGame(clip.map,'forest').game,placed=[];
   const shot=clip.setup(g,posing(g,placed),g.wildlife);
   g.wildlife.recount();
   const r=new Renderer(document.getElementById('view'),{preserveDrawingBuffer:true});
@@ -106,7 +106,12 @@ try{
     for(let i=0;i<rendered;i++){
       if(failed)throw failed;
       const t=i/fps;
-      if(i)simulate(dt);
+      if(shot.advance){
+        shot.advance(i);
+        // A day per frame leaves no idle frames for the normal growth redraw.
+        r.flora.rebuild(g,false,Infinity);
+      }
+      else if(i)simulate(dt);
       const s=camera(t);
       if(s!==lastShot&&s.dissolve&&lastShot)dissolveFrom={image:await createImageBitmap(out),at:t};
       lastShot=s;clock+=1000/fps;r.diagnosticTime=clock;

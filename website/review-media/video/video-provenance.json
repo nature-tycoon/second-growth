@@ -1,14 +1,272 @@
 {
-  "sourceRevision": "75d06e605bc3e27abae9333bc5897cc41301c9ec",
-  "sourceDate": "2026-11-13",
+  "sourceRevision": "0d890c4bfd717cd359ac1cf9d216315b14c3ebfa",
+  "sourceDate": "2026-12-11",
   "uncommittedGameChanges": false,
-  "capturedAt": "2026-11-13T14:10:08.728Z",
-  "method": "Production renderer, models and per-step simulation (Game.update's wildlife steps, the calendar held so no day redraw lands mid-shot) in headless Chrome on the GPU, at a fixed 30 fps timestep. Scenes are seeded restored maps (release-fixtures, Math.random seeded) with posed animals that then behave on their own; keystone clips start from production moment triggers (website-moment-fixtures). Encoded in the page with WebCodecs (H.264 High, VP9), muxed by tools/video-mux.mjs. Crossfade loops dissolve the last second into the first; a dissolve joins the overhead view to eye level. Nothing is generated or painted.",
+  "capturedAt": "2026-12-12T04:49:56.275Z",
+  "method": "Production renderer, models and per-step simulation (Game.update's wildlife steps, the calendar held so no day redraw lands mid-shot) in headless Chrome on the GPU, at a fixed 30 fps timestep. The creek-years time-lapse instead advances the calendar through two years on a new farm. Other scenes are seeded restored maps (release-fixtures, Math.random seeded) with posed animals that then behave on their own; keystone clips start from production moment triggers (website-moment-fixtures). Encoded in the page with WebCodecs (H.264 High, VP9), muxed by tools/video-mux.mjs. Crossfade loops dissolve the last second into the first; a dissolve joins the overhead view to eye level. Nothing is generated or painted.",
   "seed": {
     "map": 1987,
     "random": 20261011
   },
   "clips": [
+    {
+      "id": "creek-years",
+      "clip": "creek-years",
+      "sourceRevision": "0d890c4bfd717cd359ac1cf9d216315b14c3ebfa",
+      "title": "Two years on Hollis Creek",
+      "map": "pnw",
+      "kind": "played restoration time-lapse",
+      "width": 1620,
+      "height": 1080,
+      "fps": 30,
+      "frames": 330,
+      "renderedFrames": 330,
+      "seconds": 11,
+      "prerollSeconds": 0,
+      "loop": "none",
+      "keyframeEvery": 60,
+      "timeOfDay": 0.68,
+      "animalPace": 1,
+      "bitrate": {
+        "mp4": 2900000,
+        "webm": 2300000
+      },
+      "description": "Hollis Farm, run seed 20261017. At day 20 remove the culvert and plant both banks with player tools. One game day per frame for 240 days.",
+      "moment": null,
+      "focus": null,
+      "posedSpecies": [],
+      "camera": {
+        "shots": [
+          {
+            "until": null,
+            "camera": "map",
+            "keys": [
+              {
+                "x": 54,
+                "y": 73,
+                "az": 0.7853981633974483,
+                "zoom": 2.4
+              },
+              {
+                "x": 54,
+                "y": 73,
+                "az": 0.7853981633974483,
+                "zoom": 2.4
+              }
+            ]
+          }
+        ],
+        "everyHalfSecond": [
+          {
+            "t": 0,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 0.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 1,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 1.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 2,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 2.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 3,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 3.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 4,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 4.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 5.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 6,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 6.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 7,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 7.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 8,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 8.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 9,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 9.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 10,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          },
+          {
+            "t": 10.5,
+            "x": 54,
+            "y": 73,
+            "zoom": 2.4,
+            "az": 0.7854
+          }
+        ]
+      },
+      "motion": {
+        "median": 0.48,
+        "jumps": [
+          {
+            "frame": 265,
+            "change": 11.85,
+            "times": 24.4
+          },
+          {
+            "frame": 118,
+            "change": 11.45,
+            "times": 23.6
+          },
+          {
+            "frame": 236,
+            "change": 10.54,
+            "times": 21.7
+          }
+        ]
+      },
+      "files": [
+        {
+          "file": "creek-years.mp4",
+          "role": "video",
+          "type": "video/mp4; codecs=\"avc1.640028\"",
+          "bytes": 4075786,
+          "sha256": "ce036b4bc4b3ddcd2a056c409ad27ea79b74d551e98cf98d5fbca1000578ea12",
+          "checked": {
+            "duration": 11,
+            "width": 1620,
+            "height": 1080
+          }
+        },
+        {
+          "file": "creek-years.webm",
+          "role": "video",
+          "type": "video/webm; codecs=\"vp9\"",
+          "bytes": 3988968,
+          "sha256": "d191332aae9bda2503809e36ae162a57e2759c0bb9db46b2d59edef361bae792",
+          "checked": {
+            "duration": 11,
+            "width": 1620,
+            "height": 1080
+          }
+        },
+        {
+          "file": "creek-years.jpg",
+          "role": "poster",
+          "type": "image/jpeg",
+          "bytes": 255690,
+          "sha256": "696ca85dfe10e4c04b6e84a74b499ab90c67c0603f74d1049bcf59db0b90b92b"
+        }
+      ]
+    },
     {
       "id": "hollis-creek-flyover",
       "clip": "hollis-creek-flyover",

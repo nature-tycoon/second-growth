@@ -43,11 +43,14 @@ export async function buildWebsite() {
   }
   await writeFile(join(websiteOutput, '.nojekyll'), '');
   await writeFile(join(websiteOutput, 'CNAME'), 'secondgrowth.earth\n');
-  const homepage = await readFile(join(websiteOutput, 'index.html'), 'utf8');
+  let homepage = await readFile(join(websiteOutput, 'index.html'), 'utf8');
   // The field guide: a page per species, named for the landscapes as the homepage names them.
   const landscapes = Object.fromEntries(websiteFacts(homepage).maps.map(map => [map.map, map.name]));
   const { portraits } = JSON.parse(await readFile(join(root, 'website/guide-media/guide-provenance.json'), 'utf8'));
   const guide = await buildFieldGuide(websiteOutput, landscapes, portraits);
+  const animals = guide.filter(entry => entry.kind === 'animal').length;
+  const totals = { maps: Object.keys(landscapes).length, animals, plants: guide.length - animals, species: guide.length };
+  homepage = homepage.replace(/data-count="(\w+)">\d+/g, (_, key) => `data-count="${key}">${totals[key]}`);
   await buildHelp(websiteOutput, landscapes);
   const discovery = websiteDiscovery(homepage, [...guidePaths(guide), ...helpPaths], sitemapDates(guide));
   const schema = JSON.stringify(discovery.schema, null, 2).replace(/</g, '\\u003c');
