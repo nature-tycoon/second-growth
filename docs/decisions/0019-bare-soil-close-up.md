@@ -7,11 +7,25 @@
 - Gravel reads as crusted earth on `hardpan` maps, sand on `look.sand` maps, stones elsewhere. Worn game trails get the same soil.
 - The clod pattern is scaled from the map's corner: never let clod size change over time (it slides the whole pattern).
 - Fast (`GROUND_FAST`) keeps only the flattened texture and grit. Budget: about +2 ms on Balanced/High at eye level over bare ground.
-- The 3D atlas uses neutral litter in the duff slot. Keep its base in step with turf. `Terrain.updateSurface` puts the map's litter colour into the tint instead, relative to that base in linear RGB. The field and tool icons retain their own colours.
-- Tint alpha is 255 on blendable natural land and 0 on crisp surfaces, water, underwater maps and other textures. Write it on patch repaints too. Keep the three packed ground noise reads before trails.
+- The 3D atlas uses neutral litter, stream stones and seabed rubble. Keep their base in step with turf. `Terrain.updateSurface` puts their colours into the tint relative to that base in linear RGB. The field and tool icons retain their own colours.
+- Tint alpha is 255 for natural ground sharing that base, including freshwater beds and the reef. Keep it 0 for roads, trails, fields and land gravel. Write it on patch repaints too. Keep the three packed ground noise reads before trails.
 - Check with `bare-soil-check`, `ground-patch-check`, `terrain-patch-check` and `animal-trails-browser-check`.
 
 ## History
+
+### Submerged ground, 2026-12-11
+
+The first blend excluded freshwater tiles and the whole reef. That left sharp patches beneath
+the water, particularly between reef sand, algae and rubble. The same filtered tint now covers
+those beds. Only underwater gravel uses the neutral rubble sprite. Shore shape, wet fringe,
+water, fish and simulation are unchanged. No extra texture reads or geometry. The bare-soil
+check covers both masks and local repaints after converting a road back to a bed.
+
+All 178 headless checks and the Fast/High trail browser check passed. At 1440×900 DPR 2
+with Fast fixed at 2160×1350, PNW and reef play/close (one year) held 59.7–60 fps before
+and 59.9–60 after. Live PNW close synced time rose from 7.3 to 11.1 ms under load.
+Alternating frozen views gave 9.8 → 9.4 ms at the creek and 9.4 → 9.5 ms at the reef.
+Matching draw counts and triangles. No consistent slowdown observed. HD 520 untested.
 
 ### Ground transitions, 2026-12-11
 

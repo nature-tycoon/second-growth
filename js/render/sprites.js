@@ -58,8 +58,8 @@ function line(ctx, x1, y1, x2, y2, color, w = 1) {
 
 // ---------------------------------------------------------------- terrain
 const PASTURE = ['#a4b36b', '#b6b172', '#a9a46c', '#8c976a'];
-export const TURF = 20, BED = 21, LITTER = 22;
-export const TURF_BASE = '#dfe4d2', DUFF_BASE = '#5a4c36';
+export const TURF = 20, BED = 21, LITTER = 22, RUBBLE = 23;
+export const TURF_BASE = '#dfe4d2', DUFF_BASE = '#5a4c36', BED_BASE = '#7a6a50', GRAVEL_BASE = '#a39b8a';
 const FIELD = ['#8a6848', '#93704c', '#85634a', '#6e553e'];
 
 export function terrainSprite(t, season, v, catalog = activeCatalog) {
@@ -124,7 +124,7 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
         }
         break;
       }
-      case T.GRAVEL: case T.ROAD: {
+      case RUBBLE: case T.GRAVEL: case T.ROAD: {
         if (t === T.ROAD && catalog.definition.look.asphalt) {
           // paved streets: dark asphalt, a fine grain of aggregate, and the odd patch
           ctx.fillStyle = '#5d5f61'; ctx.fillRect(0, 0, S, S);
@@ -139,10 +139,10 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
           for (let k = 0; k < 4; k++) { const y = r() * S; line(ctx, 0, y, S, y + (r() - 0.5) * 6, rgba('#b8a882', 0.35), 1); }
           break;
         }
-        const base = t === T.GRAVEL ? '#a39b8a' : '#b19a78';
+        const base = t === RUBBLE ? TURF_BASE : t === T.GRAVEL ? GRAVEL_BASE : '#b19a78';
         ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
-        for (let k = 0; k < (t === T.GRAVEL ? 60 : 30); k++) {
-          const g = shade(t === T.GRAVEL ? '#9a9486' : '#a38c6a', (r() - 0.5) * 0.5);
+        for (let k = 0; k < (t === T.ROAD ? 30 : 60); k++) {
+          const g = shade(t === RUBBLE ? '#d3dacf' : t === T.GRAVEL ? '#9a9486' : '#a38c6a', (r() - 0.5) * 0.5);
           ellipse(ctx, r() * S, r() * S, 1 + r() * 2.5, 1 + r() * 1.8, g);
         }
         if (t === T.ROAD) {
@@ -171,9 +171,9 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
         break;
       }
       case BED: {
-        const base = '#7a6a50';
-        ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
-        for (let k = 0; k < 16; k++) ellipse(ctx, r() * S, r() * S, 2 + r() * 6, 2 + r() * 4, rgba(shade('#8a8070', (r() - 0.5) * 0.4), 0.7));
+        // As with litter, only the stone detail lives here. The tile tint supplies the bed colour.
+        ctx.fillStyle = TURF_BASE; ctx.fillRect(0, 0, S, S);
+        for (let k = 0; k < 16; k++) ellipse(ctx, r() * S, r() * S, 2 + r() * 6, 2 + r() * 4, rgba(shade('#f6f6eb', (r() - 0.5) * 0.4), 0.7));
         break;
       }
       case T.MUD: {

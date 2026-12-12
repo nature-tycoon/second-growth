@@ -357,11 +357,17 @@ export class Terrain {
     const uv = g.attributes.uv.array, col = g.attributes.color.array;
     const month = game.month, season = game.season;
     const tint = this.tint;
-    // The atlas gives litter and grass the same neutral base. Move the old litter
-    // colour into the tint so the GPU can interpolate across the woodland edge.
-    const litter = new THREE.Color(game.catalog.definition.look.litter || S.DUFF_BASE);
+    // These textures share a neutral base. Restore their colours in the filtered
+    // tint, in linear RGB, so high contrast edges blend even on Fast.
     const turf = new THREE.Color(S.TURF_BASE);
-    litter.r /= turf.r; litter.g /= turf.g; litter.b /= turf.b;
+    const relative = base => {
+      const c = new THREE.Color(base);
+      c.r /= turf.r; c.g /= turf.g; c.b /= turf.b;
+      return c;
+    };
+    const litter = relative(game.catalog.definition.look.litter || S.DUFF_BASE);
+    const bed = relative(S.BED_BASE);
+    const rubble = game.catalog.definition.look.underwater ? relative(S.GRAVEL_BASE) : null;
     const TW = this.TW, TH = this.TH, VW = TW + 1;
     // how readily each tile holds snow: open high ground most, under trees less, water not at all
     const snowT = this.snowT || (this.snowT = new Float32Array(this.TW * this.TH));
@@ -486,8 +492,9 @@ export class Terrain {
       const b = 0.95 + hash2(x, y, 5) * 0.1;
       const dim = inside || own ? 1 : 0.8;
       tint[k * 3] = lin(c[0] * b * dim); tint[k * 3 + 1] = lin(c[1] * b * dim); tint[k * 3 + 2] = lin(c[2] * b * dim);
-      if (tex === T.DUFF) {
-        tint[k * 3] *= litter.r; tint[k * 3 + 1] *= litter.g; tint[k * 3 + 2] *= litter.b;
+      const base = tex === T.DUFF ? litter : tex === S.BED ? bed : tex === T.GRAVEL ? rubble : null;
+      if (base) {
+        tint[k * 3] *= base.r; tint[k * 3 + 1] *= base.g; tint[k * 3 + 2] *= base.b;
       }
       // UVs, rotated per tile so repeats don't line up
       const ak = tex * 64 + v; // (season is fixed for the whole pass)
@@ -499,8 +506,8 @@ export class Terrain {
       }
       const r = at.r;
       const td = this.tileData, crisp = t === T.ROAD || t === T.TRAIL || t === T.FIELD;
-      // Filter this mask with the colour. Only natural land shares a tint across high contrast edges.
-      this.tintData[k * 4 + 3] = !crisp && !isWater(t) && !def.look.underwater && (tex === S.TURF || tex === T.DUFF) ? 255 : 0;
+      // Filter this mask with the colour. Only textures with the same neutral base blend.
+      this.tintData[k * 4 + 3] = !crisp && (tex === S.TURF || base) ? 255 : 0;
       td[k * 4] = at.slot; td[k * 4 + 1] = (t === T.FIELD ? 0 : (v & 3) * 64) + Math.round(bare * 31) + (mud ? 32 : 0); // plowed furrows all run the same way; low bits: bare earth, mud
       td[k * 4 + 2] = crisp ? 0 : kind; td[k * 4 + 3] = inside && trailSurface(w, i) ? 255 : 0;
       // (corners 0-3 of the atlas cell are (r0,r1) (r2,r1) (r2,r3) (r0,r3); the tile's six vertices
