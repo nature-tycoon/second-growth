@@ -5,7 +5,7 @@ import { MAP_RECORDINGS } from './recordings.js';
 export const CALL_RANGE = { cattle: 42, lion: 64, hyena: 64, elephant: 64, gajah: 64, tiger: 64 };
 // Prominent voices use bounded waits instead of a chance that can miss an entire night.
 export const PROMINENT_CALLS = {
-  moo: { first: [1, 3], repeat: [12, 22], duration: 2.5 },
+  moo: { first: [1, 3], repeat: [40, 75], duration: 2.5 },
   lion: { first: [2, 4], repeat: [25, 40], duration: 8.5 },
   hyena: { first: [1, 3], repeat: [16, 28], duration: 4.5 },
   // (elephants are mostly quiet: minutes apart, and `rest` holds even if the camera leaves and comes back)
