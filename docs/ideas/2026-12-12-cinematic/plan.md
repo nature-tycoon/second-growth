@@ -57,7 +57,7 @@ Follow in order. Each link is a self-contained work order read with this plan. S
 
 | Status | Brief | Depends on | Size |
 | --- | --- | --- | --- |
-| [ ] | [S1 · Reference scenes and baseline](briefs/s1.md) | — | L |
+| [x] | [S1 · Reference scenes and baseline](briefs/s1.md) | — | L |
 | [ ] | [S2 · Cinematic preference and safety fallback](briefs/s2.md) | 1 | L |
 | [ ] | [S3 · Shadow softness](briefs/s3.md) | 2 | M |
 | [ ] | [S4 · Local ambient occlusion](briefs/s4.md) | 3 | M |
