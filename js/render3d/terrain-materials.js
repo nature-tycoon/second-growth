@@ -350,22 +350,30 @@ export function waterLook(mat, time, noise, rain, sky) {
         float n1 = texture2D(uNoiseW, r1).r, n2 = texture2D(uNoiseW, r2).r;
         float n1x = texture2D(uNoiseW, r1 + vec2(0.02, 0.0)).r, n1z = texture2D(uNoiseW, r1 + vec2(0.0, 0.02)).r;
         vec3 tilt = vec3(n1x - n1 + (n2 - 0.5) * 0.05, 0.0, n1z - n1 - (n2 - 0.5) * 0.05) * 0.9;
+        #ifndef FLOOD
+        // Small ripples break up the larger waves without drowning them in glitter.
+        tilt *= 0.42;
+        #endif
         normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
       }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {
-        // the sky catches on ripples tilted away from the viewer, more toward a glancing angle
-        float flatZ = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).z;               // how calm water faces the camera
-        float tiltAway = flatZ - normal.z;
+        vec3 eye = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+        float facing = 1.0 - abs(dot(normal, eye));
         #ifdef FLOOD
-        // (broad on a flood: at the pond's scale the pale sky patches dappled the brown water in blots)
+        // Keep the broad, faint sky patches on muddy floodwater.
+        float tiltAway = viewMatrix[1].z - normal.z;
         float reflection = texture2D(uNoiseW, vWXZ * 0.02 + vec2(uTime * 0.001, -uTime * 0.0007)).r;
-        #else
-        float reflection = texture2D(uNoiseW, vWXZ * 0.075 + vec2(uTime * 0.003, -uTime * 0.002)).r;
-        #endif
-        float facing = 1.0 - abs(dot(normal, isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition))); // (the game's camera is orthographic: one view direction everywhere)
         diffuseColor.rgb = mix(diffuseColor.rgb, uSky, (0.035 + facing * facing * 0.12)
           * smoothstep(0.28, 0.72, reflection) + smoothstep(0.02, 0.18, tiltAway) * 0.08);
+        #else
+        // A continuous sky, brightest where the wave reflects the horizon. The wave
+        // normal already moves with the current, so no drifting patch texture here.
+        float altitude = dot(reflect(-eye, normal), viewMatrix[1].xyz);
+        float horizon = 1.0 - smoothstep(0.02, 0.55, abs(altitude));
+        float sheen = 0.012 + facing * facing * 0.24 + horizon * 0.075;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSky, sheen);
+        #endif
       }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
@@ -382,13 +390,14 @@ export function waterLook(mat, time, noise, rain, sky) {
         // shaded, planted banks run it clear, so a creek visibly clears as its banks are restored
         float murk = 1.0 - smoothstep(0.25, 0.66, vQual), clear = smoothstep(0.6, 0.95, vQual);
         // clear, greener shallows; deep water a richer blue-green
-        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.12, 1.22, 1.13) + vec3(0.035, 0.075, 0.055), diffuseColor.rgb * vec3(0.65, 0.79, 0.88), deep);
+        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.26, 1.25, 1.04) + vec3(0.075, 0.085, 0.035), diffuseColor.rgb * vec3(0.35, 0.61, 0.77), deep);
         // sunlight dancing on the bottom of the shallows
         {
           float ca = texture2D(uNoiseW, vWXZ * 2.3 + vec2(uTime * 0.03, uTime * 0.021)).r * texture2D(uNoiseW, vWXZ * 1.9 - vec2(uTime * 0.024, -uTime * 0.017)).r;
           diffuseColor.rgb += vec3(0.05, 0.06, 0.045) * smoothstep(0.2, 0.45, ca) * (1.0 - deep) * smoothstep(0.01, 0.08, vDepth) * (1.0 - murk) * (1.0 + clear * 0.6);
         }
-        diffuseColor.a *= mix(0.93, 1.0, deep);
+        // Let the bed show through at the margin unless silt obscures it.
+        diffuseColor.a *= 1.0 - (1.0 - deep) * (0.24 - 0.17 * murk);
         {
           // cloudy, warm silt drifting with the current, hiding the bed...
           float plume = texture2D(uNoiseW, vWXZ * 0.35 - vFlow * uTime * 0.05 + vec2(uTime * 0.004, 0.0)).r;
