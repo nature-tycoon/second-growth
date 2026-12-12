@@ -66,6 +66,11 @@
 //   berryMeal     a hunter that also eats berries when they are ripe (pine martens in autumn): a fruit
 //                 meal takes this many days off its hunger, not all of it (animal-foraging.js)
 //   midHunter     hunts on the mid-size hunters' day, as foxes and bobcats do (animal-activity.js)
+//   walksToWater  a tree climber that comes down the trunk and walks to water to drink, before it
+//                 hunts when its thirst has built up further than its hunger (pine martens; squirrels
+//                 and monkeys get theirs from food and dew: climbers.js climberDrink, decision 0068)
+//   raidsNests    a hunter that takes eggs and chicks from birds' tree and hole nests in spring: the
+//                 share of its decisions, a few days after a meal with a nest in reach, that go after one (sim/nest-raids.js)
 //   groundForage  a tree climber's chance, at a decision, of coming down to forage and cache on the
 //                 ground under the trees (tree squirrels 0.2; sim/climbers.js through behavior.climb)
 //   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
@@ -160,7 +165,7 @@ export const KIND_TRAITS = {
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
-  marten: { crownLeap: 4, leaps: true, crossesGround: true, groundForage: 0.3, berryMeal: 3, midHunter: true }, // (a pine marten leaps 2-4 m crown to crown and hunts on the ground as much as in the trees)
+  marten: { crownLeap: 4, leaps: true, crossesGround: true, groundForage: 0.3, berryMeal: 3, midHunter: true, walksToWater: true, raidsNests: 0.6 }, // (a pine marten leaps 2-4 m crown to crown and hunts on the ground as much as in the trees)
   squirrel: { caches: 4, crownLeap: 3, leaps: true, crossesGround: true, groundForage: 0.2 }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
@@ -186,4 +191,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater';

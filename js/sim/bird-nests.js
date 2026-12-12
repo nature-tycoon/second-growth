@@ -77,6 +77,11 @@ export const calendar = game => game.day + Math.min(1, game.acc || 0);
 export function nestPhase(nest, t) {
   const k = t - nest.start;
   if (k < 0) return null;
+  // (raided by a pine marten, nest-raids.js: empty from that day, fading as any empty nest does)
+  if (nest.raided != null && t >= nest.raided) {
+    const u = (t - nest.raided) / ((nest.stay || EMPTY) * DAYS_PER_MONTH);
+    return u < 1 ? { phase: 'empty', u, raided: true } : null;
+  }
   if (k < BUILD) return { phase: 'build', u: k / BUILD };
   if (k < SIT) return { phase: 'sit', u: (k - BUILD) / (SIT - BUILD) };
   if (k < DAYS_PER_MONTH) return { phase: 'chicks', u: (k - SIT) / (DAYS_PER_MONTH - SIT) };

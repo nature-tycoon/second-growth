@@ -124,10 +124,6 @@ export const KNOWN = [
   // limit (herd-crawl-probe): a clouded leopard on seed 91 turning a full circle within a second as
   // a hunt for monkeys starts or ends, seed-dependent; it hunts no birds)
   { count: 'spin', name: 'clouded leopard turning a full circle within a second as a hunt starts or ends', test: a => a.key === 'clouded' && ((a.state === 'hunt' && a.hunt?.phase !== 'rush') || a.state === 'idle') },
-  // (22 per 1000 on seeds 1987 and 91 once the pine marten hunted voles over the ground, 2026-12-07;
-  // 8 before, when it hunted less: its paws 0.032-0.036 in the ground in hollows, just past SINK. A
-  // long low body pitched through its middle; the lift in slopePose doesn't reach it. Follow-up)
-  { count: 'sunk', name: 'pine marten paws a little in the ground in hollows, walking and hunting', test: a => a.key === 'pinemarten' },
   { count: 'trunk', name: 'pythons inside wood, idle and fleeing (twice the rate before the wave2 snakes)', test: a => a.key === 'python' },
   { count: 'trunk', name: 'animals standing inside a snag or log (settle never pushes out one that has not moved)', test: (a, def, w) => !MOVING.has(a.state) && deadwoodNear(w, a) },
   // (found after terrain relief, 0044, on Sumatra seed 1987: a sun bear foraging on the spot when a

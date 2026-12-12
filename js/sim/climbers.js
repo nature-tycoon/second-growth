@@ -9,6 +9,10 @@ import { passable } from './animal-terrain.js';
 import { facePoint } from './animal-positioning.js';
 import { isPrimate } from './primate-behavior.js';
 import { simRandom } from './sim-random.js';
+import { trait } from '../data/animal-kinds.js';
+import { drinkEvery } from './home-range.js';
+import { raidArrive } from './nest-raids.js';
+import { activityProfileFor } from '../data/animal-activity.js';
 
 const tileOf = (w, a) => { const x = Math.floor(a.x), y = Math.floor(a.y); return w.inb(x, y) ? w.idx(x, y) : -1; };
 export const climbing = (def, a) => def.move === 'tree' && a.move === 'tree';
@@ -115,6 +119,7 @@ export function climberArrive(wl, a) {
   if (!a.climb) return;
   const def = wl.game.catalog.animals[a.sp], w = wl.game.world, i = tileOf(w, a), kind = a.climb;
   a.climb = null;
+  if (kind === 'raid') { raidArrive(wl, a); return; } // (at a bird's nest: nest-raids.js)
   if (kind === 'up') {
     if (i >= 0 && treeTile(w, i)) { a.move = 'tree'; a.gapTo = null; a.wait = 0.5 + simRandom(); a.cache = null; }
     return;
@@ -124,4 +129,21 @@ export function climberArrive(wl, a) {
   a.cache = simRandom() < ([6, 7, 8].includes(wl.game.month) ? 0.6 : 0.25) ? 'bury' : 'dig';
   a.wait = 1 + simRandom() * 1.5;
   facePoint(a, a.x + Math.cos(a.heading ?? 0), a.y + Math.sin(a.heading ?? 0));
+}
+
+// A climber that walks to water to drink (trait walksToWater: a pine marten) goes down the trunk
+// and over the ground to it once its thirst has built up further than its hunger, as a hunter's
+// thirst goes first in prowl (decision 0014): so a thirsty marten drinks before it hunts. Only
+// here: wildlife-water.js drinks stays false for climbers, so no other drinking choice (the
+// waterhole in chooseTarget, a walk's bank spot, steering's thirst) reaches it up in a crown.
+// False to go on with its other choices.
+export function climberDrink(wl, a, def) {
+  if (def.move !== 'tree' || a.leaving || a.juvenile || a.state === 'dormant' || !trait(def, 'walksToWater')) return false;
+  const every = drinkEvery(wl, a, def), p = def.behavior.activity || activityProfileFor(def);
+  if (a.thirst < every || a.thirst / every < a.hunger / p.hungry) return false;
+  const was = a.move;
+  a.move = 'ground'; // (the walk to the water is over the ground)
+  if (wl.waterhole(a, def)) { a.gapTo = null; a.climb = null; a.cache = null; return true; }
+  a.move = was;
+  return false;
 }

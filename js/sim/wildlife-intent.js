@@ -10,7 +10,8 @@ import { animalRadius } from './animal-positioning.js';
 import { huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
 import { birdChoose, carryCatch, birdAlarm } from './bird-behavior.js';
 import { nestChoose, insideNest } from './bird-nests.js';
-import { climberChoose, fullTrees } from './climbers.js';
+import { climberChoose, climberDrink, fullTrees } from './climbers.js';
+import { raidChoose } from './nest-raids.js';
 import { acornChoose } from './acorn-caching.js';
 import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
 import { fishChoose, fishing, fishFed } from './fishing.js';
@@ -322,6 +323,7 @@ export class WildlifeIntent {
     a.bird = null; a.birdGoal = null; a.birdGround = false;
     a.fruitMeal = null; a.fruitGoal = null;
     a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
+    if (a.climb === 'raid') { a.climb = null; a.raid = null; } // (a nest raid cut short: nest-raids.js)
     const w = this.game.world;
     const map = this.suit[a.sp];
     if (wriggleOn(this, a, def)) return; // (a stranded fish part way over the ground goes on: fish-wriggle.js)
@@ -340,6 +342,8 @@ export class WildlifeIntent {
     // (a hungry climbing hunter, a pine marten, goes hunting before it thinks about which tree to be in:
     // on the ground climberChoose would always send it back up or off on a forage hop)
     // Up in the canopy it looks first for prey up there with it (grey squirrels), then goes down.
+    if (climberDrink(this, a, def)) return; // (a thirsty marten comes down to drink before it hunts: climbers.js)
+    if (raidChoose(this, a, def)) return; // (in spring, eggs and chicks from a bird's nest in reach: nest-raids.js)
     if (def.move === 'tree' && !a.leaving && a.hunger >= huntHunger(def) && preyFor(def, this.game) &&
       (a.move === 'tree' && this.paced() && this.startHunt(a, def, preyFor(def, this.game), 10, b => b.move === 'tree') ||
         this.paced() && this.startHunt(a, def, preyFor(def, this.game), 24) || prowl(this, a, def))) return; // (it ranges wide through its wood at night: 24 tiles)
