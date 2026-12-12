@@ -109,3 +109,22 @@ Over a longer 150-day run of the same case there is still one ~20-day wait of a 
 the body sits on a crossing `crownRoute` reports blocked, while the simulation animal drifts, and
 the recovery in `actors.js` doesn't fire because `canopyWait` restarts each time the blocked route
 is dropped. Not fixed.
+
+2026-12-11. Tree silhouettes. Vary the sweep and reach of conifer sprays using the
+existing tier phase. Broaden each broadleaf cluster across its branch after the seeded
+wobble, moving vertices horizontally only. Doing this before wobble would change its
+position hash and move the lowest leaves that set the lift. No new random draws,
+triangles per crown, cache variants or work per frame. Across 26 shapes × six seeds
+× three detail levels with 0.7 lift, branch records, crown vertex counts and treetop
+heights matched the previous build. The lowest needles of fir and hemlock can shift
+slightly (up to 0.006 tile in this sample).
+
+Fast on this Mac, 1440×900 at DPR 2, locked 2160×1350 buffer. Three-year
+play-profile (PNW, Sumatra, Amazon, play and wide) medians before → after were
+60 → 60 fps, 3.35 → 3.35 ms CPU drawing and 9.45 → 8.85 ms synchronized drawing.
+The live games diverge. In 12 frozen comparisons (add Sussex and close zoom),
+median paired draw time changed by −0.45 and −0.25 ms in opposite test orders.
+A longer run swapping load order tied at PNW play (11.4 ms), with Amazon play
++0.5 ms and close +0.1 ms. Differences varied across runs. No clear overall
+slowdown or reliable speedup. Intel HD 520 untested. Vegetation, far models,
+impostors (headless and browser), climbing checks above and perf guard passed.

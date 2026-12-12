@@ -42,6 +42,34 @@ check('Soil, mud and plowed fields are bare; grass is not; the rotation still re
   assert.equal(grass.bare, 0); assert.equal(grass.rot, 3);
 });
 
+check('Only natural ground blends across contrasting edges, including after a local repaint', () => {
+  const natural = [T.PASTURE, T.SOIL, T.MUD, T.DUFF, T.POND, T.CREEK, T.MARSH, T.RIVER];
+  const protectedTiles = [T.ROAD, T.TRAIL, T.FIELD, T.GRAVEL];
+  const cells = [...natural, ...protectedTiles].map((kind, j) => [20 + j, 20, kind]);
+  const { t, g, w } = paint('pnw', cells);
+  const mask = x => t.tintData[((20 - t.Y0) * t.TW + x - t.X0) * 4 + 3];
+  for (const [x, , kind] of cells) assert.equal(mask(x), natural.includes(kind) ? 255 : 0);
+  for (const kind of [T.ROAD, T.RIVER, T.DUFF]) {
+    w.terrain[w.idx(20, 20)] = kind;
+    t.updateSurface(g, { x0: 20, y0: 20, x1: 20, y1: 20 });
+    assert.equal(mask(20), kind === T.ROAD ? 0 : 255);
+  }
+});
+
+check('Reef sand, rock and rubble blend, with the rubble tint restored on a patch', () => {
+  const { t, g, w } = paint('reef', [[20, 20, T.GRAVEL], [21, 20, T.PASTURE], [22, 20, T.SOIL]]);
+  const k = ((20 - t.Y0) * t.TW + 20 - t.X0) * 4;
+  for (const offset of [3, 7, 11]) assert.equal(t.tintData[k + offset], 255);
+  const rubble = t.tintData.slice(k, k + 4);
+  assert.ok(rubble[0] < 170, 'rubble colour belongs in the filtered tint');
+  for (const kind of [T.ROAD, T.GRAVEL]) {
+    w.terrain[w.idx(20, 20)] = kind;
+    t.updateSurface(g, { x0: 20, y0: 20, x1: 20, y1: 20 });
+    if (kind === T.ROAD) assert.equal(t.tintData[k + 3], 0);
+    else assert.deepEqual(t.tintData.slice(k, k + 4), rubble);
+  }
+});
+
 check('Groundcover growing on soil hides the bare earth', () => {
   const { g, w, t } = paint('pnw', [[20, 20, T.SOIL]]);
   const p = g.catalog.plants.find(p => p && p.layer === 0 && !p.aquatic && p.look.type === 'grass');
@@ -62,6 +90,8 @@ check('The shader paints soil only near the camera, and Fast leaves out the clod
   const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>\n#include <color_fragment>\n#include <normal_fragment_maps>' };
   t.material.onBeforeCompile(shader);
   const f = shader.fragmentShader;
+  const ground = f.slice(f.indexOf('vec2 gp = vWorldXZ'), f.indexOf('float traffic = gameTrail(gp)'));
+  assert.equal(ground.match(/texture2D\(uNoise,/g)?.length, 3, 'two edge scales and one packed colour sample per ground pixel');
   assert.ok(f.includes('float soilNear = 1.0 - smoothstep('), 'fades out once a tile texture is sharp');
   assert.ok(f.includes('if (soilK > 0.004)'), 'skipped where there is no bare ground near the camera');
   assert.ok(/#ifndef GROUND_FAST\s+if \(detail > 0\.0\)/.test(f), 'Fast: no clods or stones');

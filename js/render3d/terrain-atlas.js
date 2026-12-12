@@ -17,7 +17,8 @@ export function buildAtlas(catalog = activeCatalog) {
   let k = 0;
   for (const t of ATLAS_TYPES) for (let season = 0; season < 4; season++) for (let v = 0; v < 4; v++) {
     const sx = (k % COLS) * SLOT, sy = Math.floor(k / COLS) * SLOT;
-    const img = S.terrainSprite(t, season, v, catalog);
+    const sprite = t === T.DUFF ? S.LITTER : t === T.GRAVEL && catalog.definition.look.underwater ? S.RUBBLE : t;
+    const img = S.terrainSprite(sprite, season, v, catalog);
     ctx.drawImage(img, sx + GUT, sy + GUT);
     // copy edges into the gutter so mipmaps don't bleed between tiles
     ctx.drawImage(img, 0, 0, 1, CELL, sx, sy + GUT, GUT, CELL);

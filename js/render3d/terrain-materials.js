@@ -145,14 +145,15 @@ float gameTrail(vec2 p) {
   // fine noise nibbles at the edges, so a worn track frays into the grass instead of having a smooth rim
   float raw = texture2D(uTrailDensity, (p - uTileOrigin) / uTileSize).r - (texture2D(uNoise, p * 2.3 + 0.61).r - 0.5) * 0.05;
   float use = clamp((raw - ${TRAIL_THRESHOLD}) / (${TRAIL_FULL - TRAIL_THRESHOLD}), 0.0, 1.0); // (in proportion: only the beaten middle draws)
-  return use * step(0.5, tileAt(p).a) * uTrailVisible;
+  return use * uTrailVisible;
 }
-// Smoothly blended where neighbouring tiles are alike (no patchwork inside a meadow), but the
-// tile's own colour right where it changes sharply, so colour and texture always agree at an edge.
+// Let the filtered tint cross even a dark forest edge. Where the footprint
+// touches a road, field or trail, retain the original contrast-sensitive edge.
 vec3 tintAt(vec2 p) {
-  vec3 s = texture2D(uTint, (p - uTileOrigin) / uTileSize).rgb;
+  vec4 s = texture2D(uTint, (p - uTileOrigin) / uTileSize);
   vec3 n = texelFetch(uTint, ivec2(clamp(floor(p) - uTileOrigin, vec2(0.0), uTileSize - 1.0)), 0).rgb;
-  vec3 c = mix(s, n, smoothstep(0.03, 0.1, length(s - n)));
+  float contrast = smoothstep(0.03, 0.1, length(s.rgb - n));
+  vec3 c = mix(s.rgb, n, min(contrast, 4.0 * (1.0 - s.a)));
   return c * c * 1.5; // stored as sqrt(v / 1.5)
 }
 // how much bare earth a tile shows (the low bits of its green channel), and whether it's mud
@@ -179,6 +180,7 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
 }
 ` + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 gp = vWorldXZ, gdx = dFdx(gp), gdy = dFdy(gp);
+      vec4 own = tileAt(gp);
       vec2 wv;
       // the ground close enough that a tile's texture (64 texels a tile) is stretched over more pixels
       // than it has (eye level, or zoomed right in); farther off the texture itself is sharp enough
@@ -187,9 +189,9 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
       float soilBare = 0.0, soilMud = 0.0, soilStony = 0.0, soilSand = 0.0, soilH = 0.0;
       float wk = 1.0; // how far colour wanders across tile edges (barely, on roads and trails)
       #ifdef USE_MAP
-        wv = vec2(texture2D(uNoise, gp * 0.17).r, texture2D(uNoise, gp * 0.17 + vec2(0.43, 0.71)).r) - 0.5;
-        wv += (vec2(texture2D(uNoise, gp * 0.47 + 0.2).r, texture2D(uNoise, gp * 0.47 + vec2(0.8, 0.3)).r) - 0.5) * 0.38;
-        vec4 own = tileAt(gp);
+        // Independent fields of the same scale share a texel. One read per scale.
+        wv = texture2D(uNoise, gp * 0.17).rg - 0.5;
+        wv += (texture2D(uNoise, gp * 0.47 + 0.2).rg - 0.5) * 0.38;
         vec4 ta = tileAt(gp + wv * 1.25), tb = tileAt(gp + wv.yx * vec2(-0.9, 0.9) + 0.12);
         // crisp surfaces (roads, trails, plowed fields) keep near-straight edges
         if (own.b < 0.5 || ta.b < 0.5 || tb.b < 0.5) { ta = tileAt(gp + wv * 0.14); tb = tileAt(gp + wv.yx * 0.1); wk = 0.11; }
@@ -220,10 +222,13 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
           diffuseColor.rgb *= (tintAt(gp + wv * 1.25 * wk) + tintAt(gp + (wv.yx * vec2(-0.9, 0.9) + 0.12) * wk)) * 0.5;
         #endif
       }
-      float gn1 = texture2D(uNoise, vWorldXZ * 0.035).r;
-      float gn2 = texture2D(uNoise, vWorldXZ * 0.16 + 0.37).r;
-      diffuseColor.rgb *= 0.84 + 0.24 * gn1 + 0.12 * (gn2 - 0.5);
-      float traffic = gameTrail(gp);
+      // Broad, cool pockets and warmer open patches. Blue is four times finer
+      // than red, so the smaller flecks and patchy drying ride the same read.
+      vec2 patchNoise = texture2D(uNoise, gp * 0.035).rb;
+      float gn2 = patchNoise.y;
+      diffuseColor.rgb *= mix(vec3(0.56, 0.70, 0.94), vec3(1.38, 1.21, 0.99), patchNoise.x)
+        + 0.16 * (gn2 - 0.5);
+      float traffic = gameTrail(gp) * step(0.5, own.a);
       if (traffic > 0.0) {
         float grit = texture2D(uNoise, gp * 7.0).r;
         diffuseColor.rgb = mix(diffuseColor.rgb, uTrailSoil * (0.88 + grit * 0.24), traffic * 0.92);
@@ -345,22 +350,30 @@ export function waterLook(mat, time, noise, rain, sky) {
         float n1 = texture2D(uNoiseW, r1).r, n2 = texture2D(uNoiseW, r2).r;
         float n1x = texture2D(uNoiseW, r1 + vec2(0.02, 0.0)).r, n1z = texture2D(uNoiseW, r1 + vec2(0.0, 0.02)).r;
         vec3 tilt = vec3(n1x - n1 + (n2 - 0.5) * 0.05, 0.0, n1z - n1 - (n2 - 0.5) * 0.05) * 0.9;
+        #ifndef FLOOD
+        // Small ripples break up the larger waves without drowning them in glitter.
+        tilt *= 0.42;
+        #endif
         normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
       }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {
-        // the sky catches on ripples tilted away from the viewer, more toward a glancing angle
-        float flatZ = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).z;               // how calm water faces the camera
-        float tiltAway = flatZ - normal.z;
+        vec3 eye = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+        float facing = 1.0 - abs(dot(normal, eye));
         #ifdef FLOOD
-        // (broad on a flood: at the pond's scale the pale sky patches dappled the brown water in blots)
+        // Keep the broad, faint sky patches on muddy floodwater.
+        float tiltAway = viewMatrix[1].z - normal.z;
         float reflection = texture2D(uNoiseW, vWXZ * 0.02 + vec2(uTime * 0.001, -uTime * 0.0007)).r;
-        #else
-        float reflection = texture2D(uNoiseW, vWXZ * 0.075 + vec2(uTime * 0.003, -uTime * 0.002)).r;
-        #endif
-        float facing = 1.0 - abs(dot(normal, isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition))); // (the game's camera is orthographic: one view direction everywhere)
         diffuseColor.rgb = mix(diffuseColor.rgb, uSky, (0.035 + facing * facing * 0.12)
           * smoothstep(0.28, 0.72, reflection) + smoothstep(0.02, 0.18, tiltAway) * 0.08);
+        #else
+        // A continuous sky, brightest where the wave reflects the horizon. The wave
+        // normal already moves with the current, so no drifting patch texture here.
+        float altitude = dot(reflect(-eye, normal), viewMatrix[1].xyz);
+        float horizon = 1.0 - smoothstep(0.02, 0.55, abs(altitude));
+        float sheen = 0.012 + facing * facing * 0.24 + horizon * 0.075;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSky, sheen);
+        #endif
       }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
@@ -377,13 +390,14 @@ export function waterLook(mat, time, noise, rain, sky) {
         // shaded, planted banks run it clear, so a creek visibly clears as its banks are restored
         float murk = 1.0 - smoothstep(0.25, 0.66, vQual), clear = smoothstep(0.6, 0.95, vQual);
         // clear, greener shallows; deep water a richer blue-green
-        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.12, 1.22, 1.13) + vec3(0.035, 0.075, 0.055), diffuseColor.rgb * vec3(0.65, 0.79, 0.88), deep);
+        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.26, 1.25, 1.04) + vec3(0.075, 0.085, 0.035), diffuseColor.rgb * vec3(0.35, 0.61, 0.77), deep);
         // sunlight dancing on the bottom of the shallows
         {
           float ca = texture2D(uNoiseW, vWXZ * 2.3 + vec2(uTime * 0.03, uTime * 0.021)).r * texture2D(uNoiseW, vWXZ * 1.9 - vec2(uTime * 0.024, -uTime * 0.017)).r;
           diffuseColor.rgb += vec3(0.05, 0.06, 0.045) * smoothstep(0.2, 0.45, ca) * (1.0 - deep) * smoothstep(0.01, 0.08, vDepth) * (1.0 - murk) * (1.0 + clear * 0.6);
         }
-        diffuseColor.a *= mix(0.93, 1.0, deep);
+        // Let the bed show through at the margin unless silt obscures it.
+        diffuseColor.a *= 1.0 - (1.0 - deep) * (0.24 - 0.17 * murk);
         {
           // cloudy, warm silt drifting with the current, hiding the bed...
           float plume = texture2D(uNoiseW, vWXZ * 0.35 - vFlow * uTime * 0.05 + vec2(uTime * 0.004, 0.0)).r;

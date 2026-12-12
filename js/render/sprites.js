@@ -58,7 +58,8 @@ function line(ctx, x1, y1, x2, y2, color, w = 1) {
 
 // ---------------------------------------------------------------- terrain
 const PASTURE = ['#a4b36b', '#b6b172', '#a9a46c', '#8c976a'];
-export const TURF = 20, BED = 21;
+export const TURF = 20, BED = 21, LITTER = 22, RUBBLE = 23;
+export const TURF_BASE = '#dfe4d2', DUFF_BASE = '#5a4c36', BED_BASE = '#7a6a50', GRAVEL_BASE = '#a39b8a';
 const FIELD = ['#8a6848', '#93704c', '#85634a', '#6e553e'];
 
 export function terrainSprite(t, season, v, catalog = activeCatalog) {
@@ -102,24 +103,28 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
         }
         break;
       }
-      case T.SOIL: case T.DUFF: {
-        // (a map's look.litter: the ground under its lilies and ferns out in the open isn't forest
-        // duff but its own earth, Serengeti's red laterite with dry grass, drawn untinted: terrain.js)
+      case T.SOIL: case T.DUFF: case LITTER: {
+        // The 3D atlas uses neutral litter. The tint supplies the woodland brown
+        // or the map's own colour (Serengeti's red laterite). Icons keep their colour.
         const litter = t === T.DUFF && catalog.definition.look.litter;
-        const base = t === T.SOIL ? '#86684a' : litter || '#5a4c36';
+        const base = t === T.SOIL ? '#86684a' : t === LITTER ? TURF_BASE : litter || DUFF_BASE;
         ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
         for (let k = 0; k < 8; k++) ellipse(ctx, r() * S, r() * S, 6 + r() * 8, 4 + r() * 5, rgba(shade(base, (r() - 0.5) * 0.3), 0.6));
         specks(70, [shade(base, -0.3), shade(base, 0.18), shade(base, 0.3)]);
-        if (t === T.DUFF) {
+        if (t === T.DUFF || t === LITTER) {
+          const light = t === LITTER ? '#fff7b8' : litter ? '#c4a46a' : '#8a5a32';
+          const dark = t === LITTER ? '#958567' : litter ? '#b08e5c' : '#6b4a2a';
           for (let k = 0; k < 40; k++) {
             const x = r() * S, y = r() * S, a = r() * Math.PI;
-            line(ctx, x, y, x + Math.cos(a) * 3, y + Math.sin(a) * 3, litter ? (r() < 0.5 ? '#c4a46a' : '#b08e5c') : r() < 0.5 ? '#8a5a32' : '#6b4a2a', 1);
+            line(ctx, x, y, x + Math.cos(a) * 3, y + Math.sin(a) * 3, r() < 0.5 ? light : dark, 1);
           }
+        }
+        if (t === T.DUFF) {
           for (let k = 0; k < 3; k++) ellipse(ctx, r() * S, r() * S, 4 + r() * 5, 3 + r() * 3, rgba(litter ? '#8a9a4a' : '#5f7a3a', litter ? 0.4 : 0.55));
         }
         break;
       }
-      case T.GRAVEL: case T.ROAD: {
+      case RUBBLE: case T.GRAVEL: case T.ROAD: {
         if (t === T.ROAD && catalog.definition.look.asphalt) {
           // paved streets: dark asphalt, a fine grain of aggregate, and the odd patch
           ctx.fillStyle = '#5d5f61'; ctx.fillRect(0, 0, S, S);
@@ -134,10 +139,10 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
           for (let k = 0; k < 4; k++) { const y = r() * S; line(ctx, 0, y, S, y + (r() - 0.5) * 6, rgba('#b8a882', 0.35), 1); }
           break;
         }
-        const base = t === T.GRAVEL ? '#a39b8a' : '#b19a78';
+        const base = t === RUBBLE ? TURF_BASE : t === T.GRAVEL ? GRAVEL_BASE : '#b19a78';
         ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
-        for (let k = 0; k < (t === T.GRAVEL ? 60 : 30); k++) {
-          const g = shade(t === T.GRAVEL ? '#9a9486' : '#a38c6a', (r() - 0.5) * 0.5);
+        for (let k = 0; k < (t === T.ROAD ? 30 : 60); k++) {
+          const g = shade(t === RUBBLE ? '#d3dacf' : t === T.GRAVEL ? '#9a9486' : '#a38c6a', (r() - 0.5) * 0.5);
           ellipse(ctx, r() * S, r() * S, 1 + r() * 2.5, 1 + r() * 1.8, g);
         }
         if (t === T.ROAD) {
@@ -156,7 +161,7 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
       }
       case TURF: {
         // neutral grass texture, tinted by the plant growing on the tile
-        const base = '#dfe4d2';
+        const base = TURF_BASE;
         ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
         for (let k = 0; k < 10; k++) ellipse(ctx, r() * S, r() * S, 6 + r() * 9, 4 + r() * 6, rgba(shade(base, (r() - 0.5) * 0.16), 0.7));
         for (let k = 0; k < 150; k++) {
@@ -166,9 +171,9 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
         break;
       }
       case BED: {
-        const base = '#7a6a50';
-        ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
-        for (let k = 0; k < 16; k++) ellipse(ctx, r() * S, r() * S, 2 + r() * 6, 2 + r() * 4, rgba(shade('#8a8070', (r() - 0.5) * 0.4), 0.7));
+        // As with litter, only the stone detail lives here. The tile tint supplies the bed colour.
+        ctx.fillStyle = TURF_BASE; ctx.fillRect(0, 0, S, S);
+        for (let k = 0; k < 16; k++) ellipse(ctx, r() * S, r() * S, 2 + r() * 6, 2 + r() * 4, rgba(shade('#f6f6eb', (r() - 0.5) * 0.4), 0.7));
         break;
       }
       case T.MUD: {

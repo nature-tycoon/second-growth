@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../../rng.js';
 import { CONIFER_HABITS, TREE_SHAPES } from './tree-shapes.js';
 export { TREE_SHAPES };
-import { bakeAO, frond, merge, ribbon, rod, shadeVerts, sheet, soft, strap, twoSided, volumeNormals } from './primitives.js';
+import { bakeAO, frond, merge, ribbon, rod, shadeVerts, sheet, soft, strap, twoSided, volumeNormals, wobble } from './primitives.js';
 import { boulderCoral, brainCoral, platingCoral, staghorn, tableCoral } from './corals.js';
 
 // ---------------------------------------------------------------- trees (unit: tiles, mature size)
@@ -22,16 +22,21 @@ function trunk(h, r0, r1, color = 0xffffff, sides = 7) {
 // sprays, hemlock fine and soft with a nodding leader. Loblolly is a tall bare pole with tufts.
 // lod: 0 close, 1 distant, MID the in-between model for the normal play zoom (the close model's
 // outline with fewer points; it draws the same random numbers so the two match exactly)
-function skirt(y, r, drop, h, rng, lod) {
+function skirt(y, r, drop, h, rng, lod, bottom) {
   const far = lod === 1, mid = lod === MID;
   const per = far || mid ? 2 : 4, M = h.lobes * per, phase = rng() * 6.28;
   const lens = Array.from({ length: h.lobes }, () => rng() < h.gap ? 0.5 + rng() * 0.15 : 0.84 + rng() * 0.3);
-  const reach = [], ang = [];
+  // Neighbouring sprays sweep together, but each branch ends at its own height.
+  // Reuse the tier phase so matching tips agree at close and play zoom.
+  const sweep = lens.map((_, j) => 0.32 * Math.sin(phase * 3 + j * 2.4) + 0.18 * Math.cos(phase + j * 1.3));
+  const reach = [], ang = [], rise = [];
   for (let i = 0; i < M; i++) {
     const j = Math.floor(i / per), u = (i % per) / per, next = lens[(j + 1) % h.lobes];
     // a lobe's tip, its shoulders and the notch before the next branch
-    const prof = per === 4 ? [1, 0.84, 0.62, 0.84][i % per] : [1, 0.64][i % per];
+    const prof = per === 4 ? [1.06, 0.76, 0.45, 0.76][i % per] : [1.06, 0.5][i % per];
     reach.push(prof * (u <= 0.25 ? lens[j] : u >= 0.75 ? next : (lens[j] + next) / 2));
+    const lift = sweep[j] * (1 - u) + sweep[(j + 1) % h.lobes] * u;
+    rise.push(bottom ? Math.max(0, lift) : lift);
     ang.push(phase + (i / M) * Math.PI * 2 + (far ? 0 : (rng() - 0.5) * 0.05 * (mid ? 2 : 1)));
     if (mid) rng(); // (as many draws as the close model, two points per lobe-quarter pair)
   }
@@ -39,7 +44,7 @@ function skirt(y, r, drop, h, rng, lod) {
   const rings = far ? [1] : mid ? [0.55, 1] : [0.38, 0.72, 1], pos = [y], top = [], belly = [];
   const vert = (s, i) => {
     const f = reach[i], tip = Math.min(1, Math.max(0, (f - 0.6) / 0.4)), end = Math.min(1, Math.max(0, (s - 0.7) / 0.3));
-    const yy = y - drop * (0.3 * s + 0.7 * s ** 1.6) - h.sag * drop * s * s * tip + h.curl * drop * end * end * tip;
+    const yy = y + drop * rise[i] * s * s - drop * (0.3 * s + 0.7 * s ** 1.6) - h.sag * drop * s * s * tip + h.curl * drop * end * end * tip;
     return [Math.cos(ang[i]) * r * s * f, yy, Math.sin(ang[i]) * r * s * f];
   };
   const P = [[0, y + drop * 0.12, 0]];
@@ -65,7 +70,11 @@ function skirt(y, r, drop, h, rng, lod) {
     return shade(soft(g, { lump: r * 0.05, seed: Math.floor(rng() * 1e4) }));
   };
   return [
-    build(top, g => shadeVerts(g, (x, yy, z) => 0.66 + 0.46 * Math.min(1, Math.hypot(x, z) / r) ** 1.5)),
+    // Fresh needles at the ends of the sprays, cool shade back towards the trunk.
+    build(top, g => shadeVerts(g, (x, yy, z) => {
+      const tip = Math.min(1, Math.hypot(x, z) / r) ** 2;
+      return [0.44 + 0.84 * tip, 0.55 + 0.62 * tip, 0.76 + 0.22 * tip];
+    })),
     build(belly, g => shadeVerts(g, () => 0.52)),
   ];
 }
@@ -93,8 +102,8 @@ export function conifer(opts, seed, lod = 0) {
   const span = H * 0.88 - base, drop = span / n * h.drop;
   for (let k = 0; k < n; k++) {
     const t = k / (n - 1), y = base + drop + (span - drop) * t;
-    const r = R * Math.pow(1 - t * 0.94, h.profile) * (0.92 + rng() * 0.16) + 0.03;
-    const [top, belly] = skirt(y, r, drop * (1 - t * 0.35), h, rng, lod);
+    const r = R * Math.pow(1 - t * 0.94, h.profile) * (0.81 + rng() * 0.38) + 0.03;
+    const [top, belly] = skirt(y, r, drop * (1 - t * 0.35), h, rng, lod, k === 0);
     parts.push(shadeVerts(top, () => 0.86 + t * 0.2), belly); // (the lower, shaded tiers a little darker)
   }
   // the leader: a slim spire of new growth
@@ -130,10 +139,30 @@ export function broadleaf(opts, seed, lod = 0) {
   const lx = (rng() - 0.5) * rx * 0.16, lz = (rng() - 0.5) * rx * 0.16;
   const shell = (a, e, f = 1) => [lx + Math.cos(e) * Math.cos(a) * rx * f, cy + Math.sin(e) * ry * f, lz + Math.cos(e) * Math.sin(a) * rx * f];
   const clump = (c, s, sy, shade, salt) => {
-    const g = soft(new THREE.IcosahedronGeometry(1, lod ? 0 : 1), { seed: seed + salt, lump: lod === -1 ? 0.14 : 0.09,
-      transform: g => g.scale(s, s * sy, s).translate(...c) });
+    // Spread foliage across the branch and carry the upper leaves out towards
+    // the light. Scallop the rim in local coordinates, leaving the tip inside
+    // and every vertex at its original height (including the lift boundary).
+    const phase = (seed + salt) * 2.4, angle = Math.atan2(c[2] - lz, c[0] - lx) + 0.5 * Math.sin(phase);
+    const dx = Math.cos(angle), dz = Math.sin(angle);
+    const g = soft(new THREE.IcosahedronGeometry(1, lod ? 0 : 1), { transform: g => {
+      g.scale(s, s * sy, s).translate(...c);
+      wobble(g, lod === -1 ? 0.14 : 0.09, seed + salt);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i) - c[0], z = p.getZ(i) - c[2], y = (p.getY(i) - c[1]) / sy;
+        const az = Math.atan2(z, x);
+        const rim = 1 + 0.14 * Math.sin(phase + 3 * az + y / s) + 0.08 * Math.cos(5 * az - phase);
+        const along = (x * dx + z * dz) * 0.88 * rim + y * 0.32;
+        const across = (z * dx - x * dz) * 1.14 * rim;
+        p.setX(i, c[0] + along * dx - across * dz);
+        p.setZ(i, c[2] + along * dz + across * dx);
+      }
+    } });
     // dark underneath, bright where it faces the sky
-    shadeVerts(g, (x, y) => shade * (0.62 + 0.48 * Math.min(1, Math.max(0, (y - c[1]) / (s * sy) * 0.5 + 0.5))));
+    shadeVerts(g, (x, y) => {
+      const sky = Math.min(1, Math.max(0, (y - c[1]) / (s * sy) * 0.5 + 0.5));
+      return [shade * (0.38 + 0.92 * sky), shade * (0.5 + 0.63 * sky), shade * (0.76 + 0.18 * sky)];
+    });
     crownParts.push(g);
   };
   // elevation of the limbs' targets on the crown shell, by habit
