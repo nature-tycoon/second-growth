@@ -29,4 +29,8 @@ Sessions 1–8 as proposed, plus: brush preview with a box to switch it off, "Ab
 | 9 | Pioneer clearings | Big gaps and elephant-kept ground stay pioneer ground on forest maps | opus | M | |
 | 10 | Acorn ecology and wallows | Mast years feed squirrels and jays + Report line; Atlanta blue jay; agouti on `caches`; wallows hold water in winter | opus | M | |
 
+## Cole's note for session 9 (2026-12-12)
+
+"Bushes often form in the clearings instead of staying meadow, on most maps." Nature check: in real forests many gaps do go to shrubs, but meadows hold where something keeps them open: grazing and browsing, fire, wet or poor soil, frost hollows, mowing or hay. So session 9 should find why shrubs take clearings that those things should keep open (likely shrub seeding or growth outrunning herbivory, grazing and fire pressure), and let meadow hold there. Clearings with nothing keeping them open may still go to scrub, more slowly. Check on every map, not only forest maps.
+
 Order: cheap and UI first so failures show early; balance-heavy sessions (8–10) last so their calibrate runs see everything else.
