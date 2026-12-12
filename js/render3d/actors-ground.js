@@ -74,8 +74,12 @@ export function headPose(A, c) {
   // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
   // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)
   let aim = head;
+  // (a hunter that bends to drink, trait drinkPose: its dip only while it drinks at the water, the old nod
+  // otherwise, so a stalk, a kill and a fight look as before)
+  const drinkPose = mo.dip && trait(def, 'idleEat') !== 'graze' ? trait(def, 'drinkPose') : null;
+  const drinking = !!drinkPose && a.drinkT > 0 && !moving && !walking;
   if (mo.dip) {
-    const want = fight ? 'nod' : 'reach';
+    const want = fight || drinkPose && !drinking ? 'nod' : 'reach';
     st.dipMode ??= want;
     if (st.dipMode !== want) { if (Math.abs(st.graze) < 0.05) st.dipMode = want; else aim = 0; }
   }
@@ -86,7 +90,9 @@ export function headPose(A, c) {
   // slot carries the drop, in model units, as -(2 + drop), which the shader reads as a fold of each
   // leg at the knee (foldLeg in animals/animal-material.js). A pounce's leap (huntPose) overrides it.
   // A snake lies along the ground already: lowering it sank it (motion sweep `sunk`).
-  st.crouch = (st.crouch || 0) + ((swimming ? 0 : stalking ? 1 : frozen ? 0.5 : 0) - (st.crouch || 0)) * k;
+  // (a cat drinking crouches, all four legs folded, as it laps: drinkPose 'crouch')
+  const lapping = drinking && drinkPose === 'crouch' && st.dipMode === 'reach' && st.graze > 0.3;
+  st.crouch = (st.crouch || 0) + ((swimming ? 0 : stalking ? 1 : frozen ? 0.5 : lapping ? 0.75 : 0) - (st.crouch || 0)) * k;
   const drop = st.crouch > 0.01 && !mo.slither ? st.crouch * (def.sprite.leg || def.sprite.h || 8) * 0.3 : 0;
   const folds = drop && c.walker && !mo.primate;
   y -= drop * sc; st.fold = folds ? drop * sc : 0; // (how far its paws are drawn up from the body's height: the motion sweep's `sunk`)

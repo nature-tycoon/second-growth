@@ -118,8 +118,10 @@ function lowest(d, pts, r) {
 
 // Measures a built model's dip, or null when it has none (not a grazer, a trunk to graze with, or
 // no head part). `geo` is the usual model's geometry, `eye` its eye (m.eyeAt).
+// A hunter that bends to drink (trait drinkPose: cats, dogs, bears) has one too, used only while it drinks
+// (actors-ground.js headPose).
 export function neckDip(def, geo, eye, len, headTurn = 0.9) {
-  if (trait(def, 'idleEat') !== 'graze' || trait(def, 'neckDip') === false || !eye) return null;
+  if (trait(def, 'idleEat') !== 'graze' && !trait(def, 'drinkPose') || trait(def, 'neckDip') === false || !eye) return null;
   const pos = geo.attributes.position, part = geo.attributes.aPart, piv = geo.attributes.aPivot;
   let ground = Infinity, px = null, py = null, nose = null, hoof = -Infinity, hind = null, fore = null;
   const head = [];

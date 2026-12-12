@@ -5,6 +5,8 @@ import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
 import { ROAR_TILT } from '../howler-roar.js';
 import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
 import { LIE, COCK, FOLD_UP, FOLD_BACK } from './lie-pose.js';
+import { EAR_FLAG } from './model-core.js';
+import { EAR_BACK, EAR_FWD } from './ear-mood.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
 // the light wrap a little past the edge of the lit side and catch it as a soft rim where they turn
@@ -508,7 +510,7 @@ export const skyRim = { value: 2.4 };
 // ---------------------------------------------------------------- material with the animation shader
 export function faunaMaterial(motion) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  mat.defaultAttributeValues = { aSwing: [0, 0, 0], aSwingN: [0, 1, 0] };
+  mat.defaultAttributeValues = { aSwing: [0, 0, 0], aSwingN: [0, 1, 0], aEar: [0, 0, 0] }; // (aEar: a pool without ears, or a portrait, holds them still)
   const u = {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
@@ -552,6 +554,7 @@ export function faunaMaterial(motion) {
       uniform vec2 uTorso; uniform vec3 uNeck, uSnout, uHips[4], uFeet[4];
       ${motion.primate === 3 ? 'attribute vec3 aSwing; attribute vec3 aSwingN;' : ''}
       ${motion.canopyFeet ? 'attribute vec4 aGripA; attribute vec4 aGripB; attribute vec4 aGripC;' : ''}
+      ${motion.canopyFeet ? '' : 'attribute vec3 aEar;'}
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
       uniform vec4 uDipA, uDipB, uDipC, uDipD; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll, the withers' height, the forehand's pitch; the hind hips, the forelegs' splay. neck-dip.js)
       uniform vec4 uTongueNod;
@@ -706,6 +709,22 @@ export function faunaMaterial(motion) {
       // How far this instance dips its neck (the head slot over 1.5 carries 3 + r: neck-dip.js), 0 when it doesn't.
       float dipR() { return aAnim.w > 1.5 && uDipB.w > 0.0 ? max(0.0, aAnim.w - 3.0) : 0.0; }
       void animateRest(inout vec3 p, inout vec3 n);
+      ${motion.canopyFeet ? '' : `// An ear by mood (ear-mood.js), turned about its own root before the head's nod or dip carries it, so it
+      // rides the skull whatever it does. Only ears (model-core pinna: aExt the root, aExtN the axis root to tip,
+      // EAR_FLAG long). aEar.x lays it back (+) or pricks it up and forward (-), its tip kept between EAR_FWD
+      // ahead of upright and EAR_BACK behind; aEar.y turns its hollow forward (+) or out and back (-); aEar.z
+      // swivels one ear back on its own (+ the right ear, z > 0; - the left).
+      vec3 earSpin(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
+      void earTurn(inout vec3 p, inout vec3 n) {
+        if (dot(aExtN, aExtN) < ${(EAR_FLAG * EAR_FLAG / 2).toFixed(1)} || dot(aEar, aEar) < 1e-6) return;
+        vec3 R = aExt, Y = normalize(aExtN); float side = R.z < 0.0 ? -1.0 : 1.0;
+        float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (aEar.y - sw) * side;
+        p = R + earSpin(p - R, Y, t); n = earSpin(n, Y, t);
+        float pl = length(Y.yz); if (pl < 1e-3) return;
+        vec3 A = vec3(0.0, -Y.z, Y.y) / pl; float phi = atan(-Y.x, pl), want = aEar.x + sw * 0.3;
+        float b = want > 0.0 ? min(want, max(0.0, ${EAR_BACK.toFixed(2)} - phi)) : max(want, min(0.0, -${EAR_FWD.toFixed(2)} - phi));
+        p = R + earSpin(p - R, A, b); n = earSpin(n, A, b);
+      }`}
       // In a grazer's dip the forehand goes down (neck-dip.js forehand): the body, neck, head and tail
       // turn nose down about the hind hips, and the forelegs fold so their hooves stay put (dipFold).
       void animatePart(inout vec3 p, inout vec3 n) {
@@ -864,6 +883,7 @@ export function faunaMaterial(motion) {
           // (a lizard's tongue rides the head's nod about the neck, uTongueNod.xyz; a snake's, w 0, doesn't nod)
           if (uTongueNod.w > 0.5) { float tg = aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w, tn = -min(tg, 1.0) * uHead; p = rotZ(p, uTongueNod.xyz, tn); n = rotZ(n, zero, tn); }
         } else if (aPart > 7.5) {
+          ${motion.canopyFeet ? '' : 'earTurn(p, n);'}
           ${motion.billSweep ? 'float sweep = sin(ph * 1.6) * max(0.0, aAnim.w) * .45; p = rotY(p, aPivot, sweep); n = rotY(n, zero, sweep);' : ''}
           // (the turn fades out behind the pivot, so the neck's root, back in the shoulders, stays put
           // instead of rising through the back when the head dips: the cougar's stalk, Cole 2026-11-27)

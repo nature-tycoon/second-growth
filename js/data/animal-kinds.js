@@ -139,6 +139,11 @@
 //                 default FISH_DEPTH): at least its drawn body's height, so it never shows its back
 //   neckDip       false: a grazer that doesn't lower its neck to the grass (an elephant takes it with its
 //                 trunk); it keeps the old nod (render3d/animals/neck-dip.js)
+//   drinkPose     how a hunter lowers its muzzle to the water to drink, drawing only (actors-ground.js
+//                 headPose, decision 0043): 'crouch' all four legs folded and the head down (cats), 'bend'
+//                 the forelegs bent and the front end lowered (dogs, bears); it gets a neck dip used only then
+//   earMood       how far its ears move by mood, laid back, pricked or flat (render3d/animals/ear-mood.js;
+//                 default 1, every pinna ear): small round ears move less, a horse's long ones more
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
 //                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
 //                 England, not at home in America (sim/bark-stripping.js, decision 0067)
@@ -152,15 +157,16 @@ const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
   deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
-  rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: { ...graze, rests: 'flat' }, agouti: graze,
+  rabbit: { ...graze, jinks: true, freezes: true }, rodent: { ...graze, earMood: 0.5 }, peccary: { ...graze, rests: 'flat' }, agouti: graze,
   gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat', kneelsToGraze: true }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
-  zebra: { ...graze, floats: true, rests: 'stand' }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
+  zebra: { ...graze, floats: true, rests: 'stand', earMood: 1.4 }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
   rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
   turtle: { ...nibble, ...firm, floats: true }, beaver: { ...nibble, floats: true }, ostrich: nibble,
   otter: { floats: true }, frog: { ...firm, floats: true }, newt: { ...firm, floats: true },
   caiman: { ...firm, floats: true }, snake: { ...firm, floats: true, scaresSmallBirds: true, swallowsWhole: true },
   monitor: { ...firm, scaresSmallBirds: true },
+  feline: { drinkPose: 'crouch' }, canine: { drinkPose: 'bend' }, hyena: { drinkPose: 'bend' }, bear: { drinkPose: 'bend', earMood: 0.4 }, // (cats crouch to lap; dogs and bears bend at the elbows, front end down)
   fish: firm, butterflyfish: firm, idol: firm, shark: firm, dolphin: firm, dugong: firm,
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },

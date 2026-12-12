@@ -5,7 +5,8 @@
 // turn (the withers and the mane); the skull, its antlers and horns stay rigid at every dip (males
 // too); no mane lies back along the neck on the skull; the forehand drops only a little; on a slope
 // (the body pitched) and at a shore (water below the bank) the muzzle meets its target, and a high
-// bank is never passed. Elephants (neckDip false) and non-grazers keep the old nod.
+// bank is never passed; a cat drinking crouched still meets the water. Rabbits and hares graze with it;
+// cats, dogs and bears (trait drinkPose) have it for drinking. Elephants (neckDip false) and others keep the old nod.
 // node tools/muzzle-reach-check.mjs [--print]
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
@@ -19,7 +20,11 @@ const { trait } = await import('../js/data/animal-kinds.js');
 const print = process.argv.includes('--print');
 const MAPS = ['pnw', 'serengeti', 'amazon', 'sumatra', 'chinandega', 'atlanta', 'weald'];
 const MUST = ['weald:pony', 'weald:longhorn', 'weald:tauros', 'weald:bison', 'weald:fallow', 'weald:reddeer', 'weald:roedeer', 'weald:tamworth',
-  'pnw:deer', 'pnw:elk', 'serengeti:zebra', 'serengeti:wildebeest', 'serengeti:buffalo', 'serengeti:topi', 'serengeti:hartebeest', 'chinandega:cattle', 'sumatra:sambar'];
+  'pnw:deer', 'pnw:elk', 'serengeti:zebra', 'serengeti:wildebeest', 'serengeti:buffalo', 'serengeti:topi', 'serengeti:hartebeest', 'chinandega:cattle', 'sumatra:sambar',
+  // (rabbits and hares graze with the dip too; cats, dogs and bears bend to drink with it: trait drinkPose)
+  'pnw:rabbit', 'weald:rabbit', 'weald:hare', 'atlanta:cottontail',
+  'pnw:cougar', 'pnw:bobcat', 'serengeti:lion', 'serengeti:leopard', 'sumatra:tiger', 'amazon:jaguar',
+  'pnw:coyote', 'weald:fox', 'serengeti:hyena', 'pnw:bear', 'sumatra:sunbear'];
 const NEAR = 0.012; // (of the body length: how close to its target the muzzle must come)
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } };
@@ -60,10 +65,10 @@ for (const map of MAPS) {
   const list = createAnimals((await import(`../js/data/animals-${map}.js`)).default, map), defs = list.animals || list;
   for (const def of defs) {
     const id = `${map}:${def.key}`, { geo, motion: mo } = buildSpecies(def), d = mo.dip;
-    if (trait(def, 'idleEat') !== 'graze' || trait(def, 'neckDip') === false) { ok(!d, `${id} has a neck dip but isn't a grazer that lowers its neck`); continue; }
+    if (trait(def, 'idleEat') !== 'graze' && !trait(def, 'drinkPose') || trait(def, 'neckDip') === false) { ok(!d, `${id} has a neck dip but isn't a grazer that lowers its neck, nor a hunter that bends to drink`); continue; }
     if (!d) { if (MUST.includes(id)) ok(false, `${id} has no neck dip`); continue; }
     seen.add(id);
-    const L = mo.len, pts = headPoints(geo);
+    const L = mo.len, pts = headPoints(geo), eye = mo.eye || mo.eyeSpot;
     // on its knees (trait kneelsToGraze, actors-ground.js liePose): the fore fold at KNEEL pitches it nose
     // down; the head lifted (nod, the shader's old nod about the head's pivot) or dipped puts the muzzle
     // on the grass, not in it, and the face still about upright
@@ -95,7 +100,7 @@ for (const map of MAPS) {
     let nose = null, fx = -Infinity, moved = 0, over = -Infinity, back = 0;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), p = part.getX(i), skull = p === HEAD && piv.getZ(i) === SKULL_Z;
-      if (p === HEAD && Math.abs(pos.getZ(i)) < L * 0.03 && y < mo.eye[1] && (!nose || x > nose[0])) nose = [x, y];
+      if (p === HEAD && Math.abs(pos.getZ(i)) < L * 0.03 && y < eye[1] && (!nose || x > nose[0])) nose = [x, y];
       if ((p === 1 || p === 2) && y < L * 0.05) fx = Math.max(fx, x);
       if (p === HEAD && !skull && x < d.base[0] - d.band) { const o = dipPoint(d, x, y, r), f = forehand(d, x, y, r); moved = Math.max(moved, Math.hypot(o[0] - f[0], o[1] - f[1])); }
       // (the topline ahead of the withers, dipped: the shoulders' top and the neck with its mane)
@@ -103,7 +108,7 @@ for (const map of MAPS) {
       // (a skull point far back along the neck: a mane or beard left on the skull, which would stand out behind the poll)
       if (skull && !hard[i] && ((x - d.poll[0]) * d.split[0] + (y - d.poll[1]) * d.split[1]) / L < -0.3) back++; // (ears and the back of the skull reach at most 0.22 of the body back; a mane runs on to the withers)
     }
-    const e = dipPoint(d, mo.eye[0], mo.eye[1], r, [0, 0], false, true), n = dipPoint(d, nose[0], nose[1], r, [0, 0], false, true), face = Math.atan2(n[1] - e[1], n[0] - e[0]) * 180 / Math.PI;
+    const e = dipPoint(d, eye[0], eye[1], r, [0, 0], false, true), n = dipPoint(d, nose[0], nose[1], r, [0, 0], false, true), face = Math.atan2(n[1] - e[1], n[0] - e[0]) * 180 / Math.PI;
     ok(face > -115 && face < -45, `${id} face dipped at ${face.toFixed(0)}° (about upright: -115 to -45)`);
     let lowX = 0, lowY = Infinity; for (let k = 0; k < pts.length; k += 3) { const o = dipPoint(d, pts[k], pts[k + 1], r, [0, 0], false, pts[k + 2] > 0); if (o[1] < lowY) { lowY = o[1]; lowX = o[0]; } }
     ok(lowX > fx + 0.03 * L, `${id} muzzle ${((lowX - fx) / L).toFixed(2)} body lengths ahead of the forehooves (between the legs)`);
@@ -143,6 +148,12 @@ for (const map of MAPS) {
     // at a shore: water a little below the bank (reached), and a high bank (the head stops at it)
     const shore = -0.06 * L, rs = reachFor(d, shore, 0), hs = low(d, pts, rs);
     ok(Math.abs(hs - shore) < NEAR * L || rs >= DIP_MAX - 1e-9 && hs > shore, `${id} drinking: muzzle ${hs.toFixed(2)} for water at ${shore.toFixed(2)}`);
+    // a cat laps crouched, all four legs folded (actors-ground.js headPose, st.crouch 0.75 of the stalk's fold):
+    // the water that much nearer the lowered body, and the muzzle still meets it
+    if (trait(def, 'drinkPose') === 'crouch') {
+      const drop = 0.75 * (def.sprite.leg || def.sprite.h || 8) * 0.3, rc = reachFor(d, shore + drop, 0), hc = low(d, pts, rc);
+      ok(Math.abs(hc - shore - drop) < NEAR * L, `${id} drinking crouched: muzzle ${hc.toFixed(2)} for water at ${(shore + drop).toFixed(2)}`);
+    }
     const bank = 0.15 * L, rb = reachFor(d, bank, 0), hb = low(d, pts, rb);
     ok(hb > bank - NEAR * L && rb < r, `${id} high bank: muzzle ${hb.toFixed(2)} for a bank at ${bank.toFixed(2)}`);
     if (print) console.log(`${id.padEnd(22)} turn ${d.turn.toFixed(2)} tuck ${d.tuck.toFixed(2)} stretch ${d.stretch.toFixed(2)} forehand ${d.pitch.toFixed(2)}  flat ${flat.toFixed(2)} close ${close.toFixed(2)} face ${face.toFixed(0)}° ahead ${((lowX - fx) / L).toFixed(2)}`);
