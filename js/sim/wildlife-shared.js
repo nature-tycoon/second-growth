@@ -16,13 +16,13 @@ export class Animal {
   pushX; pushY; course; thirst; trip; greet; socialWith; socialUntil; localGoal; greetT; goal;
   birdAlertCheck; sparPath; sparT; sparLight; sparWith; sparAt; play; target; perchedAt; spd;
   swimT; threat; fleeOff; fx; fy; fleeT; fleeSpeed; fleeDelay; fleeSide; fleeAge; alertT; assist; hunt;
-  woodLost; squeeze; trampled; dodge; dodgeOff;
+  woodLost; squeeze; trampled; dodge; dodgeOff; downAt;
   foragedAt; huntTime; playT; playN; nestSite; nest; stoop; slot; disperse; alertUntil; carcass; feedAt;
   feedT; fruitAfter; socialCooldown; familySettled; familyRetryUntil; bachelorSlot; herdOf; mom;
   momSlot; familyFailures; patrolDir; haremOf; pace; sparStyle; sparHeading; sparLoser; rutCooldown;
   leaveWait; leaveDays; landed; haremSlot; haremHome; passing; nestUntil; bugleT; visit; fishFed; crossRest;
   familyBlockedBy; familyBlockedUntil; soaring; territory; territoryAfter; dormancy; dormancyAfter; range; rangeAfter; trailEdge; trailEdgeAge; walkOn;
-  carry; prey; fishing; clingSide; fruitFed; ateFruitAt; restBal; restAt; restUntil; restPose; restWith; restLook; restAsked; restFrom; stillT; climb; gapTo; crossAfter; cache; home; homeAfter; drinkFrom; fleeHd; jink; sparSince; settleKey; huntCool; huntCoolUntil; searchImage; gulp; headUp; headUpKey; detour; pressT; waitFam; gate; passUntil;
+  carry; prey; fishing; clingSide; fruitFed; ateFruitAt; restBal; restAt; restUntil; restPose; restWith; restLook; restAsked; restFrom; stillT; climb; gapTo; crossAfter; raid; raidAfter; cache; home; homeAfter; drinkFrom; fleeHd; jink; sparSince; settleKey; huntCool; huntCoolUntil; searchImage; gulp; headUp; headUpKey; detour; pressT; waitFam; gate; passUntil;
   wriggle; noWriggle; acorn; grazeWalk;
 }
 

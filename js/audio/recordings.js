@@ -468,15 +468,17 @@ export const FIELD_RECORDINGS = {
     "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC. Derived clips retain the source license."
   },
   "asian-elephant": {
-    "source": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
-    "by": "தகவலுழவன்",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as 96 kbps mono AAC. Derived clips retain the source license.",
     "clips": [
-      "field-asian-elephant-1"
+      "field-asian-elephant-2",
+      "field-asian-elephant-3",
+      "field-asian-elephant-rumble"
     ],
-    "gain": 0.5
+    "gain": 0.5,
+    "source": "https://commons.wikimedia.org/wiki/File:Asian-elephants-(Elephas-maximus)-reassure-others-in-distress-peerj-02-278-s001.ogv",
+    "by": "Joshua Plotnik and Frans de Waal (PeerJ 2:e278)",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC. Derived clips retain the source license."
   },
   "african-elephant": {
     "source": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0177411",
@@ -714,6 +716,29 @@ export const FIELD_RECORDINGS = {
     "license": "CC0",
     "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
     "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC. Derived clips retain the source license."
+  },
+  "american-dipper": {
+    "clips": [
+      "field-american-dipper-1",
+      "field-american-dipper-2"
+    ],
+    "gain": 0.32,
+    "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Dipper_%26_Canada_Geese_-_001.mp3",
+    "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett, Yellowstone sound library",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "modified": "Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC. Derived clips retain the source license."
+  },
+  "bed-waterfall": {
+    "clips": [
+      "field-bed-waterfall-1"
+    ],
+    "gain": 0.32,
+    "source": "https://freesound.org/people/SignatureSoundsOrg/sounds/872739/",
+    "by": "SignatureSoundsOrg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modified": "Trimmed, high-pass filtered, loudness normalized and encoded as mono AAC. Playback removes codec edges and joins a seamless equal-power loop after decoding. Derived clips retain the source license."
   }
 };
 
@@ -726,7 +751,8 @@ export const MAP_RECORDINGS = {
       "thrush": "swainsons-thrush",
       "meadowlark": "meadowlark",
       "jay": "stellers-jay",
-      "kingfisher": "belted-kingfisher"
+      "kingfisher": "belted-kingfisher",
+      "dipper": "american-dipper"
     },
     "calls": {
       "frog": "pacific-frog",
@@ -815,5 +841,4 @@ export const MAP_RECORDINGS = {
   }
 };
 
-// (falls: the stream recording for now, until a licensed waterfall recording is approved: docs/ideas/2026-11-20-waterfall-polish/s6.md)
-export const RECORDED_BEDS = { creek: "bed-stream", river: "bed-stream", falls: "bed-stream", surf: "bed-ocean", bugs: "bed-crickets", cicadas: "bed-cicadas", reef: "bed-reef", wind: "bed-wind", leaves: "bed-wind" };
+export const RECORDED_BEDS = { creek: "bed-stream", river: "bed-stream", falls: "bed-waterfall", surf: "bed-ocean", bugs: "bed-crickets", cicadas: "bed-cicadas", reef: "bed-reef", wind: "bed-wind", leaves: "bed-wind" };

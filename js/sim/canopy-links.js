@@ -87,7 +87,7 @@ export function crossGap(wl, a, def, next) {
     return;
   }
   if (here < 0 || next < 0 || next === here || !crossingLimits(def)?.ground || crownsJoin(w, here, next, def)) return;
-  a.move = 'ground'; a.gapTo = next;
+  a.move = 'ground'; a.gapTo = next; a.downAt = here; // (the trunk it came down: ground-obstacles.js leaves it out of its way)
 }
 
 // Over the ground between sparse trees (idea batch flight-acorns s2). A primate whose canopy here
@@ -143,10 +143,10 @@ export function groundCrossing(wl, a, def, inPatch) {
 }
 // Down this tree and over the ground to tree tile `to`. True if it is on its way.
 export function crossTo(wl, a, def, to) {
-  const was = a.move;
+  const w = wl.game.world, was = a.move, x = Math.floor(a.x), y = Math.floor(a.y);
   a.move = 'ground';
   if (!wl.pathTo(a, j => j === to, 2000)) { a.move = was; return false; }
-  a.gapTo = to; a.climb = 'up'; a.trip = null; a.crossAfter = a.age + CROSS_REST * (1 + simRandom());
+  a.gapTo = to; a.downAt = w.inb(x, y) ? w.idx(x, y) : -1; a.climb = 'up'; a.trip = null; a.crossAfter = a.age + CROSS_REST * (1 + simRandom());
   return true;
 }
 // A primate left on the ground part way over (a scare broke off its crossing, a flight from a

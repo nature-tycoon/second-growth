@@ -12,7 +12,7 @@ export default function buildChinandegaAnimals(def) {
 
   // ------------------------------------------------------------------ Mammals
   {
-    def({ key: 'congo', leaps: true, dawnRoar: true, restShare: 0.65, name: 'Mantled howler monkey', sci: 'Alouatta palliata', group: 'Mammals', move: 'tree',
+    def({ key: 'congo', leaps: true, dawnRoar: true, restShare: 0.65, name: 'Mantled howler monkey', sci: 'Alouatta palliata', iucn: 'VU', group: 'Mammals', move: 'tree',
       speed: 0.7, hr: 60, max: 12, minK: 3, groupSize: [3, 5], sources: ['N'], mig: 0.3, intro: 6000, breed: [2, 3, 4], litter: [1, 1], life: 20, mature: 3,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.6 ? 1 : 0),
       req: g => Math.min(1, (g.forestTiles || 0) / 250),
@@ -21,7 +21,7 @@ export default function buildChinandegaAnimals(def) {
       hint: 'Tall dry forest whose crowns connect, joined to the forest on the volcano.' });
   }
   {
-    def({ key: 'capuchin', leaps: true, restShare: 0.2, name: 'White-faced capuchin', sci: 'Cebus imitator', group: 'Mammals', move: 'tree',
+    def({ key: 'capuchin', leaps: true, restShare: 0.2, name: 'White-faced capuchin', sci: 'Cebus imitator', iucn: 'VU', group: 'Mammals', move: 'tree',
       speed: 1.2, hr: 80, max: 10, minK: 3, groupSize: [3, 5], sources: ['N'], mig: 0.25, breed: [2, 3], litter: [1, 1], life: 25, mature: 4,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.6 ? 0.6 + 0.4 * Math.min(1, W.berries[i] * 2) : 0),
       req: g => Math.min(1, (g.forestTiles || 0) / 350),
@@ -32,7 +32,7 @@ export default function buildChinandegaAnimals(def) {
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 1, RIPARIAN: 0.9, MEADOW: 0.6, FARM: 0.1, INVASIVE: 0.2 });
     // antlerYear (cast in January and February, clean by early September)
-    def({ key: 'deer', antlerYear: [102, 49, 8], kg: 35, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'White-tailed deer', sci: 'Odocoileus virginianus', group: 'Mammals', move: 'ground',
+    def({ key: 'deer', antlerYear: [102, 49, 8], kg: 35, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'White-tailed deer', sci: 'Odocoileus virginianus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 50, max: 12, minK: 1.5, groupSize: [1, 3], sources: ['N', 'E'], mig: 0.35, breed: [3, 4], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 4, 0.3),
       sprite: { kind: 'deer', slender: true, len: 32, h: 15, leg: 15, color: '#a07850', belly: '#e8dcc4', dark: '#3a2c20',
@@ -43,7 +43,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.8, RIPARIAN: 1, MEADOW: 0.3 });
-    def({ key: 'coati', name: 'White-nosed coati', sci: 'Nasua narica', group: 'Mammals', move: 'ground',
+    def({ key: 'coati', name: 'White-nosed coati', sci: 'Nasua narica', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.2, hr: 40, max: 12, groupSize: [3, 5], sources: ['N', 'E'], mig: 0.3, breed: [3], litter: [2, 4], life: 8,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.berries[i] + W.insects[i])),
       sprite: { kind: 'raccoon', coati: true, len: 26, color: '#8a6a44', belly: '#c8b08a', dark: '#3a2a1a' },
@@ -52,7 +52,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.8, RIPARIAN: 0.9, MEADOW: 0.5, FARM: 0.1 });
-    def({ key: 'armadillo', name: 'Nine-banded armadillo', sci: 'Dasypus novemcinctus', group: 'Mammals', move: 'ground',
+    def({ key: 'armadillo', name: 'Nine-banded armadillo', sci: 'Dasypus novemcinctus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.8, hr: 15, max: 12, sources: ['N', 'E', 'W'], mig: 0.35, breed: [4], litter: [4, 4], life: 10,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
       sprite: { kind: 'armadillo', len: 18, color: '#8a7a68', belly: '#c8b8a0' },
@@ -61,7 +61,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, RIPARIAN: 1, SHRUB: 0.5 });
-    def({ key: 'agouti', name: 'Central American agouti', sci: 'Dasyprocta punctata', group: 'Mammals', move: 'ground',
+    def({ key: 'agouti', name: 'Central American agouti', sci: 'Dasyprocta punctata', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.4, hr: 10, max: 14, sources: ['N', 'E'], mig: 0.3, breed: [2, 3, 4], litter: [1, 2], life: 10, mature: 0.8,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.berries[i] * 2)),
       sprite: { kind: 'agouti', len: 16, color: '#9a6a38', belly: '#c89a60' },
@@ -70,7 +70,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, RIPARIAN: 1, POND: 0.6, CREEK: 0.8, YOUNG_FOREST: 0.5 });
-    def({ key: 'raccoon', name: 'Crab-eating raccoon', sci: 'Procyon cancrivorus', group: 'Mammals', move: 'semi',
+    def({ key: 'raccoon', name: 'Crab-eating raccoon', sci: 'Procyon cancrivorus', iucn: 'LC', group: 'Mammals', move: 'semi',
       speed: 1.1, hr: 30, max: 8, sources: ['S', 'E'], mig: 0.35, breed: [3], litter: [2, 4], life: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 3, 0.2),
       sprite: { kind: 'raccoon', lean: true, len: 22, color: '#8a8278', belly: '#b0a89c', dark: '#2a2622' },
@@ -79,7 +79,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, RIPARIAN: 1, SHRUB: 0.6 });
-    def({ key: 'ocelot', name: 'Ocelot', sci: 'Leopardus pardalis', group: 'Mammals', move: 'ground',
+    def({ key: 'ocelot', name: 'Ocelot', sci: 'Leopardus pardalis', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 220, max: 2, sources: ['N'], mig: 0.2, breed: [4], litter: [1, 2], life: 12, mature: 2,
       prey: ['agouti', 'armadillo', 'iguana'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]],
@@ -90,7 +90,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, RIPARIAN: 1, MARSH: 0.6, MEADOW: 0.5 });
-    def({ key: 'bat', name: 'Jamaican fruit bat', sci: 'Artibeus jamaicensis', group: 'Mammals', move: 'fly',
+    def({ key: 'bat', name: 'Jamaican fruit bat', sci: 'Artibeus jamaicensis', iucn: 'LC', group: 'Mammals', move: 'fly',
       speed: 3, hr: 10, max: 20, sources: ['N', 'E', 'S', 'W'], mig: 0.4, breed: [2, 8], litter: [1, 1], life: 8,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * Math.min(1, W.berries[i] * 2 + W.nectar[i])),
       sprite: { kind: 'bat', batType: 'fruit', size: 12, color: '#5a4a3e' },
@@ -104,7 +104,7 @@ export default function buildChinandegaAnimals(def) {
   // season they lose weight. They nibble young trees that aren't protected.
   {
     const w = habW({ FARM: 1, MEADOW: 0.9, INVASIVE: 0.7, SHRUB: 0.3, YOUNG_FOREST: 0.35, BARE: 0.1 });
-    def({ key: 'cattle', kg: 400, domestic: true, fixedMax: true, name: 'Brahman cattle', sci: 'Bos indicus', group: 'The herd', move: 'ground',
+    def({ key: 'cattle', kg: 400, domestic: true, fixedMax: true, name: 'Brahman cattle', sci: 'Bos indicus', wiki: 'Brahman_cattle', group: 'The herd', move: 'ground',
       herd: true, herdR: 3, herdMax: 12, speed: 0.9, hr: 14, max: 48, sources: [], mig: 0, breed: [2, 3, 4], litter: [1, 1], life: 14, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.graze[i] * 1.5)) * (W.canopy[i] > 0.2 || W.distForest[i] <= 2 ? 1.2 : 1),
       req: g => Math.min(1.3, 0.6 + stat(g, 'silvo') / 400),
@@ -120,7 +120,7 @@ export default function buildChinandegaAnimals(def) {
   // ------------------------------------------------------------------ Birds
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, RIPARIAN: 1, SHRUB: 0.7, MEADOW: 0.3 });
-    def({ key: 'motmot', groundFeed: false, name: 'Turquoise-browed motmot', sci: 'Eumomota superciliosa', group: 'Birds', move: 'fly',
+    def({ key: 'motmot', groundFeed: false, name: 'Turquoise-browed motmot', sci: 'Eumomota superciliosa', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.4, hr: 10, max: 12, sources: ['N', 'E'], mig: 0.4, breed: [2, 3], litter: [2, 4], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)) * (W.distWater[i] <= 8 ? 1 : 0.6),
       // it digs its nest burrow in the banks of a shaded quebrada: the bare, sun-baked stream the
@@ -132,7 +132,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, RIPARIAN: 1, MEADOW: 0.3, SHRUB: 0.5 });
-    def({ key: 'lora', name: 'Yellow-naped parrot', sci: 'Amazona auropalliata', group: 'Birds', move: 'fly',
+    def({ key: 'lora', name: 'Yellow-naped parrot', sci: 'Amazona auropalliata', iucn: 'CR', group: 'Birds', move: 'fly',
       speed: 2.6, hr: 40, max: 10, groupSize: [2, 2], sources: ['N'], mig: 0.3, breed: [11, 0], litter: [1, 2], life: 40, mature: 3,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.berries[i] * 2)),
       req: g => Math.min(1, (g.bigTrees || 0) / 20),
@@ -142,7 +142,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.8, RIPARIAN: 0.9, SHRUB: 0.6, MEADOW: 0.5, FARM: 0.1 });
-    def({ key: 'chocoyo', name: 'Orange-fronted parakeet', sci: 'Eupsittula canicularis', group: 'Birds', move: 'fly',
+    def({ key: 'chocoyo', name: 'Orange-fronted parakeet', sci: 'Eupsittula canicularis', iucn: 'VU', group: 'Birds', move: 'fly',
       speed: 3, hr: 20, max: 20, groupSize: [4, 6], sources: ['N', 'E'], mig: 0.4, breed: [0, 1], litter: [2, 4], life: 15,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.berries[i] * 2 + W.nectar[i])),
       sprite: { kind: 'macaw', size: 12, color: '#4aa844', breast: '#8ac860', head: '#4aa844', wing: '#3a9a3a', wingtip: '#3a6ab0', faceSkin: '#f0d890', velvet: '#e8843a' },
@@ -151,7 +151,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.7, RIPARIAN: 0.9, SHRUB: 0.8, MEADOW: 0.4 });
-    def({ key: 'urraca', name: 'White-throated magpie-jay', sci: 'Calocitta formosa', group: 'Birds', move: 'fly',
+    def({ key: 'urraca', name: 'White-throated magpie-jay', sci: 'Calocitta formosa', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 16, max: 14, groupSize: [2, 4], sources: ['N', 'E', 'W'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 8,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'songbird', billShape: 'stout', posture: 0.3, legH: 0.26, tailLength: 1.2, tailGraduation: 0.55, tailWidth: 0.14, size: 16, color: '#3a5aa8', breast: '#f2f2ee', head: '#3a5aa8', crest: 'spiky', crestColor: '#1a1a2a', tail: '#3a5aa8' },
@@ -160,7 +160,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 1, RIPARIAN: 0.9, YOUNG_FOREST: 0.6, MARSH: 0.6 });
-    def({ key: 'hummingbird', name: 'Cinnamon hummingbird', sci: 'Amazilia rutila', group: 'Birds', move: 'fly',
+    def({ key: 'hummingbird', name: 'Cinnamon hummingbird', sci: 'Amazilia rutila', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 6, max: 12, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [5, 6, 7], litter: [2, 2], life: 4,
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.1 + W.nectar[i] * 1.5),
       sprite: { kind: 'hummer', size: 8, color: '#4a8a4a', breast: '#d89a60', head: '#4a8a4a' },
@@ -170,7 +170,7 @@ export default function buildChinandegaAnimals(def) {
   {
     const w = habW({ MARSH: 1, POND: 1, RIVER: 0.6, CREEK: 0.6 });
     // (wide-ranging waders: they find fresh mudflats quickly)
-    def({ key: 'spoonbill', name: 'Roseate spoonbill', sci: 'Platalea ajaja', group: 'Birds', move: 'fly', quick: true,
+    def({ key: 'spoonbill', name: 'Roseate spoonbill', sci: 'Platalea ajaja', iucn: 'LC', group: 'Birds', move: 'fly', quick: true,
       speed: 2.2, hr: 40, max: 8, groupSize: [2, 4], sources: ['S'], mig: 0.7, breed: [], life: 15,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]),
       req: g => Math.min(1, stat(g, 'pondsDrained') / 60), // it feeds on the tidal mudflats left where shrimp ponds are breached
@@ -180,7 +180,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 1, RIVER: 0.7, CREEK: 0.7, RIPARIAN: 0.4 });
-    def({ key: 'egret', name: 'Great egret', sci: 'Ardea alba', group: 'Birds', move: 'fly',
+    def({ key: 'egret', name: 'Great egret', sci: 'Ardea alba', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.2, hr: 40, max: 8, sources: ['S', 'W'], mig: 0.4, breed: [3, 4], litter: [2, 3], life: 15,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]),
       sprite: { scale: 0.72, kind: 'heron', size: 26, color: '#f4f4ee', breast: '#fafaf6', head: '#f8f8f4', flight: '#f0f0ea', show: 0.9 },
@@ -189,7 +189,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, MATURE_FOREST: 1, YOUNG_FOREST: 0.7, MEADOW: 0.5 });
-    def({ key: 'guaco', flightBout: 'still', name: 'Laughing falcon', sci: 'Herpetotheres cachinnans', group: 'Birds', move: 'fly', carries: [],
+    def({ key: 'guaco', flightBout: 'still', name: 'Laughing falcon', sci: 'Herpetotheres cachinnans', iucn: 'LC', group: 'Birds', move: 'fly', carries: [],
       speed: 2.8, hr: 120, max: 2, sources: ['N', 'E'], mig: 0.25, breed: [0, 1], litter: [1, 1], life: 12,
       prey: ['boa', 'iguana'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
@@ -201,7 +201,7 @@ export default function buildChinandegaAnimals(def) {
   // ------------------------------------------------------------------ Reptiles
   {
     const w = habW({ YOUNG_FOREST: 1, RIPARIAN: 1, MATURE_FOREST: 0.8, SHRUB: 0.6, MARSH: 0.5 });
-    def({ key: 'iguana', name: 'Green iguana', sci: 'Iguana iguana', group: 'Reptiles', move: 'semi',
+    def({ key: 'iguana', name: 'Green iguana', sci: 'Iguana iguana', iucn: 'LC', group: 'Reptiles', move: 'semi',
       speed: 0.7, hr: 8, max: 20, sources: ['S', 'N', 'E'], mig: 0.3, breed: [0, 1], litter: [4, 8], life: 15, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.35),
       sprite: { kind: 'monitor', lizard: 'iguana', size: 26, color: '#5a9a3a', dark: '#34502a', belly: '#b8c878' },
@@ -210,7 +210,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 1, MEADOW: 0.6, RIPARIAN: 0.6, DEVELOPED: 0.3, FARM: 0.1 });
-    def({ key: 'ctenosaur', kg: 1, name: 'Black spiny-tailed iguana', sci: 'Ctenosaura similis', group: 'Reptiles', move: 'ground',
+    def({ key: 'ctenosaur', kg: 1, name: 'Black spiny-tailed iguana', sci: 'Ctenosaura similis', iucn: 'LC', group: 'Reptiles', move: 'ground',
       speed: 1.2, hr: 6, max: 20, sources: ['N', 'E', 'W'], mig: 0.4, breed: [0], litter: [4, 8], life: 12, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * (W.distRocks[i] <= 4 || W.distLog[i] <= 4 ? 1 : 0.6),
       sprite: { kind: 'monitor', lizard: 'ctenosaur', size: 22, color: '#7a735c', dark: '#2e2b24', belly: '#b0aa88' },
@@ -219,7 +219,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.8, RIPARIAN: 0.8, MEADOW: 0.4 });
-    def({ key: 'boa', name: 'Boa constrictor', sci: 'Boa imperator', group: 'Reptiles', move: 'semi',
+    def({ key: 'boa', name: 'Boa constrictor', sci: 'Boa imperator', iucn: 'LC', group: 'Reptiles', move: 'semi',
       speed: 0.4, hr: 30, max: 5, sources: ['N', 'E'], mig: 0.2, breed: [3], litter: [6, 10], life: 20, mature: 3,
       prey: ['agouti', 'ctenosaur'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
@@ -229,7 +229,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ RIVER: 1, MARSH: 0.9, POND: 0.7, CREEK: 0.9 });
-    def({ key: 'crocodile', name: 'American crocodile', sci: 'Crocodylus acutus', group: 'Reptiles', move: 'semi',
+    def({ key: 'crocodile', name: 'American crocodile', sci: 'Crocodylus acutus', iucn: 'VU', group: 'Reptiles', move: 'semi',
       speed: 0.8, hr: 40, max: 4, sources: ['S'], mig: 0.2, breed: [0], litter: [3, 5], life: 50, mature: 8,
       prey: ['snook', 'raccoon'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0.4),
@@ -239,7 +239,7 @@ export default function buildChinandegaAnimals(def) {
       hint: 'A wide, quiet estuary with mangroves.' });
   }
   {
-    def({ key: 'seaturtle', name: 'Olive ridley sea turtle', sci: 'Lepidochelys olivacea', group: 'Reptiles', move: 'semi',
+    def({ key: 'seaturtle', name: 'Olive ridley sea turtle', sci: 'Lepidochelys olivacea', iucn: 'VU', group: 'Reptiles', move: 'semi',
       speed: 0.4, hr: 6, max: 12, sources: ['S'], mig: 0.5, breed: [], life: 50, mature: 0, season: [4, 5, 6, 7, 8], // (mature 0: hatchlings are drawn at half size, not smaller)
       // nests on clean, dark, quiet beach sand with dune plants behind it
       suit: (W, i) => (W.terrain[i] === T.GRAVEL && W.distWater[i] <= 3 ? 1 : 0) * (1 - Math.min(1, W.disturb[i] * 2)),
@@ -252,7 +252,7 @@ export default function buildChinandegaAnimals(def) {
   // ------------------------------------------------------------------ Fish
   {
     const w = habW({ RIVER: 1, MARSH: 0.9, CREEK: 0.7, POND: 0.4 });
-    def({ key: 'snook', name: 'Common snook', sci: 'Centropomus undecimalis', group: 'Fish', move: 'swim',
+    def({ key: 'snook', name: 'Common snook', sci: 'Centropomus undecimalis', iucn: 'LC', group: 'Fish', move: 'swim',
       speed: 1.6, hr: 6, max: 20, minK: 2, sources: ['S'], mig: 0.4, breed: [4, 5], litter: [2, 4], life: 10, mature: 2,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.3),
       req: g => Math.min(1, 0.3 + stat(g, 'mangrove') / 60),
@@ -262,7 +262,7 @@ export default function buildChinandegaAnimals(def) {
   }
   {
     const w = habW({ RIVER: 1, MARSH: 0.8, CREEK: 0.6, POND: 0.5 });
-    def({ key: 'snapper', name: 'Mangrove snapper', sci: 'Lutjanus griseus', group: 'Fish', move: 'swim',
+    def({ key: 'snapper', name: 'Mangrove snapper', sci: 'Lutjanus griseus', iucn: 'LC', group: 'Fish', move: 'swim',
       speed: 1.4, hr: 4, max: 24, minK: 2, sources: ['S'], mig: 0.4, breed: [3, 4, 5], litter: [3, 5], life: 8, mature: 1.5,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.3),
       sprite: { kind: 'fish', size: 14, back: '#6a5048', flank: '#b8806a', belly: '#e8cdb0', spiny: true, deep: true, finColor: '#b8503a', eye: '#d86a3a', tailShape: 'truncate' },

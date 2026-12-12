@@ -5,8 +5,9 @@
 import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
 import { mulberry32, hash2 } from '../js/rng.js';
+import { animalRadius } from '../js/sim/animal-positioning.js';
 import { T, F, DAYS_PER_YEAR } from '../js/config.js';
-import { treeTrunk, groundWalker, logSpot, LOG_R, LOG_HALF } from '../js/sim/ground-obstacles.js';
+import { treeTrunk, groundWalker, logSpot, inStructure, LOG_R, LOG_HALF } from '../js/sim/ground-obstacles.js';
 
 globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeItem() {} };
 let passed = 0;
@@ -39,6 +40,18 @@ function intoTrunk(w, x, y) {
   for (let yy = Math.floor(y) - 1; yy <= Math.floor(y) + 1; yy++) for (let xx = Math.floor(x) - 1; xx <= Math.floor(x) + 1; xx++) {
     const t = w.inb(xx, yy) && treeTrunk(w, xx, yy);
     if (t) worst = Math.max(worst, t[2] - Math.hypot(x - t[0], y - t[1]));
+  }
+  return worst;
+}
+// How far the body (0025: a line from rump to chest, half its width round it) reaches into any
+// structure's footprint, measured here, not by the code under test (positive: inside).
+function intoFootprint(w, a) {
+  const r = animalRadius(a, w.catalog), half = r * 0.38, reach = Math.max(0, r / 0.65 / 2 - half);
+  let worst = -Infinity;
+  for (const s of w.structures) if (s) for (let k = -4; k <= 4; k++) {
+    const px = a.x + Math.cos(a.heading) * reach * k / 4, py = a.y + Math.sin(a.heading) * reach * k / 4;
+    const dx = Math.max(s.x - px, 0, px - s.x - s.w), dy = Math.max(s.y - py, 0, py - s.y - s.h);
+    worst = Math.max(worst, half - Math.hypot(dx, dy));
   }
   return worst;
 }
@@ -201,11 +214,58 @@ check('One standing square on to a trunk, its body through the centre, is settle
   }
 });
 
-check('Fliers, climbers and every primate ignore wood on the ground', () => {
+// (Cole saw an elk half inside the abandoned tractor, 2026-12-11: its centre kept off the tile, its
+// body and antlers didn't)
+check('Walkers keep their whole body out of buildings, the tractor and a blind, and still arrive', () => {
+  for (const key of ['elk', 'deer', 'bear', 'rabbit']) {
+    const s = setup();
+    s.w.addStructure('barn', 30, 30); s.w.addStructure('tractor', 40, 33); s.w.addStructure('shed', 45, 31); s.w.addStructure('shed', 47, 33);
+    s.w.feature[s.w.idx(52, 32)] = F.BLIND;
+    const a = animal(s, key, 26.5, 33.5), def = s.g.catalog.animal[key];
+    let inside = 0, steps = 0, near = 0;
+    const dest = s.w.idx(58, 32);
+    assert.ok(s.wl.pathTo(a, j => j === dest, 30000), 'a route exists');
+    for (let k = 0; k < 6000 && a.state === 'walk'; k++) { s.wl.update(0.05); steps++; const d = intoFootprint(s.w, a); if (d > 0.005) inside++; if (d > -0.3) near++; }
+    assert.ok(near > 10, `${key} walked close past the buildings (${near} steps)`);
+    assert.equal(a.state === 'walk', false, `${key} arrives past the buildings`);
+    assert.equal(inside, 0, `${key} had its body inside a structure on ${inside} of ${steps} steps`);
+  }
+});
+
+check('Elk and deer living round the farm buildings never have their body inside one', () => {
+  Math.random = mulberry32(2); const g = new Game(); g.newGame(2, 'free', 'standard', 'pnw');
+  const w = g.world, wl = g.wildlife, rng = mulberry32(11);
+  for (const s of w.structures) if (s) for (let n = 0; n < 4; n++) for (const key of ['elk', 'deer']) {
+    const x = s.x - 1 + rng() * (s.w + 2), y = s.y - 1 + rng() * (s.h + 2);
+    if (!w.inb(Math.floor(x), Math.floor(y)) || w.struct[w.idx(Math.floor(x), Math.floor(y))] >= 0) continue;
+    const a = wl.spawn(g.catalog.animal[key], Math.floor(x), Math.floor(y), { silent: true, age: 8 * DAYS_PER_YEAR }); a.x = x; a.y = y;
+  }
+  const mine = wl.agents.filter(a => a.key === 'elk' || a.key === 'deer');
+  let inside = 0, frames = 0, worst = 0;
+  for (let f = 0; f < 3000; f++) {
+    g.update(1 / 30);
+    for (const a of mine) { if (a.state === 'dead' || !wl.agents.includes(a)) continue; frames++; const d = intoFootprint(w, a); if (d > 0.005) { inside++; worst = Math.max(worst, d); } }
+  }
+  // (without the structure boxes: 2.4% of frames, up to 0.135 deep)
+  assert.ok(frames > 50000 && inside <= frames * 0.0005 && worst < 0.02, `a body inside a building on ${inside} of ${frames} frames, ${worst.toFixed(3)} deep at worst`);
+});
+
+check('A building put up where an elk stands moves it out', () => {
+  const s = setup(), a = animal(s, 'elk', 31.2, 30.6), def = s.g.catalog.animal.elk;
+  a.state = 'forage'; a.wait = 99; a.heading = 0;
+  for (let k = 0; k < 5; k++) s.wl.update(0.02);
+  s.w.addStructure('shed', 31, 30); a.settleKey = null; // (as the build tool's unsettle does)
+  assert.ok(intoFootprint(s.w, a) > 0, 'set up inside the shed');
+  for (let k = 0; k < 20; k++) s.wl.update(0.02);
+  assert.ok(intoFootprint(s.w, a) <= 0.005 && !inStructure(s.w, a, def, a.x, a.y, a.heading), `settled out of the shed: at (${a.x.toFixed(2)}, ${a.y.toFixed(2)})`);
+});
+
+check('Fliers, climbers and primates ignore wood on the ground, but a climber crossing the ground goes round it', () => {
   const pnw = setup(), sum = setup('sumatra');
   assert.equal(groundWalker(pnw.g.catalog.animal.robin, { move: 'fly' }), false);
   assert.equal(groundWalker(sum.g.catalog.animal.macaque, { move: 'ground' }), false, 'macaques walk on the ground but are left alone');
   assert.equal(groundWalker(sum.g.catalog.animal.orangutan, { move: 'tree' }), false);
+  assert.equal(groundWalker(sum.g.catalog.animal.orangutan, { move: 'ground', gapTo: 5 }), true, 'an orangutan walking a gap (0041) keeps out of the wood');
   assert.equal(groundWalker(pnw.g.catalog.animal.deer, { move: 'ground' }), true);
 });
 

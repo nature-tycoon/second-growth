@@ -17,6 +17,7 @@ import { SOUND_CREDITS } from '../audio/sounds.js';
 import { LAYER_NAMES } from '../data/plants.js';
 import { many, isMaleVariant, animalDef } from '../data/animals.js';
 import { passageGuide } from '../sim/bird-passage.js';
+import { redListName, wikiUrl } from '../data/red-list.js';
 import { CATEGORIES, PLANT_TABS, BRUSH_SIZES, listPrice } from '../tools.js';
 import { guardOffer, barkOffer } from '../sim/tree-guard.js';
 import { nestStatus } from '../sim/bird-nests.js';
@@ -1128,6 +1129,13 @@ export class UI {
     return m;
   }
 
+  // a species' Red List label and Wikipedia link, under its name in the field guide (red-list.js)
+  speciesRef(def) {
+    const status = redListName(def), url = wikiUrl(def);
+    if (!status && !url) return '';
+    return `<div class="species-ref">${status ? `<span class="redlist rl-${def.iucn}" title="Global IUCN Red List status">${status}</span>` : ''}${url ? `<a href="${url}" target="_blank" rel="noopener" title="Read about it on Wikipedia (opens a new tab)">Wikipedia<span aria-hidden="true"> ↗</span></a>` : ''}</div>`;
+  }
+
   openGuide(tab = 'animals', key = null) {
     const g = this.game;
     const wl = g.wildlife;
@@ -1152,6 +1160,7 @@ export class UI {
       if (def.intro) needs.push(['info', `Can be reintroduced (${money(def.intro)}) from the Wildlife tools.`]);
       detail.innerHTML = `<div class="hero-wrap"><img class="hero" ${thumbSrc('a', def.key, this.game.catalog)}${known ? '' : ' style="filter:brightness(0) opacity(.35);background:none"'}></div>
         <h3>${known ? def.name : 'Not yet seen'}</h3><div class="small"><i>${known ? def.sci : def.group}</i></div>
+        ${known ? this.speciesRef(def) : ''}
         <p class="info-desc">${known ? def.desc : 'Something that might live here someday. The clue below says what it needs.'}</p>
         <div class="section-title">Habitat needs</div><p class="info-desc">${def.hint}</p>
         ${this.wildlifeDiagnosticHTML(def)}
@@ -1169,6 +1178,7 @@ export class UI {
       const now = overhead(def).length;
       detail.innerHTML = `<div class="hero-wrap"><img class="hero" ${thumbSrc('a', def.key, this.game.catalog)}></div>
         <h3>${def.name}</h3><div class="small"><i>${def.sci}</i></div>
+        ${this.speciesRef(def)}
         <p class="info-desc">${def.desc}</p>
         <div class="kv"><span class="k">Passes over</span><span>${seasons.map(s => this.game.catalog.definition.climate.seasons[s]).join(', ')}</span>
         <span class="k">Overhead now</span><span>${now ? `${now} birds` : 'None'}</span></div>
@@ -1468,6 +1478,7 @@ export class UI {
         ${slider('panSpeed', 'Camera pan speed', 'WASD and arrow keys.')}
         ${slider('zoomSpeed', 'Zoom speed', 'Mouse wheel and + / − keys.')}
         <p class="small">The rotation arrows turn the view by 15°. Q / E do the same. Hold Shift for a 90° turn.</p>
+        ${toggle('brushPreview', 'Show brush preview', 'Before you plant, the ground under the brush shows green where the seed will take and red where it won’t.')}
         <div class="small" style="margin-top:10px">Brush sizes are remembered for each tool group.</div>`],
       privacy: ['Privacy', `
         ${toggle('analytics', 'Share anonymous play data', 'Which tools get used, progress, and game performance. No session recordings or cookies. Turn off to stop sharing play data.')}

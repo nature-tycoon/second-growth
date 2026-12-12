@@ -35,6 +35,8 @@
 //                 her to water in a line, then swim close behind her (ducks; sim/bird-nests.js)
 //   colonial      a bird that nests in a colony: several stick platforms in one tall stand near
 //                 water, the same stand year after year (herons, egrets, storks; sim/bird-nests.js)
+//   snagNest      a platform nester that also builds on a big snag's top (Sussex white storks on dead
+//                 oaks; sim/bird-nests.js)
 //   flocks        a sociable bird, gathering with its own kind (bird-behavior.js)
 //   bathes        false: a bird that doesn't bathe in puddles and pools (bird-behavior.js)
 //   trunkFeed     a bird that forages on tree trunks, clinging upright, pecking and drumming
@@ -64,6 +66,11 @@
 //   berryMeal     a hunter that also eats berries when they are ripe (pine martens in autumn): a fruit
 //                 meal takes this many days off its hunger, not all of it (animal-foraging.js)
 //   midHunter     hunts on the mid-size hunters' day, as foxes and bobcats do (animal-activity.js)
+//   walksToWater  a tree climber that comes down the trunk and walks to water to drink, before it
+//                 hunts when its thirst has built up further than its hunger (pine martens; squirrels
+//                 and monkeys get theirs from food and dew: climbers.js climberDrink, decision 0068)
+//   raidsNests    a hunter that takes eggs and chicks from birds' tree and hole nests in spring: the
+//                 share of its decisions, a few days after a meal with a nest in reach, that go after one (sim/nest-raids.js)
 //   groundForage  a tree climber's chance, at a decision, of coming down to forage and cache on the
 //                 ground under the trees (tree squirrels 0.2; sim/climbers.js through behavior.climb)
 //   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
@@ -132,6 +139,11 @@
 //                 default FISH_DEPTH): at least its drawn body's height, so it never shows its back
 //   neckDip       false: a grazer that doesn't lower its neck to the grass (an elephant takes it with its
 //                 trunk); it keeps the old nod (render3d/animals/neck-dip.js)
+//   drinkPose     how a hunter lowers its muzzle to the water to drink, drawing only (actors-ground.js
+//                 headPose, decision 0043): 'crouch' all four legs folded and the head down (cats), 'bend'
+//                 the forelegs bent and the front end lowered (dogs, bears); it gets a neck dip used only then
+//   earMood       how far its ears move by mood, laid back, pricked or flat (render3d/animals/ear-mood.js;
+//                 default 1, every pinna ear): small round ears move less, a horse's long ones more
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
 //                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
 //                 England, not at home in America (sim/bark-stripping.js, decision 0067)
@@ -145,20 +157,21 @@ const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
   deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6] }, // (cast early March, clean by late August: elk and most temperate deer)
-  rabbit: { ...graze, jinks: true, freezes: true }, rodent: graze, peccary: { ...graze, rests: 'flat' }, agouti: graze,
+  rabbit: { ...graze, jinks: true, freezes: true }, rodent: { ...graze, earMood: 0.5 }, peccary: { ...graze, rests: 'flat' }, agouti: graze,
   gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat', kneelsToGraze: true }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
-  zebra: { ...graze, floats: true, rests: 'stand' }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
+  zebra: { ...graze, floats: true, rests: 'stand', earMood: 1.4 }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
   rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
   turtle: { ...nibble, ...firm, floats: true }, beaver: { ...nibble, floats: true }, ostrich: nibble,
   otter: { floats: true }, frog: { ...firm, floats: true }, newt: { ...firm, floats: true },
   caiman: { ...firm, floats: true }, snake: { ...firm, floats: true, scaresSmallBirds: true, swallowsWhole: true },
   monitor: { ...firm, scaresSmallBirds: true },
+  feline: { drinkPose: 'crouch' }, canine: { drinkPose: 'bend' }, hyena: { drinkPose: 'bend' }, bear: { drinkPose: 'bend', earMood: 0.4 }, // (cats crouch to lap; dogs and bears bend at the elbows, front end down)
   fish: firm, butterflyfish: firm, idol: firm, shark: firm, dolphin: firm, dugong: firm,
   seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
-  marten: { crownLeap: 4, leaps: true, crossesGround: true, groundForage: 0.3, berryMeal: 3, midHunter: true }, // (a pine marten leaps 2-4 m crown to crown and hunts on the ground as much as in the trees)
+  marten: { crownLeap: 4, leaps: true, crossesGround: true, groundForage: 0.3, berryMeal: 3, midHunter: true, walksToWater: true, raidsNests: 0.6 }, // (a pine marten leaps 2-4 m crown to crown and hunts on the ground as much as in the trees)
   squirrel: { caches: 4, crownLeap: 3, leaps: true, crossesGround: true, groundForage: 0.2 }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
@@ -184,4 +197,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial dawnRoar';
+export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater';

@@ -45,7 +45,7 @@ export function passable(w, i, a) {
   if (move === 'fly') return true;
   // tree dwellers (monkeys, sloths) travel through connected canopy only
   if (move === 'tree') return !!(w.tree[i] && w.treeG[i] > 0.45) || w.feature[i] === F.SNAG;
-  if (w.struct[i] >= 0) return false;
+  if (w.struct[i] >= 0 || w.feature[i] === F.BLIND) return false; // (a viewing blind is a little building: walkers go round it, ground-obstacles.js)
   if (w.catalog.definition.dryLand && w.catalog.animal[a.key]?.reef && w.catalog.definition.dryLand(w, i)) return false; // (reef animals stay in the sea, off the cay)
   const t = w.terrain[i];
   if (move === 'swim') return isWater(t) && w.feature[i] !== F.CULVERT;

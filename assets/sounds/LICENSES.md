@@ -326,12 +326,12 @@ Edits: short excerpts, mono conversion, 32 kHz AAC encoding, high-pass filtering
 
 ## asian-elephant
 
-- Files: `field-asian-elephant-1.m4a`
-- Creator: தகவலுழவன்
-- Source: https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg
-- License: CC0 — https://creativecommons.org/publicdomain/zero/1.0/
-- Changes: Trimmed, high-pass filtered, loudness normalized, faded and encoded as 96 kbps mono AAC. Derived clips retain the source license.
-- Recording notes: Asian elephant (Elephas maximus) trumpeting; source identified on Wikimedia Commons.
+- Files: `field-asian-elephant-2.m4a`, `field-asian-elephant-3.m4a`, `field-asian-elephant-rumble.m4a`
+- Creator: Joshua Plotnik and Frans de Waal (PeerJ 2:e278)
+- Source: https://commons.wikimedia.org/wiki/File:Asian-elephants-(Elephas-maximus)-reassure-others-in-distress-peerj-02-278-s001.ogv
+- License: CC BY 3.0 — https://creativecommons.org/licenses/by/3.0
+- Changes: Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC (decoded and cut in Chrome, encoded with macOS afconvert). Derived clips retain the source license.
+- Recording notes: Supplemental Movie 1: Asian elephants (Elephas maximus) in Thailand; one rumbles and roars, another rumbles in answer. Two roars and one low rumble cut from the soundtrack.
 
 ## african-elephant
 
@@ -513,3 +513,21 @@ Edits: short excerpts, mono conversion, 32 kHz AAC encoding, high-pass filtering
 - License: CC0 — http://creativecommons.org/publicdomain/zero/1.0/
 - Changes: Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC. Derived clips retain the source license.
 - Used in: the intro film only
+
+## american-dipper
+
+- Files: `field-american-dipper-1.m4a`, `field-american-dipper-2.m4a`
+- Creator: NPS & MSU Acoustic Atlas / Jennifer Jerrett, Yellowstone sound library
+- Source: https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Dipper_%26_Canada_Geese_-_001.mp3
+- License: Public domain
+- Changes: Trimmed, high-pass filtered, loudness normalized, faded and encoded as mono AAC (decoded and cut in Chrome, encoded with macOS afconvert). Derived clips retain the source license.
+- Recording notes: American dipper (Cinclus mexicanus) singing beside a river. Cut from the stretch after the geese stop; high-passed above the water.
+
+## bed-waterfall
+
+- Files: `field-bed-waterfall-1.m4a`
+- Creator: SignatureSoundsOrg
+- Source: https://freesound.org/people/SignatureSoundsOrg/sounds/872739/
+- License: CC0 — https://creativecommons.org/publicdomain/zero/1.0/
+- Changes: Trimmed, high-pass filtered, loudness normalized and encoded as mono AAC. Playback removes codec edges and joins a seamless equal-power loop after decoding. Derived clips retain the source license.
+- Recording notes: Waterfall above Risan, Montenegro (Freesound's public high-quality preview; the original needs a sign-in).

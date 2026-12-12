@@ -28,6 +28,8 @@ check('Species builders reject misspelled fields, bad ranges and invalid movemen
   rejects(() => plantBuilder({ ...plant, look: { ...plant.look, bloom: [12] } }), `fixture.plants.${plant.key}.look.bloom[0]`);
   rejects(() => animalBuilder({ ...animal, move: 'flying' }), `fixture.animals.${animal.key}.move`);
   rejects(() => animalBuilder({ ...animal, hr: 0 }), `fixture.animals.${animal.key}.hr`);
+  rejects(() => animalBuilder({ ...animal, iucn: 'Endangered' }), `fixture.animals.${animal.key}.iucn`);
+  rejects(() => animalBuilder({ ...animal, domestic: true, iucn: 'LC' }), `fixture.animals.${animal.key}.iucn`);
 });
 
 check('Duplicate species and mix keys fail at registration instead of overwriting lookups', () => {

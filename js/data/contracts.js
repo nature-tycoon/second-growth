@@ -139,6 +139,8 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {string} key Stable species key; index is assigned by the builder.
  * @property {string} name
  * @property {string} sci
+ * @property {'LC'|'NT'|'VU'|'EN'|'CR'|'EW'|'EX'|'DD'} [iucn] global IUCN Red List category, a field-guide label only (never drives the sim, 0001); left off domestic breeds and species not assessed
+ * @property {string} [wiki] English Wikipedia article title, when the sci name doesn't lead straight to it
  * @property {string} desc
  * @property {string} group
  * @property {AnimalMove} move
@@ -351,8 +353,9 @@ export function assertSeedMix(m, plant, path = 'mix') {
 }
 
 const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
-const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches browseShare crownLeap groundForage stripsBark berryMeal';
-const ANIMAL_FIELDS = keys(`key name sci desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
+const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches browseShare crownLeap groundForage stripsBark berryMeal raidsNests';
+const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
+export const IUCN_CATEGORIES = Object.freeze(['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD']);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
 
 /** @param {AnimalSpec} a */
@@ -372,6 +375,10 @@ export function assertAnimalSpec(a, path = 'animal') {
   optional(a.sprite, 'breedingPlumage', `${path}.sprite`, months);
   if (a.sprite.winter && !a.sprite.breedingPlumage?.length) fail(`${path}.sprite.breedingPlumage`, 'months for a winter plumage profile');
   if (a.crossing) { object(a.crossing, `${path}.crossing`); optional(a.crossing, 'x', `${path}.crossing`, (v, q) => number(v, q, 0, 1)); }
+  // global IUCN Red List category, a field-guide label only: never read by the sim (0001); none on domestic breeds
+  optional(a, 'iucn', path, (v, q) => choice(v, q, IUCN_CATEGORIES));
+  if (a.iucn && a.domestic) fail(`${path}.iucn`, 'no Red List status on a domestic breed');
+  optional(a, 'wiki', path, text); // English Wikipedia article title, when the sci name doesn't lead to it
   optional(a, 'idleEat', path, (v, q) => choice(v, q, ['graze', 'nibble']));
   optional(a, 'climb', path, (v, q) => choice(v, q, ['walk', 'clamber', 'hang']));
   optional(a, 'eatsFruit', path, (v, q) => choice(v, q, ['toss', 'chew', 'peck']));

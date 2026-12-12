@@ -18,6 +18,12 @@ import { crownTile, turnToward, TURN } from './actors-common.js';
 
 // A walker monkey down on the ground (crossing to the next tree: sim/canopy-links.js groundCrossing).
 export const walkerDown = (mo, a) => mo.primate === 1 && a.move === 'ground';
+// Any climber that comes down the trunk to the ground (trait crossesGround: walker monkeys, a pine
+// marten after a vole, a squirrel down to forage): it lets go of the wood and climbs down at its
+// climbing pace, not dropping out of the crown. The walker's own ground gait stays walkerDown's.
+export const climbsDown = (mo, a, def) => a.move === 'ground' && (mo.primate === 1 || !mo.primate && !!trait(def, 'crossesGround'));
+// (down on the ground and landed, it stands on the ground as a walker does: slopePose)
+const landed = (rec, gap) => climbsDown(rec.mo, rec.a, rec.def) && !rec.mo.primate && Math.abs(gap) < .02;
 // Its walk there: the shader's walker gait carries the body about 0.27 body lengths a cycle
 // (a foot's stance, 0.2 body lengths over three quarters of the cycle: animal-material.js);
 // on the ground it strides this much longer, and steps at most WALKER_CADENCE radians a second.
@@ -43,11 +49,15 @@ export function canopyHeight(rec) {
     const gap = y - st.canopyY;
     let rise = gap * Math.min(1, k * 0.9);
     // (a walker monkey climbing down to cross the ground goes at its climbing pace, about three
-    // body lengths a second, not dropping out of the crown: walkerDown)
-    if (st.crossing || walkerDown(rec.mo, a)) { const most = rec.mo.len * rec.sc * 3 * (rec.frameDt || 1 / 30); rise = clamp(rise, -most, most); }
-    st.canopyY += rise;
-    if (a.state !== 'idle') y = st.canopyY + Math.min(0.12, Math.abs(y - st.canopyY) * 0.3); // (a hop only when it's actually moving)
-    else y = st.canopyY;
+    // body lengths a second, not dropping out of the crown: walkerDown; any climber coming down
+    // the trunk too, climbsDown)
+    if (st.crossing || climbsDown(rec.mo, a, def)) { const most = rec.mo.len * rec.sc * 3 * (rec.frameDt || 1 / 30); rise = clamp(rise, -most, most); }
+    if (landed(rec, gap)) st.canopyY = y; // (paws on the ground in hollows and over humps, not eased above or below it)
+    else {
+      st.canopyY += rise;
+      if (a.state !== 'idle') y = st.canopyY + Math.min(0.12, Math.abs(y - st.canopyY) * 0.3); // (a hop only when it's actually moving)
+      else y = st.canopyY;
+    }
   } else st.canopyY = perched ? y : null;
   rec.y = y;
 }
@@ -61,7 +71,7 @@ export function branchPose(A, rec) {
     // (a walker monkey down on the ground, crossing to the next tree, lets go of the wood at once
     // and climbs down to the ground at its climbing pace: climbSupport, sim/canopy-links.js; a leap
     // already in the air lands first)
-    let site = walkerDown(mo, a) && !st.canopyLeap && !st.howlerJump ? null : A.flora?.treeSites.get(crownTile(A, rec));
+    let site = climbsDown(mo, a, def) && !st.canopyLeap && !st.howlerJump ? null : A.flora?.treeSites.get(crownTile(A, rec));
     const requestedSite = site;
     const supportsValid = !A.flora || rebaseCanopy(st, A.flora) || regripCanopy(st, A.flora, mo, sc); // (a crown on a new scaffold)
     const deliberateTransfer = mo.primate === 1 || mo.primate === 2 || mo.primate === 3;
@@ -222,7 +232,7 @@ export function branchPose(A, rec) {
       leapPose(rec, def, st);
     } else {
       // (letting go, it keeps facing the way it faced on the wood, then turns at its own pace)
-      if (st.branchPoint && walkerDown(mo, a)) { st.yaw += st.branchYaw || 0; st.branchYaw = 0; }
+      if (st.branchPoint && climbsDown(mo, a, def)) { st.yaw += st.branchYaw || 0; st.branchYaw = 0; }
       st.branchRoute = null; st.branchAt = null; st.branchPoint = null; st.slothBridge = null;
     }
   } else st.branch = null;
@@ -255,8 +265,8 @@ export function climbSupport(A, rec) {
   // one, ease from the drawn body to the new position rather than jumping.
   if (def.move === 'tree') {
     // (st.crossing: a walker monkey down for a crossing over the ground, until it is back on the wood)
-    if (walkerDown(mo, a)) st.crossing = true;
-    else if (st.crossing && st.branch && !st.shiftOffset) st.crossing = false;
+    if (climbsDown(mo, a, def)) st.crossing = true;
+    else if (st.crossing && st.branch && st.onBranch && !st.shiftOffset) st.crossing = false; // (not on the frame it takes hold, before its climb up is eased)
     if (st.onBranch !== undefined && !!st.branch !== st.onBranch && !returning) st.shiftOffset = { x: st.x - ax, y: st.y - y, z: st.z - az, time };
     st.onBranch = !!st.branch;
     if (returning) st.shiftOffset = null;

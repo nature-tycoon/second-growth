@@ -54,8 +54,8 @@ try {
       return rows;
     } finally {await ctx.close();}
   })()`,60000);
-  assert.equal(loops.length,6);
-  console.log('All six continuous recordings loop for three passes without restart gaps, seam clicks or abrupt level changes.');
+  assert.equal(loops.length,7);
+  console.log('All seven continuous recordings loop for three passes without restart gaps, seam clicks or abrupt level changes.');
   const rain = await b.evaluate(`(async () => {
     const { Music }=await import('/js/audio/music.js');
     const { createRainSource }=await import('/js/audio/rain.js');

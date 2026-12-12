@@ -2,6 +2,7 @@
 // die when there isn't, hunt, migrate in from the surroundings, and (beavers) re-engineer the land.
 
 
+import { trait } from '../data/animal-kinds.js';
 import { gateStep } from './fence-gate.js';
 import { clamp } from '../config.js';
 import { AnimalSpacing } from './animal-positioning.js';
@@ -127,7 +128,7 @@ export class Wildlife {
       if (updateDormancy(this, a, def)) continue;
       // (a fish beats its tail faster the faster it swims, and only sculls gently while it hovers)
       a.phase += dt * (def.reef ? 2.5 + 5 * Math.min(1.6, (a.spd || 0) / def.speed) : 6 * clamp(a.run || 1, 0.45, 2.6)) * (def.sprite.beat ?? 1); // (beat: a big, slow swimmer's tail; a.run: legs going faster at a sprint, slower at a creep)
-      if (this.drinks(def)) a.thirst = (a.thirst || 0) + dt;
+      if (this.drinks(def) || trait(def, 'walksToWater')) a.thirst = (a.thirst || 0) + dt; // (walksToWater: a pine marten, which climberDrink takes down to drink)
       if (a.alertT > 0) a.alertT -= dt;
       if (a.sparT > 0 && a.state !== 'spar') a.sparT -= dt;
       if (a.greetT > 0) a.greetT -= dt;

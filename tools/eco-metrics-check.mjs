@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
 import { BIOME_LIST } from '../js/biome.js';
 import { T } from '../js/config.js';
-import { ecoMetrics, ecoState, badgeList } from '../js/sim/eco-metrics.js';
+import { ecoMetrics, ecoState, badgeList, aboutPlace } from '../js/sim/eco-metrics.js';
 import { REFERENCE, CARBON_FRACTION, TILE_HA } from '../js/data/eco-reference.js';
 import { VITAL_NAMES, TIER_NAMES } from '../js/sim/eco-metrics.js';
 import { tr } from '../js/i18n.js';
 import '../js/lang/es.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 let checks = 0;
 function check(name, run) { run(); checks++; console.log('PASS ' + name); }
@@ -113,6 +113,32 @@ check('Spanish: every report string a land map shows is translated (Chinandega p
   const missing = all.filter(s => !reefOnly.test(s) && tr(s, 'es') === s);
   assert.deepEqual(missing, []);
   assert.ok(tr('Badge earned: Water, gold. See your collection in the Ecosystem Report.', 'es').startsWith('Ganaste una insignia: Agua, oro.'));
+});
+
+check('About this place: every map has its place, realm, tree ages, top species and water, in English and Spanish', () => {
+  const src = readFileSync(new URL('../js/ui/eco-report.js', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('function about()'), src.indexOf('function cardLine('));
+  const labels = [...body.matchAll(/'([A-Z][^'$`]*)'/g)].map(m => m[1]);
+  assert.ok(labels.length >= 15, 'found the block\'s strings');
+  const untranslated = new Set(labels.filter(s => tr(s, 'es') === s));
+  for (const map of BIOME_LIST) {
+    g.newGame(1987, 'free', 'standard', map.id);
+    g.autosave = false;
+    const a = aboutPlace(g);
+    assert.ok(a.region && a.realm && a.biome && a.farm, `${map.id} has a place and a biogeographic region`);
+    finite({ meanAge: a.meanAge, oldest: a.oldest, oldShare: a.oldShare, water: a.water }, map.id);
+    assert.ok(a.oldShare >= 0 && a.oldShare <= 1 && a.water >= 0 && a.water <= 1);
+    assert.ok(a.topPlants.length === 3 && a.topPlants.every(p => p.name && p.share > 0), `${map.id} names its top plants`);
+    assert.ok(a.topAnimals.length <= 3 && a.topAnimals.every(x => x.name && x.pop > 0));
+    if (!a.reef) assert.ok(a.water > 0, `${map.id} has some water`);
+    for (const s of [`${a.realm} realm`, a.biome, a.region]) if (tr(s, 'es') === s && a.region !== 'Chinandega, Nicaragua') untranslated.add(s);
+  }
+  assert.deepEqual([...untranslated], []);
+});
+
+check('Red List status is a label only: nothing in the sim reads it (0001)', () => {
+  const dir = new URL('../js/sim/', import.meta.url);
+  for (const f of readdirSync(dir)) assert.ok(!/\biucn\b|redList/.test(readFileSync(new URL(f, dir), 'utf8')), `js/sim/${f} reads the Red List status`);
 });
 
 console.log(`\n${checks} checks passed`);

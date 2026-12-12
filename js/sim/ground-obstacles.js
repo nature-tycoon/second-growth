@@ -156,26 +156,43 @@ function cachedDeadwood(w, x, y, i) {
   return c.xyr;
 }
 
-// Whose way wood is in: walkers on the ground. Not fliers, swimmers, climbers or any primate.
+// Whose way wood is in: walkers on the ground. Not fliers, swimmers or climbers, and no primate
+// but one crossing the ground to the next tree (0041: a.gapTo), which walks as a ground animal
+// there. Macaques foraging on the ground are still left alone (0023).
 export function groundWalker(def, a) {
-  return !def.reef && (a.move === 'ground' || a.move === 'semi') && !isPrimate(def) && !a.leaving && !a.flying && !(a.alt > 0.05);
+  return !def.reef && (a.move === 'ground' || a.move === 'semi') && (!isPrimate(def) || def.move === 'tree' && a.gapTo != null) && !a.leaving && !a.flying && !(a.alt > 0.05);
 }
+// Farm structures (barns, houses, the tractor, the visitor center, a parking lot: w.struct) and a
+// viewing blind are boxes no walker's body enters. Route finding already keeps its centre off their
+// tiles (passable); this keeps the length of its body and its antlers off them too, as for wood.
+// The box is the footprint (buildings are drawn inside it, roofs to its edge); a blind's is its roof.
+const BLIND_HALF = 0.43;
 
 // The wood near (x, y) that this animal must keep clear of: circles (trunks, snags) and capsules
 // (logs), each with how near its axis the animal's centre may come. Reused buffer, fixed shape.
 const near = [];
 let count = 0;
-function gather(w, a, def, x, y, body) {
+// (wood: false, only the structures: a walker squeezing through a cramped stand still keeps out of buildings)
+function gather(w, a, def, x, y, body, wood = true) {
   count = 0;
   if (w.catalog.definition.look.underwater) return 0;
   const big = def.tramples, small = body < LOG_SMALL * 0.38;
-  const x0 = Math.floor(x), y0 = Math.floor(y);
+  // (a climber crossing the ground, 0041, walks from the trunk it came down to the one it climbs:
+  // neither is in its way, or it slid off the first with a jump and was turned off the second)
+  const x0 = Math.floor(x), y0 = Math.floor(y), gap = a.gapTo ?? -1, down = gap >= 0 ? a.downAt ?? -1 : -1;
   for (let yy = y0 - 1; yy <= y0 + 1; yy++) for (let xx = x0 - 1; xx <= x0 + 1; xx++) {
     if (!w.inb(xx, yy)) continue;
-    const i = w.idx(xx, yy);
-    if (isWater(w.terrain[i])) continue; // (mangrove roots and floating logs: the swimmers' business)
+    const i = w.idx(xx, yy), k = w.struct[i];
+    if (k >= 0) {
+      const s = w.structures[k];
+      // (one box per building, however many of its tiles are near: a 4x3 barn fills most of the 3x3)
+      if (s && !hasBox(k)) { box(s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2, body, -1 - k); }
+      continue;
+    }
+    if (w.feature[i] === F.BLIND) { box(xx + 0.5, yy + 0.5, BLIND_HALF, BLIND_HALF, body, i); continue; }
+    if (!wood || isWater(w.terrain[i])) continue; // (mangrove roots and floating logs: the swimmers' business)
     const tid = w.tree[i];
-    if (tid && !(big && w.treeG[i] < SAPLING)) {
+    if (tid && !(big && w.treeG[i] < SAPLING) && i !== gap && i !== down) {
       const c = cachedTrunk(w, xx, yy, i).xyr, r = c[i * 3 + 2];
       // (the cap keeps a way between thin trunks in a dense stand; beside a thick one, a baobab, it
       // still keeps half the body clear, or a grazer feeding there stood half inside it: decision 0037)
@@ -190,18 +207,32 @@ function gather(w, a, def, x, y, body) {
   }
   return count;
 }
-function push(cx, cy, hx, hy, r, keep, i) {
-  const o = near[count] ||= { cx: 0, cy: 0, hx: 0, hy: 0, r: 0, keep: 0, i: 0 };
-  o.cx = cx; o.cy = cy; o.hx = hx; o.hy = hy; o.r = r; o.keep = keep; o.i = i; count++;
+// kind: 0 a trunk or snag (a circle), 1 a log (a capsule along hx, hy), 2 a structure (a box of half sizes hx, hy)
+function push(cx, cy, hx, hy, r, keep, i, kind = hx || hy ? 1 : 0) {
+  const o = near[count] ||= { cx: 0, cy: 0, hx: 0, hy: 0, r: 0, keep: 0, i: 0, kind: 0 };
+  o.cx = cx; o.cy = cy; o.hx = hx; o.hy = hy; o.r = r; o.keep = keep; o.i = i; o.kind = kind; count++;
 }
-// Closest point on an obstacle's axis to (x, y).
+// (keep: half the body and a little, for the drawn body turning a beat behind its heading round a corner)
+const BOX_SLACK = 0.03;
+const box = (cx, cy, hx, hy, body, i) => push(cx, cy, hx, hy, 0, body + BOX_SLACK, i, 2);
+function hasBox(k) { for (let n = 0; n < count; n++) if (near[n].i === -1 - k) return true; return false; }
+// Closest point on an obstacle's axis (a box: its outline) to (x, y). Inside a box: the nearest
+// point of its outline, and boxInside says so.
+let boxInside = false;
 function closest(o, x, y) {
+  if (o.kind === 2) {
+    const dx = x - o.cx, dy = y - o.cy, ex = o.hx - Math.abs(dx), ey = o.hy - Math.abs(dy);
+    boxInside = ex > 0 && ey > 0;
+    if (!boxInside) return [o.cx + clamp(dx, -o.hx, o.hx), o.cy + clamp(dy, -o.hy, o.hy)];
+    return ex < ey ? [o.cx + (dx < 0 ? -o.hx : o.hx), y] : [x, o.cy + (dy < 0 ? -o.hy : o.hy)];
+  }
   if (!o.hx && !o.hy) return [o.cx, o.cy];
   const L2 = o.hx * o.hx + o.hy * o.hy, t = clamp(((x - o.cx) * o.hx + (y - o.cy) * o.hy) / L2, -1, 1);
   return [o.cx + o.hx * t, o.cy + o.hy * t];
 }
 const bodyOf = (w, a) => animalRadius(a, w.catalog) * 0.38; // (half the body's width: animalRadius runs along its length; this world's catalog, not whichever map is active)
-const active = (a, def) => groundWalker(def, a) && !(a.squeeze > 0);
+// (squeezing through a cramped stand, wood doesn't block it for a while; structures always do)
+const wood = a => !(a.squeeze > 0);
 // The body seen from above (0025): a capsule along the way it faces, from rump to chest, half its
 // width round that line, and an antlered male's rack a disc at the head. A walker is long, so a
 // round keep-out the width of its body let it turn its head or rump into a trunk (an elk's
@@ -219,7 +250,8 @@ function shape(w, a, def, heading = a.heading ?? 0) {
 const out = { depth: 0, nx: 0, ny: 0 };
 function intrusion(o, x, y, b) {
   out.depth = 0;
-  if (o.hx || o.hy) { // (a log)
+  if (o.kind === 2) return boxIntrusion(o, x, y, b);
+  if (o.kind === 1) { // (a log)
     const [px, py] = closest(o, x, y), d = Math.hypot(x - px, y - py);
     if (d < o.keep) set(o.keep - d, x - px, y - py, d);
     return out;
@@ -234,6 +266,34 @@ function intrusion(o, x, y, b) {
   }
   return out;
 }
+// The body's line against a box: the point of the line nearest the box (alternating between the two,
+// both convex, which settles in a few passes), and out along the way from the box's outline to it
+// (from inside, out through the nearer side). The rack is a point at the head, as for a trunk.
+function boxIntrusion(o, x, y, b) {
+  let t = clamp((o.cx - x) * b.ux + (o.cy - y) * b.uy, -b.reach, b.reach), px = x, py = y, qx = 0, qy = 0;
+  for (let pass = 0; pass < 3; pass++) {
+    px = x + b.ux * t; py = y + b.uy * t;
+    [qx, qy] = closest(o, px, py);
+    if (boxInside) break;
+    const t2 = clamp((qx - x) * b.ux + (qy - y) * b.uy, -b.reach, b.reach);
+    if (Math.abs(t2 - t) < 1e-4) break;
+    t = t2;
+  }
+  boxDepth(qx, qy, px, py, o.keep);
+  if (b.rack) {
+    const hx = x + b.ux * (b.reach + b.half), hy = y + b.uy * (b.reach + b.half), depth = out.depth, nx = out.nx, ny = out.ny;
+    [qx, qy] = closest(o, hx, hy);
+    boxDepth(qx, qy, hx, hy, b.rack);
+    if (out.depth < depth) { out.depth = depth; out.nx = nx; out.ny = ny; }
+  }
+  return out;
+}
+function boxDepth(qx, qy, px, py, keep) {
+  const d = Math.hypot(px - qx, py - qy);
+  out.depth = 0;
+  if (boxInside) { out.depth = keep + d; out.nx = d > 1e-6 ? (qx - px) / d : 0; out.ny = d > 1e-6 ? (qy - py) / d : 0; }
+  else if (d < keep) set(keep - d, px - qx, py - qy, d);
+}
 function set(depth, dx, dy, d) {
   out.depth = depth;
   if (d > 1e-4) { out.nx = dx / d; out.ny = dy / d; } else { out.nx = 0; out.ny = 0; }
@@ -242,13 +302,19 @@ function set(depth, dx, dy, d) {
 // A point to walk to that isn't inside a trunk: a rest spot or waypoint chosen by tile is moved
 // out to the trunk's edge, so the walker can arrive instead of pressing on it.
 export function clearSpot(w, a, def, x, y) {
-  if ((x - a.x) ** 2 + (y - a.y) ** 2 > 2.25 || !active(a, def)) return [x, y]; // (only matters on arrival)
-  const reach = shape(w, a, def).reach, n = gather(w, a, def, x, y, body.half);
+  if ((x - a.x) ** 2 + (y - a.y) ** 2 > 2.25 || !groundWalker(def, a)) return [x, y]; // (only matters on arrival)
+  const reach = shape(w, a, def).reach, n = gather(w, a, def, x, y, body.half, wood(a));
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < n; k++) {
     // (it will stand there facing who knows which way: room for its length too, short of the
     // gap between two trunks, so a spot in a dense stand still exists)
-    const o = near[k], [px, py] = closest(o, x, y), d = Math.hypot(x - px, y - py);
-    const keep = o.hx || o.hy ? o.keep : Math.max(o.keep, Math.min(o.keep + reach, 0.27));
+    const o = near[k], [px, py] = closest(o, x, y), inside = o.kind === 2 && boxInside, d = Math.hypot(x - px, y - py);
+    if (inside) { // (on a blind or a building: out past its nearer side)
+      const nx = px + (px - x) / (d || 1) * (keep0(o, reach) + 0.01), ny = py + (py - y) / (d || 1) * (keep0(o, reach) + 0.01);
+      if (d > 1e-6 && standable(w, a, nx, ny, x, y)) { x = nx; y = ny; }
+      continue;
+    }
+    // (beside a building: room for its whole length, short of half a tile, so a lane one tile wide between two still has a spot)
+    const keep = keep0(o, reach);
     if (d >= keep) continue;
     const [ux, uy] = d > 1e-4 ? [(x - px) / d, (y - py) / d] : [Math.cos(a.id || 0), Math.sin(a.id || 0)];
     const nx = px + ux * (keep + 0.01), ny = py + uy * (keep + 0.01);
@@ -256,6 +322,8 @@ export function clearSpot(w, a, def, x, y) {
   }
   return [x, y];
 }
+
+const keep0 = (o, reach) => o.kind === 1 ? o.keep : o.kind === 2 ? Math.max(o.keep, Math.min(o.keep + reach, 0.45)) : Math.max(o.keep, Math.min(o.keep + reach, 0.27));
 
 // Turn a heading aside of any wood ahead within reach: if it points into the cone a trunk (with
 // the walker's half-width) fills, swing it to that cone's edge, and on round the next one if that
@@ -267,8 +335,8 @@ export function clearSpot(w, a, def, x, y) {
 const SWITCH = 0.35; // (radians the other way round must save before a walker changes sides)
 const EASE = 0.1; // (radians a step a dodge eases off by)
 export function steerAround(w, a, def, heading, reach) {
-  if (!active(a, def)) { a.dodge = 0; a.dodgeOff = 0; return heading; }
-  const n = gather(w, a, def, a.x + Math.cos(heading) * reach * 0.5, a.y + Math.sin(heading) * reach * 0.5, bodyOf(w, a));
+  if (!groundWalker(def, a)) { a.dodge = 0; a.dodgeOff = 0; return heading; }
+  const n = gather(w, a, def, a.x + Math.cos(heading) * reach * 0.5, a.y + Math.sin(heading) * reach * 0.5, bodyOf(w, a), wood(a));
   let side = 0, out = heading;
   const left = n ? sweep(a, heading, reach, n, 1) : heading;
   if (left !== heading) {
@@ -312,11 +380,12 @@ function sweep(a, heading, reach, n, side) {
 export function resolveStep(wl, a, def, fromX, fromY) {
   const w = wl.game.world;
   const moved = Math.hypot(a.x - fromX, a.y - fromY);
-  if (a.squeeze > 0) { a.squeeze -= moved; if (def.tramples) trample(w, a, def); return; }
+  const solid = wood(a); // (squeezing through: only structures push it out, and none of it counts as ground lost)
+  if (!solid) { a.squeeze -= moved; if (def.tramples) trample(w, a, def); }
   if (!groundWalker(def, a)) return;
-  if (def.tramples) trample(w, a, def);
-  const b = shape(w, a, def), n = gather(w, a, def, a.x, a.y, b.half);
-  if (!n) { a.woodLost = 0; return; }
+  if (solid && def.tramples) trample(w, a, def);
+  const b = shape(w, a, def), n = gather(w, a, def, a.x, a.y, b.half, solid);
+  if (!n) { if (solid) a.woodLost = 0; return; }
   let x = a.x, y = a.y, hit = false;
   for (let pass = 0; pass < 3; pass++) for (let k = 0; k < n; k++) {
     const o = intrusion(near[k], x, y, b);
@@ -326,8 +395,9 @@ export function resolveStep(wl, a, def, fromX, fromY) {
     if (!ux && !uy) { const s = a.id & 1 ? 1 : -1, mx = a.x - fromX, my = a.y - fromY, m = Math.hypot(mx, my) || 1; ux = -my / m * s; uy = mx / m * s; }
     x += ux * o.depth; y += uy * o.depth;
   }
-  if (!hit) { a.woodLost = Math.max(0, (a.woodLost || 0) - moved); return; }
+  if (!hit) { if (solid) a.woodLost = Math.max(0, (a.woodLost || 0) - moved); return; }
   if (!standable(w, a, x, y, a.x, a.y)) return;
+  if (!solid) { a.x = x; a.y = y; return; }
   const kept = Math.max(0, (x - fromX) * (a.x - fromX) + (y - fromY) * (a.y - fromY)) / (moved || 1);
   a.x = x; a.y = y;
   a.woodLost = (a.woodLost || 0) + Math.max(0, moved - kept);
@@ -360,20 +430,28 @@ function trample(w, a, def) {
 
 // Is (x, y) inside wood this animal keeps clear of? (for spacing's shoves)
 export function inWood(w, a, def, x, y, heading) {
-  if (!active(a, def)) return false;
-  const b = shape(w, a, def, heading), n = gather(w, a, def, x, y, b.half);
+  if (!groundWalker(def, a)) return false;
+  const b = shape(w, a, def, heading), n = gather(w, a, def, x, y, b.half, wood(a));
   for (let k = 0; k < n; k++) if (intrusion(near[k], x, y, b).depth > 0.002) return true;
+  return false;
+}
+
+// Is the body standing at (x, y) inside a structure's footprint or a blind? (the motion sweep, checks)
+export function inStructure(w, a, def, x, y, heading) {
+  if (!groundWalker(def, a)) return false;
+  const b = shape(w, a, def, heading), n = gather(w, a, def, x, y, b.half, false);
+  for (let k = 0; k < n; k++) if (intrusion(near[k], x, y, b).depth > 0.005) return true;
   return false;
 }
 
 // Standing still, turning on the spot (to drink, to face a rival or a neighbour) can swing a long
 // body into a trunk: slide it back out, as a step would (0025). Not counted as ground lost.
 export function settleBody(wl, a, def) {
-  if (!active(a, def)) return;
+  if (!groundWalker(def, a)) return;
   // (nothing has moved or turned it since it was last settled: nothing to do)
   const key = a.x * 7919 + a.y * 104729 + (a.heading || 0);
   if (a.settleKey === key) return;
-  const w = wl.game.world, b = shape(w, a, def), n = gather(w, a, def, a.x, a.y, b.half);
+  const w = wl.game.world, b = shape(w, a, def), n = gather(w, a, def, a.x, a.y, b.half, wood(a));
   if (!n) { a.settleKey = key; return; }
   // (its body line running right through a trunk's centre, facing it square on as a coati rooting
   // at a tree's foot does, there is no way out from the centre: sideways off its own line, as

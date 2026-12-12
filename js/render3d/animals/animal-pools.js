@@ -34,6 +34,9 @@ class SpeciesMesh {
       const attribute = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
       attribute.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute(name, attribute); return attribute;
     }) : null;
+    // (ears by mood, ear-mood.js: back, turn, swivel; only a model with movable ears has them)
+    this.ears = this.motion.ears ? new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3) : null;
+    if (this.ears) { this.ears.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('aEar', this.ears); }
     this.mesh = new THREE.InstancedMesh(this.geo, this.mat, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
@@ -143,7 +146,8 @@ export class Fauna {
   // model whatever its size (the selected or followed animal). remains, for a kill:
   // { strip, wither, dry } (see carcassDecay in render3d/carcass-decay.js): its flesh drawn back onto
   // its bones, and its coat dulled as it dries.
-  add(def, x, y, z, yaw, scale, phase, gait, fly, graze, pitch = 0, roll = 0, grips = null, detail = false, remains = null) {
+  // ear: [back, turn, swivel] (ear-mood.js), or null for ears at rest.
+  add(def, x, y, z, yaw, scale, phase, gait, fly, graze, pitch = 0, roll = 0, grips = null, detail = false, remains = null, ear = null) {
     const near = this.pool(def);
     const e = this.eye, ppu = e ? e.scale / Math.max(0.05, Math.hypot(x - e.x, y - e.y, z - e.z)) : this.pixelsPerUnit;
     const pixels = near.motion.len * scale * ppu;
@@ -152,10 +156,11 @@ export class Fauna {
     if (p.count >= p.cap) {
       // carry over what this frame has already written, then grow
       const oldM = p.mesh.instanceMatrix.array.slice(0, p.count * 16), oldA = p.anim.array.slice(0, p.count * 4), n = p.count;
-      const oldGrips = p.grips?.map(a => a.array.slice(0, n * 4));
+      const oldGrips = p.grips?.map(a => a.array.slice(0, n * 4)), oldEars = p.ears?.array.slice(0, n * 3);
       p.grow(p.cap * 2);
       p.mesh.instanceMatrix.array.set(oldM); p.anim.array.set(oldA); p.count = n;
       oldGrips?.forEach((a, i) => p.grips[i].array.set(a));
+      if (oldEars) p.ears.array.set(oldEars);
     }
     const k = p.count++;
     if (detail) this.tracked.push({ pool: p, k });
@@ -166,6 +171,7 @@ export class Fauna {
     p.mesh.setMatrixAt(k, this.m);
     const a = p.anim.array;
     a[k * 4] = remains ? carcassPhase(remains) : phase; a[k * 4 + 1] = gait; a[k * 4 + 2] = fly; a[k * 4 + 3] = grips ? Math.min(-1, graze) : graze; // (on a branch -1 says gripping; a howler's roar rides below it: howler-roar.js)
+    if (p.ears) { const e = p.ears.array; e[k * 3] = ear ? ear[0] : 0; e[k * 3 + 1] = ear ? ear[1] : 0; e[k * 3 + 2] = ear ? ear[2] : 0; }
     if (p.grips) {
       // Four xyz offsets occupy three attributes, staying within WebGL's
       // minimum attribute budget. Primates do not use the grazing slot.
@@ -183,6 +189,7 @@ export class Fauna {
         p.anim.clearUpdateRanges(); p.anim.addUpdateRange(0, p.count * 4);
         p.mesh.instanceMatrix.needsUpdate = true; p.anim.needsUpdate = true;
         p.grips?.forEach(a => { a.clearUpdateRanges(); a.addUpdateRange(0, p.count * 4); a.needsUpdate = true; });
+        if (p.ears) { p.ears.clearUpdateRanges(); p.ears.addUpdateRange(0, p.count * 3); p.ears.needsUpdate = true; }
       }
     }
   }

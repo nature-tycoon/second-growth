@@ -1,7 +1,7 @@
 // Species used only for passage when the map has no resident definition. They
 // stay outside ANIMALS, preserving save indices and the resident food web.
 const bird = (key, name, sci, sprite, desc, extra) => ({ key, name, sci, sprite, desc,
-  move: 'fly', group: 'Passing birds', mature: 1, speed: 8, shy: 0.2, ...extra });
+  move: 'fly', group: 'Passing birds', mature: 1, speed: 8, shy: 0.2, iucn: 'LC', ...extra }); // all six are Least concern
 export const PASSAGE_SPECIES = {
   canada_goose: bird('canada_goose', 'Canada goose', 'Branta canadensis',
     { kind: 'duck', goose: true, size: 25, color: '#807668', breast: '#d3cbbb', head: '#242421', bill: '#242421', tail: '#30302a', beat: 0.55 },

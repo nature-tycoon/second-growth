@@ -99,6 +99,7 @@ function rabbit(m, s) {
   for (const side of [1, -1]) {
     m.ell([5.05, 7.75, side * 1.5], [0.55, 0.58, 0.3], '#15110e', { ...hd, lo: true, gloss: 2 });
     m.ell([5.25, 7.95, side * 1.68], [0.14, 0.14, 0.08], '#ffffff', { ...hd, lo: true });
+    m.eyeSpot = [5.05, 7.75, 1.5]; // (its eye: a kill's skull, and the neck dip's face, neck-dip.js)
     // leaf-shaped ears laid back, darker at the tips
     pinnaAt(m, [3.4, 10.0, side * 0.95], [0.36, 2.45, 0.85], [side * -0.18, 0, 0.55], shade(s.color, 0.05), { ...hd, shape: 'leaf', cup: 0.45, tip: shade(s.color, -0.3), tipAt: 0.85 });
   }
@@ -135,6 +136,7 @@ function hare(m, s) {
     m.ell([5.25, 7.85 + L, side * 1.38], [0.78, 0.74, 0.3], shade(s.belly, -0.05), { ...hd, lo: true });
     m.ell([5.3, 7.88 + L, side * 1.5], [0.6, 0.58, 0.28], '#c08a32', { ...hd, lo: true, gloss: 2 });
     m.ell([5.38, 7.9 + L, side * 1.64], [0.32, 0.36, 0.16], '#120e0c', { ...hd, lo: true, gloss: 2 });
+    m.eyeSpot = [5.3, 7.88 + L, 1.5]; // (its eye: a kill's skull, and the neck dip's face, neck-dip.js)
     // ears far longer than the head, held up and back, the tips black
     // (pinnaAt takes the ear's middle: placed from its root on top of the skull, sunk a little into
     // it, so the long ear can't reach down through the head)

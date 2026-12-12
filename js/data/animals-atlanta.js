@@ -15,7 +15,7 @@ export default function buildAtlantaAnimals(def) {
   // ------------------------------------------------------------------ Pollinators
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.6, RIPARIAN: 0.5, MARSH: 0.5, YOUNG_FOREST: 0.2, FARM: 0.05, DEVELOPED: 0.05 });
-    def({ key: 'monarch', quick: true, name: 'Monarch butterfly', sci: 'Danaus plexippus', group: 'Pollinators', move: 'fly',
+    def({ key: 'monarch', quick: true, name: 'Monarch butterfly', sci: 'Danaus plexippus', iucn: 'LC', group: 'Pollinators', move: 'fly',
       speed: 1.2, hr: 1.4, max: 30, groupSize: [2, 3], sources: ['S', 'W', 'N', 'E'], mig: 0.9, breed: [2, 3, 4, 5], litter: [1, 3], life: 0.6, mature: 0.08,
       season: [1, 2, 3, 4, 5, 6, 7],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.15 + W.nectar[i] * 1.6),
@@ -26,7 +26,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, RIPARIAN: 0.9, YOUNG_FOREST: 0.5, MATURE_FOREST: 0.3, MARSH: 0.5, FARM: 0.05, DEVELOPED: 0.05 });
-    def({ key: 'swallowtail', quick: true, name: 'Eastern tiger swallowtail', sci: 'Papilio glaucus', group: 'Pollinators', move: 'fly',
+    def({ key: 'swallowtail', quick: true, name: 'Eastern tiger swallowtail', sci: 'Papilio glaucus', iucn: 'LC', group: 'Pollinators', move: 'fly',
       speed: 1.3, hr: 2, max: 20, groupSize: [1, 2], sources: ['N', 'S', 'E', 'W'], mig: 0.8, breed: [1, 3, 5], litter: [1, 3], life: 0.6, mature: 0.1,
       season: [0, 1, 2, 3, 4, 5, 6, 7],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.2 + W.nectar[i] * 1.5),
@@ -37,7 +37,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.7, RIPARIAN: 0.6, MARSH: 0.4, YOUNG_FOREST: 0.35, FARM: 0.04, DEVELOPED: 0.04 });
-    def({ key: 'bumblebee', quick: true, name: 'Common eastern bumblebee', sci: 'Bombus impatiens', group: 'Pollinators', move: 'fly',
+    def({ key: 'bumblebee', quick: true, name: 'Common eastern bumblebee', sci: 'Bombus impatiens', iucn: 'LC', group: 'Pollinators', move: 'fly',
       speed: 1.4, hr: 1.2, max: 36, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.9, breed: [1, 2, 3], litter: [2, 4], life: 0.5, mature: 0.08,
       season: [0, 1, 2, 3, 4, 5, 6, 7, 8],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.1 + W.nectar[i] * 1.8),
@@ -51,7 +51,7 @@ export default function buildAtlantaAnimals(def) {
   // ------------------------------------------------------------------ Birds
   {
     const w = habW({ MEADOW: 0.8, SHRUB: 1, RIPARIAN: 0.9, YOUNG_FOREST: 0.6, MARSH: 0.5, FARM: 0.03, DEVELOPED: 0.08 });
-    def({ key: 'hummingbird', quick: true, name: 'Ruby-throated hummingbird', sci: 'Archilochus colubris', group: 'Birds', move: 'fly',
+    def({ key: 'hummingbird', quick: true, name: 'Ruby-throated hummingbird', sci: 'Archilochus colubris', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 5, max: 10, sources: ['S', 'W'], mig: 0.7, breed: [2, 3], litter: [1, 2], life: 4, season: [0, 1, 2, 3, 4, 5, 6],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, 0.1 + W.nectar[i] * 1.5),
       req: g => Math.min(1, 0.3 + stat(g, 'nativeBloom') / 20),
@@ -62,7 +62,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, RIPARIAN: 1, MATURE_FOREST: 0.6, MEADOW: 0.45, INVASIVE: 0.35, DEVELOPED: 0.12, FARM: 0.05 });
-    def({ key: 'cardinal', name: 'Northern cardinal', sci: 'Cardinalis cardinalis', group: 'Birds', move: 'fly',
+    def({ key: 'cardinal', name: 'Northern cardinal', sci: 'Cardinalis cardinalis', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 10, max: 18, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3, 4], litter: [2, 3], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.4),
       sprite: { kind: 'songbird', billShape: 'cone', posture: 0.45, headR: 0.2, tailLength: 0.6, tailGraduation: 0.1, size: 12, color: '#a88b6a', breast: '#c8ac88', head: '#b89a78', crest: 'peak', flight: '#a64a42', tail: '#b45648', bill: '#e87832', face: '#5a4438', mask: true,
@@ -72,7 +72,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, RIPARIAN: 1, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.6, INVASIVE: 0.3, MEADOW: 0.3, DEVELOPED: 0.05 });
-    def({ key: 'wren', name: 'Carolina wren', sci: 'Thryothorus ludovicianus', group: 'Birds', move: 'fly',
+    def({ key: 'wren', name: 'Carolina wren', sci: 'Thryothorus ludovicianus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 8, max: 14, sources: ['N', 'E', 'S', 'W'], mig: 0.4, breed: [1, 2, 3], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 1, 0.3) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
       sprite: { kind: 'songbird', billShape: 'needle', beak: 0.19, billDroop: 0.08, posture: 0.3, legH: 0.2, headR: 0.18, bodyR: [0.35, 0.26, 0.24], size: 9, color: '#9a6a3a', breast: '#e0b67a', head: '#9a6a3a', cocked: true },
@@ -81,7 +81,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.5, YOUNG_FOREST: 0.35, FARM: 0.12, RIPARIAN: 0.4 });
-    def({ key: 'bluebird', nestHole: true, name: 'Eastern bluebird', sci: 'Sialia sialis', group: 'Birds', move: 'fly',
+    def({ key: 'bluebird', nestHole: true, name: 'Eastern bluebird', sci: 'Sialia sialis', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.6, hr: 14, max: 12, sources: ['N', 'E', 'W'], mig: 0.4, breed: [1, 2, 3], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * (W.distNest[i] <= 6 ? 1 : 0.2) * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
       sprite: { kind: 'songbird', billShape: 'thrush', beak: 0.11, posture: 0.55, legH: 0.16, headR: 0.2, bodyR: [0.37, 0.26, 0.24], span: 0.72, tailLength: 0.36, size: 11, color: '#3a6ac8', breast: '#d8783a', head: '#3a6ac8' },
@@ -90,7 +90,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.6, RIPARIAN: 0.6, YOUNG_FOREST: 0.3, FARM: 0.04 });
-    def({ key: 'goldfinch', name: 'American goldfinch', sci: 'Spinus tristis', group: 'Birds', move: 'fly',
+    def({ key: 'goldfinch', name: 'American goldfinch', sci: 'Spinus tristis', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.6, hr: 10, max: 16, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [4, 5], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, (g.meadowTiles || 0) / 70),
@@ -102,7 +102,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.8, SHRUB: 0.4, DEVELOPED: 0.05 });
-    def({ key: 'chickadee', nestHole: true, name: 'Carolina chickadee', sci: 'Poecile carolinensis', group: 'Birds', move: 'fly',
+    def({ key: 'chickadee', nestHole: true, name: 'Carolina chickadee', sci: 'Poecile carolinensis', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.4, hr: 12, max: 14, sources: ['N', 'E', 'S'], mig: 0.4, breed: [1, 2], litter: [3, 5], life: 3,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * Math.min(1, W.insects[i] * 1.4)),
       // one brood of chickadees needs 6,000 to 9,000 caterpillars: that means native trees, mostly oaks
@@ -113,7 +113,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.6, RIPARIAN: 0.7 });
-    def({ key: 'woodpecker', name: 'Pileated woodpecker', sci: 'Dryocopus pileatus', group: 'Birds', move: 'fly',
+    def({ key: 'woodpecker', name: 'Pileated woodpecker', sci: 'Dryocopus pileatus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.6, hr: 60, max: 3, sources: ['N', 'S'], mig: 0.3, breed: [1], litter: [1, 3], life: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distSnag[i], 8, 0.4),
       req: g => Math.min(1, (g.forestTiles || 0) / 70),
@@ -123,7 +123,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 1, MARSH: 0.4 });
-    def({ key: 'owl', name: 'Barred owl', sci: 'Strix varia', group: 'Birds', move: 'fly', carries: ['chipmunk', 'toad', 'peeper'],
+    def({ key: 'owl', name: 'Barred owl', sci: 'Strix varia', iucn: 'LC', group: 'Birds', move: 'fly', carries: ['chipmunk', 'toad', 'peeper'],
       speed: 2.4, hr: 90, max: 2, sources: ['S', 'N'], mig: 0.25, breed: [0], litter: [1, 3], life: 12,
       prey: ['chipmunk', 'toad', 'peeper'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * net(W, i, 60),
@@ -134,7 +134,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, MATURE_FOREST: 0.9, YOUNG_FOREST: 0.7, MARSH: 0.6, MEADOW: 0.3 });
-    def({ key: 'hawk', name: 'Red-shouldered hawk', sci: 'Buteo lineatus', group: 'Birds', move: 'fly', carries: ['chipmunk', 'toad', 'anole'], soar: true,
+    def({ key: 'hawk', name: 'Red-shouldered hawk', sci: 'Buteo lineatus', iucn: 'LC', group: 'Birds', move: 'fly', carries: ['chipmunk', 'toad', 'anole'], soar: true,
       speed: 3, hr: 120, max: 2, sources: ['S', 'N'], mig: 0.3, breed: [1], litter: [1, 3], life: 10,
       prey: ['chipmunk', 'toad', 'ratsnake', 'anole'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.4),
@@ -144,7 +144,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 1, RIVER: 0.6, CREEK: 0.7, RIPARIAN: 0.3 });
-    def({ key: 'heron', name: 'Great blue heron', sci: 'Ardea herodias', group: 'Birds', move: 'fly',
+    def({ key: 'heron', name: 'Great blue heron', sci: 'Ardea herodias', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.2, hr: 60, max: 3, sources: ['S'], mig: 0.3, breed: [], life: 15,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]),
       req: g => Math.min(1, (g.fishIndex || 0) / 6),
@@ -154,7 +154,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.9, RIVER: 0.5, CREEK: 0.6, RIPARIAN: 0.5 });
-    def({ key: 'woodduck', nestHole: true, name: 'Wood duck', sci: 'Aix sponsa', group: 'Birds', move: 'fly',
+    def({ key: 'woodduck', nestHole: true, name: 'Wood duck', sci: 'Aix sponsa', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.4, hr: 30, max: 6, sources: ['S'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 3, 0.3),
       req: g => Math.min(1, ((g.snagCount || 0) * 2 + (g.nestboxCount || 0) * 4) / 8),
@@ -168,7 +168,7 @@ export default function buildAtlantaAnimals(def) {
   {
     // squirrels travel through the treetops (move: 'tree'), leaping a gap of up to about 3 m between
     // crowns and coming down to run over a wider one (crownLeap: canopy-links.js)
-    def({ key: 'graysquirrel', name: 'Eastern gray squirrel', sci: 'Sciurus carolinensis', group: 'Mammals', move: 'tree',
+    def({ key: 'graysquirrel', name: 'Eastern gray squirrel', sci: 'Sciurus carolinensis', iucn: 'LC', group: 'Mammals', move: 'tree',
       speed: 1.4, hr: 10, max: 24, sources: ['N', 'E', 'W', 'S'], mig: 0.4, breed: [0, 5], litter: [2, 3], life: 5, mature: 0.6,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? 0.4 + 0.6 * net(W, i, 20) : 0),
       sprite: { kind: 'squirrel', len: 16, color: '#8a8a86', belly: '#e2ddd2', show: 1.35 },
@@ -176,7 +176,7 @@ export default function buildAtlantaAnimals(def) {
       hint: 'Trees, ideally with crowns that touch. Oaks for acorns.' });
   }
   {
-    def({ key: 'flyingsquirrel', crownLeap: 45, crossesGround: false, groundForage: 0, name: 'Southern flying squirrel', sci: 'Glaucomys volans', group: 'Mammals', move: 'tree',
+    def({ key: 'flyingsquirrel', crownLeap: 45, crossesGround: false, groundForage: 0, name: 'Southern flying squirrel', sci: 'Glaucomys volans', iucn: 'LC', group: 'Mammals', move: 'tree',
       speed: 1.3, hr: 14, max: 14, sources: ['N', 'S'], mig: 0.3, breed: [1, 6], litter: [2, 4], life: 5, mature: 0.6,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? net(W, i, 80) : 0) * near(W.distNest[i], 6, 0.3),
       req: g => Math.min(1, stat(g, 'canopyLargest') / 70),
@@ -186,7 +186,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.8, RIPARIAN: 0.7, MEADOW: 0.3, DEVELOPED: 0.03 });
-    def({ key: 'chipmunk', name: 'Eastern chipmunk', sci: 'Tamias striatus', group: 'Mammals', move: 'ground',
+    def({ key: 'chipmunk', name: 'Eastern chipmunk', sci: 'Tamias striatus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 6, max: 24, sources: ['N', 'E'], mig: 0.35, breed: [1, 5], litter: [3, 5], life: 3, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * (W.distLog[i] <= 3 || W.distRocks[i] <= 3 ? 1 : 0.4),
       sprite: { kind: 'rodent', len: 12, color: '#a8723e', belly: '#ecd8b0', stripes: true },
@@ -195,7 +195,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 1, YOUNG_FOREST: 0.5, RIPARIAN: 0.5, FARM: 0.25, INVASIVE: 0.5, DEVELOPED: 0.02 });
-    def({ key: 'cottontail', kg: 1.2, name: 'Eastern cottontail', sci: 'Sylvilagus floridanus', group: 'Mammals', move: 'ground',
+    def({ key: 'cottontail', kg: 1.2, name: 'Eastern cottontail', sci: 'Sylvilagus floridanus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 14, max: 22, sources: ['W', 'E', 'N'], mig: 0.4, breed: [0, 1, 2, 3, 4, 5], litter: [2, 4], life: 3, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3),
       sprite: { kind: 'rabbit', len: 18, color: '#8a7050', belly: '#d8ccb4', show: 1.4 },
@@ -204,7 +204,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, YOUNG_FOREST: 0.9, MATURE_FOREST: 0.8, SHRUB: 0.8, MEADOW: 0.4, DEVELOPED: 0.3, FARM: 0.1, INVASIVE: 0.4 });
-    def({ key: 'opossum', name: 'Virginia opossum', sci: 'Didelphis virginiana', group: 'Mammals', move: 'ground',
+    def({ key: 'opossum', name: 'Virginia opossum', sci: 'Didelphis virginiana', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.9, hr: 30, max: 8, sources: ['N', 'E', 'W', 'S'], mig: 0.4, breed: [0, 3], litter: [3, 6], life: 3,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'raccoon', opossum: true, len: 22, color: '#a8a4a0', belly: '#e8e4de', dark: '#3a3634' },
@@ -213,7 +213,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, MARSH: 0.6, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.6, SHRUB: 0.5, DEVELOPED: 0.3, FARM: 0.05, INVASIVE: 0.4 });
-    def({ key: 'raccoon', name: 'Raccoon', sci: 'Procyon lotor', group: 'Mammals', move: 'ground',
+    def({ key: 'raccoon', name: 'Raccoon', sci: 'Procyon lotor', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 35, max: 8, sources: ['S', 'W', 'E'], mig: 0.4, breed: [2], litter: [2, 4], life: 5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4),
       sprite: { kind: 'raccoon', len: 22, color: '#77716a', belly: '#9c958c', dark: '#2a2622' },
@@ -222,7 +222,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.8, SHRUB: 0.9, RIPARIAN: 0.8, MEADOW: 0.5 });
-    def({ key: 'fox', name: 'Gray fox', sci: 'Urocyon cinereoargenteus', group: 'Mammals', move: 'ground',
+    def({ key: 'fox', name: 'Gray fox', sci: 'Urocyon cinereoargenteus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.8, hr: 140, max: 3, sources: ['N', 'S'], mig: 0.3, breed: [1], litter: [2, 4], life: 7,
       prey: ['cottontail', 'chipmunk'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 3, 0.4),
@@ -233,7 +233,7 @@ export default function buildAtlantaAnimals(def) {
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.8, SHRUB: 1, RIPARIAN: 0.9, MEADOW: 0.7, FARM: 0.1, INVASIVE: 0.3 });
     // antlerYear (cast in January and February, clean by early September)
-    def({ key: 'deer', antlerYear: [102, 49, 8], kg: 60, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'White-tailed deer', sci: 'Odocoileus virginianus', group: 'Mammals', move: 'ground',
+    def({ key: 'deer', antlerYear: [102, 49, 8], kg: 60, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'White-tailed deer', sci: 'Odocoileus virginianus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 50, max: 10, minK: 1.5, groupSize: [1, 3], sources: ['N', 'S'], mig: 0.35, breed: [2, 3], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 4, 0.3) * (0.6 + 0.4 * Math.min(1, W.browse[i])),
       sprite: { kind: 'deer', slender: true, len: 34, h: 16, leg: 16, color: '#9a7250', belly: '#e8dcc4', dark: '#3a2c20',
@@ -244,7 +244,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 1, MEADOW: 0.8, RIPARIAN: 0.9, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.5, DEVELOPED: 0.1, RIVER: 0.5 });
-    def({ key: 'bat', name: 'Big brown bat', sci: 'Eptesicus fuscus', group: 'Mammals', move: 'fly',
+    def({ key: 'bat', name: 'Big brown bat', sci: 'Eptesicus fuscus', iucn: 'LC', group: 'Mammals', move: 'fly',
       speed: 3, hr: 8, max: 20, sources: ['N', 'E', 'S', 'W'], mig: 0.3, breed: [3], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.4),
       req: g => Math.min(1, ((g.snagCount || 0) * 3 + (g.nestboxCount || 0) * 5 + (g.structureCount || 0) * 0.3) / 20),
@@ -256,7 +256,7 @@ export default function buildAtlantaAnimals(def) {
   // ------------------------------------------------------------------ Reptiles & amphibians
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, RIPARIAN: 0.8, MEADOW: 0.6, SHRUB: 0.7 });
-    def({ key: 'boxturtle', name: 'Eastern box turtle', sci: 'Terrapene carolina', group: 'Reptiles & amphibians', move: 'ground',
+    def({ key: 'boxturtle', name: 'Eastern box turtle', sci: 'Terrapene carolina', iucn: 'VU', group: 'Reptiles & amphibians', move: 'ground',
       speed: 0.25, hr: 30, max: 6, sources: ['N', 'S'], mig: 0.04, breed: [3], litter: [1, 3], life: 60, mature: 8,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.berries[i] + W.insects[i])),
       sprite: { kind: 'turtle', size: 11, color: '#4a3a24', dark: '#d8a030' },
@@ -265,7 +265,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.8, MEADOW: 0.6, RIPARIAN: 0.7, DEVELOPED: 0.15, INVASIVE: 0.3 });
-    def({ key: 'anole', name: 'Green anole', sci: 'Anolis carolinensis', group: 'Reptiles & amphibians', move: 'ground',
+    def({ key: 'anole', name: 'Green anole', sci: 'Anolis carolinensis', iucn: 'LC', group: 'Reptiles & amphibians', move: 'ground',
       speed: 0.9, hr: 3, max: 30, sources: ['N', 'E', 'S', 'W'], mig: 0.4, breed: [2, 3, 4], litter: [1, 2], life: 4, mature: 0.4,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
       sprite: { kind: 'monitor', lizard: 'anole', size: 9, color: '#5ab040', belly: '#c8e0a0',
@@ -277,7 +277,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, YOUNG_FOREST: 0.7, RIPARIAN: 0.8, MARSH: 0.6, FARM: 0.1 });
-    def({ key: 'toad', name: 'American toad', sci: 'Anaxyrus americanus', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'toad', name: 'American toad', sci: 'Anaxyrus americanus', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.4, hr: 8, max: 20, sources: ['S', 'N'], mig: 0.3, breed: [0, 1], litter: [3, 5], life: 5, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 12, 0.2) * (0.4 + 0.6 * Math.min(1, W.insects[i] * 1.5)),
       sprite: { kind: 'frog', size: 10, color: '#8a6a44', dark: '#5a4028' },
@@ -286,7 +286,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.8, RIPARIAN: 1, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.5 });
-    def({ key: 'peeper', name: 'Spring peeper', sci: 'Pseudacris crucifer', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'peeper', name: 'Spring peeper', sci: 'Pseudacris crucifer', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.4, hr: 5, max: 24, sources: ['S'], mig: 0.3, breed: [11, 0], litter: [3, 5], life: 3, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 5, 0.15),
       sprite: { kind: 'frog', size: 6, color: '#b08a60', dark: '#6a4a30' },
@@ -295,7 +295,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.8, SHRUB: 0.8, RIPARIAN: 0.8, MEADOW: 0.5, DEVELOPED: 0.05 });
-    def({ key: 'ratsnake', name: 'Gray rat snake', sci: 'Pantherophis spiloides', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'ratsnake', name: 'Gray rat snake', sci: 'Pantherophis spiloides', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.6, hr: 20, max: 6, sources: ['N', 'S', 'E'], mig: 0.25, breed: [3], litter: [3, 6], life: 15, mature: 3,
       prey: ['chipmunk', 'toad'], preyPer: 4,
       suit: (W, i) => w[W.habitat[i]] * (W.distLog[i] <= 4 || W.distRocks[i] <= 4 ? 1 : 0.5),
@@ -307,7 +307,7 @@ export default function buildAtlantaAnimals(def) {
   // ------------------------------------------------------------------ Fish
   {
     const w = habW({ POND: 1, RIVER: 0.6, CREEK: 0.5, MARSH: 0.3 });
-    def({ key: 'bluegill', name: 'Bluegill', sci: 'Lepomis macrochirus', group: 'Fish', move: 'swim',
+    def({ key: 'bluegill', name: 'Bluegill', sci: 'Lepomis macrochirus', iucn: 'LC', group: 'Fish', move: 'swim',
       speed: 1.2, hr: 3, max: 30, minK: 2, sources: ['S'], mig: 0.3, breed: [2, 3, 4], litter: [3, 5], life: 5, mature: 1,
       suit: (W, i) => w[W.habitat[i]] * (0.3 + 0.7 * W.waterQ[i]),
       sprite: { kind: 'fish', size: 9, back: '#3e5a5a', flank: '#7a9a7a', belly: '#e8a040', throat: '#e8902a', deep: 2, short: true, spiny: true, bars: true, ear: '#141c2a', finColor: '#4a6058', show: 1.35 },
@@ -316,7 +316,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ RIVER: 1, POND: 0.7, CREEK: 0.5 });
-    def({ key: 'bass', name: 'Largemouth bass', sci: 'Micropterus salmoides', group: 'Fish', move: 'swim',
+    def({ key: 'bass', name: 'Largemouth bass', sci: 'Micropterus salmoides', iucn: 'LC', group: 'Fish', move: 'swim',
       speed: 1.5, hr: 8, max: 10, minK: 2, sources: ['S'], mig: 0.3, breed: [1, 2], litter: [2, 3], life: 10, mature: 2,
       prey: ['bluegill'], preyPer: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i],
@@ -329,7 +329,7 @@ export default function buildAtlantaAnimals(def) {
   // share the creek and suburban prey base with the animals already here.
   {
     const w = habW({ POND: 1, CREEK: 0.9, RIVER: 0.8, MARSH: 0.5, RIPARIAN: 0.2 });
-    def({ key: 'otter', name: 'North American river otter', sci: 'Lontra canadensis', group: 'Mammals', move: 'semi',
+    def({ key: 'otter', name: 'North American river otter', sci: 'Lontra canadensis', iucn: 'LC', group: 'Mammals', move: 'semi',
       fixedMax: true, strictMax: true, speed: 1.6, hr: 45, max: 2, sources: ['S'], mig: 0.18,
       breed: [1], litter: [1, 2], life: 10, mature: 2,
       prey: ['bluegill', 'bass'], preyPer: 6, // (12 when it counted every fish as its own; it shares them with the bass and herons now: 0037)
@@ -340,7 +340,7 @@ export default function buildAtlantaAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, SHRUB: 0.8, YOUNG_FOREST: 0.6, RIPARIAN: 0.5, MATURE_FOREST: 0.3, FARM: 0.1, DEVELOPED: 0.04 });
-    def({ key: 'coyote', name: 'Coyote', sci: 'Canis latrans', group: 'Mammals', move: 'ground',
+    def({ key: 'coyote', name: 'Coyote', sci: 'Canis latrans', iucn: 'LC', group: 'Mammals', move: 'ground',
       fixedMax: true, strictMax: true, speed: 2, hr: 350, max: 2, sources: ['N', 'E'], mig: 0.15,
       breed: [1], litter: [1, 2], life: 8,
       prey: ['cottontail', 'chipmunk'], preyPer: 12,

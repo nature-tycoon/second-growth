@@ -345,7 +345,15 @@ function pinna(m, base, tip, width, color, o = {}) {
   };
   // (an ear on the head always rides the skull: it turns with the head as one, never left behind by a nod or a dip)
   m.add(g, new THREE.Matrix4(), paint, { part: o.part, pivot: o.pivot, paintGeo: unitG, skull: o.part === P.HEAD ? true : null, ear: true });
+  // (an ear on the head moves by mood, ear-mood.js: its second placement is never used for a head
+  // piece, so aExt carries the ear's root and aExtN its axis root to tip, EAR_FLAG long; the shader
+  // turns the ear about its root before the head's nod or dip carries it, so it still rides the skull)
+  if (o.part === P.HEAD) {
+    const e = m.parts.at(-1), ext = e.attributes.aExt, en = e.attributes.aExtN;
+    for (let i = 0; i < ext.count; i++) { ext.setXYZ(i, base[0], base[1], base[2]); en.setXYZ(i, Y.x * EAR_FLAG, Y.y * EAR_FLAG, Y.z * EAR_FLAG); }
+  }
 }
+const EAR_FLAG = 4; // (aExtN this long marks an ear: animal-material.js earTurn; an ordinary aExtN is a unit normal)
 
 // The same ear placed like an upright oval of radii r turned by rot (how the older hand-placed ears
 // were laid out): r[1] is half its length, and its thinner other radius the way the hollow opens.
@@ -1186,4 +1194,4 @@ function stumpLegs(m, legs, hoof) {
   });
 }
 
-export { Model, P, SKULL_Z, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pillarLeg, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };
+export { Model, P, SKULL_Z, EAR_FLAG, SPH, SPH_HI, SPH_XL, cells, crest, horseFrame, surfacePatch, surfaceStrip, YOUNG_STRIPES, cloudCoat, pixelCoat, col, cyl, ellHi, eyes, felineSpots, flat, grad, hash3, jaguarCoat, locks, loftBody, onProfile, pillarLeg, pinna, pinnaAt, place, quadruped, rumpTail, sculpt, shade, smooth, solid, stumpLegs, tmp, tube, wingShape };

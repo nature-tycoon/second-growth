@@ -1,6 +1,7 @@
 // The website's field guide, read straight from the game's map catalogs: one entry per species
 // (merged where a species lives on several maps), with what the game knows about it.
 // Used by tools/build-field-guide.mjs (the pages) and tools/capture-field-guide.mjs (the portraits).
+import { redListName, wikiUrl } from '../js/data/red-list.js';
 import { BIOME_LIST, mapCatalog } from '../js/biome.js';
 import { FIELD_RECORDINGS, MAP_RECORDINGS } from '../js/audio/recordings.js';
 import { pathToFileURL } from 'node:url';
@@ -52,6 +53,7 @@ export function fieldGuide() {
       // What it hunts, by name (the sim's prey keys on this map), and how it feeds otherwise.
       prey: [...(a.prey || []), ...(a.challengePrey || [])].map(k => catalog.animals.find(o => o?.key === k)?.name).filter(Boolean),
       frugivore: !!a.frugivore, browser: a.browseRate > 0, damBuilder: !!a.damBuilder,
+      redList: redListName(a), wiki: wikiUrl(a), // (js/data/red-list.js: a label and a link, never the sim's)
     });
     for (const p of catalog.plants) if (p) add('plant', p, {
       group: LAYERS[p.layer] || 'Plant', status: p.invasive ? 'invasive' : p.native === false ? 'introduced' : 'native',

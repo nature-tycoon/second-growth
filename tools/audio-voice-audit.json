@@ -24,6 +24,10 @@
       "kingfisher": {
         "recording": "belted-kingfisher",
         "decision": "Field recording"
+      },
+      "dipper": {
+        "recording": "american-dipper",
+        "decision": "Field recording"
       }
     },
     "calls": {
@@ -255,7 +259,7 @@
       },
       "elephant": {
         "recording": "asian-elephant",
-        "decision": "Real Asian elephant trumpet; appropriate species for the Sumatran elephant."
+        "decision": "Real Asian elephant roars and one low rumble (Plotnik & de Waal movie, Thailand); appropriate species for the Sumatran elephant."
       },
       "tiger": {
         "recording": "tiger",

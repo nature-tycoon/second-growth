@@ -1,6 +1,6 @@
 // Species-to-model dispatch, movement metadata and model-space poses.
 import * as THREE from 'three';
-import { Model, P, quadruped, smooth } from './model-core.js';
+import { Model, P, EAR_FLAG, quadruped, smooth } from './model-core.js';
 import { bear, rabbit, squirrel, vole } from './small-mammals.js';
 import { armadillo, capybara, hippo, tapir } from './large-mammals.js';
 import { monkey, orangutan, pangolin, siamang, sloth } from './canopy-mammals.js';
@@ -87,7 +87,7 @@ export function buildSpecies(def, { close = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close ? null : neckDip(def, geo, mo.eye, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge
@@ -124,6 +124,9 @@ export function buildSpecies(def, { close = false } = {}) {
     mo.canopyFeet = [[.4, .98, .02], [.4, .98, -.02], [-.44, .98, .02], [-.44, .98, -.02]].map(p => new THREE.Vector3(...p).multiplyScalar(s.len));
     mo.canopyJoints = [[.18, .56, .12], [.18, .56, -.12], [-.26, .56, .12], [-.26, .56, -.12]].map(p => new THREE.Vector3(...p).multiplyScalar(s.len));
   }
+  // (ears that move by mood, ear-mood.js: any pinna on the head, model-core marks them in aExtN; not on a
+  // canopy climber's grips rig, whose shader already uses every vertex attribute some GPUs allow)
+  if (!mo.canopyFeet) { const en = geo.attributes.aExtN, part = geo.attributes.aPart; for (let i = 0; i < en.count && !mo.ears; i++) if (part.getX(i) === P.HEAD && en.getX(i) ** 2 + en.getY(i) ** 2 + en.getZ(i) ** 2 > EAR_FLAG * EAR_FLAG / 2) mo.ears = true; }
   // A shared anchor for locating, picking and highlighting the visible model,
   // including models that hang below their origin or have an offset body.
   mo.center = geo.boundingBox.getCenter(new THREE.Vector3());

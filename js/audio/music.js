@@ -248,7 +248,7 @@ export class Music {
         const playedFor = duration ?? prominent.duration;
         this.foregroundUntil = t + playedFor + 0.5;
         this.callDue.set(voice, t + wait(prominent.repeat));
-        this.cooldowns.set(voice, t + playedFor + 0.5);
+        this.cooldowns.set(voice, t + Math.max(playedFor + 0.5, prominent.rest ?? 0));
         continue;
       }
       if (t < (this.cooldowns.get(voice) ?? 0) || Math.random() >= 1 - Math.exp(-rate * dt)) continue;

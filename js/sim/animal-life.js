@@ -19,7 +19,7 @@ import { territoryArrive } from './animal-territory.js';
 import { wakeDormant } from './animal-dormancy.js';
 import { drinkEvery } from './home-range.js';
 import { markRisk } from './predation-risk.js';
-import { inWood } from './ground-obstacles.js';
+import { inWood, settleBody } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { simRandom } from './sim-random.js';
 import { insideNest } from './bird-nests.js';
@@ -687,7 +687,9 @@ export function fleeUpdate(wl, a, def, dt) {
     // With that line blocked, a wall or a fence ahead, it turns on the spot: snapping to the open way
     // in one step, a chipmunk cornered by a house spun round half a turn at a time)
     const blocked = !safe(a.x + Math.cos(h) * look, a.y + Math.sin(h) * look, true);
-    if (blocked) facePoint(a, a.x + Math.cos(h), a.y + Math.sin(h));
+    // (turning on the spot swings its length round: settled out of what it turned into, or a
+    // hartebeest fleeing past the tractor turned its head into it, Serengeti 2026-12-11)
+    if (blocked) { facePoint(a, a.x + Math.cos(h), a.y + Math.sin(h)); settleBody(wl, a, def); }
     else wl.stepToward(a, a.x + Math.cos(h) * look, a.y + Math.sin(h) * look, step * (chosen.jink ? JINK.pace : 1) * Math.max(0.3, Math.cos(wrap(want - h))));
     if (chosen.jink) return; // (its line of flight picks up again from the new heading once the cut is done)
     if (off) { const mix = 1 - Math.exp(-dt * 10); a.fx += (c - a.fx) * mix; a.fy += (s - a.fy) * mix; }

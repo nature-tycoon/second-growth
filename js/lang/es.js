@@ -279,6 +279,7 @@ addStrings({
   'Rain and snow': 'Lluvia', 'Falling rain and snow over the view.': 'Lluvia cayendo sobre la vista.',
   'Time of day': 'Hora del día', 'The light drifts from midday through golden hour and dusk to dawn every few minutes.': 'La luz pasa del mediodía a la tarde, al anochecer y al amanecer cada pocos minutos.',
   'Camera pan speed': 'Velocidad de la cámara', 'WASD and arrow keys.': 'Teclas WASD y flechas.', 'Zoom speed': 'Velocidad del zoom', 'Mouse wheel and + / − keys.': 'Rueda del ratón y teclas + / −.',
+  'Show brush preview': 'Mostrar vista previa del pincel', 'Before you plant, the ground under the brush shows green where the seed will take and red where it won’t.': 'Antes de plantar, el suelo bajo el pincel se ve verde donde la semilla va a prender y rojo donde no.',
   'Brush sizes are remembered for each tool group.': 'El tamaño del pincel se recuerda para cada grupo de herramientas.',
   Detail: 'Detalle', 'Fast suits most phones. On a touch screen the resolution also adjusts itself to keep things smooth.': 'Rápida le queda bien a la mayoría de los celulares. En pantalla táctil la resolución también se ajusta sola para que todo vaya fluido.',
   'Lower it if the game feels slow. Fast also uses simpler plants until you zoom in.': 'Bajala si el juego va lento. Rápida también usa plantas más simples hasta que te acercás.',
@@ -672,3 +673,31 @@ addStrings({
 addPatterns([
   [/^Badge earned: (.+), (bronze|silver|gold)\. See your collection in the Ecosystem Report\.$/, (_, n, t) => `Ganaste una insignia: ${tr(n)}, ${{ bronze: 'bronce', silver: 'plata', gold: 'oro' }[t]}. Mirá tu colección en el Informe del ecosistema.`],
 ]);
+
+// ---------------------------------------------------------------- field guide links, About this place (backlog s3)
+addStrings({
+  // the field guide's Red List label and Wikipedia link (data/red-list.js)
+  'Least concern': 'Preocupación menor', 'Near threatened': 'Casi amenazada', Vulnerable: 'Vulnerable', Endangered: 'En peligro',
+  'Critically endangered': 'En peligro crítico', 'Extinct in the wild': 'Extinta en estado silvestre', Extinct: 'Extinta', 'Data deficient': 'Datos insuficientes',
+  'Global IUCN Red List status': 'Estado global en la Lista Roja de la UICN',
+  'Read about it on Wikipedia (opens a new tab)': 'Leé sobre esta especie en Wikipedia, en inglés (se abre en otra pestaña)',
+  // the Ecosystem Report's About this place
+  'About this place': 'Sobre este lugar', Where: 'Dónde', 'Biogeographic region': 'Región biogeográfica',
+  'Forest age': 'Edad del bosque', 'Coral age': 'Edad del coral', 'Trees average': 'Los árboles tienen en promedio', 'Coral heads average': 'Las cabezas de coral tienen en promedio',
+  years: 'años', 'the oldest': 'el más viejo', 'No trees yet': 'Todavía no hay árboles', 'No coral heads yet': 'Todavía no hay cabezas de coral',
+  'Old and young': 'Viejos y jóvenes', old: 'viejos', young: 'jóvenes', 'Most common plants': 'Plantas más comunes', 'Most common animals': 'Animales más comunes',
+  invasive: 'invasora', 'None yet': 'Todavía ninguno', 'of the land is creek, pond or marsh': 'de la tierra es quebrada, laguna o pantano',
+  'All of it: a reef lagoon round a sandy cay': 'Todo: una laguna de arrecife alrededor de un cayo de arena',
+  'Cascade foothills': 'Faldas de la Cordillera de las Cascadas', 'Amazon rainforest': 'Selva amazónica', Serengeti: 'Serengueti', 'Atlanta suburbs': 'Afueras de Atlanta',
+  'Great Barrier Reef': 'Gran Barrera de Coral', 'Great Barrier Reef, Australia': 'Gran Barrera de Coral, Australia', 'North Sumatra, Indonesia': 'Sumatra del Norte, Indonesia',
+  Sussex: 'Sussex', 'West Sussex, England': 'Sussex Occidental, Inglaterra', 'Chinandega, Nicaragua': 'Chinandega, Nicaragua',
+  'Nearctic realm': 'Reino neártico', 'Neotropical realm': 'Reino neotropical', 'Afrotropical realm': 'Reino afrotropical', 'Indomalayan realm': 'Reino indomalayo', 'Palearctic realm': 'Reino paleártico', 'Central Indo-Pacific realm': 'Reino del Indopacífico central',
+  'Temperate conifer forest: Puget lowland forests': 'Bosque templado de coníferas: bosques de las tierras bajas de Puget',
+  'Temperate broadleaf and mixed forest: Southeastern mixed forests': 'Bosque templado latifoliado y mixto: bosques mixtos del sureste',
+  'Tropical grassland and savanna: Serengeti volcanic grasslands': 'Pastizal y sabana tropical: pastizales volcánicos del Serengueti',
+  'Tropical moist broadleaf forest: the eastern Amazon': 'Bosque húmedo tropical: la Amazonía oriental',
+  'Tropical moist broadleaf forest: Sumatran lowland rain forests': 'Bosque húmedo tropical: selvas de las tierras bajas de Sumatra',
+  'Temperate broadleaf and mixed forest: English Lowlands beech forests': 'Bosque templado latifoliado y mixto: hayedos de las tierras bajas inglesas',
+  'Tropical dry broadleaf forest: Central American dry forests': 'Bosque seco tropical: bosques secos de Centroamérica',
+  'Coral reef: the Great Barrier Reef': 'Arrecife de coral: la Gran Barrera de Coral',
+});
