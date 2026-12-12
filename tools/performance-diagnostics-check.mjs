@@ -3,7 +3,7 @@ import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { createFrameLoop } = await import('../js/frame-loop.js');
-const { withoutVegetation, renderObjectCounts, PerformancePhases, FrameCpuStats, CPU_STAGES, DRAW_REPORTED, slowFrameMs, GpuTimer, weakGpu } = await import('../js/performance.js');
+const { withoutVegetation, renderObjectCounts, PerformancePhases, FrameCpuStats, CPU_STAGES, DRAW_REPORTED, slowFrameMs, GpuTimer, weakGpu, FrameGapStats, watchLongFrames } = await import('../js/performance.js');
 const { Renderer } = await import('../js/render3d/scene.js');
 const { performanceFixture, ecosystemCounts } = await import('./performance-fixtures.mjs');
 let checks = 0;
@@ -140,6 +140,39 @@ check('Vegetation isolation hides view and shadow batches, retains scenery, and 
   assert.equal(source.proxy.visible, false);
   for (const m of [source.mesh, source.viewShadow, view, shadow, canopy, feature, dots]) assert.equal(m.visible, true);
   withoutVegetation(flora, () => assert.equal(dots.visible, true), true);
+});
+check('Frame gaps count refreshes missed against the pace, idle time and how late the browser called the frame', () => {
+  let time = 0, record;
+  const frame = createFrameLoop({ now: 0, targetFps: () => 30, requestFrame: () => {}, clock: () => time, steps: [['render', () => { time += 4; }]], onFrame: s => { record = s; } });
+  time = 1002; frame(1000); assert.equal(record.late, 2, 'late: the callback ran 2 ms after the frame start');
+  const g = new FrameGapStats(), pace = { refreshHz: 60, every: 2, intervalMs: 100 / 3 };
+  // 30 at a cap of 30 on 60 Hz: 6 on time (two refreshes), 3 one refresh late (50 ms, 20 fps), 1 two late
+  for (const interval of [33.3, 33.4, 33.3, 33.3, 33.2, 33.4, 50, 50.1, 49.9, 66.7]) g.record({ interval, work: 13, late: 1 }, pace);
+  const s = g.sample();
+  assert.equal(s.gap_on_time_pct, 60); assert.equal(s.gap_late1_pct, 30); assert.equal(s.gap_late2_pct, 10);
+  assert.equal(s.gap_p50_ms, 33.4); assert.equal(s.gap_p95_ms, 66.7); assert.equal(s.raf_late_ms, 1);
+  assert.equal(s.idle_ms, 28.7, 'idle: the gap less the work, on average');
+  assert.deepEqual(g.sample(), { gap_p50_ms: null, gap_p95_ms: null, gap_on_time_pct: null, gap_late1_pct: null, gap_late2_pct: null, raf_late_ms: null, raf_late_p95_ms: null, idle_ms: null }, 'reset');
+  g.record({ interval: 40, work: 5, late: NaN }, { refreshHz: null, every: 1, intervalMs: 33.3 });
+  const u = g.sample(); assert.equal(u.gap_on_time_pct, null, 'refresh unknown: no refresh buckets'); assert.equal(u.raf_late_ms, null); assert.equal(u.gap_p50_ms, 40);
+  g.record({ interval: 0, work: 1 }); g.record({ interval: Infinity, work: 1 }); assert.equal(g.frames, 0, 'no gap, no frame');
+});
+check('Long animation frames split the main thread into the game, other scripts, layout and the rest, per second', () => {
+  let t = 0, cb;
+  class Obs { static supportedEntryTypes = ['long-animation-frame']; constructor(f) { cb = f; } observe() {} }
+  const L = watchLongFrames({ clock: () => t, Observer: Obs });
+  const en = { startTime: 0, duration: 80, styleAndLayoutStart: 70, scripts: [
+    { invokerType: 'user-callback', invoker: 'FrameRequestCallback', duration: 30 },
+    { invokerType: 'event-listener', invoker: 'HTMLCanvasElement.onpointermove', duration: 10 },
+    { invokerType: 'user-callback', invoker: 'TimerHandler:setTimeout', duration: 15 }] };
+  cb({ getEntries: () => [en, { ...en, scripts: [{ invokerType: 'user-callback', invoker: 'TimerHandler:setTimeout', duration: 5 }] }] });
+  t = 2000;
+  assert.deepEqual(L.sample(), { loaf_supported: true, loaf_per_s: 1, loaf_ms_per_s: 80, loaf_ours_ms_per_s: 15, loaf_script_ms_per_s: 15,
+    loaf_layout_ms_per_s: 10, loaf_rest_ms_per_s: 40, loaf_top: 'TimerHandler:setTimeout', loaf_top_ms_per_s: 10 });
+  t = 3000; assert.equal(L.sample().loaf_per_s, 0, 'a new window after each sample');
+  cb({ getEntries: () => [{ ...en, startTime: 2500 }] }); t = 4000; assert.equal(L.sample().loaf_per_s, 0, 'a frame begun before the window is left out');
+  assert.deepEqual(watchLongFrames({ Observer: class { static supportedEntryTypes = ['longtask']; } }).sample(), { loaf_supported: false }, 'unsupported browsers say so');
+  assert.deepEqual(watchLongFrames({ Observer: undefined }).sample(), { loaf_supported: false });
 });
 check('Scene counts distinguish meshes, visible meshes and instance populations', () => {
   const scene = new THREE.Scene(), hidden = new THREE.Group(); hidden.visible = false; scene.add(hidden);
