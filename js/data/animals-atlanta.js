@@ -71,18 +71,6 @@ export default function buildAtlantaAnimals(def) {
       hint: 'Thick shrubs next to open ground.' });
   }
   {
-    // the real long-distance acorn carrier: a blue jay carries up to five acorns in its throat and
-    // bill, a kilometre or more, and pushes each into open ground (Darley-Hill & Johnson 1981,
-    // Oecologia 50). Oaks spread across the Southeast after the ice age mostly in jays' throats.
-    const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.6, SHRUB: 0.4, DEVELOPED: 0.3, MEADOW: 0.15 });
-    def({ key: 'bluejay', name: 'Blue jay', sci: 'Cyanocitta cristata', iucn: 'LC', group: 'Birds', move: 'fly', caches: 40, eatsMast: 0.5,
-      speed: 3, hr: 25, max: 8, sources: ['N', 'W'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 7,
-      suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 2, 0.4),
-      sprite: { kind: 'songbird', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.6, tailGraduation: 0.15, size: 14, color: '#4a74b8', breast: '#e4e4e0', head: '#5a84c8', crest: 'tall', flight: '#2f5ca8', tail: '#3a66b0' },
-      desc: 'Loud, crested and bright blue. In the fall it carries acorns off by the throatful and buries them far from the oak: the forgotten ones plant new oak woods.',
-      hint: 'Woods with oaks, and the edges of yards.' });
-  }
-  {
     const w = habW({ SHRUB: 1, RIPARIAN: 1, YOUNG_FOREST: 0.8, MATURE_FOREST: 0.6, INVASIVE: 0.3, MEADOW: 0.3, DEVELOPED: 0.05 });
     def({ key: 'wren', name: 'Carolina wren', sci: 'Thryothorus ludovicianus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 8, max: 14, sources: ['N', 'E', 'S', 'W'], mig: 0.4, breed: [1, 2, 3], litter: [2, 4], life: 3,
@@ -360,6 +348,19 @@ export default function buildAtlantaAnimals(def) {
       sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86 },
       desc: 'An adaptable hunter that follows wooded corridors through the suburbs. Rabbits and small mammals support just a few residents.',
       hint: 'Connected meadow and brushy woodland with plenty of rabbits and chipmunks.' });
+  }
+  {
+    // (appended after the coyote: species are saved by their place in this list, so a new one goes last)
+    // the real long-distance acorn carrier: a blue jay carries up to five acorns in its throat and
+    // bill, a kilometre or more, and pushes each into open ground (Darley-Hill & Johnson 1981,
+    // Oecologia 50). Oaks spread across the Southeast after the ice age mostly in jays' throats.
+    const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.6, SHRUB: 0.4, DEVELOPED: 0.3, MEADOW: 0.15 });
+    def({ key: 'bluejay', name: 'Blue jay', sci: 'Cyanocitta cristata', iucn: 'LC', group: 'Birds', move: 'fly', caches: 40, eatsMast: 0.5,
+      speed: 3, hr: 25, max: 8, sources: ['N', 'W'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 7,
+      suit: (W, i) => w[W.habitat[i]] * near(W.distForest[i], 2, 0.4),
+      sprite: { kind: 'songbird', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.6, tailGraduation: 0.15, size: 14, color: '#4a74b8', breast: '#e4e4e0', head: '#5a84c8', crest: 'tall', flight: '#2f5ca8', tail: '#3a66b0' },
+      desc: 'Loud, crested and bright blue. In the fall it carries acorns off by the throatful and buries them far from the oak: the forgotten ones plant new oak woods.',
+      hint: 'Woods with oaks, and the edges of yards.' });
   }
 
   return {
