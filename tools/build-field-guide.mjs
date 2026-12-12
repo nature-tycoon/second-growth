@@ -3,10 +3,11 @@
 // (tools/field-guide-data.mjs) and the portraits in website/guide-media/.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { landscapePath } from './website-discovery.mjs';
 import { fieldGuide } from './field-guide-data.mjs';
 
 const ORIGIN = 'https://secondgrowth.earth';
-const esc = text => String(text ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const esc = text => String(text ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // The homepage's policy, plus audio for the recordings (the game's own files under play/).
 export const GUIDE_CSP = "default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self' https://www.googletagmanager.com; script-src-attr 'none'; style-src 'self' https://fonts.googleapis.com; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; font-src 'self' https://fonts.gstatic.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; form-action 'none'; frame-src https://www.googletagmanager.com; worker-src 'none'";
 
@@ -32,7 +33,7 @@ const badges = e => [
   e.nocturnal && `<span class="badge night" title="Active at night">${ICONS.night}<span class="visually-hidden">Active at night</span></span>`,
 ].filter(Boolean).join('');
 // A species card: the portrait on a stage tinted for its landscape, used by the index and "more from".
-const card = (e, portrait, up, land) => `<li data-slug="${esc(e.slug)}" data-kind="${e.kind}" data-search="${esc((e.name + ' ' + (e.sci || '') + ' ' + e.group).toLowerCase())}"><a class="card" data-land="${esc(land)}" href="${up}${e.slug}/"><span class="card-stage"><img src="${up}../guide-media/${esc(portrait.card.file)}" alt="" width="${portrait.card.width}" height="${portrait.card.height}" loading="lazy" decoding="async"></span><span class="card-text"><strong>${esc(e.name)}</strong>${e.sci ? `<em>${esc(e.sci)}</em>` : ''}<span class="badges">${badges(e)}</span></span></a></li>`;
+const card = (e, portrait, up, land) => `<li data-slug="${esc(e.slug)}" data-kind="${e.kind}" data-status="${esc(e.redList)}" data-call="${!!e.recording}" data-search="${esc((e.name + ' ' + (e.sci || '') + ' ' + e.group).toLowerCase())}"><a class="card" data-land="${esc(land)}" href="${up}${e.slug}/"><span class="card-stage"><img src="${up}../guide-media/${esc(portrait.card.file)}" alt="" width="${portrait.card.width}" height="${portrait.card.height}" loading="lazy" decoding="async"></span><span class="card-text"><strong>${esc(e.name)}</strong>${e.sci ? `<em>${esc(e.sci)}</em>` : ''}<span class="badges">${badges(e)}</span></span></a></li>`;
 
 export function page({ title, description, path, depth, land, top, body, schema, image, script, type = 'website' }) {
   const up = '../'.repeat(depth);
@@ -61,16 +62,16 @@ export function page({ title, description, path, depth, land, top, body, schema,
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="${up}site.css?v=logo-20261113">
-  <link rel="stylesheet" href="${up}guide.css?v=logo-20261113">
-  <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>${script ? `\n  <script src="${up}guide.js?v=logo-20261113" defer></script>` : ''}
+  <link rel="stylesheet" href="${up}site.css?v=quiet-20261212">
+  <link rel="stylesheet" href="${up}guide.css?v=quiet-20261212">
+  <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>${script ? `\n  <script src="${up}guide.js?v=quiet-20261212" defer></script>` : ''}
 </head>
 <body class="guide">
   <a class="skip" href="#main">Skip to content</a>
   <div class="g-top" data-land="${esc(land || '')}">
 ${top.backdrop}
     <div class="g-shade" aria-hidden="true"></div>
-    <header class="header wrap"><a class="brand" href="${up}" aria-label="Second Growth"><span class="wordmark" aria-hidden="true">Sec<i class="brand-o"></i>nd Growth</span></a><nav class="site-nav" aria-label="Main navigation"><a href="${up}guide/" aria-current="${depth === 1 && path === '/guide/' ? 'page' : 'false'}">Field guide</a><a href="${up}#places">Landscapes</a><a href="${up}#ecology">Ecology</a></nav><a class="button small" href="${up}play/">Play <span aria-hidden="true">↗</span></a></header>
+    <header class="header wrap"><a class="brand" href="${up}" aria-label="Second Growth"><span class="wordmark" aria-hidden="true">Sec<i class="brand-o"></i>nd Growth</span></a><nav class="site-nav" aria-label="Main navigation"><a href="${up}#places">Landscapes</a><a href="${up}#gallery">Visit a farm</a><a href="${up}guide/" aria-current="${depth === 1 && path === '/guide/' ? 'page' : 'false'}">Field guide</a></nav><a class="button small" href="${up}play/${land ? `?map=${esc(land)}` : ''}">Play free <span aria-hidden="true">↗</span></a></header>
 ${top.content}
   </div>
   <main id="main" class="wrap">
@@ -139,12 +140,12 @@ function speciesPage(e, landscapes, portraits, guide) {
     backdrop: `    <div class="g-backdrop blur"><img src="../../${still(home.id)}" alt="" width="1800" height="1200" fetchpriority="high"></div>`,
     content: `    <div class="sp-hero wrap">
       <div class="sp-title">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Field guide</a><span aria-hidden="true">›</span><a href="../#${esc(home.id)}">${esc(homeName)}</a><span aria-hidden="true">›</span><span>${esc(animal ? e.group : 'Plants')}</span></nav>
-        <p class="sp-chips"><span class="chip-tag" data-land="${esc(home.id)}">${esc(homeName)}</span><span class="chip-tag">${esc(e.group)}</span>${e.status === 'invasive' ? `<span class="chip-tag invasive">${ICONS.invasive}Invasive</span>` : e.status === 'introduced' ? '<span class="chip-tag">Introduced</span>' : ''}${e.nocturnal ? `<span class="chip-tag">${ICONS.night}Nocturnal</span>` : ''}</p>
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Field guide</a><span aria-hidden="true">›</span><a href="../..${landscapePath(home.id)}">${esc(homeName)}</a><span aria-hidden="true">›</span><span>${esc(e.group)}</span></nav>
+        <p class="sp-chips">${e.status === 'invasive' ? `<span class="chip-tag invasive">${ICONS.invasive}Invasive</span>` : e.status === 'introduced' ? '<span class="chip-tag">Introduced</span>' : ''}${e.nocturnal ? `<span class="chip-tag">${ICONS.night}Nocturnal</span>` : ''}</p>
         <h1>${esc(e.name)}</h1>
         ${e.sci ? `<p class="sci">${esc(e.sci)}</p>` : ''}
         <p class="sp-desc">${esc(e.desc)}</p>
-        <p class="sp-actions"><a class="button" href="../../play/?map=${esc(home.id)}">Find it in ${esc(homeName)} <span aria-hidden="true">↗</span></a>${rec ? `<a class="sp-listen" href="#call">${ICONS.call}Hear its call</a>` : ''}${e.wiki ? `<a class="sp-listen" href="${esc(e.wiki)}" rel="noopener" target="_blank">Wikipedia <span aria-hidden="true">↗</span></a>` : ''}</p>
+        <p class="sp-actions"><a class="sp-listen" href="#where-title">Habitat ↓</a>${rec ? `<a class="sp-listen" href="#call">${ICONS.call}Hear its call</a>` : ''}${e.wiki ? `<a class="sp-listen" href="${esc(e.wiki)}" rel="noopener" target="_blank">Wikipedia <span aria-hidden="true">↗</span></a>` : ''}</p>
       </div>
       <figure class="sp-portrait${e.status === 'invasive' ? ' invasive' : ''}" data-land="${esc(home.id)}"><img src="../../guide-media/${esc(portrait.file)}" alt="${esc(e.name)} as drawn in Second Growth${portrait.look === 'male' ? ' (adult male)' : ''}." width="${portrait.width}" height="${portrait.height}"><figcaption>The game's own model${portrait.look === 'male' ? ' · adult male' : ''}</figcaption></figure>
     </div>`,
@@ -154,9 +155,14 @@ function speciesPage(e, landscapes, portraits, guide) {
       <div class="sp-lead">${lifeText ? `<p>${lifeText}</p>` : ''}<p>${esc(lead)}</p></div>
       ${rec ? `<div class="call-player" id="call"><p class="eyebrow">Its call, as heard in the game</p><audio controls preload="none" src="../../play/assets/sounds/${esc(rec.clip)}.m4a"></audio><p class="credit">Recording by ${esc(rec.by)}, <a href="${esc(rec.licenseUrl)}" rel="license noopener" target="_blank">${esc(rec.license)}</a> · <a href="${esc(rec.source)}" rel="noopener" target="_blank">source</a></p></div>` : ''}
     </div>
+    ${animal && (e.prey.length || huntedBy.length) ? `<section class="food-web">
+      <h2>Who eats whom?</h2><p>Follow a link to explore the next animal in the food web.</p>
+      <div>${[['Hunted by',huntedBy],['Hunts',e.prey]].filter(([,names])=>names.length).map(([relation,names])=>`<div><h3>${esc(e.name)} · ${relation}</h3>
+        ${names.map(n=>bySpecies.get(n)).filter(Boolean).map(o=>`<a href="../${o.slug}/"><img loading="lazy" width="56" height="42" alt="" src="../../guide-media/${portraits[o.slug].card.file}">${esc(o.name)}</a>`).join('')}</div>`).join('')}</div>
+    </section>` : ''}
     <section class="sp-where" aria-labelledby="where-title">
-      <h2 id="where-title">Where to find it in the game</h2>
-      <ul class="where-cards">${e.maps.map(m => { const name = landscapes[m.id] || m.region; return `<li data-land="${esc(m.id)}"><img src="../../${still(m.id)}" alt="" width="1800" height="1200" loading="lazy" decoding="async"><div class="where-text"><p class="eyebrow">${esc(m.farm)} · ${esc(m.region)}</p><h3>${esc(name)}</h3>${m.hint ? `<p class="where-hint"><span>${animal ? 'What it needs' : 'Where it grows'}</span>${esc(m.hint)}</p>` : ''}<a class="map-play" href="../../play/?map=${esc(m.id)}">Play ${esc(name)} <span aria-hidden="true">↗</span></a></div></li>`; }).join('')}</ul>
+      <h2 id="where-title">${animal ? 'How to make habitat for it' : 'Where it grows in the game'}</h2>
+      <ul class="where-cards">${e.maps.map(m => { const name = landscapes[m.id] || m.region; return `<li data-land="${esc(m.id)}"><img src="../../${still(m.id)}" alt="" width="1800" height="1200" loading="lazy" decoding="async"><div class="where-text"><p class="eyebrow">${esc(m.farm)} · ${esc(m.region)}</p><h3>${esc(name)}</h3>${m.hint ? `<p class="where-hint"><span>${animal ? 'What it needs' : 'Where it grows'}</span>${esc(m.hint)}</p>` : ''}<a class="sp-listen" href="../..${landscapePath(m.id)}">Explore ${esc(name)} →</a></div></li>`; }).join('')}</ul>
     </section>
     <section class="sp-more" aria-labelledby="more-title">
       <div class="more-head"><h2 id="more-title">More from ${esc(homeName)}</h2><a class="more-all" href="../#${esc(home.id)}">All ${pool.length + 1} species <span aria-hidden="true">→</span></a></div>
@@ -181,7 +187,7 @@ function indexPage(guide, landscapes, portraits) {
     const animals = all.filter(e => e.kind === 'animal'), plants = all.filter(e => e.kind === 'plant');
     const place = all[0]?.maps.find(m => m.id === id);
     return `    <section class="guide-map" id="${esc(id)}" data-land="${esc(id)}" aria-labelledby="${esc(id)}-title">
-      <div class="land-banner"><img src="../${still(id)}" alt="" width="1800" height="1200" loading="lazy" decoding="async"><div class="land-text"><p class="eyebrow">${esc(place ? `${place.farm} · ${place.region}` : '')}</p><h2 id="${esc(id)}-title">${esc(name)}</h2><p class="land-count">${animals.length} animals · ${plants.length} plants</p></div><a class="map-play" href="../play/?map=${esc(id)}">Play ${esc(name)} <span aria-hidden="true">↗</span></a></div>
+      <div class="land-banner"><img src="../${still(id)}" alt="" width="1800" height="1200" loading="lazy" decoding="async"><div class="land-text"><p class="eyebrow">${esc(place ? `${place.farm} · ${place.region}` : '')}</p><h2 id="${esc(id)}-title"><a href="..${landscapePath(id)}">${esc(name)} ↗</a></h2><p class="land-count">${animals.length} animals · ${plants.length} plants</p></div></div>
       <div class="kind-group" data-kind="animal"><h3>Animals <small>${animals.length}</small></h3><ul class="guide-cards">${animals.map(e => card(e, portraits[e.slug], '', id)).join('')}</ul></div>
       <div class="kind-group" data-kind="plant"><h3>Plants <small>${plants.length}</small></h3><ul class="guide-cards">${plants.map(e => card(e, portraits[e.slug], '', id)).join('')}</ul></div>
     </section>`;
@@ -190,24 +196,30 @@ function indexPage(guide, landscapes, portraits) {
   const calls = guide.filter(e => e.recording).length;
   const description = `Every animal and plant in Second Growth: ${animals} animals and ${plants} plants across eight landscapes, from Roosevelt elk to coral, with what each needs to come back.`;
   // A few faces from different landscapes along the bottom of the hero.
-  const parade = ['roosevelt-elk', 'african-elephant', 'sumatran-orangutan', 'reef-manta-ray', 'monarch-butterfly', 'olive-ridley-sea-turtle', 'jaguar']
-    .filter(slug => portraits[slug]).slice(0, 5);
+  const statuses = [...new Set(guide.map(e => e.redList).filter(Boolean))].sort();
+  const sounds = ['african-elephant','scarlet-macaw','siamang'].map(slug => {
+    const e = guide.find(o => o.slug === slug), rec = e.recording;
+    return `<div><a href="${slug}/#call">${esc(e.name)} ↗</a>
+      <audio controls preload="none" aria-label="${esc(e.name)} call" src="../play/assets/sounds/${esc(rec.clip)}.m4a"></audio>
+      <small><a href="${esc(rec.source)}">${esc(rec.by)}</a> · <a href="${esc(rec.licenseUrl)}">${esc(rec.license)}</a></small></div>`;
+  });
   const top = {
     backdrop: `    <div class="g-backdrop"><picture><source media="(max-width: 720px) and (orientation: portrait)" srcset="../review-media/header-mobile.jpg"><img src="../review-media/header-desktop.jpg" alt="" width="2400" height="1200" fetchpriority="high"></picture></div>`,
     content: `    <div class="gi-hero wrap">
       <div class="gi-copy">
-        <p class="eyebrow">The Second Growth field guide</p>
-        <h1>Every species<br> in the game.</h1>
-        <p>Meet the ${animals} animals and ${plants} plants of eight landscapes, each shown as the game draws it, with what it needs to come back.</p>
-        <dl class="gi-stats"><div><dt>Animals</dt><dd>${animals}</dd></div><div><dt>Plants</dt><dd>${plants}</dd></div><div><dt>Landscapes</dt><dd>${ids.length}</dd></div><div><dt>Real calls</dt><dd>${calls}</dd></div></dl>
+        <h1>Field guide</h1>
+        <p>${animals} animals and ${plants} plants across ${ids.length} landscapes.</p>
       </div>
-      <ul class="gi-parade" aria-hidden="true">${parade.map(slug => `<li><img src="../guide-media/${esc(portraits[slug].card.file)}" alt="" width="480" height="360"></li>`).join('')}</ul>
+      <div class="discovery" hidden><a class="daily" href="#main"><img alt="" width="240" height="180"><span>Species of the day<strong></strong></span></a>
+        <button type="button" class="surprise">Surprise me →</button></div>
     </div>`,
   };
   const body = `    <div class="guide-tools">
-      <div class="tools-row"><label class="guide-search">${ICONS.search}<span class="visually-hidden">Search the guide</span><input type="search" placeholder="Search elk, oak, Ficus…" autocomplete="off"></label><div class="kind-toggle" role="group" aria-label="Show" hidden><button type="button" aria-pressed="true" data-kind="all">All</button><button type="button" aria-pressed="false" data-kind="animal">Animals</button><button type="button" aria-pressed="false" data-kind="plant">Plants</button></div><p class="guide-count" aria-live="polite">${guide.length} species</p></div>
+      <div class="tools-row"><label class="guide-search">${ICONS.search}<span class="visually-hidden">Search the guide</span><input type="search" placeholder="Search elk, oak, Ficus…" autocomplete="off"></label><div class="kind-toggle" role="group" aria-label="Show" hidden><button type="button" aria-pressed="true" data-kind="all">All</button><button type="button" aria-pressed="false" data-kind="animal">Animals</button><button type="button" aria-pressed="false" data-kind="plant">Plants</button></div><select hidden class="status-filter" aria-label="IUCN Red List status"><option value="">All Red List statuses</option>${statuses.map(s=>`<option>${esc(s)}</option>`).join('')}</select><p class="guide-count" aria-live="polite">${guide.length} species</p></div>
       <nav class="land-chips" aria-label="Landscapes"><a href="#" class="chip" data-land="all" aria-current="true">All landscapes</a>${ids.map(id => `<a href="#${esc(id)}" class="chip" data-land="${esc(id)}"><i aria-hidden="true"></i>${esc(landscapes[id])} <small>${here(id).length}</small></a>`).join('')}</nav>
     </div>
+    <details class="sound-shelf"><summary>Listen to wildlife · ${calls} species with recordings</summary>
+      <div>${sounds.join('')}</div><button type="button" class="calls-only" aria-pressed="false" hidden>Show only species with calls</button></details>
     <p class="guide-empty" hidden>Nothing in the guide matches that. Try a common name, a Latin name or a group like “birds”.</p>
 ${sections}`;
   return page({ title: 'Field guide: every animal and plant in Second Growth', description, path: '/guide/', depth: 1, top, body, script: true,

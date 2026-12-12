@@ -22,7 +22,7 @@ const framesOut=fileURLToPath(new URL('../dist/website-video-frames/',import.met
 const arg=name=>process.argv.find(a=>a.startsWith(`--${name}=`))?.slice(name.length+3);
 const ids=arg('clips')?.split(',')||CLIPS.map(c=>c.id);
 for(const id of ids)if(!CLIPS.some(c=>c.id===id))throw Error(`Unknown clip ${id}. Clips: ${CLIPS.map(c=>c.id).join(', ')}`);
-const vertical=process.argv.includes('--vertical');
+const vertical=process.argv.includes('--vertical'), tallOnly=process.argv.includes('--vertical-only');
 // About 2.5–4 MB for ten seconds at 1920×1080: sharp enough for a small clip, light enough for a phone.
 // A clip can ask for more (bitrate, budget and scale in website-video-clips.mjs): the full-screen hero
 // and descent are filmed at 2560×1440 with about three times the bits, since at this rate the encoders
@@ -41,7 +41,7 @@ const browser=await openBrowser({label:'site-video',software:false,width:1920,he
 try{
   const {gpu}=await browser.evaluate('(()=>{const c=new OffscreenCanvas(1,1).getContext("webgl2"),d=c.getExtension("WEBGL_debug_renderer_info");return {gpu:d?c.getParameter(d.UNMASKED_RENDERER_WEBGL):"unknown"};})()');
   console.log('Rendering on',gpu);
-  for(const id of ids)for(const tall of vertical||CLIPS.find(c=>c.id===id).vertical?[false,true]:[false]){
+  for(const id of ids)for(const tall of tallOnly?[true]:vertical||CLIPS.find(c=>c.id===id).vertical?[false,true]:[false]){
     const clip=CLIPS.find(c=>c.id===id),name=id+(tall?'-vertical':'');
     // (scale films at a higher pixel ratio: the same view, more pixels. The 9:16 version is for phones,
     // so it stays 1080×1920 with the same bits per pixel as the wide one)
@@ -106,7 +106,7 @@ try{
   await browser.close();
   if(clips.length)await writeFile(provenanceFile,JSON.stringify({
     sourceRevision:revision,sourceDate:git('show','-s','--format=%cs',revision),uncommittedGameChanges:dirty,capturedAt:new Date().toISOString(),
-    method:'Production renderer, models and per-step simulation (Game.update\'s wildlife steps, the calendar held so no day redraw lands mid-shot) in headless Chrome on the GPU, at a fixed 30 fps timestep. Scenes are seeded restored maps (release-fixtures, Math.random seeded) with posed animals that then behave on their own; keystone clips start from production moment triggers (website-moment-fixtures). Encoded in the page with WebCodecs (H.264 High, VP9), muxed by tools/video-mux.mjs. Crossfade loops dissolve the last second into the first; a dissolve joins the overhead view to eye level. Nothing is generated or painted.',
+    method:'Production renderer, models and per-step simulation (Game.update\'s wildlife steps, the calendar held so no day redraw lands mid-shot) in headless Chrome on the GPU, at a fixed 30 fps timestep. The creek-years time-lapse instead advances the calendar through two years on a new farm. Other scenes are seeded restored maps (release-fixtures, Math.random seeded) with posed animals that then behave on their own; keystone clips start from production moment triggers (website-moment-fixtures). Encoded in the page with WebCodecs (H.264 High, VP9), muxed by tools/video-mux.mjs. Crossfade loops dissolve the last second into the first; a dissolve joins the overhead view to eye level. Nothing is generated or painted.',
     seed:{map:1987,random:20261011},
     // (in website-video-clips.mjs's order, each 9:16 version after its wide one)
     clips:[...(previous?.clips||[]).filter(old=>!clips.some(fresh=>fresh.id===old.id)),...clips]

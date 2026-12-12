@@ -6,48 +6,18 @@ const fadeIn = image => { if (!calm.matches && image.animate) image.animate([{ o
 // The floating header turns solid once the page has scrolled past the top of the hero.
 const header = document.querySelector('.home .header');
 if (header) {
+  const menu = header.querySelector('.menu-toggle');
+  const close = () => menu.setAttribute('aria-expanded', 'false');
+  menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')));
+  document.addEventListener('click', event => { if (!menu.contains(event.target)) close(); });
+  header.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { close(); menu.focus(); }
+  });
+  header.addEventListener('focusout', event => { if (!header.contains(event.relatedTarget)) close(); });
   const solid = () => header.classList.toggle('scrolled', scrollY > 40);
   addEventListener('scroll', solid, { passive: true });
   solid();
 }
-const choices = [...document.querySelectorAll('.map-choice')];
-const fields = {
-  name: document.querySelector('#map-name'),
-  region: document.querySelector('#map-region'),
-  habitat: document.querySelector('#map-habitat'),
-  copy: document.querySelector('#map-copy'),
-  species: document.querySelector('#map-species'),
-};
-const mapImage = document.querySelector('#map-image');
-// "Play this landscape" opens the game's start screen on the chosen map (?map=…).
-const mapPlay = document.querySelector('#map-play'), mapPlayName = document.querySelector('#map-play-name');
-for (const choice of choices) {
-  choice.addEventListener('click', () => {
-    for (const button of choices) button.setAttribute('aria-pressed', String(button === choice));
-    for (const [key, element] of Object.entries(fields)) element.textContent = choice.dataset[key];
-    mapImage.src = choice.dataset.image;
-    fadeIn(mapImage);
-    mapImage.alt = choice.dataset.alt;
-    mapImage.parentElement.dataset.momentLayout = choice.dataset.momentLayout;
-    document.querySelector('#map-image-label').textContent = choice.dataset.name;
-    document.querySelector('#moment-title').textContent = choice.dataset.momentTitle;
-    document.querySelector('#moment-description').textContent = choice.dataset.momentDescription;
-    document.querySelector('.map-panel').dataset.landscape = choice.dataset.map;
-    if (mapPlay) { mapPlay.href = choice.dataset.play; mapPlayName.textContent = choice.dataset.name; }
-  });
-}
-// Fetch the other landscape images once the explorer nears the
-// viewport (or on hover), so switching never shows an empty panel.
-const preloaded = new Set();
-const preload = src => { if (!preloaded.has(src)) { preloaded.add(src); new Image().src = src; } };
-const preloadAll = () => choices.forEach(c => preload(c.dataset.image));
-for (const choice of choices) choice.addEventListener('pointerenter', () => preload(choice.dataset.image));
-if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); preloadAll(); }
-  }, { rootMargin: '600px 0px' });
-  observer.observe(document.querySelector('.explorer'));
-} else preloadAll();
 // Before/after creek slider. Pointer drag anywhere on the picture; the
 // range input underneath keeps it usable from the keyboard.
 const compare = document.querySelector('.compare');
@@ -61,11 +31,11 @@ if (compare) {
     before.style.opacity = pos < 28 ? 0 : 1; after.style.opacity = pos > 72 ? 0 : 1;
   };
   const fromPointer = event => { const box = compare.getBoundingClientRect(); set((event.clientX - box.left) / box.width * 100); };
-  let dragging = false;
-  compare.addEventListener('pointerdown', event => { dragging = true; compare.setPointerCapture(event.pointerId); fromPointer(event); });
+  let dragging = false, touched = false;
+  compare.addEventListener('pointerdown', event => { touched = dragging = true; compare.setPointerCapture(event.pointerId); fromPointer(event); });
   compare.addEventListener('pointermove', event => { if (dragging) fromPointer(event); });
   for (const type of ['pointerup', 'pointercancel']) compare.addEventListener(type, () => { dragging = false; });
-  range.addEventListener('input', () => set(Number(range.value)));
+  range.addEventListener('input', () => { touched = true; set(Number(range.value)); });
   // Once, when it first comes into view, sweep across to show it can be dragged.
   if (!calm.matches && 'IntersectionObserver' in window) {
     const hint = new IntersectionObserver(entries => {
@@ -73,7 +43,7 @@ if (compare) {
       hint.disconnect();
       const start = performance.now();
       const step = now => {
-        if (dragging) return;
+        if (touched) return;
         const t = Math.min(1, (now - start) / 1800);
         set(50 + Math.sin(t * Math.PI * 2) * 30 * (1 - t));
         if (t < 1) requestAnimationFrame(step);
@@ -83,6 +53,12 @@ if (compare) {
     hint.observe(compare);
   }
 }
+const firstLook = document.querySelector('.first-look');
+firstLook?.addEventListener('toggle', () => {
+  const clip = firstLook.querySelector('video');
+  if (!firstLook.open) clip.pause();
+  else clip.poster = 'review-media/first-fence.jpg';
+});
 // ------------------------------------------------------------ game footage
 // Every clip is real game footage (review-media/video/, see video-provenance.json). Nothing
 // downloads until the page has loaded, nothing plays with reduced motion or Save-Data (the posters
@@ -92,6 +68,73 @@ const quiet = calm.matches || connection.saveData || /(^|-)2g$/.test(connection.
 const probe = document.createElement('video');
 // WebM is smaller; MP4 (H.264) plays everywhere, Safari included.
 const pick = (mp4, webm) => probe.canPlayType('video/webm; codecs="vp9"') === 'probably' ? webm : mp4;
+// Fetch the time-lapse only on request. Keep the same slider position on return.
+const film = document.querySelector('.creek-film');
+if (film) {
+  const toggle = document.querySelector('.film-toggle');
+  const caption = document.querySelector('.sequence-description');
+  const trial = document.querySelector('.trial'), tryButton = document.querySelector('.trial-toggle');
+  const original = caption.textContent, watch = toggle.textContent, start = tryButton.textContent;
+  const steps = [
+    ['first-fence', 'Black-tailed deer are waiting beyond the farm fence.', 'Open the fence'],
+    ['first-deer', 'The deer are in. Downstream, a culvert blocks the salmon run.', 'Remove the culvert'],
+    ['creek-open', 'The crossing is clear. Now the stream needs shade.', 'Plant both banks'],
+    ['creek-planted', 'The young trees are in. Will they fill the gaps?', 'Let two years pass'],
+    ['creek-later', 'The trees have grown in. Try it yourself on a fresh farm.', 'Play again'],
+  ];
+  let step = 0;
+  function showStep() {
+    const [image, message, action] = steps[step];
+    const picture = trial.querySelector('img');
+    picture.src = 'review-media/' + image + '.jpg';
+    picture.alt = message;
+    trial.querySelector('p').textContent = message;
+    trial.querySelector('button').textContent = action;
+    trial.querySelector('.visit-result').hidden = step !== steps.length - 1;
+    fadeIn(picture);
+  }
+  trial.querySelector('button').addEventListener('click', () => {
+    step = (step + 1) % steps.length;
+    showStep();
+  });
+  function display(view) {
+    film.hidden = view !== film;
+    trial.hidden = view !== trial;
+    compare.hidden = view !== compare;
+    toggle.textContent = film.hidden ? watch : '↔ Compare years';
+    tryButton.textContent = trial.hidden ? start : '↔ Compare years';
+    caption.textContent = view === trial ? 'Guided preview · Your game starts fresh.' :
+      view === film ? 'Two game years pass in 11 seconds.' : original;
+    if (view === trial) {
+      showStep();
+      trial.querySelector('button').focus({preventScroll:true});
+    }
+    if (view !== compare) view.scrollIntoView({block:'nearest', behavior:calm.matches ? 'instant' : 'smooth'});
+    if (view !== film) return film.pause();
+    if (!film.src) film.src = pick(film.dataset.mp4, film.dataset.webm);
+    film.play().catch(() => {}); // Native controls remain available.
+  }
+  toggle.hidden = tryButton.hidden = false;
+  document.querySelector('#try-creek').addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    display(trial);
+    trial.scrollIntoView({block:'center', behavior:calm.matches ? 'instant' : 'smooth'});
+  });
+  tryButton.addEventListener('click', () => display(trial.hidden ? trial : compare));
+  toggle.addEventListener('click', () => display(film.hidden ? film : compare));
+  film.addEventListener('error', () => {
+    toggle.hidden = true;
+    if (!film.hidden) {
+      display(compare);
+      caption.textContent = 'Time-lapse unavailable. ' + original;
+    }
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) film.pause(); }).observe(film.parentElement);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) film.pause(); });
+}
 const afterLoad = fn => document.readyState === 'complete' ? fn() : addEventListener('load', fn, { once: true });
 const play = video => { if (!document.hidden) video.play().catch(() => {}); };
 // Each clip sits over a lazy-loaded picture of its first frame (a poster attribute would download
@@ -142,7 +185,7 @@ if (hero && !quiet) {
 // (the clip has a keyframe every half second so seeking stays quick). Elsewhere it simply plays
 // while on screen, and with reduced motion it waits for the player's own Play.
 const descent = document.querySelector('.descent');
-if (descent) {
+function startDescent() {
   // (the two beats the clip is cut around: the overhead view, then eye level. The other cards only show
   // while scrolling plays it, where they pass by one after another)
   const video = descent.querySelector('video'), beats = [...descent.querySelectorAll('.descent-beats li:not(.more)')];
@@ -192,12 +235,17 @@ if (descent) {
   }
 }
 
+if (descent) startDescent();
+startReel();
+
+function startReel() {
 // Keystone moments: each clip plays while at least half of it is on screen.
-for (const video of document.querySelectorAll('.moment-clip video')) {
-  const source = () => { if (!video.src) { video.src = pick(video.dataset.mp4, video.dataset.webm); video.preload = 'auto'; } };
-  overPicture(video, video.parentElement.querySelector('img'), quiet);
-  if (quiet) video.src = pick(video.dataset.mp4, video.dataset.webm);
-  else afterLoad(() => whileVisible(video, v => { source(); play(v); }, 0.5));
+  for (const video of document.querySelectorAll('.moment-clip video')) {
+    const source = () => { if (!video.src) { video.src = pick(video.dataset.mp4, video.dataset.webm); video.preload = 'auto'; } };
+    overPicture(video, video.parentElement.querySelector('img'), quiet);
+    if (quiet) video.src = pick(video.dataset.mp4, video.dataset.webm);
+    else afterLoad(() => whileVisible(video, v => { source(); play(v); }, 0.5));
+  }
 }
 
 // Feedback, newsletter and ratings talk to the Worker in server/ (contract: docs/backend-setup.md, Part 2).

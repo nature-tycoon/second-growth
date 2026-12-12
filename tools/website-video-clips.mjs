@@ -30,6 +30,8 @@
 //       animal (its drawn body, height and all: a bird over the crowns stays in frame), zooming and turning steadily
 //     { until, camera: 'eye', dissolve } eye level behind the focus animal (render3d/eye-camera.js),
 //       dissolving in from the last frame of the shot before over `dissolve` seconds
+import { restoreBanks } from './creek-restoration.mjs';
+import { Game } from '../js/game.js';
 import { websiteMoment } from './website-moment-fixtures.mjs';
 import { startFeed } from '../js/sim/animal-life.js';
 
@@ -78,17 +80,44 @@ const release = (animals, from = .05) => animals.forEach((a, n) => { a.wait = fr
 
 export const CLIPS = [
   {
+    id: 'creek-years', title: 'Two years on Hollis Creek', map: 'pnw', seconds: 11, loop: 'none',
+    time: .68, pace: 1, frame: [1620,1080], kind: 'played restoration time-lapse',
+    createGame() {
+      const game = new Game();
+      game.newGame(1987, 'free', 'standard', 'pnw', 20261017);
+      for (let day = 0; day < 20; day++) game.dailyTick();
+      return game;
+    },
+    setup(g) {
+      const view = { x: 54, y: 73, az: Q, zoom: 2.4 };
+      return {
+        description: 'Hollis Farm, run seed 20261017. At day 20 remove the culvert and plant both banks with player tools. One game day per frame for 240 days.',
+        shots: [{ until: Infinity, camera: 'map', keys: [view, view] }],
+        advance(frame) {
+          if (frame === 45) restoreBanks(g);
+          if (frame > 45 && frame <= 285) {
+            g.dailyTick();
+            for (let i = 0; i < 10; i++) g.wildlife.update(.1);
+          }
+          if (frame === 285 && g.day !== 260) throw Error('Incomplete creek time-lapse');
+        },
+      };
+    },
+  },
+  {
     id: 'hollis-creek-flyover', title: 'Hollis creek flyover', map: 'pnw', seconds: 10, loop: 'none', time: .79, pace: 4, vertical: true,
     // (the hero, full screen: 2560×1440 at 7 Mbit/s keeps about 87% of the rendered detail, against 77% at 1920×1080 and 2.9)
     scale: 4 / 3, bitrate: { mp4: 7e6, webm: 5.5e6 }, budget: 9.4e6,
     kind: 'staged restored habitat study',
-    setup(g, pose) {
+    setup(g, pose, wildlife, portrait) {
       const animals = hollisCreek(g, pose);
+      if (portrait) animals[0].wait = 30; // Hold the lead elk in the clearing while the camera turns.
       return {
         focus: animals[0],
-        description: 'A steady drift up the restored Hollis creek at golden hour, at watch pace: Roosevelt elk, a black-tailed deer, a beaver, a great blue heron and wood ducks posed at the water, then left to their own behaviour.',
-        // up the creek past the elk's bank at one steady speed, the view turning a little as it goes
-        shots: [{ until: Infinity, camera: 'map', ease: 'linear', keys: [
+        description: portrait ? 'Follow one Roosevelt elk above the phone title at golden hour.' : 'A steady drift up the restored Hollis creek at golden hour, at watch pace: Roosevelt elk, a black-tailed deer, a beaver, a great blue heron and wood ducks posed at the water, then left to their own behaviour.',
+        framing: portrait ? { x: .5, y: .26 } : null,
+        shots: portrait ? [{ until: Infinity, camera: 'follow', zoom: [10,13], az: [Q-.25,Q+.3] }] :
+          [{ until: Infinity, camera: 'map', ease: 'linear', keys: [
           { x: 56.4, y: 62, zoom: 3.1, az: Q - .06 }, { x: 57.6, y: 53, zoom: 3.1, az: Q + .06 },
         ] }],
       };

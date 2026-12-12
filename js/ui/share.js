@@ -154,10 +154,20 @@ export function openShare(ui) {
 export async function sharedFarmAtBoot() {
   let stashed = null;
   try { stashed = sessionStorage.getItem(OPEN_KEY); sessionStorage.removeItem(OPEN_KEY); } catch { /* ignore */ }
-  const id = new URLSearchParams(location.search).get('farm');
-  if (id != null) { const url = new URL(location.href); url.searchParams.delete('farm'); history.replaceState(history.state, '', url); }
+  const params = new URLSearchParams(location.search);
+  const id = params.get('farm');
+  const example = params.get('example');
+  if (id != null || example != null) { const url = new URL(location.href); url.searchParams.delete('farm'); url.searchParams.delete('example'); history.replaceState(history.state, '', url); }
   try {
     if (stashed) return { data: await decodeFarm(bytesFromBase64(stashed)), id: null };
+    // Local gallery files use the same size-limited decoder and visit path as player shares.
+    if (id == null && example != null) {
+      if (!['pnw', 'weald'].includes(example)) return { error: 'not_found' };
+      const response = await fetch('../examples/' + example + '.sgfarm');
+      if (!response.ok) return { error: 'not_found' };
+      const data = await decodeFarm(new Uint8Array(await response.arrayBuffer()));
+      return data.map === example ? { data, id: null } : { error: 'invalid' };
+    }
     if (id == null) return null;
     if (!ID_RE.test(id)) return { error: 'not_found' };
     if (!backendOn()) return { error: 'offline' };

@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildWebsite } from './build-website.mjs';
-import { publicWebsitePaths, websiteFacts, websiteOrigin, websiteText } from './website-discovery.mjs';
+import { landscapePath, publicWebsitePaths, websiteFacts, websiteOrigin, websiteText } from './website-discovery.mjs';
 import { GUIDE_CSP, guidePaths } from './build-field-guide.mjs';
 import { fieldGuide } from './field-guide-data.mjs';
 import { helpPaths } from './build-help.mjs';
@@ -81,6 +81,14 @@ for (const clip of videoProvenance.clips) {
     freshFiles.add(file.file.replace(/^website\/review-media\//, ''));
   }
 }
+const extras = JSON.parse(await readFile(join(root,'website/review-media/extras.json'),'utf8'));
+for (const [file, record] of Object.entries(extras)) {
+  assert.ok(record.source && /^[0-9a-f]{40}$/.test(record.revision));
+  const bytes = await readFile(join(root,'website/review-media',file));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),record.sha256,file);
+  assert.ok(bytes.length < (file.endsWith('.mp4') ? 5_000_000 : 1_500_000),file);
+  freshFiles.add(file);
+}
 // Nothing but recorded captures in review-media: generated art can't slip in beside them.
 for (const dir of ['', 'video/']) for (const name of await readdir(join(root, 'website/review-media', dir))) {
   if (/\.(?:jpe?g|png|webp|avif|gif|mp4|webm)$/i.test(name)) assert.ok(freshFiles.has(dir + name), `review-media/${dir}${name}: game captures only, each with recorded provenance`);
@@ -123,7 +131,7 @@ await checkArtSlots('index.html', homepage);
 const mediaAttribute = /(?:src|srcset|data-image|poster|data-(?:wide-|tall-)?(?:mp4|webm))="review-media\/([^"?]+)"/g;
 for (const match of homepage.matchAll(mediaAttribute)) assert.ok(freshFiles.has(match[1]), 'Homepage imagery and footage must have recorded fresh provenance');
 // The landing page's footage: the hero flyover (wide and upright), the descent, and the keystone reel.
-for (const id of ['hollis-creek-flyover', 'hollis-creek-flyover-vertical', 'map-to-forest-floor']) assert.ok(homepage.includes(`review-media/video/${id}.mp4`) && homepage.includes(`review-media/video/${id}.webm`), `Homepage plays ${id} in both formats`);
+for (const id of ['creek-years', 'hollis-creek-flyover', 'hollis-creek-flyover-vertical', 'map-to-forest-floor']) assert.ok(homepage.includes(`review-media/video/${id}.mp4`) && homepage.includes(`review-media/video/${id}.webm`), `Homepage plays ${id} in both formats`);
 assert.ok(homepage.match(/class="moment-clip"/g)?.length >= 2, 'At least two keystone clips on the homepage');
 assert.ok(!/<video\b[^>]*\bautoplay\b/.test(homepage), 'site.js starts footage after load and never with reduced motion or Save-Data, so no autoplay attribute');
 assert.ok([...homepage.matchAll(/<video\b[^>]*>/g)].every(([tag]) => /\bmuted\b/.test(tag) && /\bplaysinline\b/.test(tag) && /preload="none"/.test(tag)), 'Every homepage video is muted, inline and downloads nothing up front');
@@ -170,7 +178,25 @@ assert.ok(robots.includes('Sitemap: ' + websiteOrigin + '/sitemap.xml'));
 const sitemap = await readFile(join(output, 'sitemap.xml'), 'utf8');
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const guide = fieldGuide();
-assert.deepEqual(locations, [...publicWebsitePaths, ...guidePaths(guide), ...helpPaths].map(path => websiteOrigin + path));
+// Example visits open protected copies and are distinct from the single game launch.
+const launches = html => [...html.matchAll(/<a [^>]*href="(?:\.\.\/)*play\/(?:\?map=[a-z]+)?"/g)].length;
+assert.equal(launches(publishedHome),1);
+assert.equal(launches(await readFile(join(output,'guide/index.html'),'utf8')),1);
+const destinations = facts.maps.map(m => landscapePath(m.map));
+for (const map of facts.maps) {
+  const path = landscapePath(map.map);
+  assert.equal('/' + map.page, path);
+  assert.ok(publishedHome.includes(`<a class="map-choice" href="${map.page}"`), 'Direct landscape link');
+  const html = await readFile(join(output,path,'index.html'),'utf8');
+  assert.ok(html.includes(`rel="canonical" href="${websiteOrigin}${path}"`) && html.includes(`href="../../${map.play}"`));
+  assert.equal(launches(html),1,map.name);
+  for (const phase of ['start','forest']) {
+    const file = map.map + '-' + phase + '.jpg';
+    assert.ok(html.includes(file) && extras[file].source.map === map.map);
+  }
+  assert.deepEqual(extras[map.map+'-start.jpg'].source.frame,extras[map.map+'-forest.jpg'].source.frame);
+}
+assert.deepEqual(locations, [...publicWebsitePaths, ...guidePaths(guide), ...helpPaths, ...destinations].map(path => websiteOrigin + path));
 // lastmod comes from git history; a shallow clone gives none rather than every page dated today.
 assert.ok([...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every(([, d]) => /^\d{4}-\d{2}-\d{2}$/.test(d)), 'sitemap lastmod is a plain date');
 // IndexNow: one key file, its name is its content, and only new or re-dated pages are sent.
@@ -199,9 +225,15 @@ for (const entry of guide) {
   assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${GUIDE_CSP}">`), `${entry.slug}: the guide's policy`);
   assert.ok(html.includes(`<link rel="canonical" href="${websiteOrigin}/guide/${entry.slug}/">`), `${entry.slug}: its own canonical URL`);
   assert.ok(html.includes(`<h1>${entry.name.replace(/&/g, '&amp;').replace(/'/g, "'")}</h1>`), `${entry.slug}: titled with the species`);
-  for (const map of entry.maps) assert.ok(html.includes(`href="../../play/?map=${map.id}"`), `${entry.slug}: plays ${map.id}`);
+  assert.equal(launches(html),1,entry.slug);
+  assert.ok(html.includes(`href="../../play/?map=${entry.maps[0].id}"`));
+  for (const map of entry.maps) assert.ok(html.includes(`href="../..${landscapePath(map.id)}"`), `${entry.slug}: explores ${map.id}`);
 }
-assert.ok(homepage.includes(`Meet all ${guide.length} species in the field guide`), `The homepage's field-guide link counts ${guide.length} species`);
+const animals = guide.filter(entry => entry.kind === 'animal').length;
+for (const [key, count] of Object.entries({maps: facts.maps.length, animals, plants: guide.length - animals})) {
+  assert.ok(publishedHome.includes(`data-count="${key}">${count}<`), `Published homepage counts ${key} from the guide`);
+}
+assert.ok(publishedHome.includes('<a class="guide-line" href="guide/">'));
 assert.ok(!/<script\b(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/.test(await readFile(join(output, 'guide/index.html'), 'utf8')), 'Guide pages run no inline script');
 for (const url of locations) {
   const path = new URL(url).pathname;
@@ -235,15 +267,15 @@ for (const [attribute, property] of [['property', 'og:image'], ['name', 'twitter
 }
 assert.deepEqual([...homepage.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => m[1].split('?')[0]), ['gtm.js', 'site.js'], 'Homepage may load only Tag Manager and its static image selectors, never the game engine');
 assert.ok(!(await readFile(join(output, 'play/index.html'), 'utf8')).includes('googletagmanager'), 'Tag Manager stays off the game');
-assert.equal((homepage.match(/href="play\/"/g) || []).length, 3, 'All three play buttons use the hosted game');
+assert.equal((homepage.match(/href="play\/"/g) || []).length, 1, 'One homepage Play link goes straight to the hosted game');
 // Each landscape's "Play" link opens the game's start screen on that map (main.js reads ?map=).
 // (BIOMES imported at the top)
 for (const map of facts.maps) {
   assert.ok(Object.hasOwn(BIOMES, map.map), `${map.name}: unknown game map ${map.map}`);
   assert.equal(map.play, `play/?map=${map.map}`, `${map.name} needs its own play link`);
 }
-assert.ok(homepage.includes(`id="map-play" href="${facts.maps[0].play}"`), 'The play link starts on the first landscape shown');
-for (const name of ['index.html', 'visuals.html', 'privacy/index.html', 'site.css', 'guide.css', 'play/index.html', 'guide/index.html', ...guide.map(e => `guide/${e.slug}/index.html`)]) {
+
+for (const name of ['index.html', 'visuals.html', 'privacy/index.html', 'site.css', 'guide.css', 'play/index.html', 'guide/index.html', ...destinations.map(path => path.slice(1)+'index.html'), ...guide.map(e => `guide/${e.slug}/index.html`)]) {
   const path = join(output, name), source = await readFile(path, 'utf8');
   const links = [...source.matchAll(/(?:src|srcset|href|data-image|poster|data-(?:wide-|tall-)?(?:mp4|webm))="([^"#]+)"|url\(['"]?([^)'"\s]+)['"]?\)/g)].map(m => m[1] || m[2]);
   for (const link of links) {

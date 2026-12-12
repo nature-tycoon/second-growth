@@ -3,6 +3,7 @@
 // saveChecksum, opens with Game.restoreSnapshot, stays under the share size cap, and leaves
 // nothing out that a save holds. Broken and oversized files are refused.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 
 globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
@@ -10,6 +11,16 @@ const { Game } = await import('../js/game.js');
 const { BIOME_LIST } = await import('../js/biome.js');
 const { saveChecksum } = await import('../js/saves.js');
 const { encodeFarm, decodeFarm, MAX_SHARE } = await import('../js/share-file.js');
+
+// Keep the published examples compatible when save formats change.
+for (const [map,year] of [['pnw',3],['weald',16]]) {
+  const bytes = await readFile(new URL('../website/examples/'+map+'.sgfarm',import.meta.url));
+  assert.ok(bytes.length <= MAX_SHARE);
+  const data = await decodeFarm(bytes), visit = new Game();
+  assert.equal(data.map, map);
+  assert.ok(visit.restoreSnapshot({data,checksum:saveChecksum(data)},map));
+  assert.equal(visit.year,year);
+}
 
 const years = +(process.argv[2] || 1);
 for (const { id: map } of BIOME_LIST) {

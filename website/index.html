@@ -35,20 +35,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=hero-wordmark-20261113">
-  <script src="site.js?v=feedback-20261113" defer></script>
+  <link rel="stylesheet" href="site.css?v=quiet-20261212">
+  <script src="site.js?v=quiet-20261212" defer></script>
 </head>
 <body class="home">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PF75LGQ5" height="0" width="0" class="gtm-frame"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
   <a class="skip" href="#hero-title">Skip to content</a>
+  <header class="header wrap">
+    <a class="brand" href="./" aria-label="Second Growth home"><span class="wordmark" aria-hidden="true">Sec<i class="brand-o"></i>nd Growth</span></a>
+    <button class="menu-toggle" type="button" aria-controls="main-links" aria-expanded="false" aria-label="Menu">☰</button>
+    <nav class="site-nav" id="main-links" aria-label="Main navigation"><a href="#gallery">Visit a farm</a><a href="#places">Landscapes</a><a href="guide/">Field guide</a></nav>
+    <a class="button small" href="play/">Play free <span aria-hidden="true">↗</span></a>
+  </header>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-backdrop">
         <picture>
           <source media="(max-width: 720px) and (orientation: portrait)" srcset="review-media/video/hollis-creek-flyover-vertical.jpg">
-          <img src="review-media/video/hollis-creek-flyover.jpg" alt="The restored Hollis creek at golden hour in Second Growth, with Roosevelt elk, a black-tailed deer, a beaver, a great blue heron and wood ducks at the water." width="1920" height="1080" fetchpriority="high">
+          <img src="review-media/video/hollis-creek-flyover.jpg" alt="Roosevelt elk near the restored Hollis creek at golden hour in Second Growth." width="1920" height="1080" fetchpriority="high">
         </picture>
         <!-- Real game footage. site.js starts it after the page loads, never with reduced motion or Save-Data;
              until then (and without JavaScript) the first frame above stands in. -->
@@ -57,26 +63,104 @@
           data-tall-mp4="review-media/video/hollis-creek-flyover-vertical.mp4" data-tall-webm="review-media/video/hollis-creek-flyover-vertical.webm"></video>
       </div>
       <div class="hero-shade" aria-hidden="true"></div>
-  <header class="header wrap">
-    <a class="brand" href="./" aria-label="Second Growth home"><span class="wordmark" aria-hidden="true">Sec<i class="brand-o"></i>nd Growth</span></a>
-    <nav class="site-nav" aria-label="Main navigation"><a href="#the-game">The game</a><a href="#places">Landscapes</a><a href="guide/">Field guide</a><a href="#about">About</a></nav>
-    <a class="button small" href="play/">Play free <span aria-hidden="true">→</span></a>
-  </header>
       <div class="hero-content wrap">
-      <div class="hero-copy">
-        <p class="hero-pill"><span class="live" aria-hidden="true"></span>Free in your browser · computer or phone · no download</p>
+        <div class="hero-copy">
         <h1 id="hero-title" tabindex="-1" aria-label="Second Growth"><span class="wordmark" aria-hidden="true">Sec<i class="brand-o"></i>nd <em>Growth</em></span></h1>
-        <p class="intro">Take a worn-out farm, a cleared rainforest or a bleached reef and make it habitat again. Plant natives, reopen creeks and migration routes, and see which animals come back. Then drop to eye level and walk among them.</p>
-        <div class="hero-actions"><a class="button big" href="play/">Play in your browser <span aria-hidden="true">→</span></a><a class="button ghost" href="#places">See the landscapes</a></div>
+        <p class="intro">Restore a landscape. Walk among the wildlife that returns.</p>
+        <div class="hero-actions"><a href="#places">Explore landscapes ↓</a><a href="#the-game" id="try-creek">Restore a creek ↓</a></div>
       </div>
       </div>
-      <div class="hero-bottom wrap"><div class="scene-caption"><span><i aria-hidden="true"></i>Real game footage · Pacific Northwest</span><p>Elk, deer, beaver and heron along a restored creek</p></div><a class="hero-scroll" href="#the-game">About the game <span aria-hidden="true">↓</span></a></div>
     </section>
-    <div class="ticker" aria-hidden="true"><ul><li>Roosevelt elk</li><li>Scarlet macaw</li><li>Olive ridley turtle</li><li>Sumatran orangutan</li><li>Reef manta ray</li><li>Monarch butterfly</li><li>African elephant</li><li>North American beaver</li><li>Red-handed howler</li><li>Plains zebra</li><li>Coho salmon</li><li>Siamang</li><li>Green sea turtle</li><li>Cougar</li></ul><ul><li>Roosevelt elk</li><li>Scarlet macaw</li><li>Olive ridley turtle</li><li>Sumatran orangutan</li><li>Reef manta ray</li><li>Monarch butterfly</li><li>African elephant</li><li>North American beaver</li><li>Red-handed howler</li><li>Plains zebra</li><li>Coho salmon</li><li>Siamang</li><li>Green sea turtle</li><li>Cougar</li></ul></div>
-    <section class="overview" id="the-game" aria-labelledby="overview-title"><div class="wrap overview-grid">
-      <div><p class="eyebrow">The game</p><h2 id="overview-title">Every place starts<br> out broken.</h2></div>
-      <div class="overview-copy"><p class="lead">An old dairy farm with a blocked salmon creek. A suburb paved over oak woodland. A reef cooked by heatwaves. Each one has its own history and its own problems to fix.</p><p>You decide where the money goes: pull out invasive plants, reopen water, plant natives that suit the soil and light. Then watch what grows, check what each species needs, and change course when something doesn't take.</p><p>Animals come in from the surrounding land when there is food, water and cover for them. They graze, fish, stalk and chase, raise young, and leave again if the habitat stops supporting them.</p><p>Then put the tools down. Let the camera follow the wildlife on its own, or drop to eye level and walk the ground among elk, elephants and orangutans, through rainstorms, thunder and moonlit nights.</p></div>
-      <dl class="game-facts"><div><dt>7</dt><dd><strong>Landscapes</strong>Each based on a real place, with its own damage to undo</dd></div><div><dt>194</dt><dd><strong>Animal species</strong>That graze, hunt, fish, raise young and move on</dd></div><div><dt>215</dt><dd><strong>Plants</strong>Natives and invasives, each with its own needs</dd></div><div><dt>Free</dt><dd><strong>In your browser</strong>Campaign or free play, on a computer or a phone</dd></div></dl>
+    <section class="visit-gallery section wrap" id="gallery" aria-labelledby="gallery-title">
+      <div class="section-head"><h2 id="gallery-title">Visit a farm</h2><p>Step into either example in the game. Your own saves stay untouched.</p></div>
+      <div class="visits">
+        <a href="play/?example=pnw"><img src="review-media/creek-later.jpg" width="1800" height="1200" alt="" loading="lazy"><span>Hollis Farm · Year 3</span><strong>Walk the replanted creek ↗</strong></a>
+        <a href="play/?example=weald"><img src="review-media/landscape-weald.jpg" width="1800" height="1200" alt="" loading="lazy"><span>Sussex · Year 16</span><strong>Explore the old pastures ↗</strong></a>
+      </div>
+      <p>To feature your farm, <a href="mailto:info@secondgrowth.earth?subject=Restoration%20gallery">send your share link</a> with permission to publish it.</p>
+    </section>
+    <section class="places" id="places" aria-labelledby="places-title"><div class="wrap">
+      <div class="places-head"><h2 id="places-title">Landscapes</h2><span><span data-count="maps">8</span> places around the world</span></div>
+      <div class="map-picker">
+        <a class="map-choice" href="landscapes/pacific-northwest/" data-map="pnw" data-play="play/?map=pnw" data-moment-title="The autumn rut" data-moment-description="Two bull elk meet in the autumn meadow. They lower their heads and contest the ground with their antlers, while the cows graze nearby. The winner may take over the harem." data-image="review-media/landscape-pnw.jpg" data-alt="Two bull Roosevelt elk meeting antlers in a closely framed autumn meadow." data-name="Pacific Northwest" data-region="Hollis Farm · Washington, USA" data-habitat="Temperate forest, meadow and freshwater" data-copy="An old dairy farm in a Cascade foothill valley. Reconnect a salmon creek, restore streamside vegetation, and establish native meadow and forest habitat." data-species="Red alder · Western redcedar · Roosevelt elk · North American beaver">
+          <img src="review-media/landscape-pnw.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Pacific Northwest</span><small>Washington, USA</small>
+        </a>
+        <a class="map-choice" href="landscapes/amazon/" data-map="amazon" data-play="play/?map=amazon" data-moment-title="A living canopy" data-moment-description="The howlers have stopped to feed in the canopy. Leaves and fruit support a troop above the old pasture, and joined treetops let them travel on without coming down to the ground." data-image="review-media/landscape-amazon.jpg" data-alt="A red-handed howler monkey feeding among the branches of a mature fruit tree." data-name="Amazon" data-region="Fazenda Esperança · Pará, Brazil" data-habitat="Tropical rainforest and streams" data-copy="A cattle ranch cleared from rainforest, with compacted pasture and a disturbed stream. Manage invasive pasture grass, restore water access, and reconnect native tree cover." data-species="Brazil nut · Strangler fig · Red-handed howler monkey · Scarlet macaw">
+          <img src="review-media/landscape-amazon.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Amazon</span><small>Pará, Brazil</small>
+        </a>
+        <a class="map-choice" href="landscapes/serengeti/" data-map="serengeti" data-play="play/?map=serengeti" data-moment-title="The elephant family at work" data-moment-description="An elephant has stopped to browse with its family nearby. Young branches feed the herd, browsing opens gaps for light to reach the grass, and seeds travel on with the elephants." data-image="review-media/landscape-serengeti.jpg" data-alt="An African elephant browsing native shrubs, with an adult family member and a calf nearby." data-name="Serengeti" data-region="Enkare Conservancy · Tanzania" data-habitat="Seasonal grassland and riverine habitat" data-copy="An overgrazed range with crusted soil, invasive plants, and a fence across a migration route. Restore native grass cover and movement through an open savanna landscape." data-species="Red oat grass · Umbrella thorn · Wildebeest · Plains zebra">
+          <img src="review-media/landscape-serengeti.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Serengeti</span><small>Tanzania</small>
+        </a>
+        <a class="map-choice" href="landscapes/atlanta/" data-map="atlanta" data-play="play/?map=atlanta" data-moment-title="The monarchs stop over" data-moment-description="Monarchs stop in the gardens to drink from flowers and lay eggs on milkweed. Some are continuing south toward Mexico; milkweed is the only food their caterpillars can eat." data-image="review-media/landscape-atlanta.jpg" data-alt="Monarch butterflies closely framed above native flowers in an Atlanta garden." data-name="Atlanta" data-region="Magnolia Ridge · Gwinnett County, Georgia, USA" data-habitat="Suburban gardens, woodland and a creek" data-copy="A neighborhood built where oak woodland once stood. Houses and streets remain while lawns, a straightened creek and shared ground become habitat for native plants and wildlife." data-species="White oak · Swamp milkweed · Monarch butterfly · Carolina chickadee">
+          <img src="review-media/landscape-atlanta.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Atlanta</span><small>Georgia, USA</small>
+        </a>
+        <a class="map-choice" href="landscapes/nicaragua/" data-map="chinandega" data-play="play/?map=chinandega" data-moment-title="The hatchlings run for the sea" data-moment-description="Olive ridley hatchlings emerge from their nests together and head for the waves. The few that survive to adulthood may return to this beach to nest." data-image="review-media/landscape-chinandega.jpg" data-alt="Olive ridley sea turtle hatchlings moving across sand toward the Pacific." data-name="Nicaragua" data-region="Finca El Guanacaste · Chinandega, Nicaragua" data-habitat="Tropical dry forest, working pasture and mangroves" data-copy="A cooperative cattle farm extending from volcanic slopes to the Pacific. Add shade trees and living fences, restore streamside habitat, and reconnect coastal mangroves while farming continues." data-species="Guanacaste · Red mangrove · Olive ridley sea turtle">
+          <img src="review-media/landscape-chinandega.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Nicaragua</span><small>Chinandega, Nicaragua</small>
+        </a>
+        <a class="map-choice" href="landscapes/great-barrier-reef/" data-map="reef" data-play="play/?map=reef" data-moment-title="A manta at the cleaning station" data-moment-description="A reef manta pauses above an old coral head while cleaner wrasse pick over it. These cleaning stations become familiar stops for animals travelling through open water." data-image="review-media/landscape-reef.jpg" data-alt="A reef manta ray at a cleaning station, with a whitetip reef shark and a parrotfish among the corals." data-name="Great Barrier Reef" data-region="Kalinda Reef · Queensland, Australia" data-habitat="Coral reef, seagrass and an island cay" data-copy="A reef damaged by heatwaves, with unstable coral rubble and heavy algal growth. Stabilize substrate, establish coral fragments, and manage conditions for reef recovery." data-species="Staghorn coral · Giant clam · Steephead parrotfish · Green sea turtle">
+          <img src="review-media/landscape-reef.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Great Barrier Reef</span><small>Australia</small>
+        </a>
+        <a class="map-choice" href="landscapes/sumatra/" data-map="sumatra" data-play="play/?map=sumatra" data-moment-title="A meal above the old plantation" data-moment-description="An orangutan has settled into a meal in the canopy. Native trees offer fruit above the old palm rows, and connected crowns provide a route onward. The seeds it carries help grow the next forest." data-image="review-media/landscape-sumatra.jpg" data-alt="A Sumatran orangutan facing the camera from a supported branch in a fruiting tree." data-name="Sumatra" data-region="Kebun Tualang · North Sumatra, Indonesia" data-habitat="Lowland rainforest and peat swamp" data-copy="A landscape of cleared forest, drained peat and village fruit trees. Restore wet conditions in peatlands and reconnect forest habitat across the landscape." data-species="Light red meranti · Strangler fig · Sumatran orangutan · Siamang">
+          <img src="review-media/landscape-sumatra.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Sumatra</span><small>North Sumatra, Indonesia</small>
+        </a>
+        <a class="map-choice" href="landscapes/sussex/" data-map="weald" data-play="play/?map=weald" data-moment-title="Fifteen years without the plough" data-moment-description="Longhorn cattle, Exmoor ponies and a Tamworth pig roam the old dairy fields, which have grown into scrub, young oaks and open grass. A white stork walks the wet ground by the freed stream." data-image="review-media/landscape-weald.jpg" data-alt="Longhorn cattle, Exmoor ponies and a white stork among scrub and young trees beside a stream, with the old farmyard behind." data-name="Sussex" data-region="Ashdell Estate · West Sussex, England" data-habitat="Clay pasture, thorny scrub and wood pasture" data-copy="A failing dairy farm on heavy Weald clay. Take out the fences, let longhorns, ponies, pigs and deer roam free, and bring back nightingales, turtle doves, purple emperors and white storks." data-species="Blackthorn · Pedunculate oak · English longhorn cattle · Nightingale">
+          <img src="review-media/landscape-weald.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async">
+          <span>Sussex</span><small>West Sussex, England</small>
+        </a>
+      </div>
+      <a class="guide-line" href="guide/"><span>Field guide ↗</span><span><span data-count="animals">236</span> animals · <span data-count="plants">252</span> plants</span></a>
+    </div></section>
+    <section class="restoration section wrap" id="the-game" aria-labelledby="restoration-title">
+      <div class="restoration-layout">
+        <div class="creek-copy">
+          <p class="eyebrow">Hollis Farm · Washington</p>
+          <h2 id="restoration-title">Bring a creek back to life.</h2>
+          <p>Open the fence for deer, clear a path for salmon and plant the banks. See what grows in two years.</p>
+        </div>
+        <figure class="sequence-figure">
+          <div class="trial" hidden>
+            <img width="1280" height="800" alt="">
+            <p role="status"></p>
+            <button class="button" type="button"></button>
+            <a class="visit-result" href="play/?example=pnw" hidden>Visit the year 3 farm ↗</a>
+          </div>
+          <div class="compare">
+            <img src="review-media/creek-later.jpg" alt="The same creek two game years later, with the planted streamside vegetation grown in around the open crossing." width="1800" height="1200" loading="lazy" decoding="async">
+            <img class="compare-before" src="review-media/creek-before.jpg" alt="The Pacific Northwest creek before restoration, with a culvert at the road crossing and bare banks." width="1800" height="1200" loading="lazy" decoding="async">
+            <span class="image-tag compare-tag before">Before<span class="tag-date"> · May, Year 1</span></span>
+            <span class="image-tag compare-tag after">Two years later<span class="tag-date"> · May, Year 3</span></span>
+            <span class="compare-handle" aria-hidden="true"><span><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 6 3 12l6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+            <input class="compare-range" type="range" min="0" max="100" step="1" value="50" aria-label="Compare the creek before restoration and two years later">
+          </div>
+          <video class="creek-film" hidden controls muted playsinline preload="none" aria-label="Two game years on Hollis Creek, from bare banks through two winters to a young forest" data-mp4="review-media/video/creek-years.mp4" data-webm="review-media/video/creek-years.webm"></video>
+          <figcaption class="sequence-tools">
+            <button type="button" class="trial-toggle" hidden>Try it yourself</button>
+            <button type="button" class="film-toggle" hidden>Time-lapse · 11s</button>
+            <span class="sequence-description">Drag to compare.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="more-sections">
+    <section class="playing section wrap" id="playing" aria-labelledby="playing-title"><div><p class="eyebrow">Playing Second Growth</p><h2 id="playing-title">Getting started.</h2><p class="playing-intro">Play opens Hollis Farm on your first visit. Start at the fence where the deer are waiting.</p>
+      <details class="first-look"><summary>Watch the first move · 8s</summary>
+        <video controls muted playsinline preload="none" aria-label="The player removes the fence with the on-screen prompt and deer enter the farm" src="review-media/first-visit.mp4"></video>
+      </details></div><div class="questions">
+      <details><summary>What is Second Growth?</summary><p>Second Growth is a free browser game about ecological restoration. Work with water, soil and native plants across eight landscapes, and observe how wildlife responds. It is an independent game in active development.</p></details>
+      <details open><summary>What do I need to play?</summary><p>A modern browser with WebGL support, on a computer, tablet or phone. The game runs in your browser without installation or an account. A larger screen gives you more room to explore.</p></details>
+      <details><summary>Can I play on a phone?</summary><p>Yes. Turn your phone sideways: the game is laid out for landscape. Drag a finger to brush a tool, pinch to zoom, and use the thumbstick to move the map or walk at eye level. Adding the game to your home screen gives it the whole screen.</p></details>
+      <details><summary>Will my progress be saved?</summary><p>The game autosaves in your browser on this device. Return to the same website in the same browser to continue. Saves do not sync across devices. Private browsing and clearing site data can remove them.</p></details>
+      <details><summary>How should I start?</summary><p>Campaigns on supported maps introduce restoration work through guided chapters. Free Play makes every tool available from the start. The introduction and inspection tools explain the landscape and the actions available.</p></details>
+      <details><summary>Can I adjust the pace and difficulty?</summary><p>You can pause or change the simulation speed, and choose Relaxed, Standard or Challenging difficulty. A slow watch pace lets the calendar crawl while the animals keep moving at their own speed. Graphics and audio settings let you adjust the game to your device and preferences.</p></details>
+      <details><summary>Is the game available in Spanish?</summary><p>The Nicaragua landscape can be played in Spanish. Choose Español when you pick the map. The other landscapes are in English for now.</p></details>
+      <details><summary>Where can I send feedback?</summary><p>Use the <a href="#feedback">feedback form</a>, or write to <a href="mailto:info@secondgrowth.earth">info@secondgrowth.earth</a>. Include the map and browser where relevant. To post publicly instead, use the project’s <a href="https://github.com/nature-tycoon/second-growth/issues" target="_blank" rel="noopener">issue tracker</a> (a GitHub account is needed).</p></details>
     </div></section>
     <section class="descent" id="eye-level" aria-labelledby="descent-title">
       <div class="descent-track">
@@ -97,45 +181,8 @@
         </div>
       </div>
     </section>
-    <section class="restoration section wrap" aria-labelledby="restoration-title">
-      <div class="section-head"><div><p class="eyebrow">An example from the Pacific Northwest</p><h2 id="restoration-title">Reopening a salmon creek.</h2></div><p>One save, two game years apart. Pull out one<br> culvert and the whole creek changes.</p></div>
-      <div class="restoration-layout">
-        <figure class="sequence-figure">
-          <div class="compare">
-            <img src="review-media/creek-later.jpg" alt="The same creek two game years later, with the planted streamside vegetation grown in around the open crossing." width="1800" height="1200" loading="lazy" decoding="async">
-            <img class="compare-before" src="review-media/creek-before.jpg" alt="The Pacific Northwest creek before restoration, with a culvert at the road crossing and bare banks." width="1800" height="1200" loading="lazy" decoding="async">
-            <span class="image-tag compare-tag before">Before<span class="tag-date"> · May, Year 1</span></span>
-            <span class="image-tag compare-tag after">Two years later<span class="tag-date"> · May, Year 3</span></span>
-            <span class="compare-handle" aria-hidden="true"><span><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 6 3 12l6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
-            <input class="compare-range" type="range" min="0" max="100" step="1" value="50" aria-label="Compare the creek before restoration and two years later">
-          </div>
-          <p class="sequence-description">Drag the handle to compare. The culvert is gone, and the shrubs and trees planted along the banks have grown into a young streamside forest. Nothing else was planted in the two years between.</p>
-        </figure>
-        <ol class="restoration-steps"><li><span class="step-index">01</span><div><h3>Find what's in the way.</h3><p>A culvert under the farm road stops salmon from reaching the upper creek. With no shade on the banks, the water isn't good enough for them to spawn.</p></div></li><li><span class="step-index">02</span><div><h3>Open it up and plant the banks.</h3><p>Tear out the culvert, clear the Himalayan blackberry, and plant native shrubs and trees along the water. Overlays show you fish passage, moisture and habitat as you work.</p></div></li><li><span class="step-index">03</span><div><h3>Give it time.</h3><p>The plantings grow in and shade the creek. Open passage alone won't bring coho back. They need the clean, shaded water too.</p></div></li></ol>
-      </div>
-    </section>
-    <section class="places section" id="places" aria-labelledby="places-title"><div class="wrap">
-      <div class="section-head"><div><p class="eyebrow">Places in Second Growth</p><h2 id="places-title">Eight places to bring back.</h2></div><p>Each one is based on a real place, with its own<br> plants, animals and damage to undo.</p></div>
-      <div class="explorer">
-        <div class="map-picker" role="group" aria-label="Explore a landscape">
-          <button class="map-choice" type="button" aria-pressed="true" data-map="pnw" data-play="play/?map=pnw" data-moment-layout="band-bottom" data-moment-title="The autumn rut" data-moment-description="Two bull elk meet in the autumn meadow. They lower their heads and contest the ground with their antlers, while the cows graze nearby. The winner may take over the harem." data-image="review-media/landscape-pnw.jpg" data-alt="Two bull Roosevelt elk meeting antlers in a closely framed autumn meadow." data-name="Pacific Northwest" data-region="Hollis Farm · Washington, USA" data-habitat="Temperate forest, meadow and freshwater" data-copy="An old dairy farm in a Cascade foothill valley. Reconnect a salmon creek, restore streamside vegetation, and establish native meadow and forest habitat." data-species="Red alder · Western redcedar · Roosevelt elk · North American beaver"><small>Washington, USA</small><span>Pacific Northwest</span><b aria-hidden="true">↗</b></button>
-          <button class="map-choice" type="button" aria-pressed="false" data-map="amazon" data-play="play/?map=amazon" data-moment-layout="corner-top" data-moment-title="A living canopy" data-moment-description="The howlers have stopped to feed in the canopy. Leaves and fruit support a troop above the old pasture, and joined treetops let them travel on without coming down to the ground." data-image="review-media/landscape-amazon.jpg" data-alt="A red-handed howler monkey feeding among the branches of a mature fruit tree." data-name="Amazon" data-region="Fazenda Esperança · Pará, Brazil" data-habitat="Tropical rainforest and streams" data-copy="A cattle ranch cleared from rainforest, with compacted pasture and a disturbed stream. Manage invasive pasture grass, restore water access, and reconnect native tree cover." data-species="Brazil nut · Strangler fig · Red-handed howler monkey · Scarlet macaw"><small>Pará, Brazil</small><span>Amazon</span><b aria-hidden="true">↗</b></button>
-          <button class="map-choice" type="button" aria-pressed="false" data-map="serengeti" data-play="play/?map=serengeti" data-moment-layout="band-top" data-moment-title="The elephant family at work" data-moment-description="An elephant has stopped to browse with its family nearby. Young branches feed the herd, browsing opens gaps for light to reach the grass, and seeds travel on with the elephants." data-image="review-media/landscape-serengeti.jpg" data-alt="An African elephant browsing native shrubs, with an adult family member and a calf nearby." data-name="Serengeti" data-region="Enkare Conservancy · Tanzania" data-habitat="Seasonal grassland and riverine habitat" data-copy="An overgrazed range with crusted soil, invasive plants, and a fence across a migration route. Restore native grass cover and movement through an open savanna landscape." data-species="Red oat grass · Umbrella thorn · Wildebeest · Plains zebra"><small>Tanzania</small><span>Serengeti</span><b aria-hidden="true">↗</b></button>
-          <button class="map-choice" type="button" aria-pressed="false" data-map="atlanta" data-play="play/?map=atlanta" data-moment-layout="corner-bottom" data-moment-title="The monarchs stop over" data-moment-description="Monarchs stop in the gardens to drink from flowers and lay eggs on milkweed. Some are continuing south toward Mexico; milkweed is the only food their caterpillars can eat." data-image="review-media/landscape-atlanta.jpg" data-alt="Monarch butterflies closely framed above native flowers in an Atlanta garden." data-name="Atlanta" data-region="Magnolia Ridge · Gwinnett County, Georgia, USA" data-habitat="Suburban gardens, woodland and a creek" data-copy="A neighborhood built where oak woodland once stood. Houses and streets remain while lawns, a straightened creek and shared ground become habitat for native plants and wildlife." data-species="White oak · Swamp milkweed · Monarch butterfly · Carolina chickadee"><small>Georgia, USA</small><span>Atlanta</span><b aria-hidden="true">↗</b></button>
-          <button class="map-choice" type="button" aria-pressed="false" data-map="chinandega" data-play="play/?map=chinandega" data-moment-layout="band-bottom" data-moment-title="The hatchlings run for the sea" data-moment-description="Olive ridley hatchlings emerge from their nests together and head for the waves. The few that survive to adulthood may return to this beach to nest." data-image="review-media/landscape-chinandega.jpg" data-alt="Olive ridley sea turtle hatchlings moving across sand toward the Pacific." data-name="Nicaragua" data-region="Finca El Guanacaste · Chinandega, Nicaragua" data-habitat="Tropical dry forest, working pasture and mangroves" data-copy="A cooperative cattle farm extending from volcanic slopes to the Pacific. Add shade trees and living fences, restore streamside habitat, and reconnect coastal mangroves while farming continues." data-species="Guanacaste · Red mangrove · Olive ridley sea turtle"><small>Chinandega, Nicaragua</small><span>Nicaragua</span><b aria-hidden="true">↗</b></button>
-          <button class="map-choice" type="button" aria-pressed="false" data-map="reef" data-play="play/?map=reef" data-moment-layout="band-bottom" data-moment-title="A manta at the cleaning station" data-moment-description="A reef manta pauses above an old coral head while cleaner wrasse pick over it. These cleaning stations become familiar stops for animals travelling through open water." data-image="review-media/landscape-reef.jpg" data-alt="A reef manta ray at a cleaning station, with a whitetip reef shark and a parrotfish among the corals." data-name="Great Barrier Reef" data-region="Kalinda Reef · Queensland, Australia" data-habitat="Coral reef, seagrass and an island cay" data-copy="A reef damaged by heatwaves, with unstable coral rubble and heavy algal growth. Stabilize substrate, establish coral fragments, and manage conditions for reef recovery." data-species="Staghorn coral · Giant clam · Steephead parrotfish · Green sea turtle"><small>Australia</small><span>Great Barrier Reef</span><b aria-hidden="true">↗</b></button>
-          <button class="map-choice" type="button" aria-pressed="false" data-map="sumatra" data-play="play/?map=sumatra" data-moment-layout="corner-top" data-moment-title="A meal above the old plantation" data-moment-description="An orangutan has settled into a meal in the canopy. Native trees offer fruit above the old palm rows, and connected crowns provide a route onward. The seeds it carries help grow the next forest." data-image="review-media/landscape-sumatra.jpg" data-alt="A Sumatran orangutan facing the camera from a supported branch in a fruiting tree." data-name="Sumatra" data-region="Kebun Tualang · North Sumatra, Indonesia" data-habitat="Lowland rainforest and peat swamp" data-copy="A landscape of cleared forest, drained peat and village fruit trees. Restore wet conditions in peatlands and reconnect forest habitat across the landscape." data-species="Light red meranti · Strangler fig · Sumatran orangutan · Siamang"><small>North Sumatra, Indonesia</small><span>Sumatra</span><b aria-hidden="true">↗</b></button>
-          <button class="map-choice" type="button" aria-pressed="false" data-map="weald" data-play="play/?map=weald" data-moment-layout="band-bottom" data-moment-title="Fifteen years without the plough" data-moment-description="Longhorn cattle, Exmoor ponies and a Tamworth pig roam the old dairy fields, which have grown into scrub, young oaks and open grass. A white stork walks the wet ground by the freed stream." data-image="review-media/landscape-weald.jpg" data-alt="Longhorn cattle, Exmoor ponies and a white stork among scrub and young trees beside a stream, with the old farmyard behind." data-name="Sussex" data-region="Ashdell Estate · West Sussex, England" data-habitat="Clay pasture, thorny scrub and wood pasture" data-copy="A failing dairy farm on heavy Weald clay. Take out the fences, let longhorns, ponies, pigs and deer roam free, and bring back nightingales, turtle doves, purple emperors and white storks." data-species="Blackthorn · Pedunculate oak · English longhorn cattle · Nightingale"><small>West Sussex, England</small><span>Sussex</span><b aria-hidden="true">↗</b></button>
-        </div>
-        <div class="map-panel" data-landscape="pnw">
-          <figure class="map-figure"><div class="map-image-wrap" data-moment-layout="band-bottom"><img id="map-image" src="review-media/landscape-pnw.jpg" alt="Two bull Roosevelt elk meeting antlers in a closely framed autumn meadow." width="1800" height="1200" loading="lazy" decoding="async"><div class="moment-bubble"><p class="eyebrow" id="map-image-label">Pacific Northwest</p><h3 id="moment-title">The autumn rut</h3><p id="moment-description">Two bull elk meet in the autumn meadow. They lower their heads and contest the ground with their antlers, while the cows graze nearby. The winner may take over the harem.</p></div></div></figure>
-          <div class="map-information" id="map-details" aria-live="polite" aria-atomic="true"><p class="eyebrow" id="map-region">Hollis Farm · Washington, USA</p><h3 id="map-name">Pacific Northwest</h3><p class="habitat" id="map-habitat">Temperate forest, meadow and freshwater</p><p id="map-copy">An old dairy farm in a Cascade foothill valley. Reconnect a salmon creek, restore streamside vegetation, and establish native meadow and forest habitat.</p><dl class="species-list"><dt>Species represented</dt><dd id="map-species">Red alder · Western redcedar · Roosevelt elk · North American beaver</dd></dl><a class="map-play" id="map-play" href="play/?map=pnw">Play <span id="map-play-name">Pacific Northwest</span> <span aria-hidden="true">↗</span></a></div>
-        </div>
-      </div>
-      <p class="section-note">All eight landscapes are in the game. Every picture on this page is a scene from the game.</p><a class="guide-link" href="guide/">Meet all 488 species in the field guide <span aria-hidden="true">→</span></a><noscript><p class="section-note">This page shows the Pacific Northwest. See <a href="visuals.html#landscapes">all eight landscapes and their descriptions</a>, or select a landscape in the game.</p></noscript>
-    </div></section>
     <section class="moments section wrap" id="moments" aria-labelledby="moments-title">
-      <div class="section-head"><div><p class="eyebrow">Keystone moments</p><h2 id="moments-title">Moments worth waiting for.</h2></div><p>When the habitat is right, the animals get on with their lives: hunting, scavenging, raising young. Every clip is filmed in the game.</p></div>
+      <div class="section-head"><div><p class="eyebrow">Wildlife films</p><h2 id="moments-title">Moments worth waiting for.</h2></div><p>When the habitat is right, the animals get on with their lives: hunting, scavenging, raising young. Every clip is filmed in the game.</p></div>
       <div class="moment-reel">
         <figure class="moment-clip">
           <div class="moment-frame"><span class="footage-chip" aria-hidden="true"><i></i>In-game footage</span><img src="review-media/video/hunt-lions.jpg" alt="Game footage: two lions creep through the grass toward a wildebeest herd, then charge and leap as the herd scatters." width="1600" height="900" loading="lazy" decoding="async"><video muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" data-mp4="review-media/video/hunt-lions.mp4" data-webm="review-media/video/hunt-lions.webm"></video></div>
@@ -163,21 +210,66 @@
         </figure>
       </div>
     </section>
-    <section class="ecology section wrap" id="ecology" aria-labelledby="ecology-title">
-      <div class="ecology-heading"><div class="ecology-heading-inner"><p class="eyebrow">How the ecosystem responds</p><h2 id="ecology-title">You plant it.<br> Nature takes it from there.</h2><p>Every plant and animal in the game follows its own needs. Your work changes the conditions, and the ecosystem sorts out the rest.</p></div></div>
-      <div class="ecology-topics">
+    <section class="overview" id="connections" aria-labelledby="overview-title"><div class="wrap overview-grid">
+      <div><p class="eyebrow">Life in the simulation</p>
+        <h2 id="overview-title">Everything is connected.</h2>
+        <div class="overview-copy"><p>Choose an animal to see how it can change the landscape you planted.</p></div>
+      </div>
+      <div class="chains">
+        <details name="wildlife" open>
+          <summary><img src="guide-media/pine-marten-card.webp" width="80" height="60" alt="" loading="lazy"><span><small>Sussex</small>Pine marten</span></summary>
+          <div class="chain"><h3>How can a hunter protect a tree?</h3>
+            <ol><li>Grow a patch of woodland with large trees and dead trunks where a pine marten can den.</li><li>Martens hunt grey squirrels. Where martens settle, fewer squirrels live in the wood.</li><li>With fewer squirrels stripping bark in summer, more young trees escape damage.</li></ol>
+            <a href="guide/pine-marten/">Meet the pine marten <span aria-hidden="true">→</span></a>
+          </div>
+        </details>
+        <details name="wildlife">
+          <summary><img src="guide-media/cougar-card.webp" width="80" height="60" alt="" loading="lazy"><span><small>Pacific Northwest</small>Cougar</span></summary>
+          <div class="chain"><h3>Why does the meadow change after a hunt?</h3>
+            <ol><li>A cougar kills an elk near a feeding ground.</li><li>The herd remembers the danger. For a while, elk are more likely to graze elsewhere.</li><li>Seedlings in that patch get a break from grazing and a chance to grow.</li></ol>
+            <a href="guide/cougar/">Meet the cougar <span aria-hidden="true">→</span></a>
+          </div>
+        </details>
+        <details name="wildlife">
+          <summary><img src="guide-media/north-american-beaver-card.webp" width="80" height="60" alt="" loading="lazy"><span><small>Pacific Northwest</small>Beaver</span></summary>
+          <div class="chain"><h3>Who dug the pond?</h3>
+            <ol><li>Let trees grow along the creek. Beavers that settle here can cut them for a dam.</li><li>As the dam grows, water backs up and spreads over the low ground.</li><li>Over the years, sediment can fill the pond and a wet meadow can take its place.</li></ol>
+            <a href="guide/north-american-beaver/">Meet the beaver <span aria-hidden="true">→</span></a>
+          </div>
+        </details>
+      </div>
+    </div></section>
+    <section class="ecology wrap" id="ecology" aria-labelledby="ecology-title">
+      <details class="ecology-notes"><summary id="ecology-title">How the ecosystem responds</summary>
+        <div class="ecology-topics">
         <article><span class="topic-label">Vegetation</span><h3>Plant communities develop over time.</h3><p>Every plant needs the right moisture, light and soil. As trees grow and shade the ground, the plants beneath them change too.</p><details><summary>Succession in the game</summary><p>Pioneer plants help establish vegetation on disturbed ground. Later plant communities depend on what can grow in the changing conditions. A woodland, a savanna and a reef follow different regional rules.</p></details></article>
         <article><span class="topic-label">Wildlife</span><h3>Build it and they might come.</h3><p>Animals settle where they find food, cover, water and a way in. Once there they graze, fish, stalk and chase, raise young, learn to avoid the places where hunters made kills, and move on when the food runs out.</p><details><summary>Arrivals and limits</summary><p>Wildlife can arrive from surrounding habitat. Some species can be reintroduced through the game’s wildlife tools. Habitat capacity and population limits still apply; an introduction does not remove those needs.</p></details></article>
         <article><span class="topic-label">Water &amp; movement</span><h3>Connections matter.</h3><p>Good habitat behind a culvert or a fence is useless to the animals that can't reach it. Open the way and they can move in. Once beavers arrive, they dam the creek themselves, and over the years an old pond fills in to a meadow.</p><details><summary>Inspecting the landscape</summary><p>Use the game’s inspection tools and overlays to examine moisture, soil, shade, fish passage and species habitat. These views help explain why an intervention may work in one location and fail in another.</p></details></article>
         <article><span class="topic-label">Season &amp; disturbance</span><h3>The seasons don't stop for you.</h3><p>Rain, flowering and food come and go through the year. Storms roll in, old trees fall and leave logs and snags behind, and fires, floods and marine heatwaves can undo work. Each landscape has its own.</p><details><summary>Playing with uncertainty</summary><p>Seasonal and disturbance rules depend on the map and difficulty. Observe what persists, what recovers, and where habitat needs further work as conditions change.</p></details></article>
         <article><span class="topic-label">Watching &amp; sharing</span><h3>See how far it has come.</h3><p>The Ecosystem Report scores your land against the real ecosystem it is based on, with six vital signs, a carbon estimate and badges. Photo mode turns any view, or a before-and-after pair, into a postcard you can save and share.</p></article>
       </div>
-      <div class="ecology-gallery" aria-label="Habitat details from the game">
-        <figure><img src="review-media/detail-woodland.jpg" alt="A close view of native conifers, broadleaf trees and understory plants in the Pacific Northwest map." width="1800" height="1200" loading="lazy" decoding="async"><figcaption><strong>Vegetation in layers</strong><span>Pacific Northwest</span></figcaption></figure>
-        <figure><img src="review-media/detail-heron.jpg" alt="A great blue heron in the shallow Pacific Northwest creek, surrounded by streamside habitat." width="1800" height="1200" loading="lazy" decoding="async"><figcaption><strong>Wildlife at the water’s edge</strong><span>Pacific Northwest</span></figcaption></figure>
-        <figure><img src="review-media/detail-coral.jpg" alt="A close view of living coral, reef fish and seabed substrate in the Great Barrier Reef map." width="1800" height="1200" loading="lazy" decoding="async"><figcaption><strong>Habitat below the surface</strong><span>Great Barrier Reef</span></figcaption></figure>
-      </div>
+      </details>
       <aside class="model-note"><span class="eyebrow">About the model</span><p>The game represents ecological processes through simplified rules and accelerated time. Its outcomes describe the simulation; they are not forecasts for real restoration sites.</p></aside>
+    </section>
+    <section class="follow-along follow-along-home wrap" id="follow" aria-labelledby="follow-title"><p class="eyebrow">December 2026 · Game updates</p><h2 id="follow-title">What’s growing</h2>
+      <div class="updates">
+        <a href="guide/pine-marten/"><img src="guide-media/pine-marten-card.webp" loading="lazy" alt="" width="160" height="120"><strong>Pine martens in Sussex</strong>Grow a woodland core and watch for a marten hunting grey squirrels.</a>
+        <a href="guide/grey-squirrel/"><img src="guide-media/grey-squirrel-card.webp" loading="lazy" alt="" width="160" height="120"><strong>Stripped bark</strong>Check young trees in summer. A wire guard can spare them from squirrels.</a>
+        <a href="guide/warthog/"><img src="guide-media/warthog-card.webp" loading="lazy" alt="" width="160" height="120"><strong>Down on their knees</strong>Follow a grazing warthog at eye level to see how it reaches the grass.</a>
+      </div>
+      <div class="ratings" id="ratings" hidden><p class="ratings-line"></p><ul class="ratings-quotes"></ul></div>
+      <div class="signup" id="newsletter">
+        <h3>A quiet monthly note</h3>
+        <p>Once a month: what’s new, new species and features, and stories of land coming back to life. Unsubscribe from any email.</p>
+        <form class="signup-form" data-backend-form="subscribe" novalidate hidden>
+          <label class="trap" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+          <label class="field"><span class="sr">Email address</span><input type="email" name="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+          <button type="submit">Subscribe</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
+        <p class="signup-age">For players 13 and older, or ask a parent first. <a href="privacy/">Privacy</a></p>
+        <p class="signup-fallback"><a href="https://second-growth.itch.io/second-growth" target="_blank" rel="noopener">Follow on itch.io</a> for news by email, or <a href="mailto:info@secondgrowth.earth?subject=Newsletter">ask to be added</a>.</p>
+      </div>
     </section>
     <section class="about-project" id="about" aria-labelledby="about-title"><div class="wrap project-grid">
       <div><p class="eyebrow">About the project</p><h2 id="about-title">An independent game,<br> still growing.</h2></div><div><p>Second Growth is an independent game, updated several times a week with new species, behaviors and fixes.</p><p>If an animal acts wrong, a plant grows somewhere it shouldn't, or the game runs slowly on your machine, say so. The most useful reports name the map, what happened, and what you expected.</p><div class="feedback" id="feedback">
@@ -196,36 +288,8 @@
       <div class="project-links"><a href="https://github.com/nature-tycoon/second-growth" target="_blank" rel="noopener">Explore the project <span aria-hidden="true">↗</span></a><a href="https://github.com/nature-tycoon/second-growth/issues" target="_blank" rel="noopener">Or post publicly on GitHub <span aria-hidden="true">↗</span></a></div></div>
       <details class="credits"><summary>Sound, music and credits</summary><p>Wildlife calls and environmental soundscapes use credited field recordings. Music is by HoliznaCC0, released under CC0. Full recording sources, edits and licenses are available in the game’s Audio settings and in the project.</p><div class="project-links"><a href="https://github.com/nature-tycoon/second-growth/blob/main/assets/sounds/LICENSES.md" target="_blank" rel="noopener">Recording credits <span aria-hidden="true">↗</span></a><a href="https://github.com/nature-tycoon/second-growth/blob/main/js/audio/tracks.js" target="_blank" rel="noopener">Music credits <span aria-hidden="true">↗</span></a></div></details>
     </div></section>
-    <section class="playing section wrap" id="playing" aria-labelledby="playing-title"><div><p class="eyebrow">Playing Second Growth</p><h2 id="playing-title">Before you start.</h2><p class="playing-intro">Choose a landscape and a difficulty in the game. You can pause to inspect the habitat, plan your work, or watch individual animals.</p></div><div class="questions">
-      <details><summary>What is Second Growth?</summary><p>Second Growth is a free browser game about ecological restoration. Work with water, soil and native plants across eight landscapes, and observe how wildlife responds. It is an independent game in active development.</p></details>
-      <details open><summary>What do I need to play?</summary><p>A modern browser with WebGL support, on a computer, tablet or phone. The game runs in your browser without installation or an account. A larger screen gives you more room to explore.</p></details>
-      <details><summary>Can I play on a phone?</summary><p>Yes. Turn your phone sideways: the game is laid out for landscape. Drag a finger to brush a tool, pinch to zoom, and use the thumbstick to move the map or walk at eye level. Adding the game to your home screen gives it the whole screen.</p></details>
-      <details><summary>Will my progress be saved?</summary><p>The game autosaves in your browser on this device. Return to the same website in the same browser to continue. Saves do not sync across devices. Private browsing and clearing site data can remove them.</p></details>
-      <details><summary>How should I start?</summary><p>Campaigns on supported maps introduce restoration work through guided chapters. Free Play makes every tool available from the start. The introduction and inspection tools explain the landscape and the actions available.</p></details>
-      <details><summary>Can I adjust the pace and difficulty?</summary><p>You can pause or change the simulation speed, and choose Relaxed, Standard or Challenging difficulty. A slow watch pace lets the calendar crawl while the animals keep moving at their own speed. Graphics and audio settings let you adjust the game to your device and preferences.</p></details>
-      <details><summary>Is the game available in Spanish?</summary><p>The Nicaragua landscape can be played in Spanish. Choose Español when you pick the map. The other landscapes are in English for now.</p></details>
-      <details><summary>Where can I send feedback?</summary><p>Use the <a href="#feedback">feedback form</a> above, or write to <a href="mailto:info@secondgrowth.earth">info@secondgrowth.earth</a>. Include the map and browser where relevant. To post publicly instead, use the project’s <a href="https://github.com/nature-tycoon/second-growth/issues" target="_blank" rel="noopener">issue tracker</a> (a GitHub account is needed).</p></details>
-    </div></section>
-    <section class="closing"><img class="closing-backdrop" src="review-media/landscape-amazon.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async"><div class="wrap"><p class="eyebrow">Second Growth</p><h2>Pick a place<br> to bring back.</h2><p>Free in your browser. No download, no account. Your progress saves on this device.</p><a class="button big" href="play/">Play Second Growth <span aria-hidden="true">→</span></a></div></section>
-    <section class="follow-along follow-along-home wrap" id="follow" aria-labelledby="follow-title"><p class="eyebrow">Follow along</p><h2 id="follow-title">See what grows next.</h2>
-      <div class="ratings" id="ratings" hidden><p class="ratings-line"></p><ul class="ratings-quotes"></ul></div>
-      <div class="signup" id="newsletter">
-        <h3>A quiet monthly note</h3>
-        <p>Once a month: what’s new, new species and features, and stories of land coming back to life. Unsubscribe from any email.</p>
-        <form class="signup-form" data-backend-form="subscribe" novalidate hidden>
-          <label class="trap" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-          <label class="field"><span class="sr">Email address</span><input type="email" name="email" required maxlength="200" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
-          <button type="submit">Subscribe</button>
-          <p class="form-status" role="status" aria-live="polite"></p>
-        </form>
-        <p class="signup-age">For players 13 and older, or ask a parent first. <a href="privacy/">Privacy</a></p>
-        <p class="signup-fallback"><a href="https://second-growth.itch.io/second-growth" target="_blank" rel="noopener">Follow on itch.io</a> for news by email, or <a href="mailto:info@secondgrowth.earth?subject=Newsletter">ask to be added</a>.</p>
-      </div>
-      <ul class="follow-links">
-        <li><a href="mailto:info@secondgrowth.earth"><strong>Email</strong>info@secondgrowth.earth</a></li>
-      </ul>
-    </section>
+    </div>
   </main>
-  <footer class="footer wrap"><a class="brand" href="./" aria-label="Second Growth"><span class="wordmark" aria-hidden="true">Sec<i class="brand-o"></i>nd Growth</span></a><nav aria-label="Footer"><a href="guide/">Field guide</a><a href="#ecology">Ecological approach</a><a href="#about">Project &amp; credits</a><a href="visuals.html">Game imagery</a><a href="privacy/">Privacy</a></nav><span>Free browser game · In development</span><small class="copyright">© 2026 Second Growth</small></footer>
+  <footer class="footer wrap"><span>© 2026 Second Growth</span><nav aria-label="Footer"><a href="#feedback">Feedback</a><a href="visuals.html">Game imagery</a><a href="privacy/">Privacy</a></nav></footer>
 </body>
 </html>
