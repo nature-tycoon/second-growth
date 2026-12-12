@@ -37,6 +37,8 @@ export function createFrameLoop({ steps, targetFps, onError, onFrameStart, onFra
   }
   function frame(time) {
     try {
+      // (how late the browser called this frame after its own frame start: other main-thread work first)
+      const entered = onFrame ? clock() : 0;
       learn(time);
       const goal = 1000 / targetFps();
       pace.capMs = goal;
@@ -58,7 +60,7 @@ export function createFrameLoop({ steps, targetFps, onError, onFrameStart, onFra
         catch (error) { onError(error, stage); }
         finally { if (timings) timings[stage] = clock() - at; }
       }
-      if (onFrame) onFrame({ interval, work: clock() - started, timings });
+      if (onFrame) onFrame({ interval, work: clock() - started, timings, late: entered - time });
     } finally {
       // Scheduling last without a finally used to leave the entire game frozen
       // after an exception, including errors in the reporting code itself.

@@ -60,6 +60,103 @@ export class FrameCpuStats {
   }
 }
 
+// Where a frame's time goes outside the game's own work (frame-gaps in posthog-player-perf.md). On weak
+// laptops in Dec 2026 a frame took ~50 ms, the game's work ~13 and the chip's timer ~15: about 30 ms was
+// nobody's. Per drawn frame this keeps how many screen refreshes it took against the pace the loop
+// aims for (on time, one late, two or more late: a frame a little over 33 ms at a cap of 30 on 60 Hz
+// waits a whole refresh and the rate falls to 20), how late the browser called the frame after its
+// own frame start (other main-thread tasks ahead of it), and the idle time between the game's work
+// and the next frame. Tenths-of-a-millisecond bins, as FrameCpuStats.
+export class FrameGapStats {
+  constructor() { this.reset(); }
+  reset() { this.frames = 0; this.paced = 0; this.late1 = 0; this.late2 = 0; this.idle = 0; this.gaps = new Map(); this.lates = new Map(); }
+  // (interval: ms since the last drawn frame; work: this frame's own work; late: ms from the browser's
+  // frame start to the game's callback; pace: createFrameLoop's pace())
+  record({ interval, work, late }, pace) {
+    if (!(interval > 0) || !Number.isFinite(interval)) return;
+    this.frames++;
+    const bin = (m, v) => { const k = Math.round(v * 10); m.set(k, (m.get(k) || 0) + 1); };
+    bin(this.gaps, interval);
+    if (late >= 0 && Number.isFinite(late)) bin(this.lates, late);
+    if (work >= 0) this.idle += Math.max(0, interval - work);
+    const period = pace?.intervalMs && pace?.every ? pace.intervalMs / pace.every : null;
+    if (period && pace.refreshHz) {
+      this.paced++;
+      const extra = Math.round((interval - pace.intervalMs) / period);
+      if (extra === 1) this.late1++; else if (extra >= 2) this.late2++;
+    }
+  }
+  static pct(bins, n, p) {
+    let count = 0;
+    for (const [k, c] of [...bins].sort((a, b) => a[0] - b[0])) { count += c; if (count > Math.floor(n * p)) return k / 10; }
+    return null;
+  }
+  sample(reset = true) {
+    const n = this.frames, m = this.paced, L = [...this.lates.values()].reduce((a, b) => a + b, 0);
+    const out = {
+      gap_p50_ms: n ? FrameGapStats.pct(this.gaps, n, .5) : null, gap_p95_ms: n ? FrameGapStats.pct(this.gaps, n, .95) : null,
+      // (only frames whose pace was known: the screen's refresh measured, and frames not overrunning it)
+      gap_on_time_pct: m ? Math.round((m - this.late1 - this.late2) / m * 100) : null,
+      gap_late1_pct: m ? Math.round(this.late1 / m * 100) : null, gap_late2_pct: m ? Math.round(this.late2 / m * 100) : null,
+      raf_late_ms: L ? FrameGapStats.pct(this.lates, L, .5) : null, raf_late_p95_ms: L ? FrameGapStats.pct(this.lates, L, .95) : null,
+      idle_ms: n ? +(this.idle / n).toFixed(1) : null,
+    };
+    if (reset) this.reset();
+    return out;
+  }
+}
+
+// The browser's Long Animation Frames (Chrome and Edge 123+): every frame whose main-thread work ran
+// over 50 ms, split into the game's frame callback, other scripts (timers, events, messages), style and
+// layout, and the rest (garbage collection, paint, the browser's own work). Reported per second of the
+// sample, so a 20 fps laptop shows whether its main thread is busy (long frames) or idle (none: the wait
+// is the graphics chip or the screen's refresh). loaf_top is the busiest other script's invoker, a
+// browser-made name such as "TimerHandler:setTimeout" or "HTMLCanvasElement.onpointermove", never page
+// text. Browsers without it report loaf_supported false and nothing else.
+export function watchLongFrames({ clock = () => performance.now(), Observer = globalThis.PerformanceObserver } = {}) {
+  const supported = !!Observer?.supportedEntryTypes?.includes?.('long-animation-frame');
+  let W, start = clock();
+  const reset = () => { W = { n: 0, ms: 0, ours: 0, script: 0, layout: 0, invokers: new Map() }; start = clock(); };
+  reset();
+  const S = {
+    supported,
+    entry(en) {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (en.startTime < start) return; // (begun before this window, as the loading's long tasks are)
+      const end = en.startTime + en.duration;
+      W.n++; W.ms += en.duration;
+      const layout = en.styleAndLayoutStart > 0 ? Math.max(0, end - en.styleAndLayoutStart) : 0;
+      W.layout += layout;
+      for (const s of en.scripts || []) {
+        const d = s.duration || 0;
+        if (s.invokerType === 'user-callback' && /FrameRequestCallback/.test(s.invoker || '')) { W.ours += d; continue; }
+        W.script += d;
+        const k = String(s.invoker || s.invokerType || 'unknown').replace(/[^\w.:-]/g, '').slice(0, 48);
+        W.invokers.set(k, (W.invokers.get(k) || 0) + d);
+      }
+    },
+    hidden() { reset(); }, // (a hidden spell's time isn't playing time)
+    sample(doReset = true) {
+      if (!S.supported) return { loaf_supported: false };
+      const s = Math.max(0.001, (clock() - start) / 1000), per = v => +(v / s).toFixed(1);
+      let top = null, topMs = 0;
+      for (const [k, v] of W.invokers) if (v > topMs) { top = k; topMs = v; }
+      const rest = Math.max(0, W.ms - W.ours - W.script - W.layout);
+      const out = { loaf_supported: true, loaf_per_s: per(W.n), loaf_ms_per_s: per(W.ms), loaf_ours_ms_per_s: per(W.ours),
+        loaf_script_ms_per_s: per(W.script), loaf_layout_ms_per_s: per(W.layout), loaf_rest_ms_per_s: per(rest),
+        loaf_top: top, loaf_top_ms_per_s: per(topMs) };
+      if (doReset) reset();
+      return out;
+    },
+  };
+  if (supported) {
+    try { new Observer(list => { for (const en of list.getEntries()) S.entry(en); }).observe({ type: 'long-animation-frame', buffered: false }); }
+    catch (e) { S.supported = false; }
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => S.hidden());
+  return S;
+}
+
 // Built-in graphics that the analytics show running the game at about half the frame rate on
 // High that they manage on Fast (Intel HD and UHD Graphics; AMD's integrated Radeon, which names
 // no model). Newer Intel chips reporting plain "Intel(R) Graphics", Iris Xe and discrete
