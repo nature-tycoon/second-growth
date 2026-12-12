@@ -5,6 +5,7 @@ import { farmSnapshot } from '../farmsnap.js';
 import { speciesPresent } from '../sim/goals.js';
 import { campaignOn, currentChapter, goalMet } from '../sim/campaign.js';
 import { watchInteractions } from '../interaction-latency.js';
+import { watchLongFrames } from '../performance.js';
 
 const secondsSince = t => t == null ? null : Math.round((performance.now() - t) / 1000);
 // a warning's wording without its numbers, so "12%" and "14%" count as one message
@@ -116,6 +117,8 @@ export class SessionAnalytics {
         presentation_ms: r.presentation, event_type: r.type, speed: g.speed, open_panel: this.getUiState().open_panel,
         ...(p && { fps: p.fps, slow_frames_pct: p.slow_frames_pct }) });
     } }, () => this.getUiState().category);
+    // the browser's long frames, for where a slow frame's time goes outside the game's work (performance.js)
+    this.longFrames = watchLongFrames();
     const snapshot = () => this.snapshot();
     const T = this.tally, reward = () => { T.rewards++; T.lastReward = performance.now(); };
     // (snapshot's species is a count, so the species' own key goes after it)
@@ -179,7 +182,7 @@ export class SessionAnalytics {
         if (MILESTONE_MINUTES.includes(S.active / 60)) track('play_milestone', { minutes: S.active / 60, map: g.map, tools_session: T.tools, rewards_session: T.rewards, ...snapshot(), ...this.where() });
         if (S.active % 300 === 0) track('play_heartbeat', { active_minutes: S.active / 60, ...snapshot() });
         // how smoothly it's running: early (many phone sessions are short; 10 s is the opening view), then every five minutes
-        if (S.active === 10 || S.active === 30 || S.active === 120 || S.active % 300 === 0) track('perf_sample', { active_minutes: +(S.active / 60).toFixed(1), ...this.renderer.perfSample?.(), ...this.latency?.sample() });
+        if (S.active === 10 || S.active === 30 || S.active === 120 || S.active % 300 === 0) track('perf_sample', { active_minutes: +(S.active / 60).toFixed(1), ...this.renderer.perfSample?.(), ...this.latency?.sample(), ...this.longFrames?.sample() });
       }
       if (idle > 240 && !S.idleSent) { S.idleSent = true; track('went_idle', { active_minutes: +(S.active / 60).toFixed(1), ...snapshot(), ...doing() }); }
     }, 1000);

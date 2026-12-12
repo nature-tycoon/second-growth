@@ -123,11 +123,10 @@ async function boot() {
     ui.intro = intro;
     const input = new Input(game, renderer, ui);
     renderer.resetView();
-    // Half of sessions pace the 3D draw on the graphics chip (the render step below, 0059), an A/B on players' own chips (`draw_pacing` rides on every event,
-    // PostHog's $web_vitals INP included): software drawing here gave 16 ms in some runs and no gain in
-    // others, and no weak laptop is at hand. ?pacing=1 or 0 picks it. Remove the coin once the numbers say.
-    const pacingWanted = new URLSearchParams(location.search).get('pacing');
-    renderer.drawPacing = pacingWanted ? pacingWanted === '1' : Math.random() < 0.5;
+    // Pacing the 3D draw on the graphics chip (the render step below, 0059) is off: the A/B on players'
+    // chips (2026-11-28 to 12-10) gave no better INP and fewer frames on weak laptops
+    // (docs/frame-rate-review-2026-12-10.md). ?pacing=1 still turns it on to test.
+    renderer.drawPacing = new URLSearchParams(location.search).get('pacing') === '1';
     // (no intro film: open late in the afternoon, so the first minute runs into golden hour. The film
     // ends on the renderer's own starting hour, todClock, and must keep it: intro-film-check)
     if (!intro) renderer.setTimeOfDay(LATE_START);

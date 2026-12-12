@@ -49,6 +49,12 @@ try {
     const sum = parts.reduce((a, k) => a + P[`draw_${k}_ms`], 0) + P.cpu_submit_ms;
     assert.ok(sum <= P.cpu_render_ms * 1.1 + 0.6 && sum >= P.cpu_render_ms * 0.6 - 0.6, `the parts add up to about the render stage (${sum.toFixed(1)} of ${P.cpu_render_ms} ms)`);
     assert.ok(P.refresh_hz === null || (P.refresh_hz >= 20 && P.refresh_hz <= 500), `refresh_hz is measured (${P.refresh_hz})`);
+    // where a frame's time goes outside the game's work (FrameGapStats, watchLongFrames)
+    for (const field of ['gap_p50_ms', 'gap_p95_ms', 'idle_ms', 'raf_late_ms']) assert.ok(Number.isFinite(P[field]) && P[field] >= 0, `${field} is numeric (${P[field]})`);
+    for (const field of ['gap_on_time_pct', 'gap_late1_pct', 'gap_late2_pct']) assert.ok(P[field] === null || (P[field] >= 0 && P[field] <= 100), `${field} is a share`);
+    assert.equal(P.loaf_supported, true, 'Chrome reports long animation frames');
+    for (const field of ['loaf_per_s', 'loaf_ms_per_s', 'loaf_ours_ms_per_s', 'loaf_script_ms_per_s', 'loaf_layout_ms_per_s', 'loaf_rest_ms_per_s']) assert.ok(Number.isFinite(P[field]) && P[field] >= 0, `${field} is numeric`);
+    console.log(`  gaps p50 ${P.gap_p50_ms} p95 ${P.gap_p95_ms} ms, on time ${P.gap_on_time_pct}% / 1 late ${P.gap_late1_pct}% / 2+ late ${P.gap_late2_pct}%, idle ${P.idle_ms}, late call ${P.raf_late_ms}; long frames ${P.loaf_per_s}/s ${P.loaf_ms_per_s} ms/s (game ${P.loaf_ours_ms_per_s}, scripts ${P.loaf_script_ms_per_s}, layout ${P.loaf_layout_ms_per_s}, rest ${P.loaf_rest_ms_per_s}, top ${P.loaf_top})`);
     console.log(`  render ${P.cpu_render_ms} ms = ${parts.map(k => `${k} ${P[`draw_${k}_ms`]}`).join(', ')}, submit ${P.cpu_submit_ms}; refresh ${P.refresh_hz} Hz`);
     assert.equal(result.event.props.renderer_revision, 'dev', 'renderer_revision is the release, stamped only at deploy');
     assert.equal(result.overlay, diagnostic); assert.equal(result.probes, diagnostic, 'deeper probes stay opt-in');

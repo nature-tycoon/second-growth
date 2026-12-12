@@ -34,7 +34,7 @@ import { hash2, mulberry32 } from '../rng.js';
 import { Border } from '../world.js';
 import { skyRim } from './animals/animal-material.js';
 import { dipPoint } from './animals/neck-dip.js';
-import { FrameCpuStats, CPU_STAGES, DRAW_PARTS, DRAW_REPORTED, slowFrameMs, CHECK_SHADERS, GpuTimer, weakGpu } from '../performance.js';
+import { FrameCpuStats, CPU_STAGES, DRAW_PARTS, DRAW_REPORTED, slowFrameMs, CHECK_SHADERS, GpuTimer, FrameGapStats, weakGpu } from '../performance.js';
 import { RELEASE } from '../release.js';
 import { updateHydrology, updateEnvironment } from '../sim/environment.js';
 import { GpuPacing } from './gpu-pacing.js';
@@ -201,6 +201,7 @@ export class Renderer {
     // ready, plants above all, so a slow laptop shows which side of the hand-off holds it up.)
     this.cpuPerf = new FrameCpuStats([...CPU_STAGES, 'submit']);
     this.drawPerf = new FrameCpuStats(DRAW_REPORTED, 'draw');
+    this.gapPerf = new FrameGapStats(); // (where a frame's time goes outside the game's work: refreshes missed, idle, a late call)
     this.gpuTimer = new GpuTimer(this.gl.getContext());
     document.addEventListener('visibilitychange', () => { if (this.perf) this.perf.last = performance.now(); this.cpuSkipNext = true; });
     canvas.addEventListener('webglcontextlost', event => {
@@ -1092,6 +1093,7 @@ export class Renderer {
     if (document.hidden) { this.cpuSkipNext = true; return; }
     if (this.cpuSkipNext) { this.cpuSkipNext = false; return; }
     this.cpuPerf.record({ timings: { ...sample.timings, submit: this.submitMs ?? 0 } });
+    this.gapPerf?.record(sample, this.pace?.());
     // (the render stage part by part, when this frame's draw ran to the end: not under the intro film or while preparing)
     if (this.partsReady) { this.drawPerf?.record({ timings: this.parts }); this.partsReady = false; }
     // (each frame's processor work, for autoQuality's step-up test on a frame rate held to 30)
@@ -1107,6 +1109,7 @@ export class Renderer {
       ...this.cpuPerf?.sample(reset),
       ...this.gpuTimer?.sample(reset),
       ...this.drawParts(reset),
+      ...this.gapPerf?.sample(reset),
       fps: P.time ? +(P.frames * 1000 / P.time).toFixed(1) : null,
       // (share of the loop's frames whose draw waited for the graphics chip to catch up: gpuBehind, 0059)
       draws_waited_pct: this.drawFrames ? Math.round((this.drawWaits || 0) / this.drawFrames * 100) : 0,

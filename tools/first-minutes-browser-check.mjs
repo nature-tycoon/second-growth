@@ -328,7 +328,7 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     // through the usual map switch (stubbed here: it reloads). Then the once-per-device note at a new year.
     const places = await b.evaluate(`(async()=>{ const {game:g,ui}=window.secondGrowth, wait=ms=>new Promise(r=>setTimeout(r,ms));
       ui.openMenu(); const entry=document.querySelector('#modal-root [data-a=places]');
-      const res={ entry:!!entry, shown:window.events.find(e=>e.event==='other_places_shown')?.props };
+      const res={ maps:(await import('/js/biome.js')).BIOME_LIST.length, entry:!!entry, shown:window.events.find(e=>e.event==='other_places_shown')?.props };
       entry?.click(); await wait(50);
       const m=document.querySelector('#modal-root .other-places'), body=m?.querySelector('.modal-body'), box=m?.getBoundingClientRect();
       const cards=[...(m?.querySelectorAll('.op-card')||[])];
@@ -354,14 +354,15 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     assert.ok(places.entry && places.shown?.where === 'menu', 'the Menu lists Other places to restore after the lapse; other_places_shown { where: menu }');
     assert.equal(places.title, 'Other places to restore');
     assert.match(places.keep, /stays saved/, 'it says the farm on screen stays saved');
-    assert.equal(places.cards.length, 6, 'the six other maps');
+    assert.equal(places.cards.length, places.maps - 1, 'every other map');
     assert.ok(places.cards.every(c => c.img && c.name && c.line.length > 30 && /Start here|Continue there/.test(c.go)), 'each has a picture, its name, its line and a Start button');
     assert.ok(places.fits && places.scrolls && places.lastReach, `the list fits the screen and scrolls to the last card (${JSON.stringify({ fits: places.fits, scrolls: places.scrolls, last: places.lastReach })})`);
     assert.equal(places.opened?.from, 'menu', 'other_places_opened { from: menu }');
     assert.ok(places.asked && places.asked.map && places.asked.map !== 'pnw' && (places.asked.resume || places.asked.mode === 'free'), `Start goes through the map switch (${JSON.stringify(places.asked)})`);
     assert.equal(places.started?.map, places.asked?.map, 'other_place_started { map }');
     assert.ok(places.closed, 'the panel closes on Start');
-    assert.match(places.note || '', /^Six other places need restoring too: Menu → Other places\.$/, 'the note at the new year');
+    const others = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][places.maps - 1];
+    assert.equal(places.note, `${others} other places need restoring too: Menu → Other places.`, 'the note at the new year');
     assert.ok(places.noteAct && places.noteSeen === '1' && places.noteShown, 'a See them button, once per device, other_places_shown { where: note }');
     assert.equal(places.notes, 1, 'only once');
     assert.equal(places.storyNext, false, 'the Story offer never comes next to it');

@@ -253,6 +253,8 @@ necks, snouts too long, cattle heads harsh and angular. The causes, and what to 
 `node tools/animal-eyes-check.mjs`, `node tools/motion-sweep-check.mjs <map>` (foot slide and sinking
 after leg or paw changes), `node tools/animal-culling-check.mjs`, `node tools/perf-guard-check.mjs`,
 `node tools/first-frame-profile.mjs` (no new shader programs), `node tools/species-name-count.mjs`,
+`node tools/animal-body-check.mjs` (body length, rump, thighs, brisket, leg taper; `--update` the baseline only
+after Cole has approved the pictures, decision 0069),
 then the headless suite through the `checker` subagent. Read `.claude/skills/testing/SKILL.md` first;
 close extra tabs, leave one preview for Cole.
 
@@ -262,4 +264,4 @@ Cole says the animal looks right. Then: pictures (before/after, the eight views)
 a short record of what changed and why (and what Cole rejected, so it isn't tried again), one commit
 with your hunks only, and any new `quadruped()` option noted in 0018's rules.
 
-When a model change is kept, recapture its field guide portrait for the website: `nice -n 15 node tools/capture-field-guide.mjs --only=<slug>` (see docs/website-notes.md).
+When a model change ships to main, recapture the website's field guide portraits: the whole set, `nice -n 15 node tools/capture-field-guide.mjs` (a few minutes; not `--only`, which stamps the whole file with the new revision and hides how old the rest are; docs/website-notes.md), then `node tools/website-check.mjs`. Three model passes shipped in December 2026 without it.
