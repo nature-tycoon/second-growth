@@ -65,7 +65,9 @@ export default function buildAmazonAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.9, SHRUB: 0.6, RIPARIAN: 0.7 });
-    def({ key: 'agouti', name: 'Red-rumped agouti', sci: 'Dasyprocta leporina', iucn: 'LC', group: 'Mammals', move: 'ground',
+    // (a scatter-hoarder: it buries Brazil nuts one by one, mostly within 5-30 m, and digs some up to bury again further off;
+    // Haugaasen et al. 2010, J Trop Ecol 26. The Brazil nut's seed still spreads by its `disperser`, plants.js: putting it on acorn caching is open, backlog s10)
+    def({ key: 'agouti', caches: 3, name: 'Red-rumped agouti', sci: 'Dasyprocta leporina', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.5, hr: 10, max: 20, sources: ['N', 'E'], mig: 0.4, breed: [8, 9, 10, 11], litter: [1, 2], life: 8, mature: 0.8,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.5),
       sprite: { kind: 'agouti', len: 16, color: '#a06a38', belly: '#c89a60' },

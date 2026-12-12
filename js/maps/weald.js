@@ -273,6 +273,7 @@ export default {
   stats: estateStats,
   daily: estateDaily,
   stones: 0.01, // (heavy clay: hardly a stone in it, the odd lump of Horsham stone)
+  clay: 1, // how well the soil holds standing water through the wet months (0034 wallows): heavy Weald clay, waterlogged all winter
   startView: { x: 60, y: 46, zoom: 0.3 }, // the old dairy and its fields, the stream and the Adur
   startWildlife: [['rabbit', 6, 32, 44, 5], ['woodpigeon', 6, 60, 20, 10], ['buzzard', 1, 100, 12, 6], ['roedeer', 2, 104, 18, 5], ['fox', 1, 18, 72, 6],
     ['mallard', 2, 96, 12, 3], ['heron', 1, 66, 72, 4], ['vole', 6, 60, 76, 10], ['jay', 2, 106, 6, 5], ['woodpecker', 1, 108, 8, 5],

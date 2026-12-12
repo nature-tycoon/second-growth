@@ -9,7 +9,7 @@
 - `ensureBaseline` must run after `updateScore`. Compare metrics across a save only after `refreshEnvironment()` (water quality is recomputed on load).
 - Saved state: `stats.eco = { start, blue, badges, streak }`; monthly `history` gains `c` and `v`.
 - Every report string except reef-only ones needs a Spanish entry in `js/lang/es.js`.
-- About this place (`aboutPlace` in eco-metrics.js, drawn at the end of the overview) runs only when the report opens, never monthly. Each map's `realm` and `biome` (with its ecoregion) live in its reference; a new map needs both, with Spanish entries.
+- About this place (`aboutPlace` in eco-metrics.js, drawn at the end of the overview) runs only when the report opens, never monthly. Where grown oaks bear it has an Acorns row: mast, lean or ordinary crop (`mast`, from `mastKind`, sim/acorns.js). Each map's `realm` and `biome` (with its ecoregion) live in its reference; a new map needs both, with Spanish entries.
 - Checks: `node tools/eco-metrics-check.mjs`; `nice -n 15 node tools/eco-report-browser-check.mjs [--shots]` (812×375, 844×390, 1280×800).
 
 ## History

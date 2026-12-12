@@ -353,7 +353,7 @@ export function assertSeedMix(m, plant, path = 'mix') {
 }
 
 const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
-const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches browseShare crownLeap groundForage stripsBark berryMeal raidsNests';
+const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches eatsMast browseShare crownLeap groundForage stripsBark berryMeal raidsNests';
 const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const IUCN_CATEGORIES = Object.freeze(['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD']);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
@@ -464,6 +464,7 @@ export function assertMapDefinition(map, path = map?.id || 'map') {
   if (map.disturbance != null) assertDisturbance(map.disturbance, `${path}.disturbance`);
   if (map.forestRain != null) { object(map.forestRain, `${path}.forestRain`); for (const [edge, v] of Object.entries(map.forestRain)) { choice(edge, `${path}.forestRain`, ['N', 'E', 'S', 'W']); number(v, `${path}.forestRain.${edge}`, 0, 1); } }
   if (map.stones != null) number(map.stones, `${path}.stones`, 0, 1); // (stones loosening the soil turns up, 0035)
+  if (map.clay != null) number(map.clay, `${path}.clay`, 0, 1); // (how well the soil holds a wallow's water in the wet months, 0034)
   if (map.deadwood != null) { object(map.deadwood, `${path}.deadwood`); fields(map.deadwood, `${path}.deadwood`, keys('decay')); optional(map.deadwood, 'decay', `${path}.deadwood`, (v, q) => number(v, q, Number.MIN_VALUE)); }
   object(map.look, `${path}.look`); list(map.look.light, `${path}.look.light`, (v, q) => object(v, q), 4);
   list(map.goals, `${path}.goals`, (g, q) => {

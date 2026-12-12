@@ -630,6 +630,18 @@
         "sha256": "acb7ce7e29317c7bbb7bdffb619e6f9f269c72fa44f18233e081615eeba2dfcd"
       }
     },
+    "blue-jay": {
+      "file": "blue-jay.webp",
+      "width": 1200,
+      "height": 900,
+      "sha256": "62ebc342de9c2e90b2fd4ec2c148e2bb711496a5f0d8d8a9f9af89074c9ff55c",
+      "card": {
+        "file": "blue-jay-card.webp",
+        "width": 480,
+        "height": 360,
+        "sha256": "5d77285f2edf51ba0cb26616789a04efad6b3bd87677ff89f70a661359b1aa04"
+      }
+    },
     "blue-sea-star": {
       "file": "blue-sea-star.webp",
       "width": 1200,

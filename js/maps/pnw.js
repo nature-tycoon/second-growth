@@ -37,6 +37,7 @@ export default {
   },
   generate: generateFarm,
   stones: 0.05, // the odds loosening the soil turns up stones on a tile (0035): glacial outwash and till: the valley floor is full of cobbles
+  clay: 0.5, // how well the soil holds standing water through the wet months (0034 wallows): the damp ground lies on compacted till, a hardpan; the outwash drains
   borderCell: pnwBorderCell,
   fencedCreek: true, // (its ditch comes in at the north fence, held shut to arrivals while the fence stands: waterGapClosed, 0053)
   northCreekKeep: pnwNorthKeep,

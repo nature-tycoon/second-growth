@@ -11,7 +11,7 @@
 // forgotten and most new oaks date from a mast year (Koenig & Knops 2005, Am Sci 93).
 //
 // Data: a plant with `cached` is buried by caching animals; `masting` bears by the map-wide mast
-// year. An animal's `caches` trait (js/data/animal-kinds.js; squirrels by kind, jays by species)
+// year. An animal's `caches` trait (js/data/animal-kinds.js; squirrels by kind, jays and the agouti by species)
 // is how far, in tiles, it typically carries a seed before burying it.
 //
 // The mast crop comes from the run seed and the year, so it is the same on every oak of the map,
@@ -40,6 +40,39 @@ function isMast(seed, year, depth = 0) {
 export function mastCrop(game, year = game.year) {
   const seed = game.runSeed ?? 0;
   return isMast(seed, year - 1) ? LEAN : isMast(seed, year) ? MAST : MID;
+}
+
+// Mast years feed the animals (idea batch backlog s10). Squirrels, chipmunks, jays, mice and deer
+// fatten on a mast crop through the winter and raise more young the next spring and summer: grey
+// squirrel and chipmunk numbers can double the year after a mast, and fall back after the lean year
+// that follows (Ostfeld et al. 1996, BioScience 46; Koenig & Knops 2005). Here the crop that fed
+// them sets how many the woods can carry (WildlifePopulation's capacity, K): up after a mast, down
+// a little after a lean year, unchanged after an ordinary one, so balance tuned on ordinary years
+// stands. Births then follow the room through the ordinary birth odds; no animal is spawned for it.
+const MAST_BOOM = 0.5, LEAN_CUT = 0.25; // a full acorn-eater in an oak wood: +50% after a mast, -25% after a lean year
+// how oaky the place is: full where oaks are a third of the grown trees and stand on 3% of the land
+// (the smaller of the two, so one oak among a few trees doesn't feed a deer herd, nor a few oaks in a big conifer wood its squirrels)
+const MAST_WOOD = 0.3, MAST_LAND = 0.03;
+/** How oaky the place is, 0-1: grown masting trees `oaks` among `trees` grown trees on `land` tiles of land. */
+export const oakiness = (oaks, trees, land) => (oaks && trees && land ? Math.min(1, oaks / (MAST_WOOD * trees), oaks / (MAST_LAND * land)) : 0);
+/** The crop that feeds the animals now: this autumn's from the first acorn month on, else last autumn's. */
+export const feedingCrop = (game, m = game.month) => mastCrop(game, m >= ACORN_MONTHS[0] ? game.year : game.year - 1);
+/** 'mast', 'lean' or null (an ordinary crop) for the crop feeding the animals now. */
+export function mastKind(game) {
+  const c = feedingCrop(game);
+  return c === MAST ? 'mast' : c === LEAN ? 'lean' : null;
+}
+/**
+ * How much more (or less) room an acorn-eater has this month: its `eatsMast` share of the food,
+ * times how oaky the place is (`oaks` grown masting trees among `trees` grown trees, on `land`
+ * tiles of land). Managed domestic herds (their numbers are the farm's) never follow it.
+ */
+export function mastFeed(game, def, oaks, trees, land) {
+  const eats = def.domestic ? 0 : trait(def, 'eatsMast') || 0;
+  if (!eats) return 1;
+  const kind = mastKind(game), share = oakiness(oaks, trees, land);
+  if (!kind || !share) return 1;
+  return kind === 'mast' ? 1 + MAST_BOOM * eats * share : 1 - LEAN_CUT * eats * share;
 }
 
 /**
