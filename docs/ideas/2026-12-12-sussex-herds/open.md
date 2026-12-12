@@ -25,3 +25,9 @@ All three sessions landed on `claude/ideas-sussex-herds`: aaa347dd (cattle sound
 - Herd followers' drinking pace (`drinkEvery`) looked off: worth a look.
 - Serengeti herbivore weight is 4-5x its reference (already before this batch): a balance pass of its own.
 - Steeper close-range fall-off for moos: minor, skip unless the sound still bothers you.
+
+## Cole's answers (2026-12-12)
+- Q1: not the moo: "it must've been some other sound then, it sounded like huffing." Still to find. Sussex's only recorded calls are barn owl, raven and the cattle moo; the red deer rut (roars, antler clashes in `js/audio/sounds.js`) and the hooves clip also play there. Candidate: the rut roar, which is a breathy, belching huff.
+- Q3: yes, leaders owed rest may lie down mid-walk (next batch).
+- Q4: keep the lower meadow.
+- Q7/Q8: mane looks right; keep it.
