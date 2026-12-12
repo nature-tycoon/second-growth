@@ -311,7 +311,6 @@ export class UI {
     $('#btn-settings').addEventListener('click', () => this.openSettings());
     $('#btn-sound').addEventListener('click', () => this.toggleMute());
     window.addEventListener('resize', () => this.fitTopbar());
-    $('#btn-feedback').addEventListener('click', () => this.openFeedback());
     // Visible on every device; Shift retains a quick quarter-turn on desktop.
     document.querySelectorAll('#view-ctrls [data-v^=rot]').forEach(b => b.addEventListener('click', e => {
       if (!this.modalOpen) this.renderer.rotate(b.dataset.v === 'rotl' ? -1 : 1, e.shiftKey ? 90 : 15);
@@ -433,7 +432,11 @@ export class UI {
     const wIcon = g.weather === 'clear' && (this.renderer.night || 0) > 0.4 ? 'moon' : { clear: 'sun', cloud: 'cloud', rain: 'rain', snow: 'snow' }[g.weather] || 'sun';
     const we = $('#stat-weather');
     if (we.dataset.w !== wIcon) { we.innerHTML = ICONS[wIcon]; we.dataset.w = wIcon; }
-    document.querySelectorAll('#speed button, #watch .w-speed button').forEach(b => b.classList.toggle('on', +b.dataset.speed === g.speed));
+    document.querySelectorAll('#speed button, #watch .w-speed button').forEach(b => {
+      const selected = +b.dataset.speed === g.speed;
+      b.classList.toggle('on', selected);
+      setAttr(b, 'aria-pressed', String(selected));
+    });
     const sc = Math.round(g.cache.score?.total ?? 0);
     setText($('#score-num'), sc);
     const ring = $('#score-ring');
@@ -534,14 +537,18 @@ export class UI {
     if (r.tool.cat === 'visitors') this.renderToolPanel();
   }
   markToolbar() {
-    document.querySelectorAll('#toolbar button').forEach(b => b.classList.toggle('on', b.dataset.cat === this.state.cat));
+    document.querySelectorAll('#toolbar [data-cat]').forEach(b => {
+      const selected = b.dataset.cat === this.state.cat;
+      b.classList.toggle('on', selected);
+      setAttr(b, 'aria-pressed', String(selected));
+    });
   }
   openCategory(cat) {
     const st = this.state;
     if (cat === st.cat && cat !== 'inspect' && !$('#toolpanel').classList.contains('hidden')) {
-      // (a folded panel opens back up; an open one hides)
+      // Closing the list ends editing. Only an explicitly folded panel keeps a tool in hand.
       if (st.toolCollapsed) { st.toolCollapsed = false; this.renderToolPanel(); }
-      else $('#toolpanel').classList.add('hidden');
+      else this.openCategory('inspect');
       return;
     }
     st.cat = cat;
@@ -552,7 +559,7 @@ export class UI {
     const list = this.toolsFor(cat, true);
     if (!list.length) st.tool = null; // (nothing unlocked here yet: the panel shows what's coming)
     else if (!st.tool || this.game.catalog.tools[st.tool].cat !== cat || !this.isOpen(st.tool)) this.selectTool(list[0].key, false);
-    if (TOUCH) st.toolCollapsed = false; // (picking a group on a phone always shows its tools)
+    st.toolCollapsed = false;
     this.renderToolPanel();
     $('#toolpanel').classList.remove('hidden');
   }
@@ -593,13 +600,17 @@ export class UI {
     this.toolPanelView = view;
     this.toolPanelTool = st.tool;
     panel.innerHTML = '';
-    const head = el('div', 'tp-head', `<button class="tp-collapse" title="${st.toolCollapsed ? 'Expand panel' : 'Collapse panel'}">${st.toolCollapsed ? '+' : '−'}</button><h2>${cat.name}</h2><p>${this.game.catalog.definition.categoryDesc?.[cat.key] || cat.desc}</p>`);
+    const head = el('div', 'tp-head', `<div class="tp-actions">
+      <button class="tp-collapse" aria-expanded="${!st.toolCollapsed}" title="${st.toolCollapsed ? 'Show tools' : 'Fold list and keep using this tool'}">${st.toolCollapsed ? 'Tools' : 'Fold'}</button>
+      <button class="tp-done" title="Return to Inspect (Esc)">Done</button>
+    </div><h2>${cat.name}</h2><p>${this.game.catalog.definition.categoryDesc?.[cat.key] || cat.desc}</p>`);
     head.querySelector('.tp-collapse').addEventListener('click', () => { st.toolCollapsed = !st.toolCollapsed; this.renderToolPanel(); });
+    head.querySelector('.tp-done').addEventListener('click', () => this.openCategory('inspect'));
     panel.appendChild(head);
     panel.classList.toggle('collapsed', !!st.toolCollapsed);
     if (st.toolCollapsed) {
       const t = this.game.catalog.tools[st.tool];
-      if (t) head.querySelector('p').textContent = `Using: ${t.name}`;
+      if (t) head.querySelector('h2').textContent = t.name;
       return;
     }
     if (st.cat === 'plants') {
@@ -620,13 +631,20 @@ export class UI {
     for (const t of this.toolsFor(st.cat)) {
       const open = this.isOpen(t.key), ch = open ? -1 : chapterOfTool(t.key, this.game);
       const price = listPrice(this.game, t);
-      const card = el('div', 'tool-card' + (t.key === st.tool ? ' on' : '') + (open && !this.game.sandbox && price > this.game.money ? ' poor' : '') + (open ? '' : ' locked'));
+      const card = el('button', 'tool-card' + (t.key === st.tool ? ' on' : '') + (open && !this.game.sandbox && price > this.game.money ? ' poor' : '') + (open ? '' : ' locked'));
+      card.setAttribute('aria-pressed', String(t.key === st.tool));
       const costTxt = !open ? (ch < 0 ? 'Later' : `Chapter ${ch + 1}`) : t.costFor ? 'varies' : price ? money(price) + (t.brush ? '/tile' : '') : 'free';
       card.innerHTML = `<img src="${iconThumb(t.icon, this.game.catalog)}" alt="">${open ? '' : `<span class="lock">${ICONS.lock}</span>`}<div class="nm">${t.name}</div><div class="cost">${costTxt}</div>`;
       // (a few tools aren't part of any chapter and open when the campaign is finished)
       const chName = this.game.catalog.chapters[ch]?.title; // (a tool a chapter on another map unlocks has no chapter here)
       card.title = open ? t.desc : ch < 0 || !chName ? 'Unlocks when you finish the campaign' : `Unlocks in Chapter ${ch + 1}: ${chName}`;
-      card.addEventListener('click', () => open ? this.selectTool(t.key) : this.game.notify(ch < 0 || !chName ? `${t.name} unlocks when you finish the campaign.` : `${t.name} unlocks in Chapter ${ch + 1}, "${chName}". Finish this chapter's goals to get there.`, 'info'));
+      card.addEventListener('click', () => {
+        if (open) {
+          const refocus = card.matches(':focus-visible');
+          this.selectTool(t.key);
+          if (refocus) panel.querySelector('.tool-card.on')?.focus({ preventScroll: true });
+        } else this.game.notify(ch < 0 || !chName ? `${t.name} unlocks when you finish the campaign.` : `${t.name} unlocks in Chapter ${ch + 1}, "${chName}". Finish this chapter's goals to get there.`, 'info');
+      });
       grid.appendChild(card);
     }
     panel.appendChild(grid);
@@ -663,8 +681,8 @@ export class UI {
       html += '</div></details>';
       if (t.brush) {
         html += `<div class="brush">Brush <span class="bsz"></span></div>`;
-      } else if (t.cat !== 'wildlife') html += `<div class="small" style="margin-top:6px">Click a tile to place.</div>`;
-      else html += `<div class="small" style="margin-top:6px">Click where you'd like to release them.</div>`;
+      } else if (t.cat !== 'wildlife') html += `<div class="small" style="margin-top:6px">${TOUCH ? 'Tap' : 'Click'} a tile to place.</div>`;
+      else html += `<div class="small" style="margin-top:6px">${TOUCH ? 'Tap' : 'Click'} where you'd like to release them.</div>`;
       d.innerHTML = html;
       const notes = d.querySelector('.tool-notes');
       notes.addEventListener('toggle', () => { st.toolNotesOpen = notes.open; });
@@ -1349,6 +1367,7 @@ export class UI {
         ${item('overlay', 'Map overlay')}
       </div></div>
       <div class="menu-group"><div class="section-title">Your farm</div><div class="menu-list">
+        ${item('guide', 'Field guide')}
         ${item('journal', 'Field journal')}
         ${item('save', 'Save game')}
         ${item('share', 'Share this farm')}
@@ -1362,7 +1381,7 @@ export class UI {
       <div class="menu-group"><div class="section-title">Help</div><div class="menu-list">
         ${item('help', 'How to play', 'Controls and a good first year')}
         ${item('settings', 'Settings', 'Sound, graphics, gameplay')}
-        ${item('feedback', 'Contact', newsletterAvailable() ? 'Send feedback or get updates by email' : 'Send feedback, or email info@secondgrowth.earth')}
+        ${item('feedback', 'Feedback & contact', newsletterAvailable() ? 'Send feedback or get updates by email' : 'Send feedback, or email info@secondgrowth.earth')}
         <details class="menu-more"><summary>More</summary><div class="menu-list">
           ${item('intro', 'Watch the intro film')}
         </div></details>
@@ -1379,6 +1398,7 @@ export class UI {
     m.querySelector('[data-a=intro]').addEventListener('click', () => this.watchIntro('menu'));
     m.querySelector('[data-a=overlay]').addEventListener('click', () => this.openOverlayPicker());
     m.querySelector('[data-a=settings]').addEventListener('click', () => this.openSettings());
+    m.querySelector('[data-a=guide]').addEventListener('click', () => this.openGuide());
     m.querySelector('[data-a=journal]').addEventListener('click', () => this.openJournal());
     m.querySelector('[data-a=trees]').addEventListener('click', () => { this.toggleTrees(); this.closeModal(); });
     m.querySelector('[data-a=feedback]').addEventListener('click', () => this.openFeedback());
@@ -2048,9 +2068,9 @@ export class UI {
       <ul>${this.game.catalog.definition.rules.map(r => `<li>${r}</li>`).join('')}</ul>
       <h3>Controls</h3>
       <ul>
-        ${TOUCH ? `<li>Move the map with the <b>thumbstick</b> at the bottom left or with <b>two fingers</b>, and <b>pinch</b> to zoom. The arrows at the bottom right rotate the view.</li>
+        ${TOUCH ? `<li>Move the map with the <b>thumbstick</b> at the bottom left or with <b>two fingers</b>, and <b>pinch</b> to zoom. Tap View for rotation and Watch.</li>
         <li>Pick a tool on the left, then <b>drag one finger</b> to brush it across the land, or tap to place things or inspect a tile or animal. With Inspect, one finger moves the map too.</li>
-        <li>Touching the map folds the tool panel away; tap its tool group again to open it. The ☰ menu has the journal and see-through trees.</li>
+        <li>Touch the map to fold the list. Tap Tools to reopen it or Done to inspect again.</li>
         <li>For the most room, use full screen (the corner button at the top) or add the game to your home screen.</li>` : ''}
         <li${TOUCH ? ' hidden' : ''}>Pick a tool on the left, then <b>click and drag</b> to brush it across the land. <kbd>[</kbd> <kbd>]</kbd> change brush size.</li>
         <li${TOUCH ? ' hidden' : ''}><b>Move:</b> right-drag or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. <b>Zoom:</b> scroll. <b>Rotate:</b> <kbd>Q</kbd> <kbd>E</kbd> (hold <kbd>Shift</kbd> for a big turn).</li>

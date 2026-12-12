@@ -42,7 +42,7 @@ function load() {
     // settings move to Fast once.
     const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const old = touch && (d.v || 1) < 2 ? { quality: 'fast' } : {};
-    return { ...DEFAULTS, ...(touch ? { quality: 'fast' } : {}), ...d, ...old, v: DEFAULTS.v, brushSizes: { ...(d.brushSizes || {}) } };
+    return { ...DEFAULTS, ...(touch ? { quality: 'fast', viewCtrlsFolded: true } : {}), ...d, ...old, v: DEFAULTS.v, brushSizes: { ...(d.brushSizes || {}) } };
   } catch (e) {
     return { ...DEFAULTS, brushSizes: {} };
   }
