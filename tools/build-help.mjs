@@ -62,7 +62,7 @@ function flooding(landscapes) {
         <h2>5. It's a pond or marsh you dug</h2>
         <p>Use <strong>Fill &amp; grade</strong> over it to turn it back into dry land. It levels each stroke to one height, so start the stroke on the dry ground beside the water.</p>
       </section>
-      <p class="help-play"><a class="button" href="../../play/">Play Second Growth <span aria-hidden="true">↗</span></a> <a class="more-all" href="../../guide/">Browse the field guide <span aria-hidden="true">→</span></a></p>
+      <p class="help-play"><a class="more-all" href="../../guide/">Browse the field guide <span aria-hidden="true">→</span></a></p>
     </article>`;
   const description = answer.slice(0, 300);
   return page({

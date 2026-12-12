@@ -178,12 +178,18 @@ assert.ok(robots.includes('Sitemap: ' + websiteOrigin + '/sitemap.xml'));
 const sitemap = await readFile(join(output, 'sitemap.xml'), 'utf8');
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const guide = fieldGuide();
+// Example visits open protected copies and are distinct from the single game launch.
+const launches = html => [...html.matchAll(/<a [^>]*href="(?:\.\.\/)*play\/(?:\?map=[a-z]+)?"/g)].length;
+assert.equal(launches(publishedHome),1);
+assert.equal(launches(await readFile(join(output,'guide/index.html'),'utf8')),1);
 const destinations = facts.maps.map(m => landscapePath(m.map));
 for (const map of facts.maps) {
   const path = landscapePath(map.map);
   assert.equal('/' + map.page, path);
+  assert.ok(publishedHome.includes(`<a class="map-choice" href="${map.page}"`), 'Direct landscape link');
   const html = await readFile(join(output,path,'index.html'),'utf8');
   assert.ok(html.includes(`rel="canonical" href="${websiteOrigin}${path}"`) && html.includes(`href="../../${map.play}"`));
+  assert.equal(launches(html),1,map.name);
   for (const phase of ['start','forest']) {
     const file = map.map + '-' + phase + '.jpg';
     assert.ok(html.includes(file) && extras[file].source.map === map.map);
@@ -219,13 +225,15 @@ for (const entry of guide) {
   assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${GUIDE_CSP}">`), `${entry.slug}: the guide's policy`);
   assert.ok(html.includes(`<link rel="canonical" href="${websiteOrigin}/guide/${entry.slug}/">`), `${entry.slug}: its own canonical URL`);
   assert.ok(html.includes(`<h1>${entry.name.replace(/&/g, '&amp;').replace(/'/g, "'")}</h1>`), `${entry.slug}: titled with the species`);
-  for (const map of entry.maps) assert.ok(html.includes(`href="../../play/?map=${map.id}"`), `${entry.slug}: plays ${map.id}`);
+  assert.equal(launches(html),1,entry.slug);
+  assert.ok(html.includes(`href="../../play/?map=${entry.maps[0].id}"`));
+  for (const map of entry.maps) assert.ok(html.includes(`href="../..${landscapePath(map.id)}"`), `${entry.slug}: explores ${map.id}`);
 }
 const animals = guide.filter(entry => entry.kind === 'animal').length;
-for (const [key, count] of Object.entries({maps: facts.maps.length, animals, plants: guide.length - animals, species: guide.length})) {
+for (const [key, count] of Object.entries({maps: facts.maps.length, animals, plants: guide.length - animals})) {
   assert.ok(publishedHome.includes(`data-count="${key}">${count}<`), `Published homepage counts ${key} from the guide`);
 }
-assert.ok(websiteText(publishedHome).includes(`Meet all ${guide.length} species in the field guide`));
+assert.ok(publishedHome.includes('<a class="guide-line" href="guide/">'));
 assert.ok(!/<script\b(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/.test(await readFile(join(output, 'guide/index.html'), 'utf8')), 'Guide pages run no inline script');
 for (const url of locations) {
   const path = new URL(url).pathname;
@@ -259,14 +267,14 @@ for (const [attribute, property] of [['property', 'og:image'], ['name', 'twitter
 }
 assert.deepEqual([...homepage.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => m[1].split('?')[0]), ['gtm.js', 'site.js'], 'Homepage may load only Tag Manager and its static image selectors, never the game engine');
 assert.ok(!(await readFile(join(output, 'play/index.html'), 'utf8')).includes('googletagmanager'), 'Tag Manager stays off the game');
-assert.equal((homepage.match(/href="play\/"/g) || []).length, 3, 'All three play buttons use the hosted game');
+assert.equal((homepage.match(/href="play\/"/g) || []).length, 1, 'One homepage Play link goes straight to the hosted game');
 // Each landscape's "Play" link opens the game's start screen on that map (main.js reads ?map=).
 // (BIOMES imported at the top)
 for (const map of facts.maps) {
   assert.ok(Object.hasOwn(BIOMES, map.map), `${map.name}: unknown game map ${map.map}`);
   assert.equal(map.play, `play/?map=${map.map}`, `${map.name} needs its own play link`);
 }
-assert.ok(homepage.includes(`id="map-play" href="${facts.maps[0].play}"`), 'The play link starts on the first landscape shown');
+
 for (const name of ['index.html', 'visuals.html', 'privacy/index.html', 'site.css', 'guide.css', 'play/index.html', 'guide/index.html', ...destinations.map(path => path.slice(1)+'index.html'), ...guide.map(e => `guide/${e.slug}/index.html`)]) {
   const path = join(output, name), source = await readFile(path, 'utf8');
   const links = [...source.matchAll(/(?:src|srcset|href|data-image|poster|data-(?:wide-|tall-)?(?:mp4|webm))="([^"#]+)"|url\(['"]?([^)'"\s]+)['"]?\)/g)].map(m => m[1] || m[2]);

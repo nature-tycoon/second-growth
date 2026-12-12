@@ -29,7 +29,7 @@ try {
   await b.waitFor('document.querySelector(".creek-film").currentTime > 0', 'Creek film plays', 15000);
   await ev('document.querySelector(".film-toggle").click()');
   assert.ok(await ev('document.querySelector(".creek-film").paused && document.querySelector(".compare").offsetWidth > 0'), 'Back to slider');
-  await ev('document.querySelector(".trial-toggle").click()');
+  await ev('document.querySelector("#try-creek").click()');
   for (const step of ['first-fence','first-deer','creek-open','creek-planted','creek-later']) {
     await ev('document.querySelector(".trial img").decode()');
     assert.equal(await ev('document.querySelector(".trial img").getAttribute("src")'), 'review-media/'+step+'.jpg');
@@ -37,22 +37,23 @@ try {
   }
   assert.ok(await ev('!document.querySelector(".visit-result").hidden'));
   await ev('document.querySelector(".trial-toggle").click()');
+  await ev('document.querySelector("#playing").closest("details").open=true');
   await ev('document.querySelector(".first-look").open=true;document.querySelector(".first-look video").play()');
   await b.waitFor('document.querySelector(".first-look video").currentTime > 0','First move plays',15000);
   await ev('document.querySelector(".first-look").open=false');
+  await ev('location.hash="connections"');
+  await b.waitFor('document.querySelector("#connections").closest("details").open','Open a shared section link',5000);
   for (const slug of ['cougar', 'north-american-beaver', 'pine-marten']) {
     await ev(`document.querySelector('.chains a[href="guide/${slug}/"]').closest("details").querySelector("summary").click()`);
     assert.equal(await ev('document.querySelector(".chains details[open] a").getAttribute("href")'), `guide/${slug}/`);
   }
-  await ev('document.querySelectorAll(".map-choice")[2].click()');
-  await ev('document.querySelector("#map-image").loading="eager";document.querySelector("#map-image").scrollIntoView();document.querySelector("#map-image").decode()');
+  await ev('document.querySelector("#places").scrollIntoView({behavior:"instant"});Promise.all([...document.querySelectorAll(".map-choice img")].map(img=>img.decode()))');
+  assert.ok(await ev('[...document.querySelectorAll(".map-choice")].every(link=>link.offsetWidth && link.href.includes("/landscapes/") && link.querySelector("img").naturalWidth)'));
   await ev('document.querySelector(".compare-range").value=25;document.querySelector(".compare-range").dispatchEvent(new Event("input"))');
   assert.equal(await ev('document.querySelector(".compare").style.getPropertyValue("--pos")'), '25%', 'Creek comparison slider works under CSP');
-  assert.equal(await ev('document.querySelectorAll(".map-choice[aria-pressed=true]").length'), 1);
   assert.equal(await ev('document.querySelector("meta[name=referrer]").content'), 'strict-origin-when-cross-origin');
   assert.deepEqual(await ev('window.policyViolations'), [], 'Homepage content and selectors comply');
   b.assertHealthy();
-  assert.equal(await ev('document.querySelector(".explore-land").getAttribute("href")'), 'landscapes/serengeti/');
   await b.navigate('/guide/index.html');
   assert.ok(await ev('document.querySelector(".daily strong").textContent.length'));
   await ev('document.querySelector(".calls-only").click()');

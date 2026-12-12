@@ -51,7 +51,7 @@ export async function buildWebsite() {
   const { portraits } = JSON.parse(await readFile(join(root, 'website/guide-media/guide-provenance.json'), 'utf8'));
   const guide = await buildFieldGuide(websiteOutput, landscapes, portraits);
   const animals = guide.filter(entry => entry.kind === 'animal').length;
-  const totals = { maps: Object.keys(landscapes).length, animals, plants: guide.length - animals, species: guide.length };
+  const totals = { maps: Object.keys(landscapes).length, animals, plants: guide.length - animals };
   homepage = homepage.replace(/data-count="(\w+)">\d+/g, (_, key) => `data-count="${key}">${totals[key]}`);
   await buildHelp(websiteOutput, landscapes);
   await buildLandscapes(websiteOutput, maps, guide, portraits);

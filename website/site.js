@@ -18,45 +18,17 @@ if (header) {
   addEventListener('scroll', solid, { passive: true });
   solid();
 }
-const choices = [...document.querySelectorAll('.map-choice')];
-const fields = {
-  name: document.querySelector('#map-name'),
-  region: document.querySelector('#map-region'),
-  habitat: document.querySelector('#map-habitat'),
-  copy: document.querySelector('#map-copy'),
-  species: document.querySelector('#map-species'),
-};
-const mapImage = document.querySelector('#map-image');
-// "Play this landscape" opens the game's start screen on the chosen map (?map=…).
-const mapPlay = document.querySelector('#map-play'), mapPlayName = document.querySelector('#map-play-name');
-for (const choice of choices) {
-  choice.addEventListener('click', () => {
-    for (const button of choices) button.setAttribute('aria-pressed', String(button === choice));
-    for (const [key, element] of Object.entries(fields)) element.textContent = choice.dataset[key];
-    document.querySelector('.explore-land').href = choice.dataset.page;
-    mapImage.src = choice.dataset.image;
-    fadeIn(mapImage);
-    mapImage.alt = choice.dataset.alt;
-    mapImage.parentElement.dataset.momentLayout = choice.dataset.momentLayout;
-    document.querySelector('#map-image-label').textContent = choice.dataset.name;
-    document.querySelector('#moment-title').textContent = choice.dataset.momentTitle;
-    document.querySelector('#moment-description').textContent = choice.dataset.momentDescription;
-    document.querySelector('.map-panel').dataset.landscape = choice.dataset.map;
-    if (mapPlay) { mapPlay.href = choice.dataset.play; mapPlayName.textContent = choice.dataset.name; }
-  });
+// Keep shared links to a topic working when the reader arrives with its section closed.
+function revealTopic() {
+  const target = document.getElementById(location.hash.slice(1));
+  const panel = target?.closest('details.more');
+  if (!panel) return;
+  panel.open = true;
+  if (target.matches('details')) target.open = true;
+  target.scrollIntoView({behavior: 'instant'});
 }
-// Fetch the other landscape images once the explorer nears the
-// viewport (or on hover), so switching never shows an empty panel.
-const preloaded = new Set();
-const preload = src => { if (!preloaded.has(src)) { preloaded.add(src); new Image().src = src; } };
-const preloadAll = () => choices.forEach(c => preload(c.dataset.image));
-for (const choice of choices) choice.addEventListener('pointerenter', () => preload(choice.dataset.image));
-if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); preloadAll(); }
-  }, { rootMargin: '600px 0px' });
-  observer.observe(document.querySelector('.explorer'));
-} else preloadAll();
+addEventListener('hashchange', revealTopic);
+revealTopic();
 // Before/after creek slider. Pointer drag anywhere on the picture; the
 // range input underneath keeps it usable from the keyboard.
 const compare = document.querySelector('.compare');
@@ -154,6 +126,12 @@ if (film) {
     film.play().catch(() => {}); // Native controls remain available.
   }
   toggle.hidden = tryButton.hidden = false;
+  document.querySelector('#try-creek').addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    display(trial);
+    trial.scrollIntoView({block:'center', behavior:calm.matches ? 'instant' : 'smooth'});
+  });
   tryButton.addEventListener('click', () => display(trial.hidden ? trial : compare));
   toggle.addEventListener('click', () => display(film.hidden ? film : compare));
   film.addEventListener('error', () => {
@@ -218,7 +196,7 @@ if (hero && !quiet) {
 // (the clip has a keyframe every half second so seeking stays quick). Elsewhere it simply plays
 // while on screen, and with reduced motion it waits for the player's own Play.
 const descent = document.querySelector('.descent');
-if (descent) {
+function startDescent() {
   // (the two beats the clip is cut around: the overhead view, then eye level. The other cards only show
   // while scrolling plays it, where they pass by one after another)
   const video = descent.querySelector('video'), beats = [...descent.querySelectorAll('.descent-beats li:not(.more)')];
@@ -268,12 +246,26 @@ if (descent) {
   }
 }
 
+// The film reel is optional. Don't fetch clips until the section is opened.
+const films = descent?.closest('details');
+if (films) {
+  const init = () => {
+    if (!films.open) return;
+    films.removeEventListener('toggle', init);
+    startDescent();
+    startReel();
+  };
+  films.addEventListener('toggle', init);
+  init();
+}
+function startReel() {
 // Keystone moments: each clip plays while at least half of it is on screen.
-for (const video of document.querySelectorAll('.moment-clip video')) {
-  const source = () => { if (!video.src) { video.src = pick(video.dataset.mp4, video.dataset.webm); video.preload = 'auto'; } };
-  overPicture(video, video.parentElement.querySelector('img'), quiet);
-  if (quiet) video.src = pick(video.dataset.mp4, video.dataset.webm);
-  else afterLoad(() => whileVisible(video, v => { source(); play(v); }, 0.5));
+  for (const video of document.querySelectorAll('.moment-clip video')) {
+    const source = () => { if (!video.src) { video.src = pick(video.dataset.mp4, video.dataset.webm); video.preload = 'auto'; } };
+    overPicture(video, video.parentElement.querySelector('img'), quiet);
+    if (quiet) video.src = pick(video.dataset.mp4, video.dataset.webm);
+    else afterLoad(() => whileVisible(video, v => { source(); play(v); }, 0.5));
+  }
 }
 
 // Feedback, newsletter and ratings talk to the Worker in server/ (contract: docs/backend-setup.md, Part 2).
