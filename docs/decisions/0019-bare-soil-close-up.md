@@ -7,9 +7,32 @@
 - Gravel reads as crusted earth on `hardpan` maps, sand on `look.sand` maps, stones elsewhere. Worn game trails get the same soil.
 - The clod pattern is scaled from the map's corner: never let clod size change over time (it slides the whole pattern).
 - Fast (`GROUND_FAST`) keeps only the flattened texture and grit. Budget: about +2 ms on Balanced/High at eye level over bare ground.
-- Check: `node tools/bare-soil-check.mjs`.
+- The 3D atlas uses neutral litter in the duff slot. Keep its base in step with turf. `Terrain.updateSurface` puts the map's litter colour into the tint instead, relative to that base in linear RGB. The field and tool icons retain their own colours.
+- Tint alpha is 255 on blendable natural land and 0 on crisp surfaces, water, underwater maps and other textures. Write it on patch repaints too. Keep the three packed ground noise reads before trails.
+- Check with `bare-soil-check`, `ground-patch-check`, `terrain-patch-check` and `animal-trails-browser-check`.
 
 ## History
+
+### Ground transitions, 2026-12-11
+
+The old tint snapped back to the nearest tile at high contrast. Litter also carried its brown
+in the atlas, so interpolating tint alone left a hard edge. With both colours in the tint, the
+same wandering sample blends grass, earth and woodland. The original contrast rule still applies
+where protected surfaces contribute a quarter or more of the sample, including their own side
+of an edge. Worn trails reuse the original tile's eligibility after blending.
+
+Compared with 6339390f in hardware Chrome at 1440×900, DPR 2, automatic resolution off.
+Two three-year PNW Fast runs at 2160×1350 held 59.7–60 fps before and 59.3–60 after at
+normal speed across play, wide and close. Synced play draws were 7.8/7.7 ms before and
+8.1/6.6 after. Frozen scenes alternating both orders showed a small recurring High cost
+with a conditional lookup, so the final blend uses a minimum instead. Sussex High at
+2880×1800 then took 0.1–0.6 ms less. Fast was mixed, including 0.2–0.7 ms more in the
+frozen PNW close view, which did not repeat consistently in live close views. No general
+speedup established. Intel HD 520 untested.
+
+Seed 1987 comparisons covered Serengeti soil, road and river, PNW woodland and Sussex fields.
+Fast and High trail checks passed with 1,143 and 1,183 changed pixels respectively.
+All 178 headless checks passed, including patch parity, terrain editing and the performance guard.
 
 October 2026.
 

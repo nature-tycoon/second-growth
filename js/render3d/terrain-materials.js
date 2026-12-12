@@ -145,14 +145,15 @@ float gameTrail(vec2 p) {
   // fine noise nibbles at the edges, so a worn track frays into the grass instead of having a smooth rim
   float raw = texture2D(uTrailDensity, (p - uTileOrigin) / uTileSize).r - (texture2D(uNoise, p * 2.3 + 0.61).r - 0.5) * 0.05;
   float use = clamp((raw - ${TRAIL_THRESHOLD}) / (${TRAIL_FULL - TRAIL_THRESHOLD}), 0.0, 1.0); // (in proportion: only the beaten middle draws)
-  return use * step(0.5, tileAt(p).a) * uTrailVisible;
+  return use * uTrailVisible;
 }
-// Smoothly blended where neighbouring tiles are alike (no patchwork inside a meadow), but the
-// tile's own colour right where it changes sharply, so colour and texture always agree at an edge.
+// Let the filtered tint cross even a dark forest edge. Where the footprint
+// touches a road, field or water, retain the original contrast-sensitive edge.
 vec3 tintAt(vec2 p) {
-  vec3 s = texture2D(uTint, (p - uTileOrigin) / uTileSize).rgb;
+  vec4 s = texture2D(uTint, (p - uTileOrigin) / uTileSize);
   vec3 n = texelFetch(uTint, ivec2(clamp(floor(p) - uTileOrigin, vec2(0.0), uTileSize - 1.0)), 0).rgb;
-  vec3 c = mix(s, n, smoothstep(0.03, 0.1, length(s - n)));
+  float contrast = smoothstep(0.03, 0.1, length(s.rgb - n));
+  vec3 c = mix(s.rgb, n, min(contrast, 4.0 * (1.0 - s.a)));
   return c * c * 1.5; // stored as sqrt(v / 1.5)
 }
 // how much bare earth a tile shows (the low bits of its green channel), and whether it's mud
@@ -179,6 +180,7 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
 }
 ` + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 gp = vWorldXZ, gdx = dFdx(gp), gdy = dFdy(gp);
+      vec4 own = tileAt(gp);
       vec2 wv;
       // the ground close enough that a tile's texture (64 texels a tile) is stretched over more pixels
       // than it has (eye level, or zoomed right in); farther off the texture itself is sharp enough
@@ -190,7 +192,6 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
         // Independent fields of the same scale share a texel. One read per scale.
         wv = texture2D(uNoise, gp * 0.17).rg - 0.5;
         wv += (texture2D(uNoise, gp * 0.47 + 0.2).rg - 0.5) * 0.38;
-        vec4 own = tileAt(gp);
         vec4 ta = tileAt(gp + wv * 1.25), tb = tileAt(gp + wv.yx * vec2(-0.9, 0.9) + 0.12);
         // crisp surfaces (roads, trails, plowed fields) keep near-straight edges
         if (own.b < 0.5 || ta.b < 0.5 || tb.b < 0.5) { ta = tileAt(gp + wv * 0.14); tb = tileAt(gp + wv.yx * 0.1); wk = 0.11; }
@@ -227,7 +228,7 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
       float gn2 = patchNoise.y;
       diffuseColor.rgb *= mix(vec3(0.56, 0.70, 0.94), vec3(1.38, 1.21, 0.99), patchNoise.x)
         + 0.16 * (gn2 - 0.5);
-      float traffic = gameTrail(gp);
+      float traffic = gameTrail(gp) * step(0.5, own.a);
       if (traffic > 0.0) {
         float grit = texture2D(uNoise, gp * 7.0).r;
         diffuseColor.rgb = mix(diffuseColor.rgb, uTrailSoil * (0.88 + grit * 0.24), traffic * 0.92);
