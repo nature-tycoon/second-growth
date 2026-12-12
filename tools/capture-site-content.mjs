@@ -6,7 +6,8 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {Game} from '../js/game.js';
 import {ToolActions} from '../js/tool-actions.js';
-import {T,F,isWater} from '../js/config.js';
+import {restoreBanks} from './creek-restoration.mjs';
+import {F} from '../js/config.js';
 import {mulberry32} from '../js/rng.js';
 import {openBrowser,projectRoot} from './browser-session.mjs';
 const out=fileURLToPath(new URL('../website/review-media/',import.meta.url));
@@ -26,21 +27,12 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 if(!selected){
   const g=new Game();Math.random=mulberry32(20261017);g.newGame(1987,'free','standard','pnw');
   for(let n=0;n<20;n++)g.dailyTick();
-  const w=g.world,actions=new ToolActions(g,{refreshEnvironment:false});
+  const w=g.world;
   const metrics=()=>({day:g.day,date:g.dateString(),culvert:!!w.feature[w.idx(54,75)],planted:g.stats.planted,trees:g.stats.treesPlanted||0,fishAccess:w.connected[w.idx(54,70)]});
   const stages={};
   async function saveStage(stage){const save=JSON.stringify(g.saveData(),(key,value)=>value instanceof Uint8Array?Buffer.from(value).toString('base64'):value);await writeFile(sources+'creek-'+stage+'.json',save);stages[stage]={...metrics(),saveSha256:hash(save)};}
   await saveStage('before');
-  const tiles=[];for(let y=62;y<=83;y++)for(let x=48;x<=61;x++)if(w.inb(x,y))tiles.push(w.idx(x,y));
-  const bank=tiles.filter(i=>!isWater(w.terrain[i])&&w.terrain[i]!==T.ROAD&&w.struct[i]<0);
-  const use=(key,ids)=>{const stroke=actions.apply(key,ids,{random:g.rng});if(!stroke)throw Error('Unavailable restoration tool '+key);actionsLog.push({tool:key,count:stroke.count,cost:stroke.cost});};
-  use('demolish',[w.idx(54,75)]);use('pull',bank);use('rip',bank);use('mulch',bank);
-  const streamside=bank.filter(i=>Math.abs(i%w.w-54)<=3);
-  use('mix_riparian',streamside);
-  // A wide band of pioneer trees along both banks; the mix picks alder, cottonwood,
-  // maple or ash per tile from moisture and light, as it does for a player.
-  use('mix_pioneer',bank.filter(i=>{const d=Math.abs(i%w.w-54);return d>=1&&d<=6;}));
-  use('mix_meadow',bank);g.refreshEnvironment();await saveStage('planted');
+  restoreBanks(g,actionsLog);await saveStage('planted');
   for(let day=0;day<240;day++){
     g.dailyTick();for(let k=0;k<10;k++)g.wildlife.update(.1);
     if((day+1)%60===0)console.log('Creek sequence advanced '+(day+1)+' days.');

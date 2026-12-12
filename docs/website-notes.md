@@ -2,6 +2,11 @@
 
 Everything an agent needs before touching `website/`, the site's media pipeline, the field guide or the game's loading screen. Moved out of AGENTS.md on 2026-11-19 so it isn't loaded into every session; AGENTS.md links here.
 
+## Homepage restoration and species counts
+
+- The creek slider and film share the player actions in `tools/creek-restoration.mjs`. The two slider photos come from one save. The film is a separate seeded playthrough. Refilm with `nice -n 15 node tools/capture-site-video.mjs --clips=creek-years` and check the samples in `dist/website-video-frames/creek-years/`. The calendar advances one day per frame for 240 frames. Finish the plant redraw each day or the trees only appear at the end. The visitor starts the film explicitly.
+- The site build fills the four `data-count` elements from the map picker and field guide. Keep the numbers in the source HTML as readable fallbacks. The three wildlife stories use native details and link to the matching guide entries. Run `node tools/website-check.mjs` and `nice -n 15 node tools/website-security-browser-check.mjs` after changing these controls.
+
 ## Adding a new map to the website
 
 Do every step; Sussex (2026-12-06) shipped first with the farmyard as its still and stale portraits.

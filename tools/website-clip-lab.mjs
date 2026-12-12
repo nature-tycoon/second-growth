@@ -14,7 +14,7 @@ globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeIt
 const [id, secs] = process.argv.slice(2);
 const clip = CLIPS.find(c => c.id === id);
 if (!clip) throw Error('Clips: ' + CLIPS.map(c => c.id).join(' '));
-const { game: g } = releaseGame(clip.map, 'forest'), wl = g.wildlife;
+const g = clip.createGame?.() ?? releaseGame(clip.map, 'forest').game, wl = g.wildlife;
 if (process.env.SEED) g.wildRng.setState(+process.env.SEED);
 const kills = [];
 const onPredation = g.onPredation.bind(g);
@@ -32,6 +32,11 @@ const describe = a => {
 const seconds = +(secs || clip.seconds), dt = 1 / 30, pre = Math.round((clip.preroll || 0) * 30);
 console.log(`${clip.id} (${clip.map})${clip.preroll ? `, from ${clip.preroll} s in` : ''}`);
 for (let i = -pre; i <= seconds * 30; i++) {
+  if (shot.advance) {
+    shot.advance(i);
+    if (i % 15 === 0) console.log(i / 30, g.dateString(), g.stats.planted, 'planted');
+    continue;
+  }
   if (i !== -pre) {
     let days = dt * ANIMAL_SPEEDS[clip.pace];
     while (days > 0) { const d = Math.min(days, 0.05); wl.update(d); g.visitors.update(d); g.mapDefinition.update?.(g, d); days -= d; }

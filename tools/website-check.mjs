@@ -123,7 +123,7 @@ await checkArtSlots('index.html', homepage);
 const mediaAttribute = /(?:src|srcset|data-image|poster|data-(?:wide-|tall-)?(?:mp4|webm))="review-media\/([^"?]+)"/g;
 for (const match of homepage.matchAll(mediaAttribute)) assert.ok(freshFiles.has(match[1]), 'Homepage imagery and footage must have recorded fresh provenance');
 // The landing page's footage: the hero flyover (wide and upright), the descent, and the keystone reel.
-for (const id of ['hollis-creek-flyover', 'hollis-creek-flyover-vertical', 'map-to-forest-floor']) assert.ok(homepage.includes(`review-media/video/${id}.mp4`) && homepage.includes(`review-media/video/${id}.webm`), `Homepage plays ${id} in both formats`);
+for (const id of ['creek-years', 'hollis-creek-flyover', 'hollis-creek-flyover-vertical', 'map-to-forest-floor']) assert.ok(homepage.includes(`review-media/video/${id}.mp4`) && homepage.includes(`review-media/video/${id}.webm`), `Homepage plays ${id} in both formats`);
 assert.ok(homepage.match(/class="moment-clip"/g)?.length >= 2, 'At least two keystone clips on the homepage');
 assert.ok(!/<video\b[^>]*\bautoplay\b/.test(homepage), 'site.js starts footage after load and never with reduced motion or Save-Data, so no autoplay attribute');
 assert.ok([...homepage.matchAll(/<video\b[^>]*>/g)].every(([tag]) => /\bmuted\b/.test(tag) && /\bplaysinline\b/.test(tag) && /preload="none"/.test(tag)), 'Every homepage video is muted, inline and downloads nothing up front');
@@ -201,7 +201,11 @@ for (const entry of guide) {
   assert.ok(html.includes(`<h1>${entry.name.replace(/&/g, '&amp;').replace(/'/g, "'")}</h1>`), `${entry.slug}: titled with the species`);
   for (const map of entry.maps) assert.ok(html.includes(`href="../../play/?map=${map.id}"`), `${entry.slug}: plays ${map.id}`);
 }
-assert.ok(homepage.includes(`Meet all ${guide.length} species in the field guide`), `The homepage's field-guide link counts ${guide.length} species`);
+const animals = guide.filter(entry => entry.kind === 'animal').length;
+for (const [key, count] of Object.entries({maps: facts.maps.length, animals, plants: guide.length - animals, species: guide.length})) {
+  assert.ok(publishedHome.includes(`data-count="${key}">${count}<`), `Published homepage counts ${key} from the guide`);
+}
+assert.ok(websiteText(publishedHome).includes(`Meet all ${guide.length} species in the field guide`));
 assert.ok(!/<script\b(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/.test(await readFile(join(output, 'guide/index.html'), 'utf8')), 'Guide pages run no inline script');
 for (const url of locations) {
   const path = new URL(url).pathname;

@@ -23,6 +23,16 @@ try {
   await b.navigate('/');
   await b.waitFor('!!document.querySelector(".map-choice")');
   await ev('document.fonts.ready.then(()=>true)');
+  assert.equal(await ev('document.querySelector(".creek-film").currentSrc'), '', 'Film waits for a request');
+  await ev('document.querySelector(".compare").scrollIntoView({behavior:"instant",block:"center"})');
+  await ev('document.querySelector(".film-toggle").click()');
+  await b.waitFor('document.querySelector(".creek-film").currentTime > 0', 'Creek film plays', 15000);
+  await ev('document.querySelector(".film-toggle").click()');
+  assert.ok(await ev('document.querySelector(".creek-film").paused && document.querySelector(".compare").offsetWidth > 0'), 'Back to slider');
+  for (const slug of ['cougar', 'north-american-beaver', 'pine-marten']) {
+    await ev(`document.querySelector('.chains a[href="guide/${slug}/"]').closest("details").querySelector("summary").click()`);
+    assert.equal(await ev('document.querySelector(".chains details[open] a").getAttribute("href")'), `guide/${slug}/`);
+  }
   await ev('document.querySelectorAll(".map-choice")[2].click()');
   await ev('document.querySelector("#map-image").loading="eager";document.querySelector("#map-image").scrollIntoView();document.querySelector("#map-image").decode()');
   await ev('document.querySelector(".compare-range").value=25;document.querySelector(".compare-range").dispatchEvent(new Event("input"))');

@@ -61,11 +61,11 @@ if (compare) {
     before.style.opacity = pos < 28 ? 0 : 1; after.style.opacity = pos > 72 ? 0 : 1;
   };
   const fromPointer = event => { const box = compare.getBoundingClientRect(); set((event.clientX - box.left) / box.width * 100); };
-  let dragging = false;
-  compare.addEventListener('pointerdown', event => { dragging = true; compare.setPointerCapture(event.pointerId); fromPointer(event); });
+  let dragging = false, touched = false;
+  compare.addEventListener('pointerdown', event => { touched = dragging = true; compare.setPointerCapture(event.pointerId); fromPointer(event); });
   compare.addEventListener('pointermove', event => { if (dragging) fromPointer(event); });
   for (const type of ['pointerup', 'pointercancel']) compare.addEventListener(type, () => { dragging = false; });
-  range.addEventListener('input', () => set(Number(range.value)));
+  range.addEventListener('input', () => { touched = true; set(Number(range.value)); });
   // Once, when it first comes into view, sweep across to show it can be dragged.
   if (!calm.matches && 'IntersectionObserver' in window) {
     const hint = new IntersectionObserver(entries => {
@@ -73,7 +73,7 @@ if (compare) {
       hint.disconnect();
       const start = performance.now();
       const step = now => {
-        if (dragging) return;
+        if (touched) return;
         const t = Math.min(1, (now - start) / 1800);
         set(50 + Math.sin(t * Math.PI * 2) * 30 * (1 - t));
         if (t < 1) requestAnimationFrame(step);
@@ -92,6 +92,33 @@ const quiet = calm.matches || connection.saveData || /(^|-)2g$/.test(connection.
 const probe = document.createElement('video');
 // WebM is smaller; MP4 (H.264) plays everywhere, Safari included.
 const pick = (mp4, webm) => probe.canPlayType('video/webm; codecs="vp9"') === 'probably' ? webm : mp4;
+// Fetch the time-lapse only on request. Keep the same slider position on return.
+const film = document.querySelector('.creek-film');
+if (film) {
+  const toggle = document.querySelector('.film-toggle');
+  const caption = document.querySelector('.sequence-description');
+  const original = caption.textContent, watch = toggle.textContent;
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    const showing = film.hidden;
+    film.hidden = !showing;
+    compare.hidden = showing;
+    toggle.textContent = showing ? '↔ Compare years' : watch;
+    caption.textContent = showing ? 'Two game years pass in 11 seconds.' : original;
+    if (!showing) return film.pause();
+    if (!film.src) film.src = pick(film.dataset.mp4, film.dataset.webm);
+    film.play().catch(() => {}); // Native controls remain available if playback needs another tap.
+  });
+  film.addEventListener('error', () => {
+    film.hidden = toggle.hidden = true;
+    compare.hidden = false;
+    caption.textContent = 'Time-lapse unavailable. ' + original;
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) film.pause(); }).observe(film.parentElement);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) film.pause(); });
+}
 const afterLoad = fn => document.readyState === 'complete' ? fn() : addEventListener('load', fn, { once: true });
 const play = video => { if (!document.hidden) video.play().catch(() => {}); };
 // Each clip sits over a lazy-loaded picture of its first frame (a poster attribute would download
