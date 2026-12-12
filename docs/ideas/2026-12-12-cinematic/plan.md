@@ -63,6 +63,8 @@ Follow in order. Each link is a self-contained work order read with this plan. S
 | [ ] | [S4 · Local ambient occlusion](briefs/s4.md) | 3 | M |
 | [ ] | [S5 · Bounced light and moonlit contrast](briefs/s5.md) | 3 | M |
 | [ ] | [S6 · Meadow density](briefs/s6.md) | 2 | L |
+| [ ] | [S6a · Floating wetland heads](briefs/s6a.md) | 1, 6 | M |
+| [ ] | [S6b · Shrub leaves and flower attachment](briefs/s6b.md) | 1, 6 | M |
 | [ ] | [S7 · Forest floor](briefs/s7.md) | 6 | M |
 | [ ] | [S8 · Canopy shape](briefs/s8.md) | 6 | L |
 | [ ] | [S9 · Wind and animal passage](briefs/s9.md) | 6, 8 | M |
@@ -83,3 +85,13 @@ Follow in order. Each link is a self-contained work order read with this plan. S
 | [ ] | [S24 · Portrait focus](briefs/s24.md) | 23 | L |
 | [ ] | [S25 · Map and lifecycle polish](briefs/s25.md) | 3–24 | L |
 | [ ] | [S26 · Performance acceptance and review](briefs/s26.md) | 25 | L |
+
+## Extra checks from the pre-implementation review
+
+- S2, S25, S26 — prove Cinematic is actually active. `play-profile` starts measuring after boot and growth, possibly after an automatic fallback. Fixed comparisons must wait for a successful module load and record the effective level, groups and drawing buffer at both ends. Some existing browser checks explicitly use Fast. Run a real integrated Cinematic scene as well. Keep shader compile errors visible in checks even when runtime recovers.
+- S2, S25 — trigger Then & Now, switch to Light during a load, lose and restore the context, switch farms and revisit a species. Check material cache keys, world-dependent textures, mesh counts, shared uniforms, shadow radius and all pending jobs. Exercise import rejection and shader failure.
+- S6–14 — cover a felling and a water-only edit where `w.hv` stays constant. Invalidate after the renderer publishes a changed patch. Verify Undo and compare with a full rebuild. Respect flood and shoreD ribbon clipping. Fish are readable beneath the surface.
+- S9, S14–21 — stop world time while an effect is active and keep moving the camera. No new emission, settling, drying or blink until unpaused. For the same frame times keep identical simulation RNG and `game.todU`.
+- S23–25 — explicitly inspect the real lens (some lens tests use stand-alone meshes). Include a held meal, brood, trunk, swimming subject and grass. Camera stays at least 0.3 tiles off the land and on the correct side of the sea surface.
+
+S1 exposed floating heads and detached blossom sprays on the unmodified pond. These get separate S6a and S6b sessions, bringing the original 26 assignments to 28.
