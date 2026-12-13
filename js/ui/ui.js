@@ -1509,10 +1509,7 @@ export class UI {
         <div data-cinematic hidden>
           <p class="small" role="status"></p>
           <button class="btn secondary" type="button" hidden>Retry Cinematic</button>
-          ${more('cinematic', `${toggle('cinematicPlants', 'Nearby plants', 'Richer grass, forest floors and tree crowns.')}
-            ${toggle('cinematicWater', 'Water detail', 'Reflections and movement on the surface.')}
-            ${toggle('cinematicAtmosphere', 'Atmosphere', 'Light in the mist and small signs of the weather.')}
-            ${toggle('cinematicCamera', 'Watch camera', 'Scenic views and wildlife portraits in Watch mode.')}`, 'Cinematic effects')}
+          ${toggle('cinematicAtmosphere', 'Soft shadows and ground detail', 'Softer edges and shade under animals, plants and rocks.')}
         </div>
         ${toggle('shadows', 'Shadows', 'Trees and buildings cast soft shadows.')}
         ${toggle('weather', 'Rain and snow', 'Falling rain and snow over the view.')}

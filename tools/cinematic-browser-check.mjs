@@ -25,18 +25,17 @@ try {
       await set('cinematic');
       check(r.cinematic?.full && !panel.hidden && r.frameCap().target_fps===30,'manual choice');
       check(JSON.parse(localStorage.getItem('second-growth-settings')).qualityChosen,'saved');
-      panel.querySelector('details').open=true;
-      const water=$('[data-s=cinematicWater]');
-      water.click();check(!r.cinematic.groups.water,'water off');
+      const atmosphere=$('[data-s=cinematicAtmosphere]');
+      atmosphere.click();check(!r.cinematic.groups.atmosphere,'atmosphere off');
       r.draw(game,ui.state,0);
       r.configureCinematic(false); const retry=panel.querySelector('button');
       check(!retry.hidden && !r.cinematic.groups.plants,'reduced');
       retry.click();await r.cinematicReady;
-      check(retry.hidden && r.cinematic?.full && !r.cinematic.groups.water,'retry');
+      check(retry.hidden && r.cinematic?.full && !r.cinematic.groups.atmosphere,'retry');
       check(panel.scrollWidth<=panel.clientWidth+1 && q.getBoundingClientRect().right<=innerWidth,'layout');
       const label=q.selectedOptions[0].textContent;
       await set('light');check(!r.cinematic && panel.hidden && !r.windOn && !r.sun.castShadow,'light');
-      await set('cinematic');check(!r.cinematic.groups.water,'remember group');
+      await set('cinematic');check(!r.cinematic.groups.atmosphere,'remember group');
       if(!${es}) {
         const canvas=r.gl.domElement, ext=r.gl.getContext().getExtension('WEBGL_lose_context');
         const once=event=>new Promise((resolve,reject)=>{
@@ -55,7 +54,7 @@ try {
       }
       await set('high');check(!r.cinematic && r.windOn && r.sun.castShadow,'sharp');
       $('.settings-modal [data-a=reset]').click();
-      check(!r.cinematic && !settings.qualityChosen && settings.cinematicWater,'reset');
+      check(!r.cinematic && !settings.qualityChosen && settings.cinematicAtmosphere,'reset');
       return label;
     })()`);
     assert.equal(result,es?'Cinematográfica':'Cinematic');

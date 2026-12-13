@@ -2,6 +2,7 @@
 // instance, and build against the current world in prepare, never on import.
 import { clamp } from '../config.js';
 import { sky } from './atmosphere.js';
+import { GroundContacts } from './cinematic-contact.js';
 
 export class Cinematic {
   constructor(renderer) {
@@ -36,6 +37,14 @@ export class Cinematic {
   // After the camera, light, water and animal poses have settled. World time stops on pause.
   prepare(game, camera, wdt) {
     this.softenShadows();
+    const r = this.renderer;
+    if (this.groups.atmosphere && !game.catalog.definition.look.underwater) {
+      const fade = r.eyeOn ? 1 : clamp((r.zoom - 1) / .8, 0, 1);
+      if (fade) {
+        this.contacts ||= new GroundContacts(r);
+        this.contacts.update(r.eyeOn ? camera.position : r.target, fade);
+      } else if (this.contacts) this.contacts.mesh.visible = false;
+    }
   }
 
   softenShadows() {
@@ -58,6 +67,8 @@ export class Cinematic {
   // Also called before a farm swap (including both sides of Then & Now).
   resetWorld() {
     this.renderer.sun.shadow.radius = this.baseRadius;
+    this.contacts?.dispose();
+    this.contacts = null;
   }
 
   dispose() {

@@ -2,7 +2,23 @@
 
 Cole, 12 December 2026 — “I want the game to be truly beautiful to watch” and “the best graphics within the game as possible without making it so that people have slow gameplay.”
 
-## What we are trying to make
+## Revised scope · 13 December
+
+**Pause after S4.** Cole wants the best visible return within both the frame budget and the time available for development. This section supersedes the original automatic sequence and speculative controls below. Keep the original briefs for reference. Do not start another long batch.
+
+| Rank | Next candidate | Smallest useful change | Cost and reason to stop |
+| --- | --- | --- | --- |
+| 1 | [S5 lighting](briefs/s5.md) | Use existing sun and hemisphere colour and strength to lift shaded faces, protect bright water and separate near and distant woods. Compare dawn, noon and night. | Broadest reach. Require zero new passes, programs, draws or geometry. Reject washed-out light, a horizon seam or lost night contrast. |
+| 2 | [S22 Watch composition](briefs/s22.md) | Score existing wide-shot candidates for water and woodland edges only at shot selection. Let quiet views settle. Preserve lock, Next and free camera. | No added rendering pass. Compare a minute of Watch with the same seed, including dense views. Reject extra camera churn, obstructed views or slow frames. |
+| 3 | [S6a wetland stems](briefs/s6a.md) | Fix floating heads in the close pond study by joining stalk and head in one existing batch. Independent of S6. | Local visual defect, smaller reach. No extra draw or per-frame plant scan. Compare wind on and off, PNW and Sussex. |
+
+First take S5 alone and compare with S4. Keep S22 and S6a as optional follow-ups. The other art experiments are parked, including meadow and canopy density, effects in the air, reflections, animal shader variants and portrait blur. New controls should appear only for working effects. S25 and S26 are one shared verification checkpoint for the selected changes before shipping.
+
+Use one focused session per selected fix. Reuse S1 captures, one isolated browser, and a focused regression test. Run the relevant fixed profile before and after. Reserve broad map sweeps, repeated hardware comparisons and full release checks for the combined result or a specific regression. Keep a change only if a matched picture or moving shot clearly improves, existing modes are unaffected and timing holds. Treat repeatable regressions above 5% median or 10% p95 as a stop for investigation. A 60 fps cap can conceal cost, so compare synced draws too. The M5 results below cannot predict weaker graphics chips.
+
+## Original design and backlog
+
+### What we are trying to make
 
 A weather front clears the valley. The last drops hit the pond. A cow elk steps through grass, the stems spring back and the first light reaches the tips of her coat. Distant firs are blue in the mist. You can tell the still water from the stream by how the trees break up on the surface. When the camera stops, the place keeps moving. At midday it should still look beautiful. On the reef the water does the work the air does here.
 
@@ -53,14 +69,14 @@ Audit of the code at the base, after the November aesthetics and December landsc
 
 ## Session queue
 
-Follow in order. Each link is a self-contained work order read with this plan. Size includes experiment and verification. Execution uses the current Codex model in fresh sessions.
+Use the revised shortlist above. Remaining unchecked rows are reference briefs only. Each link is a self-contained work order read with this plan. Size includes experiment and verification. Execution uses the current Codex model in fresh sessions.
 
 | Status | Brief | Depends on | Size |
 | --- | --- | --- | --- |
 | [x] | [S1 · Reference scenes and baseline](briefs/s1.md) | — | L |
 | [x] | [S2 · Cinematic preference and safety fallback](briefs/s2.md) | 1 | L |
 | [x] | [S3 · Shadow softness](briefs/s3.md) | 2 | M |
-| [ ] | [S4 · Local ambient occlusion](briefs/s4.md) | 3 | M |
+| [x] | [S4 · Local ambient occlusion](briefs/s4.md) | 3 | M |
 | [ ] | [S5 · Bounced light and moonlit contrast](briefs/s5.md) | 3 | M |
 | [ ] | [S6 · Meadow density](briefs/s6.md) | 2 | L |
 | [ ] | [S6a · Floating wetland heads](briefs/s6a.md) | 1, 6 | M |

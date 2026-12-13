@@ -1,6 +1,6 @@
 # S6a · Floating wetland heads
 
-Read [the plan](../plan.md), the S1 reference and S6 result. Use codex/cinematic. This assignment was added during S1 when the eye-level camera showed brown heads hanging mid-air behind the elk.
+Read [the plan](../plan.md), the S1 reference and S4 result (S6 is deferred). Use codex/cinematic. This assignment was added during S1 when the eye-level camera showed brown heads hanging mid-air behind the elk.
 
 ## Purpose
 

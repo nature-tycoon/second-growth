@@ -94,6 +94,7 @@ export function cellDetails(world, border, x, z, waterAt, terrainAt, month, out)
   }
 }
 
+const cellKey = (x, z) => (z + 1024) * 4096 + x + 1024;
 // (a float's bits, for the per-cell fingerprints: Riverbanks.refresh)
 const F64 = new Float64Array(1), U32 = new Uint32Array(F64.buffer);
 
@@ -123,11 +124,12 @@ export class Riverbanks {
     this.waterAt = waterAt; this.terrainAt = terrainAt; this.underwater = underwater;
     this.redo = redo || (() => true); this.key = null; this.refresh(); this.redo = null;
   }
+  stonesAt(x, z) { return this.memo?.get(cellKey(x, z))?.d.stones; }
   // Each cell's details, kept from the last scatter where neither its water nor what it reads changed.
   scatter(month) {
     const out = { stones: [], grasses: [], wood: [] }, memo = new Map(), was = this.memo;
     if (!this.underwater) for (let c = 0; c < this.cells.length; c++) {
-      const [x, z] = this.cells[c], id = (z + 1024) * 4096 + x + 1024, h = this.cellH[c];
+      const [x, z] = this.cells[c], id = cellKey(x, z), h = this.cellH[c];
       let m = was?.get(id);
       if (!m || m.h !== h || this.redo?.(x, z)) {
         m = { h, d: { stones: [], grasses: [], wood: [] } };
