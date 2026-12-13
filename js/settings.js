@@ -4,7 +4,8 @@ const KEY = 'second-growth-settings';
 
 export const DEFAULTS = {
   shadows: true,
-  quality: 'high',     // render resolution: high | balanced | fast | light
+  quality: 'high',     // cinematic (manual only) | high | balanced | fast | light
+  cinematicPlants: true, cinematicWater: true, cinematicAtmosphere: true, cinematicCamera: true,
   fps: 'auto',         // frame rate: auto (30 on phones and on battery, else 60) | 60 | 30
   qualityChosen: false, // the player picked a Detail level themselves (so it's never lowered for them)
   slowFps: null,       // the frame rate when the game last stepped Detail down for this computer
@@ -42,6 +43,7 @@ function load() {
     // settings move to Fast once.
     const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const old = touch && (d.v || 1) < 2 ? { quality: 'fast' } : {};
+    if (d.quality === 'cinematic' && d.qualityChosen !== true) d.quality = touch ? 'fast' : DEFAULTS.quality;
     return { ...DEFAULTS, ...(touch ? { quality: 'fast', viewCtrlsFolded: true } : {}), ...d, ...old, v: DEFAULTS.v, brushSizes: { ...(d.brushSizes || {}) } };
   } catch (e) {
     return { ...DEFAULTS, brushSizes: {} };
