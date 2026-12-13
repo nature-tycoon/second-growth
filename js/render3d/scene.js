@@ -202,10 +202,14 @@ export class Renderer {
     this.drawPerf = new FrameCpuStats(DRAW_REPORTED, 'draw');
     this.gapPerf = new FrameGapStats(); // (where a frame's time goes outside the game's work: refreshes missed, idle, a late call)
     this.gpuTimer = new GpuTimer(this.gl.getContext());
-    document.addEventListener('visibilitychange', () => { if (this.perf) this.perf.last = performance.now(); this.cpuSkipNext = true; });
+    document.addEventListener('visibilitychange', () => {
+      if (this.perf) this.perf.last = performance.now(); this.cpuSkipNext = true;
+      if (this.cinematic) { this.resWin = null; this.cinematicSlow = 0; }
+    });
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault(); // allow the browser and Three.js to restore the context
       this.contextLost = true; this.pacing = null; // (fences go with the old context)
+      if (this.quality === 'cinematic') this.stopCinematic('lost');
       this.onContextLost?.();
     });
     canvas.addEventListener('webglcontextrestored', () => {
@@ -216,6 +220,7 @@ export class Renderer {
       this.flora.impostors?.restore(); // (the baked tree pictures went with it too)
       this.flora.setZoom(this.flora.zoom ?? 1, true);
       this.onContextRestored?.();
+      if (this.quality === 'cinematic') this.onCinematic?.(this.cinematicStatus);
     });
     this.gl.setPixelRatio(this.dpr);
     this.gl.shadowMap.enabled = true;
@@ -279,14 +284,17 @@ export class Renderer {
   }
 
   // Graphics preferences from the settings menu.
-  applySettings(s) {
+  applySettings(s, retryCinematic = false) {
+    if (s.quality === 'cinematic' && s.qualityChosen !== true) s = { ...s, quality: TOUCH ? 'fast' : 'high' };
+    const switched = this.quality !== s.quality;
+    if (switched && this.quality === 'cinematic') this.stopCinematic();
     const lite = s.quality === 'light', fast = lite || s.quality === 'fast';
     this.quality = s.quality; this.qualityChosen = !!s.qualityChosen;
     this.qualityAt = s.autoQualityAt || 0; this.upFailedAt = s.autoUpFailedAt || 0; // (see autoQuality)
     this.slowHinted = !!s.fastHintAt;
     // (every setting comes through here, the volume sliders included: only a change to the
     // detail or shadows starts the automatic resolution over)
-    const gfx = `${s.quality}|${s.shadows}`, fresh = gfx !== this.gfx;
+    const gfx = `${s.quality}|${s.shadows}`, fresh = gfx !== this.gfx || retryCinematic;
     this.gfx = gfx;
     if (fresh) { this.sun.castShadow = !lite && !!s.shadows; this.shadowsDropped = false; this.chosenSlow = 0; } // (a new level gets its own minute before the Fast hint)
     // Fast: a smaller shadow map (it's redrawn every frame)
@@ -300,7 +308,7 @@ export class Renderer {
     // lighter models and shadows are most of what makes Fast fast. The automatic resolution lowers
     // it only on a computer that is still too slow (and takes the step back if it didn't help).
     // Phones keep one pixel a point.
-    const cap = { high: 2, balanced: 1.5, fast: TOUCH ? 1 : 1.5, light: 1 }[s.quality] ?? 2;
+    const cap = { cinematic: 2, high: 2, balanced: 1.5, fast: TOUCH ? 1 : 1.5, light: 1 }[s.quality] ?? 2;
     this.baseDpr = Math.max(1, Math.min(cap, window.devicePixelRatio || 1));
     // (Fast on a phone: far plant models from its opening zoom, as many device pixels a tile as a
     // 1.5x laptop at 0.5, decision 0022. Computers wait for sharper tree pictures on 1x screens.)
@@ -320,6 +328,51 @@ export class Renderer {
     this.terrain.setFast(fast, lite);
     if (this.flora.setLight(fast)) this.floraPending = true;
     this.resize();
+    if (this.quality === 'cinematic') {
+      this.cinematicSettings = s;
+      if (switched || retryCinematic) return this.startCinematic();
+      if (this.cinematic) this.configureCinematic(this.cinematic.full);
+      return this.cinematicReady;
+    }
+  }
+
+  // The selected level stays Cinematic even when the picture has fallen back to Sharp.
+  // Only selection or a deliberate retry can turn the extras back on (decision 0071).
+  loadCinematic() { return import('./cinematic.js'); }
+  startCinematic() {
+    if (this.contextLost) return this.stopCinematic('lost');
+    this.stopCinematic('loading');
+    const pending = this.loadCinematic().then(({ Cinematic }) => {
+      if (this.cinematicReady !== pending) return; // switched away, lost the context or tried again
+      // A slow download can outlast the initial measurement. Keep the normal
+      // resolution recovery running if even Sharp already needed help.
+      if (this.resScale < 0.999 || this.shadowsDropped) return this.stopCinematic('off');
+      this.cinematic = new Cinematic(this);
+      this.resWin = null;
+      this.configureCinematic(true);
+    }).catch(error => {
+      if (this.cinematicReady === pending) this.stopCinematic('failed', error);
+    });
+    return this.cinematicReady = pending;
+  }
+  configureCinematic(full) {
+    try {
+      if (this.cinematic.configure(this.cinematicSettings, full)) {
+        this.cinematicSlow = 0;
+        this.resWin = null;
+        const status = full ? 'full' : 'reduced';
+        if (status !== this.cinematicStatus) { this.cinematicStatus = status; this.onCinematic?.(status); }
+      }
+    } catch (error) { this.stopCinematic('failed', error); }
+  }
+  stopCinematic(status = null, error = null) {
+    this.cinematicReady = null; this.cinematicSlow = 0;
+    const active = this.cinematic;
+    this.cinematic = null;
+    try { active?.dispose(); } catch (e) { console.error('Cinematic cleanup failed', e); }
+    if (error) console.error('Cinematic effects failed', error);
+    this.cinematicStatus = status;
+    this.onCinematic?.(status);
   }
 
   // The first frame in two loading steps (main.js), so the bar moves instead of sitting near the end:
@@ -384,16 +437,32 @@ export class Renderer {
   // - It never goes below one pixel per screen point on a phone; a computer can go a little
   //   lower (built-in graphics on older laptops) before the shadows go.
   autoResolution() {
-    if (!this.autoRes) return;
+    if (!this.autoRes || (this.cinematic && document.hidden)) {
+      if (this.cinematic) { this.cinematicSlow = 0; this.resWin = null; }
+      return;
+    }
     const now = performance.now(), A = this.resWin;
     this.resStart ??= now;
     // a long gap means the game was in the background: start counting afresh (and so after a change)
-    if (!A || now - A.last > 3000 || now < (this.resQuietUntil ?? 0)) { this.resWin = { t0: now, last: now, gaps: [] }; return; }
+    if (!A || now - A.last > 3000 || (this.cinematic && now - A.last >= 2000) || now < (this.resQuietUntil ?? 0)) {
+      if (this.cinematic) this.cinematicSlow = 0;
+      this.resWin = { t0: now, last: now, gaps: [] }; return;
+    }
     A.gaps.push(now - A.last); A.last = now;
     if (now - A.t0 < 2000) return;
     this.resWin = { t0: now, last: now, gaps: [] };
     if (now - this.resStart < 6000) return;
     const g = A.gaps.sort((a, b) => a - b), fps = 1000 / Math.max(1, g[Math.floor(g.length * 0.75)]);
+    // Give each tier two consecutive bad windows. Keep a steady 30 and never trade
+    // sharpness for extra effects. Once they're off the usual protections still apply.
+    if (this.cinematic) {
+      this.cinematicSlow = fps < 28 ? this.cinematicSlow + 1 : 0;
+      if (this.cinematicSlow >= 2) {
+        if (this.cinematic.full) this.configureCinematic(false);
+        else this.stopCinematic('off');
+      }
+      return;
+    }
     this.peakFps = Math.min(120, Math.max(this.peakFps || 0, fps));
     const min = Math.min(1, (TOUCH ? 1 : 0.7) / this.baseDpr), peak = this.peakFps;
     let sc = this.resScale;
@@ -991,6 +1060,9 @@ export class Renderer {
 
   // ------------------------------------------------------------------ world sync
   setWorld(game) {
+    if (this.cinematic && this.world) {
+      try { this.cinematic.resetWorld(); } catch (error) { this.stopCinematic('failed', error); }
+    }
     if (this.catalog !== game.catalog) {
       const old = this.atlas;
       this.atlas = buildAtlas(game.catalog);
@@ -1491,6 +1563,9 @@ export class Renderer {
     su.value += ((game.snow || 0) - su.value) * Math.min(1, dt * 1.5);
     this.actors.updateFire(game, this.time, wdt);
     this.seaSurface.update(this.time, this.sun, this.hemi, this.viewDir(), game, this.scene.fog, this.eyeOn);
+    if (this.cinematic && !this.preparing) {
+      try { this.cinematic.prepare(game, cam, wdt); } catch (error) { this.stopCinematic('failed', error); }
+    }
     this.lap('other');
     this.flora.syncShadows();
     this.flora.updateView(cam);
@@ -1508,12 +1583,17 @@ export class Renderer {
     this.lap('shadows');
     const at = performance.now();
     this.gpuTimer.poll(); this.gpuTimer.begin();
-    this.gl.render(this.scene, cam);
-    // Only collect branches and nest meshes while the tracking lens is active.
-    if (focus.uFocusAmt.value >= 0.01 && this.actors.fauna.tracked?.length) {
-      drawLookThrough(this.gl, this.scene, cam, this.actors.fauna, focus.uFocusAmt.value, [...this.flora.lookNear(), ...this.actors.nests.lookMeshes()]);
-    }
-    this.gpuTimer.end();
+    try {
+      this.gl.render(this.scene, cam);
+      // Only collect branches and nest meshes while the tracking lens is active.
+      if (focus.uFocusAmt.value >= 0.01 && this.actors.fauna.tracked?.length) {
+        drawLookThrough(this.gl, this.scene, cam, this.actors.fauna, focus.uFocusAmt.value, [...this.flora.lookNear(), ...this.actors.nests.lookMeshes()]);
+      }
+      if (this.cinematic?.shaderError) this.stopCinematic('failed', this.cinematic.shaderError);
+    } catch (error) {
+      if (!this.cinematic) throw error;
+      this.stopCinematic('failed', error);
+    } finally { this.gpuTimer.end(); }
     this.submitMs = performance.now() - at;
     this.lap('submit'); // (reported as cpu_submit_ms, as before)
     this.drawFX(game, ui, wdt); // (rain, snow, fireflies and drifting leaves hold still too)

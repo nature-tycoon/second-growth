@@ -12,7 +12,7 @@ import { openBrowser, projectRoot } from './browser-session.mjs';
 const args = process.argv.slice(2);
 const [quality = 'high', tag = quality, views = 'dawn,day,close,eye'] = args.filter(x => x !== '--repeat');
 const pixelRatio = Number(process.env.CIN_DPR || 1);
-assert.ok(['light', 'fast', 'balanced', 'high'].includes(quality), 'Unknown detail level');
+assert.ok(['light', 'fast', 'balanced', 'high', 'cinematic'].includes(quality), 'Unknown detail level');
 assert.match(tag, /^[a-z0-9][a-z0-9_-]*$/i, 'Choose a folder name under tools/release-output/cinematic');
 assert.ok([1, 2].includes(pixelRatio), 'CIN_DPR must be 1 or 2');
 const names = views.split(',');
@@ -51,6 +51,7 @@ async function picture(quality, name) {
     throw Error([gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].join('\n'));
   };
   await r.applySettings({ quality, qualityChosen: true, shadows: true, wind: true, weather: true, dayCycle: true });
+  if (quality === 'cinematic' && !r.cinematic?.full) throw Error('Cinematic did not load');
   r.autoRes = false; r.setRes(1);
   const close = name === 'close', eye = name === 'eye' || close;
   const hour = name === 'dawn' || name === 'eye' ? .012 : .4;
@@ -69,6 +70,7 @@ async function picture(quality, name) {
     r.diagnosticTime = 1000 + k * 250; r.draw(g, ui, .25);
   }
   const photo = r.capture(g, ui, false);
+  if (quality === 'cinematic' && (!r.cinematic?.full || !Object.values(r.cinematic.groups).every(Boolean))) throw Error('Cinematic fallback in reference');
   if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw Error('WebGL error');
   if (r.floraPending || r.flora.waitingRegions?.size) throw Error('Unfinished vegetation');
   if (g.rng.state() !== rng[0] || g.wildRng.state() !== rng[1]) throw Error('Drawing consumed simulation randomness');
@@ -93,7 +95,7 @@ async function picture(quality, name) {
     elkCenter: subject.center.toArray(), elkNdc: project(subject.center).toArray(), pondTiles,
     camera: { eye, walking: !!r.eyeWalk, position: camera.position.toArray(), rotation: camera.quaternion.toArray(), projection: camera.projectionMatrix.toArray() },
     viewport: [innerWidth, innerHeight], dpr: devicePixelRatio, pixelRatio: r.dpr, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
-    quality: r.quality, gpu: r.gpuName(), calls: render.calls, triangles: render.triangles, programs: programs.length,
+    quality: r.quality, groups: r.cinematic?.groups, gpu: r.gpuName(), calls: render.calls, triangles: render.triangles, programs: programs.length,
   };
 }
 

@@ -129,18 +129,21 @@ export function drawLookThrough(gl, scene, camera, fauna, amt, near = []) {
   for (const m of near) m.layers.enable(LOOK_LAYER);
   const mats = [...new Set([...ghosts, ...near.map(mesh => ({ mesh }))].map(g => g.mesh.material))];
   const saved = mats.map(m => ({ colorWrite: m.colorWrite, depthFunc: m.depthFunc, depthWrite: m.depthWrite, transparent: m.transparent, opacity: m.opacity }));
-  // its own depth first, then its colour where it is nearest
-  for (const m of mats) { m.colorWrite = false; m.depthWrite = true; } // (tested against the scene: nothing farther in front is drawn over)
-  gl.render(scene, camera);
-  // (needsUpdate: an opaque material's shader sets its alpha to 1 whatever its opacity, so without
-  // switching to its transparent version the animal was drawn whole over the cover, not faintly.
-  // three keeps both versions, so switching back and forth is a lookup, not a compile)
-  for (const m of mats) { m.colorWrite = true; m.depthWrite = false; m.depthFunc = THREE.EqualDepth; m.transparent = true; m.opacity = LOOK_ALPHA * Math.min(1, amt); m.needsUpdate = true; }
-  gl.render(scene, camera);
-  mats.forEach((m, i) => { Object.assign(m, saved[i]); m.needsUpdate = true; });
-  camera.layers.mask = layers; scene.background = background; gl.autoClear = autoClear; gl.shadowMap.needsUpdate = shadows;
-  for (const l of lights) l.layers.disable(LOOK_LAYER);
-  for (const g of ghosts) g.mesh.visible = false;
-  for (const m of near) m.layers.disable(LOOK_LAYER);
-  lookShift.value = 0;
+  try {
+    // its own depth first, then its colour where it is nearest
+    for (const m of mats) { m.colorWrite = false; m.depthWrite = true; } // (tested against the scene: nothing farther in front is drawn over)
+    gl.render(scene, camera);
+    // (needsUpdate: an opaque material's shader sets its alpha to 1 whatever its opacity, so without
+    // switching to its transparent version the animal was drawn whole over the cover, not faintly.
+    // three keeps both versions, so switching back and forth is a lookup, not a compile)
+    for (const m of mats) { m.colorWrite = true; m.depthWrite = false; m.depthFunc = THREE.EqualDepth; m.transparent = true; m.opacity = LOOK_ALPHA * Math.min(1, amt); m.needsUpdate = true; }
+    gl.render(scene, camera);
+  } finally {
+    mats.forEach((m, i) => { Object.assign(m, saved[i]); m.needsUpdate = true; });
+    camera.layers.mask = layers; scene.background = background; gl.autoClear = autoClear; gl.shadowMap.needsUpdate = shadows;
+    for (const l of lights) l.layers.disable(LOOK_LAYER);
+    for (const g of ghosts) g.mesh.visible = false;
+    for (const m of near) m.layers.disable(LOOK_LAYER);
+    lookShift.value = 0;
+  }
 }

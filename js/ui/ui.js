@@ -282,9 +282,10 @@ export class UI {
       if (settings.fastHintAt) return;
       settings.fastHintAt = Date.now(); saveSettings();
       track('quality_hint', { quality: settings.quality, fps, ...measured });
-      const name = { high: 'Sharp', balanced: 'Balanced' }[settings.quality] || settings.quality;
+      const name = { cinematic: 'Cinematic', high: 'Sharp', balanced: 'Balanced' }[settings.quality] || settings.quality;
       this.game.notify(`The game is running at about ${fps} frames a second on ${name} here. Detail: Fast in Settings would make it much smoother.`, 'warn'); // ('warn': said once, so it must not be filtered out)
     };
+    this.renderer.onCinematic ??= () => this.syncCinematic();
     this.renderer.applySettings(settings);
     this.game.autosave = settings.autosave;
     this.refreshSaveStatus();
@@ -1453,6 +1454,23 @@ export class UI {
 
   openSaveRecovery() { return this.saving.openRecovery(); }
 
+  syncCinematic() {
+    const panel = document.querySelector('[data-cinematic]');
+    if (!panel) return;
+    panel.hidden = settings.quality !== 'cinematic';
+    const state = this.renderer.cinematicStatus;
+    const text = {
+      loading: 'Loading Cinematic effects…',
+      full: 'Cinematic reduces effects if the game slows down.',
+      reduced: 'Some effects are off to keep the game smooth.',
+      off: 'Using Sharp for smoother play.',
+      failed: 'Cinematic effects could not load. Using Sharp.',
+      lost: 'Using Sharp after a graphics interruption.',
+    }[state];
+    panel.querySelector('[role=status]').textContent = text ? tr(text) : '';
+    panel.querySelector('button').hidden = !['reduced', 'off', 'failed', 'lost'].includes(state);
+  }
+
   openSettings(tab = this.settingsTab || 'audio') {
     this.settingsTab = tab;
     const g = this.game;
@@ -1487,7 +1505,15 @@ export class UI {
         ${more('game', `${toggle('moments', 'Keystone moments', 'The camera flies to big natural events with a title card. Off: you get a notification instead, and can click it to look.')}
         ${toggle('invasives', 'Invasive species', 'Invasive plants seed in from the neighbours and spread. Off: no new ones take root; any already on the land stay until you clear them.')}`)}`],
       graphics: ['Graphics', `
-        ${choice('quality', 'Detail', 'Light simplifies distant plants and water, turns off shadows and wind, and targets 30 frames a second on Auto.', [['high', 'Sharp'], ['balanced', 'Balanced'], ['fast', 'Fast'], ['light', 'Light']])}
+        ${choice('quality', 'Detail', 'Choose Cinematic for extra detail on powerful computers or Light for smoother play on slower ones.', [['cinematic', 'Cinematic'], ['high', 'Sharp'], ['balanced', 'Balanced'], ['fast', 'Fast'], ['light', lang === 'es' ? 'Ligera' : 'Light']])}
+        <div data-cinematic hidden>
+          <p class="small" role="status"></p>
+          <button class="btn secondary" type="button" hidden>Retry Cinematic</button>
+          ${more('cinematic', `${toggle('cinematicPlants', 'Nearby plants', 'Richer grass, forest floors and tree crowns.')}
+            ${toggle('cinematicWater', 'Water detail', 'Reflections and movement on the surface.')}
+            ${toggle('cinematicAtmosphere', 'Atmosphere', 'Light in the mist and small signs of the weather.')}
+            ${toggle('cinematicCamera', 'Watch camera', 'Scenic views and wildlife portraits in Watch mode.')}`, 'Cinematic effects')}
+        </div>
         ${toggle('shadows', 'Shadows', 'Trees and buildings cast soft shadows.')}
         ${toggle('weather', 'Rain and snow', 'Falling rain and snow over the view.')}
         ${toggle('dayCycle', 'Time of day', 'The light drifts from midday through golden hour and dusk to dawn every few minutes.')}
@@ -1516,6 +1542,8 @@ export class UI {
       }
     };
     syncLight();
+    this.syncCinematic();
+    m.querySelector('[data-cinematic] button')?.addEventListener('click', () => this.renderer.applySettings(settings, true));
     m.querySelectorAll('.set-more').forEach(d => d.addEventListener('toggle', () => { (this.settingsMore ||= {})[d.dataset.more] = d.open; }));
     m.querySelectorAll('.settings-nav [data-tab]').forEach(b => b.addEventListener('click', () => this.openSettings(b.dataset.tab)));
     m.querySelector('.np-skip')?.addEventListener('click', () => { music.start(); if (music.nowPlaying) music.skip(); else music.syncPlayback(); });
@@ -1527,7 +1555,7 @@ export class UI {
         if (inp.type === 'range') inp.nextElementSibling.textContent = inp.dataset.fmt === 'pct' ? pctFmt(settings[key]) : settings[key].toFixed(1) + '×';
         if (key === 'analytics') { setAnalyticsEnabled(settings.analytics); if (settings.analytics) this.analyticsContext(); }
         else if (inp.type !== 'range') track('setting_changed', { setting: key, value: settings[key] });
-        if (key === 'quality') { settings.qualityChosen = true; syncLight(); } // (the player's choice: never lowered for them)
+        if (key === 'quality') { settings.qualityChosen = true; syncLight(); this.syncCinematic(); } // (the player's choice: never lowered for them)
         // back up from Fast on a computer that already struggled: say what to expect
         if (key === 'quality' && settings.quality !== 'fast' && settings.quality !== 'light' && settings.slowFps) {
           g.notify(`This computer ran at about ${settings.slowFps} frames a second before Detail went to Fast, so expect some lag. If it gets slow, the game lowers the resolution and turns shadows off on its own.`, 'warn');
