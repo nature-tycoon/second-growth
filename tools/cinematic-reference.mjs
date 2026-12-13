@@ -16,7 +16,7 @@ assert.ok(['light', 'fast', 'balanced', 'high', 'cinematic'].includes(quality), 
 assert.match(tag, /^[a-z0-9][a-z0-9_-]*$/i, 'Choose a folder name under tools/release-output/cinematic');
 assert.ok([1, 2].includes(pixelRatio), 'CIN_DPR must be 1 or 2');
 const names = views.split(',');
-for (const name of names) assert.ok(['dawn', 'day', 'close', 'eye'].includes(name), 'Unknown view ' + name);
+for (const name of names) assert.ok(['dawn', 'day', 'close', 'eye', 'dusk', 'night', 'cloud'].includes(name), 'Unknown view ' + name);
 
 // Run in a new blank page per picture. No previous scene's material, lighting, weather,
 // shadow cache or animal pose, even if a single view is recaptured out of order.
@@ -36,7 +36,7 @@ async function picture(quality, name) {
   const { windGust } = await import('/js/render3d/flora.js');
   const { mistEnvelope } = await import('/js/render3d/valley-mist.js');
   const g = restoredGame('pnw', 1987, 20261212), w = g.world, wl = g.wildlife;
-  Object.assign(g, { day: 24, speed: 0, weather: 'clear', snow: 0 });
+  Object.assign(g, { day: 24, speed: 0, weather: name === 'cloud' ? 'cloud' : 'clear', snow: 0 });
   wl.agents = []; wl.flyovers = []; g.visitors.agents = []; g.residents = [];
   const placed = [], pose = posing(g, placed);
   while (isMaleVariant(g.catalog.animal.elk, { id: wl.nextId, age: 480 })) wl.nextId++;
@@ -54,7 +54,7 @@ async function picture(quality, name) {
   if (quality === 'cinematic' && !r.cinematic?.full) throw Error('Cinematic did not load');
   r.autoRes = false; r.setRes(1);
   const close = name === 'close', eye = name === 'eye' || close;
-  const hour = name === 'dawn' || name === 'eye' ? .012 : .4;
+  const hour = name === 'dawn' || name === 'eye' ? .012 : name === 'dusk' ? .79 : name === 'night' ? .91 : .4;
   r.time = 17; r.setTimeOfDay(hour); r.valleyMist.force = .72 * mistEnvelope(hour);
   r.az = r.azTarget = -.22; r.zoom = 1.95; r.centerOn(93.5, 36.5);
   if (eye) { r.setEyeLevel(cow); r.eyeLook.yaw = close ? 3.63 : 4.44; r.eyeLook.pitch = .014; }

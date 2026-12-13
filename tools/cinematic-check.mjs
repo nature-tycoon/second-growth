@@ -18,6 +18,21 @@ const r = Object.assign(Object.create(Renderer.prototype), {
 });
 r.sun.castShadow = true;
 await r.startCinematic();
+// Use neutral light to isolate the colour change from the map's seasonal palette.
+{
+  const sample = (elevation, night = 0, gloom = 1) => {
+    const target = { sun: new T.Color(), sky: new T.Color(), ground: new T.Color(0, 0, 0) };
+    const balance = { key: 1, fill: 1, haze: 0 };
+    r.cinematic.balanceLight(target, balance, elevation, night, gloom);
+    assert.equal(target.sky.getHex(), 0xffffff);
+    return { ...target, ...balance };
+  };
+  const high = sample(54), low = sample(22), cloud = sample(22, 0, .95), moon = sample(6, 1);
+  assert.ok(high.sun.equals(high.sky) && high.fill > 1 && high.ground.r > 0 && high.ground.r < 1);
+  assert.ok(low.sun.r > low.sun.g && low.sun.g > low.sun.b && low.key > cloud.key);
+  assert.ok(cloud.sun.r < low.sun.r && cloud.ground.r < low.ground.r);
+  assert.ok(moon.sun.b > moon.sun.r && moon.fill < 1 && moon.haze > low.haze);
+}
 // Modulate only the receiver filter. Keep the fitted shadow camera and map.
 const { shadow } = r.sun, base = shadow.radius, map = {};
 shadow.map = map;

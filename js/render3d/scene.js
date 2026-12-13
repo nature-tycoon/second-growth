@@ -1439,6 +1439,8 @@ export class Renderer {
       : { key: 1, fill: 1, cool: 0, trim: 0, haze: 0 };
     // A little sky colour in the bounce light keeps shade cooler than sunlit surfaces, under a high sun.
     T.ground.lerp(T.sky, balance.cool).multiplyScalar(1 - balance.trim);
+    if (this.cinematic?.groups.atmosphere && this.lightingDepth && !game.catalog.definition.look.underwater)
+      this.cinematic.balanceLight(T, balance, tod.el, this.night, gloom);
     this.sun.color.lerp(T.sun, k); this.hemi.color.lerp(T.sky, k); this.hemi.groundColor.lerp(T.ground, k);
     this.sun.intensity += (L.sunI * gloom * tod.sun * balance.key - this.sun.intensity) * k;
     this.hemi.intensity += (L.hemiI * (gloom < 1 ? 1.22 : 1) * (0.72 + 0.28 * tod.sun) * balance.fill - this.hemi.intensity) * k;

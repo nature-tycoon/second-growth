@@ -34,6 +34,21 @@ export class Cinematic {
     return true;
   }
 
+  // Adjust only this frame's fresh targets, before the usual weather easing.
+  // More sky reaches downward-facing surfaces while the seasonal ground tint remains.
+  balanceLight(target, balance, elevation, night, gloom) {
+    const strength = gloom < 1 ? .25 : 1;
+    const gold = clamp((48 - elevation) / 30, 0, 1) * clamp((elevation - 7) / 5, 0, 1) * strength;
+    const moon = night * strength;
+    target.ground.lerp(target.sky, .26 * strength - .16 * moon);
+    target.sun.r *= 1 + .14 * gold - .12 * moon;
+    target.sun.g *= 1 - .09 * gold;
+    target.sun.b *= 1 - .27 * gold + .14 * moon;
+    balance.key *= 1 + .06 * strength + .18 * gold + .32 * moon;
+    balance.fill *= 1 + .12 * strength - .05 * gold - .26 * moon;
+    balance.haze += .035 * gold + .12 * moon;
+  }
+
   // After the camera, light, water and animal poses have settled. World time stops on pause.
   prepare(game, camera, wdt) {
     this.softenShadows();
