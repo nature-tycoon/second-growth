@@ -81,17 +81,28 @@ export function grazeDay(game, def, x, y) {
   }
 }
 
+// Herds come back to the pasture they use, so a woody seedling there is bitten on every visit, not
+// only in the weeks after one: young woody plants feel the use held over the last year or two
+// (w.grazedHeld: the day's pressure, or more slowly fading than it, HELD a day). With the 1.5% decay
+// alone, bushes on grazed Weald ground got away in the lulls between visits, at a quarter of the
+// tile's average pressure, and a quarter of the grazed meadow went to scrub (backlog s9).
+const HELD = 0.996; // a day: about a third gone in a year (0.985 for the sward's own pressure)
 export function decayGrazing(w) {
   const grazed = w.grazed;
   if (!grazed) return;
-  for (let i = 0; i < w.n; i++) if (grazed[i] > 0) grazed[i] = grazed[i] < 0.002 ? 0 : grazed[i] * DECAY;
+  const held = w.grazedHeld ||= new Float32Array(w.n);
+  for (let i = 0; i < w.n; i++) {
+    if (grazed[i] > 0) grazed[i] = grazed[i] < 0.002 ? 0 : grazed[i] * DECAY;
+    const h = held[i] * HELD;
+    held[i] = h > grazed[i] ? (h < 0.002 ? 0 : h) : grazed[i];
+  }
 }
 
 // How hard grazing presses on woody seedlings on tile i, 0..1. Full in an open sward of grass and herbs;
 // fading out under and beside trees, weaker on bare ground, by the water's edge (where willows and
 // alders still take) and behind brush or a fence line.
 export function seedlingPressure(w, i) {
-  const g = w.grazed?.[i];
+  const g = Math.max(w.grazed?.[i] || 0, w.grazedHeld?.[i] || 0);
   if (!g) return 0;
   const gp = w.catalog.plants[w.ground[i]];
   let k = gp ? (!gp.aquatic && w.groundG[i] > 0.35 ? 1 : 0.5) : w.terrain[i] === T.PASTURE ? 1 : 0.5; // (old pasture sod is a sward too)
@@ -109,6 +120,7 @@ export function seedlingPressure(w, i) {
 const REACH = 0.45; // above this a tree's leader is out of a deer's reach
 const ARMED = 0.45; // share of the pressure a thorny plant still takes
 const UNDER_CANOPY = 0.35; // share under a grown tree, where there's little browse to draw them
+const SWARD_BITE = 2; // how hard grazing in the sward holds back a young woody plant's growth
 export function palatability(p) { return p.layer === 2 ? p.browse || 0.3 : p.browse; }
 export function browsePressure(w, i, p, g) {
   if (g >= REACH || !w.herbivory || p.layer === 0 || p.aquatic || p.mangrove) return 0;
@@ -175,7 +187,8 @@ export function grazedSeedlingLost(w, i, p, g, rng) {
 // Returns the share of the day's growth they keep.
 export function grazedGrowth(w, i, p, g) {
   if (g >= REACH || p.aquatic || p.mangrove) return 1;
-  const sward = g >= 0.4 ? 1 : Math.max(0, 1 - 2 * seedlingPressure(w, i) * swardShare(p));
+  // (thorny ones are bitten round, which is how scrub still gets into a pasture: backlog s9)
+  const sward = g >= 0.4 ? 1 : Math.max(0, 1 - SWARD_BITE * seedlingPressure(w, i) * swardShare(p) * (p.thorny && !p.invasive ? ARMED : 1));
   // (a browse trap: past about half pressure a sapling that doesn't resprout is eaten back as fast
   // as it grows, so it only gets away where browsers seldom come, in a thicket or a quiet patch)
   const b = browsePressure(w, i, p, g);

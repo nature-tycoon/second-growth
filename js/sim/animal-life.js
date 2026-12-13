@@ -76,6 +76,7 @@ function pounceFor(wl, def, S, b) {
 
 export function canHuntPrey(wl, a, def, prey) {
   if (a.state === 'dormant' || prey.state === 'dormant' || prey.leaving || (def.move !== 'fly' || huntStyle(def).grounded) && (prey.flying || prey.alt > 0.2)) return false;
+  if (tooBigToKill(def, wl.game.catalog.animals[prey.sp], prey)) return false;
   if (!huntStyle(def).grounded) return true;
   const w = wl.game.world, x = Math.floor(prey.x), y = Math.floor(prey.y);
   if (!w.inb(x, y) || a.flying || a.alt > 0.2) return false;
@@ -84,6 +85,14 @@ export function canHuntPrey(wl, a, def, prey) {
     if (w.inb(x + dx, y + dy) && canLand(w, w.idx(x + dx, y + dy), def)) return true;
   return false;
 }
+
+// A bird of prey kills only the young of prey more than BIG_KILL times its own weight (both by
+// adult `kg`): a crested serpent eagle (1.5 kg) takes small snakes and young lizards, never a grown
+// reticulated python or water monitor. Before 2026-12-12 serpent eagles killed 8-15 adult pythons
+// and 13-27 adult monitors in 15 years on Sumatra, so pythons, which breed only in pairs, rarely held
+// on. Prey without a kg (most small prey) is never too big.
+const BIG_KILL = 3;
+const tooBigToKill = (def, preyDef, prey) => def.move === 'fly' && def.kg > 0 && preyDef?.kg > BIG_KILL * def.kg && !young(prey, preyDef);
 
 // Pack hunters bring their companions along on a hunt, and share the kill.
 const PACK = new Set(['lion', 'hyena', 'coyote', 'giantotter']);

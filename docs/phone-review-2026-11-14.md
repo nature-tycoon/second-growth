@@ -3,6 +3,18 @@
 How the game plays on a phone on its side, checked without a real phone: headless Chrome emulating
 an iPhone (`node tools/phone-review.mjs`) and real iPhone Safari in the iOS Simulator (Xcode).
 
+## Controls update, 2026-12-12
+
+Run `nice -n 15 node tools/hud-browser-check.mjs` after changing the bars or tool panel.
+It checks desktop and landscape touch layouts down to 667×330, including the first fence
+prompt with the camera controls expanded. Test both states since View starts folded on
+touch screens and the player's saved preference wins. The phone menu carries Settings
+and the Field guide even when the top bar has no room for shortcuts.
+
+Folding the list keeps the active tool visible by name. Done and closing an open group
+both return to Inspect. Hiding the panel alone leaves the brush active in `js/input.js`,
+so exit via `ui.openCategory('inspect')`.
+
 ## How to look at the game on a phone without one
 
 - **Layouts, quickly:** `node tools/phone-review.mjs [844x390,667x375,750x340]` saves the HUD and

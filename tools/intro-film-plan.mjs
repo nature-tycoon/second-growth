@@ -146,7 +146,10 @@ export const SHOTS = [
   {
     n: 4, layer: 'stalk', from: 12, to: 15.5, title: 'The stalk', farm: 'start', subjects: ['cougar', 'buck'],
     see: 'Both in one frame from the side: the cougar at left creeps a paw at a time toward the buck at right, slow and steady. He keeps browsing.',
-    camera: { move: 'still', lens: 'medium-long', fov: 22, pos: [68.75, -1.25, .32], look: [68.95, -5.15, .24], clearShrubs: .3 },
+    camera: { move: 'still', lens: 'medium-long', fov: 20, pos: [68.95, -1.25, .32], look: [68.95, -5.15, .24], clearShrubs: .3 },
+    // (2026-12-12: the fuller tree crowns of #149 (landscape visuals) hung a tree's leaves over the left of the 22° frame from
+    // 68.75, -1.25, round the cougar: plants in front of it 26%, limit 20% (they were 6%). 0.2 tiles east and 20°
+    // keep the crown at the frame's corner (19%); further east a trunk hides the cougar's head)
     // (Cole, rough cut: "remove the bush from in front of the cougar": shrubs on the line are cleared to 0.3 tiles short of it, ferns kept)
     // (F3: 0.4 tiles further up the opening than F2's 68.75, -0.85: there a trunk hid the crouched cougar's body half the shot, as drawn)
     where: 'At the forest edge, 35 m south, between the two',
@@ -156,7 +159,9 @@ export const SHOTS = [
   {
     n: 5, layer: 'headup', from: 15.5, to: 17.35, title: 'Head up', farm: 'start', subjects: ['buck'],
     see: 'Back to the close on the buck: his head snaps up, ears forward, frozen.',
-    camera: { move: 'still', lens: 'long', fov: 11, pos: [72.55, -1.86, .3], look: [69.66, -4.94, .5], frameHead: true },
+    camera: { move: 'still', lens: 'long', fov: 11, pos: [72.55, -1.86, .3], look: [69.66, -4.94, .4], frameHead: true },
+    // (2026-12-12: aimed 0.4 up, not 0.5: since grazers lower the whole neck (decision 0043) the buck's muzzle,
+    // browsing before his head comes up, ran 6% below the frame's bottom; now 17% inside, check 7)
     // (F3: 9.5°, not 8°: as drawn, the doe's whirl at 16.7 s crossed the 8° frame at 0.78 widths a second, limit 0.7;
     // 11° for the buck, drawn about 12% bigger: he crossed the 9.5° frame at 0.76)
     where: 'As shot 2',

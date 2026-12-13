@@ -47,10 +47,10 @@ function pondPair() {
   g.wildlife.startHunt(otter, ANIMAL.otter);
   return { i, fish, otter };
 }
-function huntPair(predKey, preyKey, terrain = T.SOIL) {
+function huntPair(predKey, preyKey, terrain = T.SOIL, preyOpts = {}) {
   const w = g.world, i = tile(30, 30, terrain), def = ANIMAL[predKey];
   for (let yy = 29; yy <= 31; yy++) for (let xx = 29; xx <= 31; xx++) w.distWater[w.idx(xx, yy)] = 0;
-  const prey = g.wildlife.spawn(ANIMAL[preyKey], 30, 30, { silent: true });
+  const prey = g.wildlife.spawn(ANIMAL[preyKey], 30, 30, { silent: true, ...preyOpts });
   const predator = g.wildlife.spawn(def, 30, 30, { silent: true });
   prey.x = 30.7; prey.y = 30.5; prey.state = 'idle'; prey.wait = 100;
   predator.x = 30.5; predator.y = 30.5; predator.hunger = 12;
@@ -192,7 +192,9 @@ check('Every registered predator-prey relationship catches a real animal across 
     reset('challenging', map);
     for (const def of ANIMALS) for (const key of preyFor(def, g) || []) {
       g.wildlife.agents = []; g.wildlife.recount();
-      const { prey, predator } = huntPair(def.key, key, def.move === 'swim' ? T.POND : T.SOIL);
+      // (a bird of prey kills only the young of prey over 3x its weight, animal-life.js tooBigToKill)
+      const big = def.move === 'fly' && def.kg > 0 && ANIMAL[key].kg > 3 * def.kg;
+      const { prey, predator } = huntPair(def.key, key, def.move === 'swim' ? T.POND : T.SOIL, big ? { age: 0 } : {});
       g.rng = () => 0; const catches = g.stats.predations || 0;
       assert.equal(predator.state, 'hunt', `${map}/${def.key}/${key}`);
       // (a bird has to finish its dive before it can catch: a few steps, under a fifth of a day)

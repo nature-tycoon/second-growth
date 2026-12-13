@@ -179,7 +179,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MATURE_FOREST: 0.6, RIPARIAN: 0.6 });
-    def({ key: 'dormouse', name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'dormouse', eatsMast: 0, name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.7, hr: 6, max: 20, sources: ['N', 'E'], mig: 0.15, breed: [3, 4], litter: [2, 4], life: 4, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] ? 1 : 0.3) * (0.4 + 0.6 * Math.min(1, W.berries[i] + W.nectar[i])),
       req: g => Math.min(1, stat(g, 'thicket') / 300),
@@ -243,7 +243,7 @@ export default function buildWealdAnimals(def) {
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 1, SHRUB: 0.6, RIPARIAN: 0.7, MEADOW: 0.2 });
     // the oak planter: jays bury thousands of acorns each autumn, many in thorny scrub (sim/acorns.js)
-    def({ key: 'jay', name: 'Eurasian jay', sci: 'Garrulus glandarius', iucn: 'LC', group: 'Birds', move: 'fly', caches: 40,
+    def({ key: 'jay', name: 'Eurasian jay', sci: 'Garrulus glandarius', iucn: 'LC', group: 'Birds', move: 'fly', caches: 40, eatsMast: 0.5,
       speed: 3, hr: 30, max: 8, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] <= 2 ? 1 : 0.4),
       sprite: { kind: 'songbird', billShape: 'stout', crest: 'nub', posture: 0.35, legH: 0.24, bodyR: [0.42, 0.26, 0.24], tailLength: 0.52, size: 14, color: '#c8a090', breast: '#d8b0a0', head: '#d8c8c0', tail: '#141414', covertBar: '#3a6ad0' },
@@ -252,7 +252,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, MATURE_FOREST: 0.9, SHRUB: 0.7, MEADOW: 0.6, FARM: 0.7, RIPARIAN: 0.6 });
-    def({ key: 'woodpigeon', kg: 0.5, groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', iucn: 'LC', group: 'Birds', move: 'fly',
+    def({ key: 'woodpigeon', eatsMast: 0.3, kg: 0.5, groundFeed: true, name: 'Woodpigeon', sci: 'Columba palumbus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 10, max: 24, groupSize: [2, 4], sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3, 4], litter: [1, 2], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.browse[i])),
       sprite: { kind: 'songbird', billShape: 'pigeon', posture: 0.25, legH: 0.12, headR: 0.13, bodyR: [0.44, 0.27, 0.27], tailLength: 0.6, tailWidth: 0.2, tailGraduation: 0.05, size: 15, color: '#8a8e98', breast: '#b8989a', head: '#7a8090', tail: '#5a5e68', collar: '#f4f4f0' },

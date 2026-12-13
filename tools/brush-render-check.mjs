@@ -121,6 +121,21 @@ check('Reshaping strokes retain the plant budget and finish with the same geomet
   samePlants(flora, full);
 });
 
+check('A month change restarts unfinished bands and a brush edit publishes a complete surface', () => {
+  const { game, renderer: r, paints, paint } = fixture(true, 3);
+  game.day++;
+  r.refreshWorld(game, false, 1033);
+  r.refreshWorld(game, false, 2201);
+  const month = game.month;
+  while (game.month === month) game.day++;
+  r.refreshWorld(game, false, 2234);
+  assert.deepEqual(paints.map(p => p.band), [0, 0]);
+  paint(75, 55);
+  r.refreshWorld(game, false, 2267);
+  assert.equal(paints.at(-1), null);
+  assert.equal(r.groundBands, null);
+});
+
 check('Daily growth still waits for its normal cooldown when the player is not editing', () => {
   const { game, renderer: r, flora, paints } = fixture(true, 3);
   const initial = flora.lastRebuild;
