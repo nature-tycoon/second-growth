@@ -161,12 +161,14 @@ export class Terrain {
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 18), 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 18), 3));
     g.setAttribute('aSnow', new THREE.BufferAttribute(new Float32Array(n * 6), 1));
+    g.setAttribute('aDugBank', new THREE.BufferAttribute(new Uint8Array(n * 6), 1, true));
     g.setAttribute('aShore', new THREE.BufferAttribute(new Float32Array(n * 12), 2));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 12), 2));
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.receiveShadow = true;
     this.scene.add(this.mesh);
     this.tint = new Float32Array(n * 3);
+    this.vDugBank = new Uint8Array((this.TW + 1) * (this.TH + 1));
     this.tileData = new Uint8Array(n * 4);
     this.tiles.tex.value?.dispose();
     const dt = new THREE.DataTexture(this.tileData, this.TW, this.TH, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -521,20 +523,26 @@ export class Terrain {
     // blend colors at shared corners so neighbouring tiles fade into each other: each corner
     // averages the (up to four) tiles that meet there, worked out once for the whole map
     const vc = this.vCol && this.vCol.length === VW * (TH + 1) * 3 ? this.vCol : (this.vCol = new Float32Array(VW * (TH + 1) * 3));
+    const bank = this.vDugBank;
     const vs = this.vSnow && this.vSnow.length === VW * (TH + 1) ? this.vSnow : (this.vSnow = new Float32Array(VW * (TH + 1)));
     for (let cy = C0.cy0; cy <= C0.cy1; cy++) for (let cx = C0.cx0; cx <= C0.cx1; cx++) {
-      let r = 0, gg = 0, bb = 0, n = 0, sv = 0, dry = true;
+      let r = 0, gg = 0, bb = 0, n = 0, sv = 0, dry = true, dug = 0;
       for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) {
         const tx = cx + dx, ty = cy + dy;
         if (tx < 0 || ty < 0 || tx >= TW || ty >= TH) continue;
         const k = ty * TW + tx;
         r += tint[k * 3]; gg += tint[k * 3 + 1]; bb += tint[k * 3 + 2]; n++;
+        const x = tx + this.X0, y = ty + this.Y0;
+        if (w.inb(x, y) && w.terrain[y * w.w + x] === T.CREEK && Number.isFinite(w.dugBed[y * w.w + x])) dug++;
         sv += snowT[k]; if (snowT[k] === 0) dry = false;
       }
       const o = (cy * VW + cx) * 3;
       vc[o] = r / n; vc[o + 1] = gg / n; vc[o + 2] = bb / n;
+      // Shared coverage across bed and bank, even where a plowed field keeps its straight furrows.
+      bank[cy * VW + cx] = dug * 63;
       vs[cy * VW + cx] = dry ? sv / n : sv / n * 0.5; // (snow thins out where it meets water)
     }
+    const dugBank = g.attributes.aDugBank.array;
     const sa = g.attributes.aSnow.array, shore = g.attributes.aShore.array;
     for (let ty = R0.ty0; ty <= R0.ty1; ty++) for (let tx = R0.tx0; tx <= R0.tx1; tx++) {
       const k = ty * TW + tx;
@@ -554,8 +562,10 @@ export class Terrain {
       const so = k * 6;
       sa[so] = vs[a]; sa[so + 1] = vs[c]; sa[so + 2] = vs[b]; sa[so + 3] = vs[a]; sa[so + 4] = vs[d]; sa[so + 5] = vs[c];
       const eligible = !game.catalog.definition.look.underwater && bankAllowed(w, B, this.bankTerrainAt, tx + this.X0, ty + this.Y0);
+      const field = crisp && this.terrainAt(tx + this.X0, ty + this.Y0) === T.FIELD;
       for (let j = 0; j < 6; j++) {
         const v = corner[j];
+        dugBank[so + j] = eligible || field ? bank[v] : 0;
         shore[k * 12 + j * 2] = eligible ? this.shoreVertices[v * 2] : 0;
         shore[k * 12 + j * 2 + 1] = eligible ? this.shoreVertices[v * 2 + 1] : 0;
       }
@@ -580,7 +590,7 @@ export class Terrain {
     this.tiles.tex.value.needsUpdate = true; this.tiles.tint.value.needsUpdate = true;
     // send up only the rows the patch covers (tiles are stored row by row)
     const k0 = R0.ty0 * TW + R0.tx0, k1 = R0.ty1 * TW + R0.tx1 + 1;
-    for (const [name, per] of [['color', 18], ['aSnow', 6], ['aShore', 12], ['uv', 12]]) {
+    for (const [name, per] of [['color', 18], ['aSnow', 6], ['aShore', 12], ['aDugBank', 6], ['uv', 12]]) {
       const attr = g.attributes[name];
       attr.clearUpdateRanges();
       if (span) attr.addUpdateRange(k0 * per, (k1 - k0) * per);
