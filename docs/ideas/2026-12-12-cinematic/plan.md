@@ -79,7 +79,7 @@ Use the revised shortlist above. Remaining unchecked rows are reference briefs o
 | [x] | [S4 · Local ambient occlusion](briefs/s4.md) | 3 | M |
 | [x] | [S5 · Bounced light and moonlit contrast](briefs/s5.md) | 3 | M |
 | [ ] | [S6 · Meadow density](briefs/s6.md) | 2 | L |
-| [ ] | [S6a · Floating wetland heads](briefs/s6a.md) | 1, 6 | M |
+| [x] | [S6a · Floating wetland heads](briefs/s6a.md) | 1, 4 | M |
 | [ ] | [S6b · Shrub leaves and flower attachment](briefs/s6b.md) | 1, 6 | M |
 | [ ] | [S7 · Forest floor](briefs/s7.md) | 6 | M |
 | [ ] | [S8 · Canopy shape](briefs/s8.md) | 6 | L |

@@ -284,6 +284,8 @@ addStrings({
   'Using Sharp for smoother play.': 'Se usa la opción Nítida para que el juego siga fluido.',
   'Cinematic effects could not load. Using Sharp.': 'Los efectos de cine no se pudieron cargar. Se usa la opción Nítida.',
   'Using Sharp after a graphics interruption.': 'Se usa la opción Nítida tras una interrupción de los gráficos.',
+  'Wetland plants': 'Plantas de humedal',
+  'Cattails and irises sway on their stems.': 'Las eneas y los lirios se mecen sobre sus tallos.',
   'Scenic views in Watch': 'Paisajes en el modo Mirar',
   'Pause over shorelines and clearings when Shuffle is on.': 'La cámara se detiene en orillas y claros cuando el orden aleatorio está activo.',
   'Soft shadows and ground detail': 'Sombras suaves y detalle del suelo',

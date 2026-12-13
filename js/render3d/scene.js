@@ -358,6 +358,7 @@ export class Renderer {
   configureCinematic(full) {
     try {
       if (this.cinematic.configure(this.cinematicSettings, full)) {
+        if (this.flora.setWetStems?.(this.cinematic.groups.plants)) this.floraPending = true;
         this.cinematicSlow = 0;
         this.resWin = null;
         const status = full ? 'full' : 'reduced';
@@ -369,6 +370,7 @@ export class Renderer {
     this.cinematicReady = null; this.cinematicSlow = 0;
     const active = this.cinematic;
     this.cinematic = null;
+    if (active && this.flora.setWetStems?.(false)) this.floraPending = true;
     try { active?.dispose(); } catch (e) { console.error('Cinematic cleanup failed', e); }
     if (error) console.error('Cinematic effects failed', error);
     this.cinematicStatus = status;

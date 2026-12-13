@@ -25,6 +25,10 @@ try {
       await set('cinematic');
       check(r.cinematic?.full && !panel.hidden && r.frameCap().target_fps===30,'manual choice');
       check(JSON.parse(localStorage.getItem('second-growth-settings')).qualityChosen,'saved');
+      const plants=$('[data-s=cinematicPlants]');
+      check(r.flora.wetStems,'wet stems enabled');
+      plants.click();check(!r.flora.wetStems,'wet stems off');
+      plants.click();check(r.flora.wetStems,'wet stems on');
       const scenic=$("[data-s=cinematicCamera]");
       scenic.click();check(!r.cinematic.groups.camera,"landscapes off");
       scenic.click();check(r.cinematic.groups.camera,"landscapes on");
@@ -32,7 +36,7 @@ try {
       atmosphere.click();check(!r.cinematic.groups.atmosphere,'atmosphere off');
       r.draw(game,ui.state,0);
       r.configureCinematic(false); const retry=panel.querySelector('button');
-      check(!retry.hidden && !r.cinematic.groups.plants,'reduced');
+      check(!retry.hidden && !r.cinematic.groups.plants && !r.flora.wetStems,'reduced');
       retry.click();await r.cinematicReady;
       check(retry.hidden && r.cinematic?.full && !r.cinematic.groups.atmosphere,'retry');
       check(panel.scrollWidth<=panel.clientWidth+1 && q.getBoundingClientRect().right<=innerWidth,'layout');
@@ -55,7 +59,7 @@ try {
         r.draw(game,ui.state,0);
         check(r.cinematic?.full,'retry after loss');
       }
-      await set('high');check(!r.cinematic && r.windOn && r.sun.castShadow,'sharp');
+      await set('high');check(!r.cinematic && !r.flora.wetStems && r.windOn && r.sun.castShadow,'sharp');
       $('.settings-modal [data-a=reset]').click();
       check(!r.cinematic && !settings.qualityChosen && settings.cinematicAtmosphere,'reset');
       return label;
