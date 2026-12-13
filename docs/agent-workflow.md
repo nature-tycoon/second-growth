@@ -47,7 +47,7 @@ For anything beyond a single-file fix:
 ## Branches
 
 - Start work with `node tools/branch-doctor.mjs start <topic>`: it fetches and cuts `claude/<topic>` from origin/main, and fast-forwards local main.
-- `node tools/branch-doctor.mjs` (check) before any push or PR: conflicts with origin/main (a real three-way merge, nothing touched), a decision number used twice, commits on a branch whose PR already merged, a new decision without its AGENTS.md line, a branch far behind main.
+- `node tools/branch-doctor.mjs` (check) before any push or PR: conflicts with origin/main (a real three-way merge, nothing touched), a decision number used twice, commits on a branch whose PR already merged, a new decision without its DECISIONS.md line, a branch far behind main.
 - The Claude Code hook `tools/hooks/pre-ship.mjs` (`.claude/settings.json`) runs that check before every `git push` and `gh pr create`, and refuses `git switch -c x main` while local main is stale. Other tools (Codex, Cursor) don't run the hook: run the check by hand.
 - `node tools/branch-doctor.mjs lost` lists local branches with changes main never got, newest first. Decide each with Cole before deleting anything.
 
@@ -55,3 +55,11 @@ For anything beyond a single-file fix:
 
 - `node tools/agent-usage.mjs [--days=7] [--top=25]` reports token use by session (weighted by model price), the share by model and subagents, screenshots, and which tools filled the context. Run it monthly, or before and after changing these habits.
 - Frame-time benchmarks stay as they are: `perf-guard-check` in CI counts geometry on every PR, and `play-profile` (/perf) measures a real frame loop on Cole's Mac before and after graphics or simulation work.
+
+## Local usage reports
+
+Claude Code imports both AGENTS.md and DECISIONS.md through CLAUDE.md. Codex can search the index on demand. Add new decision summaries to DECISIONS.md so impact and branch-doctor see them.
+
+- `node tools/agent-usage.mjs` keeps the Claude Code report and its model weights.
+- `node tools/agent-usage.mjs --codex --days=7 --top=10` reads local JSONL files in `$CODEX_HOME/sessions` (default `~/.codex/sessions`). Use `--dir=...` to select another sessions directory. It includes this checkout, nested directories and standard Codex worktrees named after the repo.
+- `--json` returns all matching sessions. Codex reports separate main, delegated, guardian (approval review) and other sessions. Calls count positive changes in cumulative counters inside the window. Input excludes cache reads. Output already includes reasoning. Total adds fresh input, cached input and output once each. For comparisons use Claude input plus cache writes as fresh input. Raw counts cannot establish subscription charges.

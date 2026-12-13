@@ -48,7 +48,7 @@ export function creekRibbon(w) {
   const kind = out.kind = new Uint8Array(n);
   const wetI = i => wetTile(w, i);
   for (let i = 0; i < n; i++) kind[i] = ribbonKind(w, i);
-  const courses = creekCourses(w, i => kind[i] === 1);
+  const courses = creekCourses(w, i => kind[i] === 1, { includeIsolated: true });
   if (!courses.length) return out;
   const on = new Uint8Array(n);
   for (const c of courses) for (const [x, y] of c) on[y * W + x] = 1;
@@ -70,18 +70,21 @@ export function creekRibbon(w) {
   const nearHead = new Uint8Array(n); // (a head's last tiles: the ribbon narrows into them, guarded only over the deepest bed)
   for (const chain of courses) {
     for (const [end, step] of [[0, 1], [chain.length - 1, -1]]) if (head(...chain[end])) for (let j = 0; j < 3 && end + j * step >= 0 && end + j * step < chain.length; j++) { const [x, y] = chain[end + j * step]; nearHead[y * W + x] = 1; }
-    // (smoothed along the course over 1 tile: rounds the tile steps, barely tightens a 4-tile bend)
-    const line = smoothLine(chain.map(([x, y]) => [x + 0.5, y + 0.5]), chain.map(([x, y]) => pinned(x, y)));
+    // Entirely dug runs have more small steering corrections. Round them over a
+    // longer stretch and tuck the edge just inside the bank where it climbs.
+    const dug = chain.every(([x, y]) => Number.isFinite(w.dugBed[y * W + x]));
+    const line = smoothLine(chain.map(([x, y]) => [x + 0.5, y + 0.5]), chain.map(([x, y]) => pinned(x, y)), dug ? 1.6 : 1);
     // half-width along it: narrowing into a head at either end
     const cum = [0];
     for (let k = 1; k < line.length; k++) cum.push(cum[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
     const L = cum.at(-1), h0 = head(...chain[0]), h1 = head(...chain.at(-1));
     const taper = s => s >= HEAD_RUN ? 1 : (t => t * t * (3 - 2 * t))(s / HEAD_RUN);
+    const width = dug ? 0.86 : RIBBON_HALF;
     const half = line.map((_, k) => {
       let f = 1;
       if (h0) f = Math.min(f, taper(cum[k]));
       if (h1) f = Math.min(f, taper(L - cum[k]));
-      return RIBBON_HEAD + (RIBBON_HALF - RIBBON_HEAD) * f;
+      return RIBBON_HEAD + (width - RIBBON_HEAD) * f;
     });
     for (let k = 0; k < line.length - 1; k++) splat(best, VW, H, line[k], line[k + 1], half[k], half[k + 1]);
     if (line.length === 1) splat(best, VW, H, line[0], line[0], half[0], half[0]);
@@ -89,14 +92,19 @@ export function creekRibbon(w) {
   // governed corners: a creek course's tile among the 4x4 tiles round it and nothing else wet (beyond the
   // map's edge, where the drawing carries a creek on, the field isn't laid: terrain.js takes RIBBON_CAP)
   for (let vy = 0; vy <= H; vy++) for (let vx = 0; vx <= W; vx++) {
-    let mine = false, ok = true;
+    let mine = false, ok = true, dug = false;
     for (let ty = vy - 2; ty <= vy + 1 && ok; ty++) for (let tx = vx - 2; tx <= vx + 1; tx++) {
       if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
       const i = ty * W + tx;
       if (kind[i] === 2 || (kind[i] === 1 && !on[i])) { ok = false; break; }
-      if (on[i]) mine = true;
+      if (on[i]) { mine = true; if (Number.isFinite(w.dugBed[i])) dug = true; }
     }
-    if (ok && mine) field[vy * VW + vx] = best[vy * VW + vx];
+    if (ok && mine) {
+      // On dug reaches a steeper fade lets the curve govern closer to deep corners.
+      // The bed guard still covers the same depth, even on a steep cross-slope.
+      const k = vy * VW + vx;
+      field[k] = dug ? Math.max(-RIBBON_CAP, Math.min(RIBBON_CAP, best[k] * 2)) : best[k];
+    }
   }
   // (a head's last tiles take the head's guard, 2, unless a corner is shared with the tiles before them)
   for (const pass of [2, 1]) for (let i = 0; i < n; i++) if (on[i] && (pass === 2) === !!nearHead[i]) {

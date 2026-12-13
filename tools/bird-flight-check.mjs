@@ -25,7 +25,7 @@ import { PASSAGE_SPECIES } from '../js/data/bird-passage.js';
 import { spawnPassage } from '../js/sim/bird-passage.js';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
-const { wingsOpen, AIR } = await import('../js/render3d/actors-fly.js');
+const { wingsOpen, AIR, anchorPose } = await import('../js/render3d/actors-fly.js');
 // (the leg swing the shader draws from the fly slot, animal-material.js: tucked back -1.35, reaching +0.6)
 const legSwing = fly => fly >= AIR + 1.5 ? 0 : fly >= AIR - 0.5 ? -1.35 : -Math.min(1, Math.max(0, fly)) * 1.35 * (1 - Math.min(1, Math.max(0, fly - 1))) + Math.min(1, Math.max(0, fly - 1)) * 0.6;
 const reaching = fly => fly > 1 && fly < AIR - 0.5;
@@ -48,12 +48,26 @@ function populate(g) {
   }
 }
 
+// Take off from a snag ahead of the simulation position at watch pace. The
+// drawing must travel forward throughout and rejoin the flight path.
+{
+  const st = { anchor: 2, drawnX: 0.6, drawnZ: 0 };
+  for (let i = 1; i <= 180; i++) {
+    const prev = st.drawnX;
+    anchorPose({ a: { flying: true }, def: { move: 'fly' }, st, ax: i * 0.01, az: 0,
+      dx: 0.01, dz: 0, frameDt: 1 / 60, k: 0.1 });
+    if (st.drawnX < prev) { fail('slid backwards leaving the snag'); break; }
+  }
+  if (Math.abs(st.drawnX - 1.8) > 0.001) fail('never rejoined the flight path');
+}
+
 for (const map of ['pnw', 'atlanta']) {
   Math.random = mulberry32(11);
   const g = restoredGame(map, 11), wl = g.wildlife;
   populate(g);
   const actors = new Actors(new THREE.Scene());
   const prev = new Map(), open = new Map(), landings = [], styles = {}, jolts = [];
+  let climbs = 0, descents = 0, maxPitchStep = 0;
   let preyReach = 0, legsOut = 0, airFrames = 0, cruiseFlare = 0, soarWrong = 0, soarFrames = 0, overMax = 0, t = 0;
   for (let f = 0; f < 2000; f++) {
     if (f % 20 === 0) { g.day++; wl.daily(); }
@@ -61,12 +75,12 @@ for (const map of ['pnw', 'atlanta']) {
     actors.update(g, new THREE.Vector3(1, 0, 0), (t += DT));
     if (f === 1000) {
       // (paused: the same time again, so the frame's dt is 0)
-      const before = new Map([...actors.pose].map(([id, st]) => [id, [st.bank, st.wing]]));
+      const before = new Map([...actors.pose].map(([id, st]) => [id, [st.bank, st.wing, st.flarePitch]]));
       actors.update(g, new THREE.Vector3(1, 0, 0), t);
       for (const [id, st] of actors.pose) {
         const b = before.get(id);
         if (!b || st.wing == null) continue;
-        if (!Number.isFinite(st.bank) || st.bank !== b[0] || st.wing !== b[1]) { fail(`${map}: a paused frame moved bird ${id}'s roll or wings (${b} -> ${st.bank}, ${st.wing})`); break; }
+        if (!Number.isFinite(st.bank) || st.bank !== b[0] || st.wing !== b[1] || st.flarePitch !== b[2]) { fail(`${map}: a paused frame moved bird ${id}'s roll, wings or pitch (${b} -> ${st.bank}, ${st.wing}, ${st.flarePitch})`); break; }
       }
     }
     if (f < 40) continue;
@@ -74,6 +88,11 @@ for (const map of ['pnw', 'atlanta']) {
       const def = g.catalog.animals[a.sp], st = actors.pose.get(a.id);
       if (!st || st.visible === false || st.wing == null) continue;
       const p = prev.get(a.id), style = trait(def, 'flightStyle') || 'steady';
+      if (p) maxPitchStep = Math.max(maxPitchStep, Math.abs(st.flarePitch - p.pitch));
+      if (a.state === 'fly' && a.flying && st.flare < 0.05) {
+        if (st.birdVy < -0.5 && st.flarePitch < -0.1) descents++;
+        if (st.birdVy > 0.5 && st.flarePitch > 0.1) climbs++;
+      }
       const S = styles[style] ||= { frames: 0, fold: 0, still: 0, dip: 0 };
       // (half a second after setting off, a flare from a landing it just broke off has faded)
       const since = p && p.state === a.state ? p.since + 1 : 0;
@@ -98,7 +117,7 @@ for (const map of ['pnw', 'atlanta']) {
         L.push({ y: st.y, fly: reaching(st.drawFly) ? st.drawFly : wingsOpen(st.drawFly), wing: st.wing, pitch: st.flarePitch || 0 });
         if (L.length > 120 || L.length > 5 && Math.abs(st.birdVy || 0) < 1e-3) { open.delete(a.id); landings.push(L); }
       }
-      prev.set(a.id, { since, state: a.state, wing: st.wing, soar: a.bird?.kind === 'soar', air: st.fly > 0.95 && a.flying, bank: st.bank, bank2: p?.bank ?? st.bank });
+      prev.set(a.id, { pitch: st.flarePitch, since, state: a.state, wing: st.wing, soar: a.bird?.kind === 'soar', air: st.fly > 0.95 && a.flying, bank: st.bank, bank2: p?.bank ?? st.bank });
     }
   }
   // landings: the last 0.3 tiles down
@@ -110,6 +129,11 @@ for (const map of ['pnw', 'atlanta']) {
     for (let i = 1; i < last.length; i++) if (last[i].wing !== last[i - 1].wing) moving++;
     if (Math.max(...L.map(r => r.pitch)) > 0.35) pitched++;
   }
+  const drops = landings.filter(L => L.length > 5).map(L => L[0].y - L.at(-1).y);
+  const drop = q(drops, 0.5);
+  console.log(`${map}: median descent after arrival ${drop.toFixed(2)} tiles, nose up climbing ${climbs} frames, down descending ${descents}, largest pitch step ${maxPitchStep.toFixed(3)} rad`);
+  if (drop > 0.6) fail(`${map}: still dropping ${drop} tiles after arrival`);
+  if (climbs < 100 || descents < 100 || !(maxPitchStep <= 3 * DT + 1e-6)) fail(`${map}: flight pitch missing or abrupt`);
   const openShare = open3 / frames, moveShare = moving / Math.max(1, frames - n), pitchShare = pitched / n, jolt = q(jolts, 0.99);
   console.log(`${map}: ${n} landings: wings open ${(openShare * 100).toFixed(0)}% and beating ${(moveShare * 100).toFixed(0)}% of the last 0.3 tiles, pitched up in ${(pitchShare * 100).toFixed(0)}%; ` +
     `cruise flares ${cruiseFlare}; soarers banked wrong ${soarWrong}/${soarFrames}; roll jolt 99% ${jolt.toFixed(4)}, over the limit ${overMax}`);

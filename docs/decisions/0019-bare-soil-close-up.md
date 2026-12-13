@@ -9,6 +9,7 @@
 - Fast (`GROUND_FAST`) keeps only the flattened texture and grit. Budget: about +2 ms on Balanced/High at eye level over bare ground.
 - The 3D atlas uses neutral litter, stream stones and seabed rubble. Keep their base in step with turf. `Terrain.updateSurface` puts their colours into the tint relative to that base in linear RGB. The field and tool icons retain their own colours.
 - Tint alpha is 255 for natural ground sharing that base, including freshwater beds and the reef. Keep it 0 for roads, trails, fields and land gravel. Write it on patch repaints too. Keep the three packed ground noise reads before trails.
+- `aDugBank` (0055) is a normalized byte per ground vertex, 63 per touching creek tile with a finite `dugBed`. Repaint with the corner colours. Fields take this silt blend but stay excluded from `aShore` and bank objects. Roads and trails stay crisp.
 - Check with `bare-soil-check`, `ground-patch-check`, `terrain-patch-check` and `animal-trails-browser-check`.
 
 ## History

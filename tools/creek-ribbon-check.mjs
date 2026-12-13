@@ -124,7 +124,7 @@ function chains(segs) {
   return out;
 }
 // [sharp, samples]: points every quarter tile along the outline turning over 60° between one-tile chords
-function turns(segs) {
+function turns(segs, limit = Math.PI / 3) {
   let sharp = 0, n = 0;
   for (const line of chains(segs)) {
     const cum = [0];
@@ -142,7 +142,7 @@ function turns(segs) {
       const ux = p[0] - a[0], uy = p[1] - a[1], vx = b[0] - p[0], vy = b[1] - p[1], nu = Math.hypot(ux, uy), nv = Math.hypot(vx, vy);
       if (nu < 0.5 || nv < 0.5) continue;
       n++;
-      if (Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / nu / nv))) > Math.PI / 3) sharp++;
+      if (Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / nu / nv))) > limit) sharp++;
     }
   }
   return [sharp, n];
@@ -161,6 +161,26 @@ function wetAt(w, dw, rib) {
     if (!(d > 0)) return false;
     return !rib || lerp((vx, vy) => rib.edge(vy * VW + vx, dw.depth(vx, vy))) > 0;
   };
+}
+
+// Same field and stroke twice, starting on the ditch or five tiles away. Leave
+// the rounded tips and the junction out so smaller kinks along the banks count.
+if (maps.includes('pnw')) for (const start of [54, 59]) {
+  check('pnw: gentle bends stay smooth ' + (start === 54 ? 'off the ditch' : 'without an outlet'), () => {
+    const g = new Game();
+    g.newGame(1987, 'free', 'standard', 'pnw');
+    g.autosave = false; g.money = 1e7;
+    const w = g.world, actions = new ToolActions(g, { refreshEnvironment: false });
+    const s = actions.begin('creek');
+    for (let d = 0; d <= 24; d += 0.5) actions.paint(s, Math.round(start + d), Math.round(60 + 2.5 * (1 - Math.cos(d / 12 * 2 * Math.PI))), 0);
+    actions.end(s);
+    const dw = drawnWater(w), rib = creekRibbon(w);
+    const box = [start + 3, 58, start + 20, 69];
+    const measure = r => turns(outline(w, dw, r, box), Math.PI / 7);
+    const raw = measure(null), smooth = measure(rib);
+    if (report) console.log(`  pnw x=${start}: bank turns over 26° ${pct(share(raw))} -> ${pct(share(smooth))} (${smooth[1]} samples)`);
+    assert.ok(smooth[1] > 100 && share(smooth) < 0.08, `${smooth[0]} kinks in ${smooth[1]} samples`);
+  });
 }
 
 for (const map of maps) {

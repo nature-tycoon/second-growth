@@ -99,7 +99,7 @@ export function courseTurns(tiles, chord = COURSE_CHORD) {
 // shortest way down through the creek's tiles. A chain stops where it reaches tiles an earlier,
 // longer chain already took (a tributary's confluence is a junction, not a bend), keeping
 // `chord` tiles of that chain so its last bend before the junction is still measured.
-export function creekCourses(w, isCreek = i => w.terrain[i] === T.CREEK) {
+export function creekCourses(w, isCreek = i => w.terrain[i] === T.CREEK, { includeIsolated = false } = {}) {
   const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], dist = new Int32Array(w.n).fill(-1), q = [];
   for (let i = 0; i < w.n; i++) {
     if (!isCreek(i)) continue;
@@ -113,16 +113,29 @@ export function creekCourses(w, isCreek = i => w.terrain[i] === T.CREEK) {
     }
     if (out) { dist[i] = 0; q.push(i); }
   }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h], x = i % w.w, y = (i / w.w) | 0;
-    for (const [dx, dy] of N4) {
-      const xx = x + dx, yy = y + dy;
-      if (!w.inb(xx, yy)) continue;
-      const j = w.idx(xx, yy);
-      if (isCreek(j) && dist[j] < 0) { dist[j] = dist[i] + 1; q.push(j); }
+  // Drain the real outlets first. For drawing only, trace each remaining open stroke
+  // from its first loose end. Finish its component before looking for another end.
+  let h = 0;
+  function spread() {
+    for (; h < q.length; h++) {
+      const i = q[h], x = i % w.w, y = (i / w.w) | 0;
+      for (const [dx, dy] of N4) {
+        const xx = x + dx, yy = y + dy;
+        if (!w.inb(xx, yy)) continue;
+        const j = w.idx(xx, yy);
+        if (isCreek(j) && dist[j] < 0) { dist[j] = dist[i] + 1; q.push(j); }
+      }
     }
   }
-  // (a creek tile with no way out, a stub dug on its own, has no course to measure)
+  spread();
+  if (includeIsolated) for (let i = 0; i < w.n; i++) {
+    if (dist[i] >= 0 || !isCreek(i)) continue;
+    const x = i % w.w, y = (i / w.w) | 0;
+    let sides = 0;
+    for (const [dx, dy] of N4) if (w.inb(x + dx, y + dy) && isCreek(w.idx(x + dx, y + dy))) sides++;
+    if (sides !== 1) continue;
+    dist[i] = 0; q.push(i); spread();
+  }
   const down = i => {
     const x = i % w.w, y = (i / w.w) | 0;
     let best = -1;

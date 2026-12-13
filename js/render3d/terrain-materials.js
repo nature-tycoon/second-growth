@@ -118,7 +118,7 @@ export function groundDetail(mat, noise, tiles, layout = ATLAS_LAYOUT) {
     shader.uniforms.uTileSize = tiles.size;
     shader.uniforms.uWet = tiles.wet;
     shader.uniforms.uHRange = tiles.hRange;
-    shader.vertexShader = 'attribute vec2 aShore;\nvarying vec2 vShore;\nattribute float aSnow;\nvarying float vSnowAff;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying float vSlopeY;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vShore = aShore;\n  vWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n  vWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\n  vSlopeY = objectNormal.y;\n  vSnowAff = aSnow;');
+    shader.vertexShader = 'attribute float aDugBank;\nvarying float vDugBank;\nattribute vec2 aShore;\nvarying vec2 vShore;\nattribute float aSnow;\nvarying float vSnowAff;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying float vSlopeY;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDugBank = aDugBank;\n  vShore = aShore;\n  vWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n  vWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\n  vSlopeY = objectNormal.y;\n  vSnowAff = aSnow;');
     shader.fragmentShader = `uniform sampler2D uNoise;
 uniform float uSnow;
 uniform float uWet;
@@ -134,6 +134,7 @@ varying vec2 vWorldXZ;
 varying float vWorldY;
 varying float vSlopeY;
 uniform vec2 uHRange;
+varying float vDugBank;
 varying vec2 vShore;
 vec4 tileAt(vec2 p) {
   ivec2 c = ivec2(clamp(floor(p) - uTileOrigin, vec2(0.0), uTileSize - 1.0));
@@ -259,6 +260,12 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
         vec3 mud = vec3(0.25, 0.205, 0.145) * (0.85 + grit * 0.25);
         vec3 stones = vec3(0.4, 0.375, 0.32) * (0.82 + grit * 0.35);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(mud, stones, gravel), fringe * 0.62);
+      }
+      // Feather the exposed bed into the bank where digging cut through the ground texture.
+      if (vDugBank > 0.0) {
+        float rim = smoothstep(0.02, 0.27, vDugBank + (gn2 - 0.5) * 0.05);
+        vec3 silt = vec3(0.22, 0.155, 0.094) * (0.78 + 0.44 * gn2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, silt, rim * 0.92);
       }
       // the lie of the land: steep slopes a little darker, hollows cooler, rises warmer
       diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.06, 0.45, 1.0 - vSlopeY);
