@@ -96,7 +96,11 @@ const results = {};
 // (weald: whether the hen woodpecker is seen sitting inside her hole in the sampled days is chance too; after backlog s10's mast feeding
 // moved the run, seed 13's pair nested but no sitting was sampled, seed 11's hen sat inside 8 times)
 for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 53)], ['weald', +(process.env.WEALD_SEED || 11)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
-  const { g, out } = spring(map, seed);
+  // (pnw: a seed that grows no heron here may on another machine: float results differ a hair between macOS and CI's Linux,
+  // and seed 53 nested a heron on the Mac but not on CI. Take the first seed whose spring has a heronry; the rules are tested on it)
+  const seeds = map === 'pnw' && !process.env.PNW_SEED ? [seed, 31, 7, 11, 29, 37, 13, 17, 19, 23] : [seed];
+  let run; for (const s of seeds) { run = spring(map, s); if (map !== 'pnw' || run.out.colony.size) break; }
+  const { g, out } = run;
   results[map] = out;
   const all = [...out.seen.values()];
   if (report) {
