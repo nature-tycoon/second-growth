@@ -59,7 +59,7 @@ Follow in order. Each link is a self-contained work order read with this plan. S
 | --- | --- | --- | --- |
 | [x] | [S1 · Reference scenes and baseline](briefs/s1.md) | — | L |
 | [x] | [S2 · Cinematic preference and safety fallback](briefs/s2.md) | 1 | L |
-| [ ] | [S3 · Shadow softness](briefs/s3.md) | 2 | M |
+| [x] | [S3 · Shadow softness](briefs/s3.md) | 2 | M |
 | [ ] | [S4 · Local ambient occlusion](briefs/s4.md) | 3 | M |
 | [ ] | [S5 · Bounced light and moonlit contrast](briefs/s5.md) | 3 | M |
 | [ ] | [S6 · Meadow density](briefs/s6.md) | 2 | L |

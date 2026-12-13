@@ -5,15 +5,45 @@ register('./three-loader.mjs', import.meta.url);
 const { Renderer } = await import('../js/render3d/scene.js');
 const { drawLookThrough, LOOK_LAYER } = await import('../js/render3d/look-through.js');
 const T = await import('three');
+const { sky } = await import('../js/render3d/atmosphere.js');
 const doc = globalThis.document = { hidden:false };
 let now = 0;
 performance.now = () => now;
 const r = Object.assign(Object.create(Renderer.prototype), {
   quality: 'cinematic', qualityChosen: true, autoRes: true, resScale: 1, baseDpr: 2, slowHinted: true,
-  gl: { debug: { checkShaderErrors:false, onShaderError:null }, setPixelRatio(){} }, sun:{ castShadow:true },
+  gl: { debug: { checkShaderErrors:false, onShaderError:null }, setPixelRatio(){}, shadowMap:{} },
+  sun: new T.DirectionalLight(), tod: {}, cloudsOn: true, camera: new T.OrthographicCamera(),
+  terrain: {}, flora: { plantShadows: { enabled: true, version: 0 } },
   cinematicSettings: {}, resize(){}, resStart:-6001,
 });
+r.sun.castShadow = true;
 await r.startCinematic();
+// Modulate only the receiver filter. Keep the fitted shadow camera and map.
+const { shadow } = r.sun, base = shadow.radius, map = {};
+shadow.map = map;
+const radius = (span, elevation, cover) => {
+  shadow.camera.right = span / 2; shadow.camera.left = -span / 2;
+  r.tod.el = elevation; sky.uCloudCover.value = cover;
+  r.cinematic.softenShadows();
+  return shadow.radius;
+};
+const noon = radius(26, 52, 0);
+assert.ok(r.shadowsStale());
+const dawn = radius(26, 12, 0), rain = radius(26, 12, .68);
+assert.equal(shadow.map, map);
+assert.ok(!r.shadowsStale(), 'a different filter must not invalidate the depth map');
+assert.ok(base < noon && noon < dawn && dawn < rain && rain <= base + .75);
+r.cloudsOn = false;
+assert.equal(radius(26, 12, .68), dawn);
+r.cloudsOn = true;
+r.sun.castShadow = false;
+assert.equal(radius(26, 12, .68), base);
+r.sun.castShadow = true;
+assert.equal(radius(52, 12, .68), base);
+assert.equal(radius(26, 12, .68), rain);
+r.cinematic.resetWorld();
+assert.equal(shadow.radius, base);
+assert.equal(radius(26, 12, 0), dawn);
 const play = (interval, n) => {
   for(let k=0;k<n;k++) { now+=interval; r.autoResolution(); }
 };
@@ -28,6 +58,8 @@ now+=2050; play(50,1); assert.equal(r.cinematicSlow,0); slow(); assert.equal(r.c
 doc.hidden=true; play(50,140); doc.hidden=false;
 slow(); assert.equal(r.cinematicStatus,'full');
 slow(); assert.equal(r.cinematicStatus,'reduced');
+assert.equal(shadow.radius, base);
+assert.equal(radius(26, 12, .68), base);
 assert.deepEqual(r.cinematic.groups,{plants:false,water:false,atmosphere:false,camera:true});
 r.configureCinematic(r.cinematic.full); // a volume change
 play(1000/60,900);
@@ -46,7 +78,9 @@ await r.startCinematic();
 assert.ok(r.cinematic.full);
 r.cinematicSettings.cinematicWater=false; r.configureCinematic(true);
 assert.equal(r.cinematic.groups.water,false);
+assert.equal(radius(26, 12, 0), dawn);
 r.stopCinematic();
+assert.equal(shadow.radius, base);
 let resolve;
 r.loadCinematic=()=>new Promise(done=>{ resolve=done; });
 const pending=r.startCinematic();
@@ -78,4 +112,4 @@ assert.throws(()=>drawLookThrough(gl,scene,cam,{tracked:[{pool,k:0}]},1),/lens/)
 assert.ok(gl.autoClear && gl.shadowMap.needsUpdate && mat.colorWrite && mat.depthWrite);
 assert.equal(cam.layers.mask,1); assert.equal(light.layers.isEnabled(LOOK_LAYER),false);
 assert.ok(!pool.lookGhost.mesh.visible && !mat.transparent);
-console.log('PASS Cinematic draw windows, pauses, manual choices, lazy load, failure and lens recovery');
+console.log('PASS Cinematic shadow radius, draw windows, pauses, manual choices, lazy load, failure and lens recovery');

@@ -1,8 +1,12 @@
 // Loaded only for a manual selection. Keep every effect's resources on this
 // instance, and build against the current world in prepare, never on import.
+import { clamp } from '../config.js';
+import { sky } from './atmosphere.js';
+
 export class Cinematic {
   constructor(renderer) {
     this.renderer = renderer;
+    this.baseRadius = renderer.sun.shadow.radius;
     // Three checks links only on first use. Surface an error even on a release build,
     // but defer disposal until the draw (including the tracking lens) has unwound.
     const { debug } = renderer.gl;
@@ -30,10 +34,31 @@ export class Cinematic {
   }
 
   // After the camera, light, water and animal poses have settled. World time stops on pause.
-  prepare(game, camera, wdt) {}
+  prepare(game, camera, wdt) {
+    this.softenShadows();
+  }
+
+  softenShadows() {
+    const { sun, tod, cloudsOn } = this.renderer;
+    const { shadow } = sun;
+    let radius = this.baseRadius;
+    if (sun.castShadow && this.groups.atmosphere) {
+      // The eye camera covers 26 tiles. Fade the extra softness to zero by twice
+      // that width, where each shadow texel already covers more ground.
+      const span = shadow.camera.right - shadow.camera.left;
+      const near = clamp(2 - span / 26, 0, 1);
+      const low = clamp((52 - tod.el) / 40, 0, 1);
+      const cover = cloudsOn ? sky.uCloudCover.value : 0;
+      // Five rotating PCF samples. A larger disk breaks into speckles on a pan.
+      radius += near * Math.min(0.75, 0.35 + 0.2 * low + 0.3 * cover);
+    }
+    shadow.radius = radius;
+  }
 
   // Also called before a farm swap (including both sides of Then & Now).
-  resetWorld() {}
+  resetWorld() {
+    this.renderer.sun.shadow.radius = this.baseRadius;
+  }
 
   dispose() {
     const { debug } = this.renderer.gl;
