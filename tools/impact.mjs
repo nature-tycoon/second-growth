@@ -74,12 +74,12 @@ const records = readdirSync(decisionDir).filter(f => /^\d{4}-.*\.md$/.test(f)).m
   const text = readFileSync(join(decisionDir, f), 'utf8');
   return { f, title: text.split('\n')[0].replace(/^#\s*/, ''), rules: text.split(/\n## History/)[0] };
 });
-const agentsLines = readFileSync(join(root, 'AGENTS.md'), 'utf8').split('\n');
+const indexLines = readFileSync(join(root, 'DECISIONS.md'), 'utf8').split('\n');
 function recordsFor(file) {
   const short = file.replace(/^js\//, ''), stem = basename(file);
   const hits = records.filter(r => r.rules.includes(short) || r.rules.includes(stem)).map(r => r.f);
-  // AGENTS.md's index line for a record often names its files when the record itself doesn't.
-  for (const line of agentsLines) {
+  // DECISIONS.md's index line for a record often names its files when the record itself doesn't.
+  for (const line of indexLines) {
     const m = line.match(/\]\(docs\/decisions\/(\d{4}-[^)]+)\)/);
     if (m && (line.includes(short) || line.includes('`' + stem + '`')) && !hits.includes(m[1])) hits.push(m[1]);
   }

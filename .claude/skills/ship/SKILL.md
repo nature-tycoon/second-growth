@@ -11,7 +11,7 @@ description: Finish a task in Second Growth - run the right checks, commit only 
 2. If the branch is `main`, create a branch first: `node tools/branch-doctor.mjs start <short-topic>` (cut from origin/main; local main is often stale).
 3. Run the checks for what you touched: `node tools/impact.mjs --run` runs the headless checks that cover the branch's changes and names the records and skills that apply (hand long runs to the `checker` subagent), plus `node tools/calibrate.mjs <map> 15 3` (see /balance) for ecology changes, `play-profile` (see /perf) for anything that could cost frame time. Report failures as failures; don't commit over a failing check without saying so.
 4. Stage only your hunks: `git add <file>` when the whole file is yours, otherwise `git add -p`, or build the staged blob from HEAD plus your change. Check with `git diff --cached`.
-5. If you learned something durable (a decision, a gotcha, a workflow), put it in `docs/decisions/` or AGENTS.md in the same commit. A new decision gets the next unused number (`ls docs/decisions`) and one line in AGENTS.md.
+5. If you learned something durable (a decision, a gotcha, a workflow), put it in `docs/decisions/` or AGENTS.md in the same commit. A new decision gets the next unused number (`ls docs/decisions`) and one line in DECISIONS.md.
 6. Commit message: a plain-language summary of what a player would notice, then the why and how in the body. End with the Co-Authored-By line.
 7. Don't push.
 

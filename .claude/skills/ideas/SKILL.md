@@ -9,7 +9,7 @@ Cole's ideas are rough. Your job: sort them, sanity-check them against nature, a
 
 ## 1. Sort (this session, cheap)
 
-1. Read only the AGENTS.md decision index (already in context) and [0001](../../../docs/decisions/0001-nature-driven-wildlife.md). Don't read code or other decision records here; the worker sessions do that.
+1. Read only the decision index in DECISIONS.md and [0001](../../../docs/decisions/0001-nature-driven-wildlife.md). Don't read code or other decision records here; the worker sessions do that.
 2. Split each idea into single changes. "Wolves hunt in packs and howl at night" is two.
 3. Group by subsystem, using the index's areas: wildlife behavior (`sim/`), ecology balance (`data/`, `sim/`), plants and terrain, fire and weather, animal and close-up drawing (`render3d/`), sound, UI and menus, website, performance. Merge duplicates. Drop nothing silently.
 4. Nature check each change. The rule is what real ecosystems do (0001): if an idea contradicts real behavior or ecology, say so in one line and propose the realistic version that gets Cole what he's after. Also propose a simpler or sturdier route where one exists (AGENTS.md principles). Mark which ideas you changed and why.
