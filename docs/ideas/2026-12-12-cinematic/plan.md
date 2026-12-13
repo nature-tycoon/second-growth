@@ -4,7 +4,7 @@ Cole, 12 December 2026 — “I want the game to be truly beautiful to watch” 
 
 ## Revised scope · 13 December
 
-**Pause for Cole’s [lighting review](s5.md) after S5.** Cole wants the best visible return within both the frame budget and the time available for development. This section supersedes the original automatic sequence and speculative controls below. Keep the original briefs for reference. Do not start another long batch.
+**Cole accepted the lighting pass and requested the two remaining shortlist sessions.** Cole wants the best visible return within both the frame budget and the time available for development. This section supersedes the original automatic sequence and speculative controls below. Keep the original briefs for reference. Do not start another long batch.
 
 | Rank | Next candidate | Smallest useful change | Cost and reason to stop |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Cole, 12 December 2026 — “I want the game to be truly beautiful to watch” 
 | 2 | [S22 Watch composition](briefs/s22.md) | Score existing wide-shot candidates for water and woodland edges only at shot selection. Let quiet views settle. Preserve lock, Next and free camera. | No added rendering pass. Compare a minute of Watch with the same seed, including dense views. Reject extra camera churn, obstructed views or slow frames. |
 | 3 | [S6a wetland stems](briefs/s6a.md) | Fix floating heads in the close pond study by joining stalk and head in one existing batch. Independent of S6. | Local visual defect, smaller reach. No extra draw or per-frame plant scan. Compare wind on and off, PNW and Sussex. |
 
-S5 was compared with S4 in isolation. Keep S22 and S6a as optional follow-ups. The other art experiments are parked, including meadow and canopy density, effects in the air, reflections, animal shader variants and portrait blur. New controls should appear only for working effects. S25 and S26 are one shared verification checkpoint for the selected changes before shipping.
+S5 was compared with S4 in isolation. Continue with [S22](s22.md) and S6a only. The other art experiments are parked, including meadow and canopy density, effects in the air, reflections, animal shader variants and portrait blur. New controls should appear only for working effects. S25 and S26 are one shared verification checkpoint for the selected changes before shipping.
 
 Use one focused session per selected fix. Reuse S1 captures, one isolated browser, and a focused regression test. Run the relevant fixed profile before and after. Reserve broad map sweeps, repeated hardware comparisons and full release checks for the combined result or a specific regression. Keep a change only if a matched picture or moving shot clearly improves, existing modes are unaffected and timing holds. Treat repeatable regressions above 5% median or 10% p95 as a stop for investigation. A 60 fps cap can conceal cost, so compare synced draws too. The M5 results below cannot predict weaker graphics chips.
 
@@ -96,7 +96,7 @@ Use the revised shortlist above. Remaining unchecked rows are reference briefs o
 | [ ] | [S19 · Eye-level seasonal air](briefs/s19.md) | 2, 10 | M |
 | [ ] | [S20 · Rain, dew and winter detail](briefs/s20.md) | 19 | M |
 | [ ] | [S21 · Dust and waterside life](briefs/s21.md) | 19 | M |
-| [ ] | [S22 · Landscape direction](briefs/s22.md) | 2 | M |
+| [x] | [S22 · Landscape direction](briefs/s22.md) | 2 | M |
 | [ ] | [S23 · Wildlife cinematography](briefs/s23.md) | 22 | L |
 | [ ] | [S24 · Portrait focus](briefs/s24.md) | 23 | L |
 | [ ] | [S25 · Map and lifecycle polish](briefs/s25.md) | 3–24 | L |

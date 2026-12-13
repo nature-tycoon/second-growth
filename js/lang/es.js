@@ -284,6 +284,8 @@ addStrings({
   'Using Sharp for smoother play.': 'Se usa la opción Nítida para que el juego siga fluido.',
   'Cinematic effects could not load. Using Sharp.': 'Los efectos de cine no se pudieron cargar. Se usa la opción Nítida.',
   'Using Sharp after a graphics interruption.': 'Se usa la opción Nítida tras una interrupción de los gráficos.',
+  'Scenic views in Watch': 'Paisajes en el modo Mirar',
+  'Pause over shorelines and clearings when Shuffle is on.': 'La cámara se detiene en orillas y claros cuando el orden aleatorio está activo.',
   'Soft shadows and ground detail': 'Sombras suaves y detalle del suelo',
   'Softer edges and shade under animals, plants and rocks.': 'Bordes más suaves y sombra bajo los animales, las plantas y las rocas.',
   Resolution: 'Resolución', 'Lower it if the game feels slow.': 'Bajala si el juego va lento.', Sharp: 'Nítida', Balanced: 'Media',

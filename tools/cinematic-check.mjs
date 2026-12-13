@@ -128,3 +128,45 @@ assert.ok(gl.autoClear && gl.shadowMap.needsUpdate && mat.colorWrite && mat.dept
 assert.equal(cam.layers.mask,1); assert.equal(light.layers.isEnabled(LOOK_LAYER),false);
 assert.ok(!pool.lookGhost.mesh.visible && !mat.transparent);
 console.log('PASS Cinematic shadow radius, draw windows, pauses, manual choices, lazy load, failure and lens recovery');
+
+// Scheduled landscapes stay bounded and give way to the ordinary director.
+{
+  globalThis.window = { addEventListener() {} };
+  const { Watch } = await import('../js/ui/watch.js');
+  const { Cinematic } = await import('../js/render3d/cinematic.js');
+  const { T } = await import('../js/config.js');
+  const w = { w: 40, h: 40, tree: new Uint8Array(1600), shrub: new Uint8Array(1600), terrain: new Uint8Array(1600) };
+  const score = Cinematic.prototype.landscapeScore;
+  assert.equal(score(w, 20, 20), 0);
+  w.tree.fill(1);
+  assert.equal(score(w, 20, 20), 0);
+  for (let y = 0; y < 40; y++) for (let x = 20; x < 40; x++) {
+    w.tree[y * 40 + x] = 0;
+    w.terrain[y * 40 + x] = T.POND;
+  }
+  assert.ok(score(w, 20, 20) >= 21);
+  let samples = 0, centre;
+  const cinematic = { groups: { camera: true }, landscapeScore(...args) { samples++; return score(...args); } };
+  const watch = new Watch({ world: w }, { cinematic, setEyeLevel() {}, flyTo(x) { centre = x; } }, { quietNow: () => false });
+  watch.caption = () => {};
+  const random = Math.random;
+  try {
+    let n = 0;
+    Math.random = () => n++ < 2 ? 0 : .5;
+    watch.wideShot(true);
+    assert.equal(samples, 12);
+    assert.ok(centre >= 20 && centre <= 27);
+    assert.equal(n, 4); // two coordinates, zoom and turn
+    assert.equal(watch.shot.len, 15);
+    assert.equal(watch.shot.drift, 0);
+    watch.wideShot(false);
+    assert.equal(watch.shot.len, 11);
+    watch.ui.opening = { running: true };
+    watch.wideShot(true);
+    watch.ui.opening.running = false;
+    cinematic.groups.camera = false;
+    watch.wideShot(true);
+    assert.equal(samples, 12);
+  } finally { Math.random = random; }
+  console.log('PASS Watch landscape sampling, dwell, fallback, opening and opt-out');
+}

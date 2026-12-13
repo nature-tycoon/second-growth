@@ -1510,6 +1510,7 @@ export class UI {
           <p class="small" role="status"></p>
           <button class="btn secondary" type="button" hidden>Retry Cinematic</button>
           ${toggle('cinematicAtmosphere', 'Soft shadows and ground detail', 'Softer edges and shade under animals, plants and rocks.')}
+          ${toggle('cinematicCamera', 'Scenic views in Watch', 'Pause over shorelines and clearings when Shuffle is on.')}
         </div>
         ${toggle('shadows', 'Shadows', 'Trees and buildings cast soft shadows.')}
         ${toggle('weather', 'Rain and snow', 'Falling rain and snow over the view.')}

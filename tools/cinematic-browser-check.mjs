@@ -25,6 +25,9 @@ try {
       await set('cinematic');
       check(r.cinematic?.full && !panel.hidden && r.frameCap().target_fps===30,'manual choice');
       check(JSON.parse(localStorage.getItem('second-growth-settings')).qualityChosen,'saved');
+      const scenic=$("[data-s=cinematicCamera]");
+      scenic.click();check(!r.cinematic.groups.camera,"landscapes off");
+      scenic.click();check(r.cinematic.groups.camera,"landscapes on");
       const atmosphere=$('[data-s=cinematicAtmosphere]');
       atmosphere.click();check(!r.cinematic.groups.atmosphere,'atmosphere off');
       r.draw(game,ui.state,0);

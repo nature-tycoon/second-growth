@@ -1,6 +1,6 @@
 // Loaded only for a manual selection. Keep every effect's resources on this
 // instance, and build against the current world in prepare, never on import.
-import { clamp } from '../config.js';
+import { clamp, isWater } from '../config.js';
 import { sky } from './atmosphere.js';
 import { GroundContacts } from './cinematic-contact.js';
 
@@ -32,6 +32,22 @@ export class Cinematic {
     this.full = full;
     this.groups = groups;
     return true;
+  }
+
+  // Once per candidate, sample a 16-tile square. Prefer a bank or clearing
+  // over solid canopy, especially if there's room to see into the centre.
+  landscapeScore(w, x, y) {
+    let woods = 0, water = 0, count = 0;
+    for (let v = y - 8; v <= y + 8; v += 4) for (let u = x - 8; u <= x + 8; u += 4) {
+      if (u < 0 || v < 0 || u >= w.w || v >= w.h) continue;
+      const i = v * w.w + u;
+      if (isWater(w.terrain[i])) water++;
+      if (w.tree[i] || w.shrub[i]) woods++;
+      count++;
+    }
+    const edge = Math.min(woods, count - woods);
+    const bank = Math.min(water, count - water, 5);
+    return edge + bank * 2 + (woods && !w.tree[y * w.w + x] ? 2 : 0);
   }
 
   // Adjust only this frame's fresh targets, before the usual weather easing.
