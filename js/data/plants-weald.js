@@ -73,7 +73,7 @@ export default function buildWealdPlants(def, mix, get) {
     desc: 'Frothy cream flowers that scent the riverbanks in high summer.' });
   def({ key: 'iris', name: 'Yellow flag iris', sci: 'Iris pseudacorus', layer: 0, moist: [0.8, 1], light: [0.45, 1], wetOK: true, aquatic: true,
     grow: 0.018, spread: 0.022, radius: 2, life: 25, graze: 0.05, cost: 5,
-    look: { type: 'cattail', leaf: '#5a8a3e', head: '#e8c020' },
+    look: { type: 'cattail', leaf: '#5a8a3e', head: '#e8c020', flowerHead: 'petals' },
     desc: 'Big yellow flowers at the water\'s edge in June. Its roots clean the water.' });
   def({ key: 'reed', name: 'Common reed', sci: 'Phragmites australis', layer: 0, moist: [0.85, 1], light: [0.5, 1], aquatic: true, clonal: true,
     grow: 0.026, spread: 0.03, radius: 3, life: 30, graze: 0.3, cost: 4,
