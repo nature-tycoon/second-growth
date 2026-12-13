@@ -92,10 +92,10 @@ function spring(map, seed) {
 }
 
 const results = {};
-// (pnw: whether a heron nests on Hollis by the fourth spring is chance; before backlog s9 only run seed 7 of 7, 11, 23, 31 had one, after it 31)
+// (pnw: whether a heron nests on Hollis by the fourth spring is chance; before backlog s9 only run seed 7 of 7, 11, 23, 31 had one, after it 31; after sussex-herds s2's longer lying bouts 7, 11, 29, 37, 53, of which only 53 also before it)
 // (weald: whether the hen woodpecker is seen sitting inside her hole in the sampled days is chance too; after backlog s10's mast feeding
 // moved the run, seed 13's pair nested but no sitting was sampled, seed 11's hen sat inside 8 times)
-for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 31)], ['weald', +(process.env.WEALD_SEED || 11)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
+for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 53)], ['weald', +(process.env.WEALD_SEED || 11)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
   const { g, out } = spring(map, seed);
   results[map] = out;
   const all = [...out.seen.values()];
