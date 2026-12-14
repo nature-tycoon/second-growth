@@ -23,6 +23,9 @@ import { DAYS_PER_YEAR, money } from '../config.js';
 import { track } from '../analytics.js';
 
 export const LAPSE_YEARS = 10;
+// Local review only. The opening still schedules the same shot at the same time.
+const INVITE = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  && new URLSearchParams(location.search).get('lapse') === 'ask';
 const LAPSE_SPEED = 3;          // the speed shown meanwhile (the drawing paces its redraws by it); the days come from the lapse clock
 const RATE = 60;                // game days a real second at most: ten years in about 20 s
 const MAX_MS = 45e3;            // a slow machine that can't keep up stops by then, and the line says how many years it was
@@ -37,7 +40,11 @@ export class Timelapse {
     this.ui = ui; this.game = ui.game;
     this.on = false; this.planted = new Set(); this.autoAt = 0;
     this.game.on('tool', stroke => this.onTool(stroke));
-    this.game.on('reset', () => { if (this.on) this.stop('input', false); this.planted.clear(); this.autoAt = 0; });
+    this.game.on('reset', () => {
+      if (this.on) this.stop('input', false);
+      this.invite?.remove(); this.invite = null;
+      this.planted.clear(); this.autoAt = 0;
+    });
     // (a button or finger down: a stroke may be under way, and the time-lapse waits for it to end)
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(t, e => { this.held = t === 'pointerdown' && !this.on; }, { capture: true, passive: true });
     this.input = e => {
@@ -48,10 +55,34 @@ export class Timelapse {
     };
   }
 
-  // Running, or about to start on its own: the Story offer waits (ui.maybeOfferStory).
-  get busy() { return this.on || !!this.autoAt; }
+  // Keep the Story offer clear of this prompt too, until dismissed or timed out.
+  get busy() { return this.on || !!this.autoAt || !!this.invite?.isConnected; }
 
-  // A first visit's planting: the time-lapse follows on its own (the opening sets autoAt itself after
+  canStart() {
+    const ui = this.ui;
+    return !ui.modalOpen && !ui.moment && !ui.watch.on && !ui.photo && !ui.opening.running && !this.held;
+  }
+
+  offer() {
+    this.autoAt = 0;
+    this.game.flags.lapseOffered = true;
+    const invite = this.invite = this.ui.toast({
+      text: 'See how your planting grows?', kind: 'tip', date: this.game.dateString(), sticky: true, life: 15000,
+      action: { label: `Watch ${LAPSE_YEARS} years`, run: () => {
+        if (this.invite === invite && !this.on && this.canStart()) this.start('auto');
+      } },
+    });
+    if (!invite) return; // Notifications hidden. The menu still works.
+    // Use the toast's own dismiss action and touch sizing for the second choice.
+    const keep = invite.querySelector('.notice-close');
+    keep.className = 'btn secondary toast-act';
+    keep.style.marginLeft = '0';
+    keep.removeAttribute('aria-label');
+    keep.removeAttribute('title');
+    keep.textContent = 'Keep playing';
+  }
+
+  // A first visit's planting: the time-lapse or invitation follows (the opening sets autoAt itself after
   // its last step; on a map without those steps, after the first planting). Once per farm.
   onTool(stroke) {
     if (stroke.tool.cat !== 'plants' || !stroke.count || this.game.visiting) return;
@@ -61,6 +92,7 @@ export class Timelapse {
 
   start(from = 'menu') {
     if (this.on) return;
+    this.invite?.remove();
     const g = this.game, ui = this.ui;
     this.autoAt = 0;
     if (ui.modalOpen) ui.closeModal();
@@ -124,7 +156,10 @@ export class Timelapse {
   frame() {
     const g = this.game, ui = this.ui, now = performance.now();
     if (!this.on) {
-      if (this.autoAt && now >= this.autoAt && !ui.modalOpen && !ui.moment && !ui.watch.on && !ui.photo && !ui.opening.running && !this.held) this.start('auto'); // (not in the middle of a stroke)
+      if (this.autoAt && now >= this.autoAt && this.canStart()) {
+        if (INVITE) this.offer();
+        else this.start('auto');
+      }
       return;
     }
     if (!ui.watch.on) { this.stop('input'); return; } // (left some other way)
