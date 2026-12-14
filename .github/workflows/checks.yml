@@ -17,10 +17,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  headless:
+  # (one check at a time the suite grew to 21 minutes, over 30 on a slow runner (PR 153); 4 at once on
+  # one runner made each check ~3x slower (PR 155). So it runs as four parts on their own runners, split
+  # by each check's CI time in check-release.mjs: about 6 minutes each)
+  headless-part:
     runs-on: ubuntu-latest
-    # (one check at a time it grew to 21 minutes, over 30 on a slow runner (PR 153); check-release
-    # now runs 4 at once, the self-timing checks alone after)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: headless part (${{ matrix.shard }}/4)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -28,13 +34,22 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - run: node tools/check-release.mjs --headless
+      - run: node tools/check-release.mjs --headless --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: headless-checks
+          name: headless-checks-${{ matrix.shard }}
           path: tools/release-output/
           retention-days: 14
+  # The check main's protection requires. It runs whatever the parts did and fails unless all passed:
+  # a job skipped because a part failed would count as passed.
+  headless:
+    needs: headless-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.headless-part.result }}" = success
   browser:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
