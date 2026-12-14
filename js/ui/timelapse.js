@@ -1,7 +1,7 @@
 // "Watch 10 years": a time-lapse of the player's own planting (docs/ideas/2026-11-21-first-minutes/
 // s4.md, timelapse-2.md).
 //
-// It plays on its own once per first visit, a few seconds after the opening's guided planting
+// Players can choose it on their first visit, a few seconds after the opening's guided planting
 // (ui/opening.js: blackberry out, trees along the creek, a meadow sown; or after the first planting
 // on a map without those steps), and from the menu for anyone, any time. Ten game years go by in
 // about 20 real seconds: the game's own time-lapse clock (Game.startLapse) steps whole days between
@@ -15,7 +15,7 @@
 // per farm: the tree guards are offered there, while the rest can still be saved: sim/tree-guard.js).
 //
 // The ecology is unchanged: each day is the same day a headless run steps (Game.lapseDay).
-// timelapse_started { map, from: 'auto'|'menu', first_visit, year },
+// timelapse_started { map, from: 'invitation'|'menu', first_visit, year },
 // timelapse_watched { map, seconds, years, ended: 'done'|'input'|'money'|'fire'|'guards'|'time', from, fps, days_per_s }.
 
 import { MOMENT_HOLD_MS } from '../sim/moments.js';
@@ -37,7 +37,11 @@ export class Timelapse {
     this.ui = ui; this.game = ui.game;
     this.on = false; this.planted = new Set(); this.autoAt = 0;
     this.game.on('tool', stroke => this.onTool(stroke));
-    this.game.on('reset', () => { if (this.on) this.stop('input', false); this.planted.clear(); this.autoAt = 0; });
+    this.game.on('reset', () => {
+      if (this.on) this.stop('input', false);
+      this.invite?.remove(); this.invite = null;
+      this.planted.clear(); this.autoAt = 0;
+    });
     // (a button or finger down: a stroke may be under way, and the time-lapse waits for it to end)
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(t, e => { this.held = t === 'pointerdown' && !this.on; }, { capture: true, passive: true });
     this.input = e => {
@@ -48,10 +52,34 @@ export class Timelapse {
     };
   }
 
-  // Running, or about to start on its own: the Story offer waits (ui.maybeOfferStory).
-  get busy() { return this.on || !!this.autoAt; }
+  // Keep the Story offer clear of this prompt too, until dismissed or timed out.
+  get busy() { return this.on || !!this.autoAt || !!this.invite?.isConnected; }
 
-  // A first visit's planting: the time-lapse follows on its own (the opening sets autoAt itself after
+  canStart() {
+    const ui = this.ui;
+    return !ui.modalOpen && !ui.moment && !ui.watch.on && !ui.photo && !ui.opening.running && !this.held;
+  }
+
+  offer() {
+    this.autoAt = 0;
+    this.game.flags.lapseOffered = true;
+    const invite = this.invite = this.ui.toast({
+      text: 'See how your planting grows?', kind: 'tip', date: this.game.dateString(), sticky: true, life: 15000,
+      action: { label: `Watch ${LAPSE_YEARS} years`, run: () => {
+        if (this.invite === invite && !this.on && this.canStart()) this.start('invitation');
+      } },
+    });
+    if (!invite) return; // Notifications hidden. The menu still works.
+    // Use the toast's own dismiss action and touch sizing for the second choice.
+    const keep = invite.querySelector('.notice-close');
+    keep.className = 'btn secondary toast-act';
+    keep.style.marginLeft = '0';
+    keep.removeAttribute('aria-label');
+    keep.removeAttribute('title');
+    keep.textContent = 'Keep playing';
+  }
+
+  // A first visit's planting: the invitation follows (the opening sets autoAt itself after
   // its last step; on a map without those steps, after the first planting). Once per farm.
   onTool(stroke) {
     if (stroke.tool.cat !== 'plants' || !stroke.count || this.game.visiting) return;
@@ -61,11 +89,11 @@ export class Timelapse {
 
   start(from = 'menu') {
     if (this.on) return;
+    this.invite?.remove();
     const g = this.game, ui = this.ui;
     this.autoAt = 0;
     if (ui.modalOpen) ui.closeModal();
     if (ui.moment) return;
-    if (from === 'auto') g.flags.lapseOffered = true; // (once per farm)
     this.on = true; this.from = from; this.ending = null;
     this.t0 = performance.now(); this.armedAt = this.t0 + 600; this.day0 = g.day; this.money0 = g.money;
     this.frames = 0; this.slow = 0; this.lastFrame = this.t0;
@@ -73,7 +101,7 @@ export class Timelapse {
     this.before = this.snapshot();
     this.fireCheckAt = 0; this.guardsOffered = !!g.flags.guardOffered;
     // (after the guided planting, where its steps were shown: the cleared banks, the young trees, the meadow beside them)
-    ui.watch.start({ lapse: { tiles: [...this.planted], at: from === 'auto' ? ui.opening.site : null }, from: 'timelapse' });
+    ui.watch.start({ lapse: { tiles: [...this.planted], at: from === 'invitation' ? ui.opening.site : null }, from: 'timelapse' });
     ui.setSpeed(LAPSE_SPEED);
     g.startLapse(RATE);
     ui.renderer.actors.hidden = true;
@@ -124,7 +152,9 @@ export class Timelapse {
   frame() {
     const g = this.game, ui = this.ui, now = performance.now();
     if (!this.on) {
-      if (this.autoAt && now >= this.autoAt && !ui.modalOpen && !ui.moment && !ui.watch.on && !ui.photo && !ui.opening.running && !this.held) this.start('auto'); // (not in the middle of a stroke)
+      if (this.autoAt && now >= this.autoAt && this.canStart()) {
+        this.offer();
+      }
       return;
     }
     if (!ui.watch.on) { this.stop('input'); return; } // (left some other way)
