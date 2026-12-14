@@ -171,7 +171,7 @@ export class SessionAnalytics {
     for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, touch, { passive: true, capture: true });
     const doing = () => ({ speed: g.speed, ...this.getUiState(), goals_done: Object.keys(g.goalsDone).length, ...this.exitDetails() });
     setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || loadState.waitingForPlay) return;
       this.watchFirstAnimal();
       const idle = (performance.now() - S.lastInput) / 1000;
       // active time: the tab is visible and the player has touched something in the last two minutes
@@ -179,7 +179,8 @@ export class SessionAnalytics {
         if (g.speed === 0) T.paused_s++; else if (g.speed >= 3) T.fast_s++;
         S.active++;
         // (the funnel's play-time steps: 1, 3, 10 and 30 active minutes, map and how it ran)
-        if (MILESTONE_MINUTES.includes(S.active / 60)) track('play_milestone', { minutes: S.active / 60, map: g.map, tools_session: T.tools, rewards_session: T.rewards, ...snapshot(), ...this.where() });
+        if (MILESTONE_MINUTES.includes(S.active / 60)) track('play_milestone', {
+          ...(loadState.introGroup ? { intro_group: loadState.introGroup } : {}), minutes: S.active / 60, map: g.map, tools_session: T.tools, rewards_session: T.rewards, ...snapshot(), ...this.where() });
         if (S.active % 300 === 0) track('play_heartbeat', { active_minutes: S.active / 60, ...snapshot() });
         // how smoothly it's running: early (many phone sessions are short; 10 s is the opening view), then every five minutes
         if (S.active === 10 || S.active === 30 || S.active === 120 || S.active % 300 === 0) track('perf_sample', { active_minutes: +(S.active / 60).toFixed(1), ...this.renderer.perfSample?.(), ...this.latency?.sample(), ...this.longFrames?.sample() });

@@ -1,7 +1,7 @@
 // The first-visit intro film (docs/ideas/2026-11-21-first-minutes/s9.md; the film is session 8's,
 // assets/intro/intro-film.*, filmed from the game: tools/film-intro.mjs).
 //
-// On a first visit to the PNW farm it plays over the loading screen while the game loads underneath.
+// On half of eligible first visits to the PNW farm it plays over the loading screen while the game loads underneath.
 // Its last frame is the live first view (intro-film.json, held by tools/intro-film-check.mjs), so when
 // it ends, and the game is ready, it fades straight into the farm. If the game is ready first, the
 // game waits for the film; if the film hasn't started (slow network, no codec, an error) by the time
@@ -18,7 +18,7 @@
 // main.js intro_not_offered { reason } for a first visit that never gets the film (introBlocked).
 // taps: stray taps on the film that only pulsed the Skip button.
 
-import { track } from '../analytics.js';
+import { track, loadState } from '../analytics.js';
 import { music } from '../audio/music.js';
 
 export const INTRO_SEEN = 'second-growth-intro-seen';
@@ -70,6 +70,19 @@ export function introBlocked(map) {
   try { return localStorage.getItem(INTRO_SEEN) ? 'seen' : ''; } catch { return 'no_storage'; } // (no storage: it would play on every visit)
 }
 
+// Only after introBlocked and the WebGL check. Both arms spend the one automatic
+// showing, even if the tab closes during loading. Keep forced previews out of the test.
+export function firstIntro(map) {
+  if (new URLSearchParams(location.search).get('intro') === '1') return 'film';
+  const group = crypto.getRandomValues(new Uint8Array(1))[0] < 128 ? 'film' : 'direct';
+  try {
+    localStorage.setItem(INTRO_SEEN, group === 'film' ? '1' : 'direct');
+  } catch { return null; } // readable but unwritable storage cannot hold an assignment
+  loadState.introGroup = group; // this page only, for play_milestone
+  track('intro_assigned', { experiment: 'intro_v1', group, map });
+  return group;
+}
+
 // Which copy of the film: the 1080p only where it would show (drawn at least 600 CSS pixels and 900
 // device pixels tall: a laptop or desktop, not a phone) and the connection can afford it (no Save-Data,
 // 4G or unknown); the 720p otherwise. The film is drawn 'cover' in landscape and 'contain' upright
@@ -94,7 +107,7 @@ export class IntroFilm {
     // (settles once the film is playing or has gone: main.js keeps the loading screen up until then)
     this.decided = new Promise(resolve => { this.decide = resolve; });
     music.hold?.(true);
-    try { localStorage.setItem(INTRO_SEEN, '1'); } catch { /* storage unavailable */ }
+    try { if (!localStorage.getItem(INTRO_SEEN)) localStorage.setItem(INTRO_SEEN, '1'); } catch { /* storage unavailable */ }
     this.build();
     this.whenBuffered();
   }

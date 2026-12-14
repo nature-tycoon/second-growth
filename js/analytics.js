@@ -142,7 +142,7 @@ export function trackExit(event, props = {}) {
 
 // ---- Loading state, shared with main.js (which sets it) and the session code (which reads it): while
 // the game is still loading, leaving is `loading_left`, not `game_left`.
-export const loadState = { stage: 'Starting', loaded: false, firstVisit: false };
+export const loadState = { stage: 'Starting', loaded: false, firstVisit: false, waitingForPlay: false, introGroup: null };
 let loadingLeftSent = false;
 // Sent once, from main.js's own listeners (visibilitychange hidden is the one that reliably runs when a
 // tab is closed; pagehide often doesn't).

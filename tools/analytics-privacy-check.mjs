@@ -30,6 +30,24 @@ async function fixture({ enabled = false, navigator = {}, windowFlags = {}, host
 {
   const { api, scripts, feedback, mail } = await fixture();
   assert.equal(api.initAnalytics(), false);
+  const { firstIntro, introBlocked, INTRO_SEEN } = await import('../js/ui/intro.js');
+  const analytics = await import('../js/analytics.js');
+  assert.equal(analytics.initAnalytics(), false);
+  assert.equal(introBlocked('pnw'), '');
+  const group = firstIntro('pnw');
+  assert.ok(['film', 'direct'].includes(group));
+  assert.equal(stored.get(INTRO_SEEN), group === 'film' ? '1' : 'direct');
+  assert.equal(introBlocked('pnw'), 'seen', 'both paths use the existing once-only marker');
+  assert.equal(window.posthog, undefined, 'assignment respects opt-out');
+  stored.delete(INTRO_SEEN);
+  navigator.connection = { saveData: true };
+  assert.equal(introBlocked('pnw'), 'save_data');
+  delete navigator.connection;
+  assert.equal(introBlocked('reef'), 'map');
+  const write = localStorage.setItem;
+  localStorage.setItem = () => { throw new Error('quota'); };
+  try { assert.equal(firstIntro('pnw'), null, 'unwritable storage bypasses the test'); }
+  finally { localStorage.setItem = write; }
   api.track('disabled'); api.trackExit('disabled'); api.setContext({ map: 'pnw' });
   assert.equal(api.analyticsReady(), false);
   assert.equal(scripts.length, 0, 'Cold opt-out never inserts the SDK');

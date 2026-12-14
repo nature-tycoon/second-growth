@@ -23,6 +23,7 @@ try {
   await b.navigate('/?ph&tester=tester');
   await b.waitFor('!!window.secondGrowth && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))', 'Game boot');
   b.assertHealthy();
+  assert.equal(await b.evaluate("events.some(e=>e.event==='intro_assigned')"), false, 'pending map starts are outside the intro test');
   // the tester tag, loading_left and first_animal_seen
   const tag = await b.evaluate(`(async()=>{
     const {game:g,renderer:R,ui}=window.secondGrowth, A=await import('/js/analytics.js');

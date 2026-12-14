@@ -50,6 +50,30 @@ Can't, or only roughly:
   only "why".
 - A crash with no next visit, and a crash in a private window (no storage).
 
+## First-visit intro test
+
+`intro_assigned { experiment: 'intro_v1', group: 'film' | 'direct', map: 'pnw' }` fires before
+film requests, landscape creation and `game_start`, after saves, eligibility and WebGL checks.
+One random byte splits eligible browsers evenly. Both groups consume the automatic showing
+(`second-growth-intro-seen` stores `1` or `direct`). Saved farms, shared visits, map switches,
+other maps, prior showings, Save-Data, unavailable storage, automation and forced previews
+(`?intro=0` or `?intro=1`) stay outside the test. Menu replay never assigns.
+The direct group gets the usual late-afternoon opening. This compares both complete openings.
+
+1. Exclude testers. Take each person's earliest `intro_v1` assignment and group them by that
+   event's `group`. Keep **everyone assigned** in each denominator, including people with no
+   further events, skips, failures and people who never start. Use a left join on person ID
+   with time and outcome filters inside the join or conditional counts. Check the split and
+   report counts alongside percentages. Opt-outs and events lost before delivery are invisible.
+2. For each of 3 and 10 minutes, count distinct assigned people reaching `play_milestone`
+   with the matching `minutes` and `intro_group` on the assignment page (same `$window_id`,
+   after assignment, within 24 hours). Only that page tags milestones. Active time excludes
+   initial loading and automatic playback. `game_start` can fire underneath the film.
+3. For a return within seven days, count distinct assigned people with a later `game_start`
+   on any map in a different `$session_id` within 168 hours of assignment. Include returns
+   after an abandoned first load. Use cohorts aged at least seven days for all three rates.
+   Compare direct minus film in percentage points. Lost browser identity can hide returns.
+
 ## Adding an event
 
 Name it `noun_verb` or `thing_reached`, add its properties here, never send free text a player
