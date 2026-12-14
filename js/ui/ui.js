@@ -40,6 +40,7 @@ import { SaveControls } from './save-controls.js';
 import { SessionAnalytics } from './session-analytics.js';
 import { Cinematics } from './cinematics.js';
 import { Watch } from './watch.js';
+import { creekNote } from './creek-question.js';
 import { Opening } from './opening.js';
 import { IntroFilm } from './intro.js';
 import { Timelapse } from './timelapse.js';
@@ -870,6 +871,8 @@ export class UI {
     const bar = (v, col = 'var(--moss)') => `<div class="bar"><i style="width:${pct(clamp(v, 0, 1))};background:${col}"></i></div>`;
     let html = `<button class="close">×</button><h3><span class="chip" style="background:${hi.color}"></span>${hi.name}</h3>
       <div class="small">Tile ${x}, ${y} · ${this.game.catalog.terrainNames[t]}</div>`;
+    const creek = this.opening?.creek;
+    if (creek?.site === i && g.mode === 'free') html += `<p class="q-tip">${creekNote(g, creek)}</p>`;
     const sk = w.struct[i];
     if (sk >= 0) {
       const s = w.structures[sk], d = this.game.catalog.structures[s.type];
@@ -1922,7 +1925,10 @@ export class UI {
   // it's showing.
   renderGoalTracker(q, force, now) {
     const g = this.game, goals = g.catalog.goals, done = k => !!g.goalsDone[k];
-    if (g.mode !== 'free' || g.visiting || !goals.length || !done(goals[0].key) || this.opening?.running || this.timelapse?.busy) return false;
+    if (g.mode !== 'free' || g.visiting || !goals.length || this.opening?.running || this.timelapse?.busy) return false;
+    const creek = this.opening?.creek;
+    const showGoals = done(goals[0].key);
+    if (!showGoals && !creek) return false;
     const chain = g.catalog.definition.goalChain, steps = chain?.steps.map(k => goals.find(x => x.key === k)).filter(Boolean) || [];
     const next = steps.find(x => !done(x.key)), near = goals.find(x => !done(x.key) && !x.chain);
     const head = next || near;
@@ -1940,11 +1946,30 @@ export class UI {
     if (spot) this.goalSpotKey = head.key;
     const label = next ? chain.title : 'Next goal';
     const count = next ? `${steps.filter(x => done(x.key)).length}/${steps.length}` : `${goals.filter(x => done(x.key)).length}/${goals.length}`;
-    const html = `<button class="q-head" title="${this.questOpen ? 'Hide goal' : 'Show goal'}"><span class="q-ch">${label}</span><b>${head.name}</b><span class="q-n">${count}</span><span class="q-caret">${this.questOpen ? '▴' : '▾'}</span></button>` +
-      (this.questOpen ? `<div class="q-body">${body}<button class="q-more">All goals</button></div>`
+    // Let the spotlight finish. After a look (or half a minute), keep
+    // the shortcut inside the folded tracker for another visit.
+    let check = '';
+    if (creek && !spot) {
+      creek.until ??= now + 30000;
+      if (this.questOpen || now < creek.until) check = '<button class="btn" data-creek>Check fish passage</button>';
+    }
+    if (!showGoals && !check) return false;
+    const goalHTML = !showGoals ? '' : `<button class="q-head" title="${this.questOpen ? 'Hide goal' : 'Show goal'}"><span class="q-ch">${label}</span><b>${head.name}</b><span class="q-n">${count}</span><span class="q-caret">${this.questOpen ? '▴' : '▾'}</span></button>` +
+      (this.questOpen ? `<div class="q-body">${check}${body}<button class="q-more">All goals</button></div>`
         : spot ? `<div class="q-body q-spot"><span class="q-desc">${head.desc}</span><small>${head.prog(g)}</small></div>` : '');
+    const html = goalHTML + (check && !(showGoals && this.questOpen) ? `<div class="q-body q-spot">${check}</div>` : '');
     if (!setHTML(q, html)) return true;
-    q.querySelector('.q-head').addEventListener('click', () => {
+    q.querySelector('[data-creek]')?.addEventListener('click', () => {
+      creek.until = 0;
+      this.questOpen = false;
+      this.renderQuest(true);
+      this.openCategory('inspect');
+      this.infoMin = false;
+      this.inspectTile(creek.site);
+      $('#infopanel').scrollTop = 0;
+      this.renderer.flyTo(creek.site % g.world.w + 0.5, Math.floor(creek.site / g.world.w) + 0.5, 1.6, 1.2);
+    });
+    q.querySelector('.q-head')?.addEventListener('click', () => {
       this.questOpen = !this.questOpen;
       if (this.questOpen) track('goal_tracker_opened', { map: g.map, next: head.key });
       this.renderQuest(true);
