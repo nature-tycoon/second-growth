@@ -1,4 +1,4 @@
-// Exercise the local question against real passage and the same restored
+// Exercise the opening question against real passage and the same restored
 // habitat fixture as salmon-bear-check. Fish start in the river and swim.
 import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
@@ -8,14 +8,11 @@ import { creekQuestion, creekNote, observeCoho } from '../js/ui/creek-question.j
 
 const g = new Game();
 g.newGame(1987, 'free', 'standard', 'pnw', 5);
-const w = g.world, wl = g.wildlife, url = new URL('http://localhost/?creek=1');
-for (const link of ['http://localhost/', 'http://localhost/?creek=0', 'https://secondgrowth.earth/?creek=1']) {
-  assert.equal(creekQuestion(g, new URL(link)), null);
-}
+const w = g.world, wl = g.wildlife;
 for (const other of [{ map: 'weald' }, { mode: 'campaign' }, { visiting: true }]) {
-  assert.equal(creekQuestion({ ...g, ...other }, url), null);
+  assert.equal(creekQuestion({ ...g, ...other }), null);
 }
-const q = creekQuestion(g, url), road = w.feature.indexOf(F.CULVERT);
+const q = creekQuestion(g), road = w.feature.indexOf(F.CULVERT);
 assert.equal(q.site, road - w.w);
 assert.match(creekNote(g, q), /cut off/);
 new ToolActions(g).apply('demolish', [road]);

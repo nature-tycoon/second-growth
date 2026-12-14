@@ -8,7 +8,7 @@
 // ~10 s, one button follows one at eye level (session 4), then one click pulls the road culvert,
 // then the guided planting (timelapse-2): blackberry out by one button, then real drags (touch at phone
 // size, the mouse on desktop) along the glowing creek bank and meadow patch until each count is met,
-// with the drag hint after 20 s stuck, and a few seconds later the time-lapse plays on its own: past the top speed on
+// with the drag hint after 20 s stuck, and a few seconds later the player can choose the time-lapse: past the top speed on
 // its own clock, no animals drawn, the camera over the planting, then a newcomer at normal speed and
 // one line (from the menu it ends on any key, or when money runs low: session 4). A hawk and a party
 // of crows are in that first picture (session 5). A player with a saved farm gets the short start menu (session 9). FIRST_MINUTES_SHOTS=<dir> also saves screenshots of the sown strip.
@@ -107,9 +107,8 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     const act = re => `(()=>{ const b=[...document.querySelectorAll('#toasts .toast-act')].find(x=>${re}.test(x.textContent)); b.click(); return true; })()`;
     await b.waitFor(`[...document.querySelectorAll('#toasts .toast-act')].some(x=>/^Pull out the blackberry/.test(x.textContent))`, 'the blackberry prompt after the culvert', 15000);
     const inv = `(()=>{ const g=window.secondGrowth.game, w=g.world, P=g.catalog.plants; let n=0; for(let i=0;i<w.n;i++) if(w.shrub[i]&&P[w.shrub[i]].invasive) n++; return n; })()`;
-    const inv0 = await b.evaluate(inv);
-    await b.evaluate(act('/^Pull out the blackberry/'));
-    const inv1 = await b.evaluate(inv);
+    // Measure the tool in one browser task, before the next game day can reseed the field.
+    const [inv0, inv1] = await b.evaluate(`(()=>{ const before=${inv}; ${act('/^Pull out the blackberry/')}; return [before, ${inv}]; })()`);
     assert.ok(inv0 > 50 && inv1 === 0, `one click pulls every invasive shrub on the farm (${inv0} → ${inv1})`);
     // the trees and the meadow are the player's own strokes (Cole, 2026-11-22): the mix in hand, the
     // ground to plant glowing, a count toward done; real drags here, a finger at phone size, the mouse on desktop
@@ -171,8 +170,10 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     assert.equal(after.tip, false, 'no planting tip: the guided steps were the planting');
     assert.ok(after.money >= 15000, `plenty left after the opening and its planting ($${Math.round(after.money)} of $${Math.round(start.money)})`);
 
-    // the time-lapse plays on its own a few seconds later: past the top speed, panels and animals away, over the planting
-    await b.waitFor(`window.secondGrowth.ui.timelapse.on`, 'the time-lapse starts on its own', 15000);
+    await b.waitFor('window.secondGrowth.ui.timelapse.invite?.isConnected', 'time-lapse invitation', 15000);
+    assert.equal(await b.evaluate('window.secondGrowth.ui.timelapse.on'), false);
+    await b.evaluate('window.secondGrowth.ui.timelapse.invite.querySelector(".toast-act").click()');
+    await b.waitFor(`window.secondGrowth.ui.timelapse.on`, 'the chosen time-lapse starts', 15000);
     const sown = { days: await b.evaluate(`window.sprout`) };
     assert.ok(sown.days != null && sown.days <= 2, `the first goal lands within two game days of sowing (${sown.days})`);
     const lapseDay0 = await b.evaluate(`window.secondGrowth.game.day`);
@@ -189,7 +190,7 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     assert.equal(lapse.bar, 'none', 'no controls: it ends on a click');
     assert.match(lapse.hint, /^Year \d+ of 10/, 'the years so far show');
     assert.ok(Math.abs(lapse.x - lapse.site.x) < 16 && Math.abs(lapse.z - lapse.site.y) < 16, `the camera is over the planting (${lapse.x.toFixed(1)}, ${lapse.z.toFixed(1)})`);
-    assert.equal(lapse.ev?.from, 'auto', 'timelapse_started { from: auto }');
+    assert.equal(lapse.ev?.from, 'invitation', 'timelapse_started { from: invitation }');
     assert.equal(lapse.story, false, 'no Story offer during the time-lapse');
     console.log(`  time-lapse pace: ${((lapse.day - lapseDay0) / 4).toFixed(0)} game days a second`);
     if (shots) await writeFile(`${shots}/lapse-${width}x${height}.png`, Buffer.from((await b.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
@@ -276,6 +277,7 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
       const head={ shown:!q.classList.contains('hidden') && r.width>0, label:q.querySelector('.q-ch')?.textContent, step:q.querySelector('.q-head b')?.textContent,
         inView:r.left>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 };
       q.querySelector('.q-head').click(); await new Promise(r=>setTimeout(r,50));
+      if (!q.querySelector('[data-creek]')) throw Error('Missing fish passage shortcut');
       const rows=[...q.querySelectorAll('.q-goal')].map(x=>x.textContent), more=!!q.querySelector('.q-more'), b2=q.getBoundingClientRect();
       const opened=window.events.some(e=>e.event==='goal_tracker_opened');
       q.querySelector('.q-head').click();
@@ -399,6 +401,6 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     assert.equal(await b.evaluate(`!!document.getElementById('intro')`), false, 'and no intro film');
     assert.equal(back.start, false, 'nothing starts before a returning player chooses');
     b.assertHealthy();
-    console.log(`PASS ${width}x${height}: first visit in Free Play with a tip, guided planting (blackberry out, creek trees and meadow dragged), first goal in ${sown.days} day(s), alarms held (${quiet.held}), refusal says where, followed a deer at eye level, time-lapse on its own (newcomer, line; from the menu ends on a key, on low money), story offered on ${offer.offered.from} and taken in place, returning player gets the start menu`);
+    console.log(`PASS ${width}x${height}: first visit in Free Play with a tip, guided planting (blackberry out, creek trees and meadow dragged), first goal in ${sown.days} day(s), alarms held (${quiet.held}), refusal says where, followed a deer at eye level, time-lapse by choice (newcomer, line; from the menu ends on a key, on low money), story offered on ${offer.offered.from} and taken in place, returning player gets the start menu`);
   } finally { await b.close(); }
 }

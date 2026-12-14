@@ -1,11 +1,9 @@
-// Local first-visit experiment. Remember the cut-off stretch once, before any
+// First visit. Remember the cut-off stretch once, before any
 // strokes. On Hollis the ditch runs south through the road to the river.
 import { F, T, MONTH_NAMES } from '../config.js';
 
-export function creekQuestion(g, url = globalThis.location) {
-  if (!url || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
-      new URLSearchParams(url.search).get('creek') !== '1' ||
-      g.map !== 'pnw' || g.mode !== 'free' || g.visiting) return null;
+export function creekQuestion(g) {
+  if (g.map !== 'pnw' || g.mode !== 'free' || g.visiting) return null;
   const w = g.world, road = w.feature.indexOf(F.CULVERT), site = road - w.w;
   if (w.terrain[site] !== T.CREEK || w.connected[site]) return null;
   const stretch = [];

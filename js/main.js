@@ -191,7 +191,8 @@ async function boot() {
     const notices = new PerfNotices({
       settings, save: saveSettings, track, gpu: renderer.gpuName(), ua: navigator.userAgent, onBattery: () => onBattery,
       notify: (text, extra) => game.notify(text, 'warn', null, extra),
-      shown: () => loaded && loading.classList.contains('done') && !ui.intro?.covering,
+      // A graphics hint can occupy the phone's only notice slot for 30 seconds.
+      shown: () => loaded && loading.classList.contains('done') && !ui.intro?.covering && !ui.timelapse.busy,
       playing: () => game.speed > 0 && !renderer.contextLost,
     });
     const frameErrors = new Set();

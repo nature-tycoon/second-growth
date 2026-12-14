@@ -1,4 +1,4 @@
-// Local prototype. first-minutes-browser-check covers the unchanged full opening without the switch.
+// The full opening is covered by first-minutes-browser-check.
 import assert from 'node:assert/strict';
 import { openBrowser } from './browser-session.mjs';
 
@@ -11,7 +11,7 @@ try {
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = f => raf(() => setTimeout(() => f(performance.now()), 80));
   ` });
-  await b.navigate('/?lapse=ask');
+  await b.navigate('/');
   await b.waitFor('window.secondGrowth && !document.querySelector("#loading-screen:not(.done)")', 'boot');
   const run = code => b.evaluate(`(() => {
     const {game:g,ui}=window.secondGrowth, t=ui.timelapse;
@@ -27,6 +27,8 @@ try {
     t.autoAt=1; t.held=true; t.frame();
     if (t.invite || t.on) throw Error('Interrupted a stroke');
     t.held=false; t.frame();
+    ui.toast({ kind:'info', text:'Routine update' });
+    if (t.invite !== document.querySelector('#toasts .toast')) throw Error('Routine news hid the choice');
     return g.day;
   `);
   await b.waitFor(`window.secondGrowth.game.day > ${day}`, 'normal clock advances', 12000);
@@ -35,7 +37,7 @@ try {
       const el=[...t.invite.querySelectorAll('button')].find(x=>x.textContent===${JSON.stringify(label)});
       const {left,top,width,height}=el.getBoundingClientRect(), x=left+width/2,y=top+height/2;
       if (height<44 || left<0 || top<0 || left+width>innerWidth || top+height>innerHeight ||
-          document.elementFromPoint(x,y)!==el) throw Error(el.outerHTML+' '+JSON.stringify(el.getBoundingClientRect()));
+          document.elementFromPoint(x,y)!==el) throw Error(document.querySelector('#toasts').innerText+' '+el.outerHTML+' '+JSON.stringify(el.getBoundingClientRect()));
       return {x,y};
     `);
     await b.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[point] });

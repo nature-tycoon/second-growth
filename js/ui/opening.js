@@ -10,8 +10,8 @@
 // every stand on the farm); then the player's own strokes, the mix in hand and the ground to plant
 // glowing (ui.state.guide, drawn by render3d/guide.js), with a count toward done: trees along a
 // stretch of the creek, then a meadow patch beside them. After 20 s without a stroke a finger shows
-// the drag. Each can be skipped with its ×. A few seconds after the last, the time-lapse
-// plays on its own (ui/timelapse.js). Both buttons run Demolish
+// the drag. Each can be skipped with its ×. A few seconds after the last, the player can choose
+// to watch a time-lapse (ui/timelapse.js). Both buttons run Demolish
 // through the same path as a stroke (cost, undo, goals, tool_used). Nothing here is scripted
 // wildlife: the deer come because the fence is gone, through the rules every arrival follows.
 //

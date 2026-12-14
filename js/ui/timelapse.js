@@ -1,7 +1,7 @@
 // "Watch 10 years": a time-lapse of the player's own planting (docs/ideas/2026-11-21-first-minutes/
 // s4.md, timelapse-2.md).
 //
-// It plays on its own once per first visit, a few seconds after the opening's guided planting
+// Players can choose it on their first visit, a few seconds after the opening's guided planting
 // (ui/opening.js: blackberry out, trees along the creek, a meadow sown; or after the first planting
 // on a map without those steps), and from the menu for anyone, any time. Ten game years go by in
 // about 20 real seconds: the game's own time-lapse clock (Game.startLapse) steps whole days between
@@ -15,7 +15,7 @@
 // per farm: the tree guards are offered there, while the rest can still be saved: sim/tree-guard.js).
 //
 // The ecology is unchanged: each day is the same day a headless run steps (Game.lapseDay).
-// timelapse_started { map, from: 'auto'|'menu', first_visit, year },
+// timelapse_started { map, from: 'invitation'|'menu', first_visit, year },
 // timelapse_watched { map, seconds, years, ended: 'done'|'input'|'money'|'fire'|'guards'|'time', from, fps, days_per_s }.
 
 import { MOMENT_HOLD_MS } from '../sim/moments.js';
@@ -23,9 +23,6 @@ import { DAYS_PER_YEAR, money } from '../config.js';
 import { track } from '../analytics.js';
 
 export const LAPSE_YEARS = 10;
-// Local review only. The opening still schedules the same shot at the same time.
-const INVITE = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-  && new URLSearchParams(location.search).get('lapse') === 'ask';
 const LAPSE_SPEED = 3;          // the speed shown meanwhile (the drawing paces its redraws by it); the days come from the lapse clock
 const RATE = 60;                // game days a real second at most: ten years in about 20 s
 const MAX_MS = 45e3;            // a slow machine that can't keep up stops by then, and the line says how many years it was
@@ -69,7 +66,7 @@ export class Timelapse {
     const invite = this.invite = this.ui.toast({
       text: 'See how your planting grows?', kind: 'tip', date: this.game.dateString(), sticky: true, life: 15000,
       action: { label: `Watch ${LAPSE_YEARS} years`, run: () => {
-        if (this.invite === invite && !this.on && this.canStart()) this.start('auto');
+        if (this.invite === invite && !this.on && this.canStart()) this.start('invitation');
       } },
     });
     if (!invite) return; // Notifications hidden. The menu still works.
@@ -82,7 +79,7 @@ export class Timelapse {
     keep.textContent = 'Keep playing';
   }
 
-  // A first visit's planting: the time-lapse or invitation follows (the opening sets autoAt itself after
+  // A first visit's planting: the invitation follows (the opening sets autoAt itself after
   // its last step; on a map without those steps, after the first planting). Once per farm.
   onTool(stroke) {
     if (stroke.tool.cat !== 'plants' || !stroke.count || this.game.visiting) return;
@@ -97,7 +94,6 @@ export class Timelapse {
     this.autoAt = 0;
     if (ui.modalOpen) ui.closeModal();
     if (ui.moment) return;
-    if (from === 'auto') g.flags.lapseOffered = true; // (once per farm)
     this.on = true; this.from = from; this.ending = null;
     this.t0 = performance.now(); this.armedAt = this.t0 + 600; this.day0 = g.day; this.money0 = g.money;
     this.frames = 0; this.slow = 0; this.lastFrame = this.t0;
@@ -105,7 +101,7 @@ export class Timelapse {
     this.before = this.snapshot();
     this.fireCheckAt = 0; this.guardsOffered = !!g.flags.guardOffered;
     // (after the guided planting, where its steps were shown: the cleared banks, the young trees, the meadow beside them)
-    ui.watch.start({ lapse: { tiles: [...this.planted], at: from === 'auto' ? ui.opening.site : null }, from: 'timelapse' });
+    ui.watch.start({ lapse: { tiles: [...this.planted], at: from === 'invitation' ? ui.opening.site : null }, from: 'timelapse' });
     ui.setSpeed(LAPSE_SPEED);
     g.startLapse(RATE);
     ui.renderer.actors.hidden = true;
@@ -157,8 +153,7 @@ export class Timelapse {
     const g = this.game, ui = this.ui, now = performance.now();
     if (!this.on) {
       if (this.autoAt && now >= this.autoAt && this.canStart()) {
-        if (INVITE) this.offer();
-        else this.start('auto');
+        this.offer();
       }
       return;
     }

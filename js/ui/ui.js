@@ -969,7 +969,11 @@ export class UI {
       if (!t.classList.contains('open') && text.scrollHeight > text.clientHeight + 2) { t.classList.add('open'); return; }
       t.classList.add('fade'); setTimeout(() => t.remove(), 500);
     });
-    box.prepend(t);
+    // Compact screens show just the first notice. Keep the planting choice
+    // reachable when routine news arrives, while alarms still go first.
+    const invitation = this.timelapse?.invite;
+    if (COMPACT() && invitation?.parentNode === box && !ALARMS.has(n.kind) && !n.sticky) invitation.after(t);
+    else box.prepend(t);
     // keep the land in view (everything is in the journal): routine notes go first, so a warning
     // isn't pushed off the screen by two bits of news that came in just after it
     if (n.sticky) t.classList.add('sticky'); // (a prompt waiting on the player: ui/opening.js)
@@ -1957,7 +1961,7 @@ export class UI {
     const goalHTML = !showGoals ? '' : `<button class="q-head" title="${this.questOpen ? 'Hide goal' : 'Show goal'}"><span class="q-ch">${label}</span><b>${head.name}</b><span class="q-n">${count}</span><span class="q-caret">${this.questOpen ? '▴' : '▾'}</span></button>` +
       (this.questOpen ? `<div class="q-body">${check}${body}<button class="q-more">All goals</button></div>`
         : spot ? `<div class="q-body q-spot"><span class="q-desc">${head.desc}</span><small>${head.prog(g)}</small></div>` : '');
-    const html = goalHTML + (check && !(showGoals && this.questOpen) ? `<div class="q-body q-spot">${check}</div>` : '');
+    const html = goalHTML + (check && !(showGoals && this.questOpen) ? `<div class="q-body">${check}</div>` : '');
     if (!setHTML(q, html)) return true;
     q.querySelector('[data-creek]')?.addEventListener('click', () => {
       creek.until = 0;
