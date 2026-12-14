@@ -21,10 +21,18 @@ draws in tile steps; he chose "Yes, smooth ribbon" over raising dug creeks' bank
   lifts at ~1.06); it narrows to `RIBBON_HEAD` 0.5 over the last 2.5 tiles into a head, so heads still
   narrow (0054).
 - **Where it governs:** a corner whose 4x4 tiles hold a course tile and no other wet tile (pond, marsh,
-  river, a creek two wide, a fall, a beaver pond standing over the creek, a dug stub with no course).
+  river, a creek two wide, a fall, a beaver pond standing over the creek, a single tile or an isolated closed loop).
   Off the map (the creek beyond the north fence) the farm's field isn't laid: that creek has its own
   ribbon along `border.north`'s line (0054, `northCreekAt`), and the fence row's corners with no farm water take the lower of the two. Elsewhere the water keeps
   its own waterline, so a mouth flares over a tile into the pond or river it meets.
+- **Hand-drawn creeks** (2026-12-13). Only the renderer asks for `includeIsolated` in `creekCourses`.
+  After tracing from real outlets, start each remaining open component at one loose end. Never
+  give that end to flood cutoffs or fish as an outlet. Wholly dug chains use σ 1.6 and half-width
+  0.86. Across the 4×4 footprint near a dug tile, double the signed distance before clamping so
+  the guard below pulls fewer bends out of shape. The guard's depth thresholds stay fixed.
+- **Bed and field must meet softly too** (0019). The ground shader blends damp soil over the
+  shared corners of dug creek tiles and the surrounding bank, including fields. A straight furrow
+  ending abruptly against a square bed can make even a curved waterline look stepped.
 - **Bed guard:** at a corner of a course tile the ribbon never hides water deeper than `RIBBON_DEEP`
   0.2 (`RIBBON_DEEP_HEAD` 0.28 on a head's last three tiles, so the end still narrows): no dry pits
   beside the water. Not on bank-only corners: a deep strip of bank flooded downhill stays cut. (Without
@@ -35,6 +43,11 @@ draws in tile steps; he chose "Yes, smooth ribbon" over raising dug creeks' bank
   measures the ground's waterline alone (no ribbon): its ceilings still hold, and the ribbon only trims.
 
 ## History
+
+2026-12-13. The old S case always began on a connected creek. A separate stroke never got a
+ribbon. In the PNW field test, turns above π/7 along the banks (excluding tips and junction)
+fell from 26.2% to 4.7% on an isolated stroke and from 12.1% to 3.9% on a connected one.
+`creek-ribbon-check` holds both below 8%.
 
 Before (s2, 2026-11-23): a creek's banks sit 0.03 over its water (0054: beaver ponds and floods spread
 over them), so the waterline ran out ~0.9 tile along the next tiles' edges; a brush-1 S's outline turned

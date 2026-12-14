@@ -56,8 +56,8 @@ function check() {
   const byNum = new Map();
   for (const f of [...theirs, ...mine]) { const n = f.slice(0, 4); byNum.set(n, new Set([...(byNum.get(n) ?? []), f])); }
   for (const [n, names] of byNum) if (names.size > 1) blockers.push(`decision ${n} is used twice: ${[...names].join(', ')}; renumber yours to ${String(Math.max(...[...byNum.keys()].map(Number)) + 1).padStart(4, '0')}`);
-  const agents = tryGit('show', 'HEAD:AGENTS.md') ?? '';
-  for (const f of mine.filter(f => !theirs.includes(f))) if (!agents.includes(f.slice(0, 4))) warnings.push(`new decision ${f} has no line in AGENTS.md`);
+  const indexText = tryGit('show', 'HEAD:DECISIONS.md') ?? '';
+  for (const f of mine.filter(f => !theirs.includes(f))) if (!indexText.includes(f.slice(0, 4))) warnings.push(`new decision ${f} has no line in DECISIONS.md`);
 
   // Will it merge? merge-tree does the real three-way merge without touching the checkout.
   if (ahead && behind) {

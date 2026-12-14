@@ -3,6 +3,8 @@
 //
 //   node tools/agent-usage.mjs [--days=30] [--top=25] [--json] [--dir=<projects dir>]
 //
+//   node tools/agent-usage.mjs --codex [--days=30] [--top=25] [--json] [--dir=<sessions dir>]
+//
 // Reads every ~/.claude/projects/*Second-Growth*/**/*.jsonl (main sessions,
 // worktree sessions and their subagents), counts each API call once, and
 // reports per session: model, calls, tokens by kind, a cost weight, screenshots
@@ -34,6 +36,13 @@ function* jsonlFiles(dir) {
     if (e.isDirectory()) yield* jsonlFiles(p);
     else if (e.name.endsWith('.jsonl')) yield p;
   }
+}
+
+if (args.codex) {
+  const { reportCodex } = await import('./codex-usage.mjs');
+  await reportCodex(args, since, DAYS, TOP, jsonlFiles);
+  await new Promise(resolve => process.stdout.write('', resolve));
+  process.exit();
 }
 
 const projects = fs.readdirSync(ROOT).filter(d => d.includes('Second-Growth'));

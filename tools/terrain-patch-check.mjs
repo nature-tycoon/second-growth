@@ -65,7 +65,7 @@ function make(map) {
 // Everything the drawing holds that a height change can move.
 function snapshot(t) {
   const g = t.mesh.geometry, out = {};
-  for (const n of ['position', 'normal', 'color', 'aSnow', 'aShore', 'uv']) out['ground.' + n] = g.attributes[n].array;
+  for (const n of ['position', 'normal', 'color', 'aSnow', 'aShore', 'aDugBank', 'uv']) out['ground.' + n] = g.attributes[n].array;
   out.tileData = t.tileData; out.tintData = t.tintData; out.top = t.top;
   out.overlay = t.overlay.geometry.attributes.position.array;
   out.skirt = t.skirt.geometry.attributes.position.array;

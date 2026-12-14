@@ -272,7 +272,7 @@ export const FIELD_RECORDINGS = {
       "field-cow-1",
       "field-cow-2"
     ],
-    "gain": 0.5,
+    "gain": 0.28,
     "source": "https://freesound.org/people/felix.blume/sounds/163727/",
     "by": "felix.blume",
     "license": "CC0",

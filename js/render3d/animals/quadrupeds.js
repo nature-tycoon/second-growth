@@ -920,23 +920,30 @@ function horseFace(m, F, s, hd, er, zebraMane, crestAt) {
     // lock from the crest down the side of the neck, overlapping its neighbours into one curtain.
     tube(m, crest, [[H * 0.055, H * 0.06], [H * 0.085, H * 0.08], [H * 0.075, H * 0.075], [H * 0.06, H * 0.06]], hair, { ...hd, neck: true, sub: 8, seg: 10 });
     const rust = col(shade(s.dark, 0.25)), lockHair = u => tmp.copy(dark).lerp(rust, smooth(0.2, 1, u.x) * 0.35).multiplyScalar(0.8 + 0.35 * Math.abs(Math.sin(u.z * 7 + u.x * 3)));
+    // (f runs by distance along the crest: by segment, the short withers stretch took as many locks as
+    // the long upper neck, and the coat showed between the few there, Cole 2026-12-12 "bald spots")
+    const segL = [0, 1, 2].map(i => Math.hypot(crest[i + 1][0] - crest[i][0], crest[i + 1][1] - crest[i][1])), total = segL[0] + segL[1] + segL[2];
     const along = f => { // (a point on the crest's polyline, f 0 at the withers to 1 at the poll, and its direction)
-      const seg = Math.min(2, Math.floor(f * 3)), k = f * 3 - seg, a = crest[seg], b = crest[seg + 1];
+      let seg = 0, s0 = f * total; while (seg < 2 && s0 > segL[seg]) s0 -= segL[seg++];
+      const k = Math.min(1, s0 / segL[seg]), a = crest[seg], b = crest[seg + 1];
       return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, 0], [b[0] - a[0], b[1] - a[1], 0]];
     };
-    const N = 8;
+    const N = 11;
     for (const side of [1, -1]) for (let i = 0; i < N; i++) {
-      const j = hash3(i, side + 3, 5.3), j2 = hash3(side + 7, i, 2.9), f = 0.74 * (i + 0.25 + j2 * 0.5) / N; // (none near the poll: there they ran into the jowl, and the grazing tuck crumpled them)
+      const j = hash3(i, side + 3, 5.3), j2 = hash3(side + 7, i, 2.9), f = 0.97 * (i + 0.35 + j2 * 0.3) / N; // (none right at the poll: there they ran into the jowl, and the grazing tuck crumpled them)
       const [c, d] = along(f), dl = Math.hypot(d[0], d[1]);
-      // (more of it falls to the off side, as a horse's mane usually does; shortest at the withers and poll)
-      const len = H * (0.13 + 0.17 * Math.sin(Math.PI * Math.min(1, f * 1.15)) + 0.09 * j) * (side > 0 ? 1 : 0.8);
+      // (more of it falls to the off side, as a horse's mane usually does; shortest at the withers and
+      // poll; lengths uneven from lock to lock, so the lower edge stays ragged, not a fin)
+      const len = H * (0.13 + 0.15 * Math.sin(Math.PI * Math.min(1, f * 1.1)) + 0.1 * j) * (side > 0 ? 1 : 0.8);
       // (the neck's half-width under the crest; the hair falls straight down the side of the neck, never
       // back past its root, or the grazing bend (neck-dip) leaves the tips behind and they stand out as wings)
       const nz = H * (0.205 - 0.07 * f), drop = [0.12 * (j2 - 0.5), -1];
       const p0 = [c[0], c[1] - H * 0.015, side * H * 0.065]; // (rooted on the crest's side, so no neck shows between them)
       const p1 = [p0[0] + drop[0] * len * 0.45, p0[1] + drop[1] * len * 0.45, side * (nz + H * 0.012)]; // (just outside the neck's side, or the neck shows through in blotches)
       const p2 = [p0[0] + drop[0] * len, p0[1] + drop[1] * len, side * (nz * 0.97 + H * 0.012 + H * 0.01 * j)];
-      tube(m, [p0, p1, p2], [[H * 0.11, H * 0.03], [H * 0.085, H * 0.02], [H * 0.02, H * 0.007]], lockHair,
+      // (each lock broad, overlapping its neighbours into one curtain, its end blunt and a little split
+      // rather than a spike: thin spikes left the coat showing between them)
+      tube(m, [p0, p1, p2], [[H * 0.1, H * 0.03], [H * 0.085, H * 0.02], [H * 0.035, H * 0.009]], lockHair,
         { ...hd, neck: true, up: [d[0] / dl, d[1] / dl, 0], sub: 2, seg: 6, capRings: 1 });
     }
   }
@@ -1633,7 +1640,7 @@ const MAMMALS = {
     // (plain: a horse with no stripes, an Exmoor pony: bay above, paler below, dark legs, mane and
     // tail, and a pale "mealy" muzzle and eye ring)
     const plain = !!s.plain, mealy = col(s.mealy || s.belly);
-    const stripes = plain ? () => (u, p) => tmp.copy(light).lerp(belly, smooth(-0.35, -0.8, u.y)).multiplyScalar(0.95 + hash3(Math.round(p.x * 2), Math.round(p.y * 2), Math.round(p.z * 2)) * 0.1)
+    const stripes = plain ? () => (u, p) => tmp.copy(light).lerp(belly, smooth(-0.35, -0.8, u.y)).multiplyScalar(0.95 + hash3(Math.round(p.x * 2), Math.round(p.y * 2), Math.round(p.z * 2)) * 0.1).lerp(dark, underMane(p))
       : () => pixelCoat('zebra', () => light, [-0.7], dark, belly);
     // (an Exmoor's legs: the coat's bay down to the knee, dark brown below it, no white)
     const legDark = col('#3a281b').clone(), legC = plain ? u => tmp.copy(light).lerp(legDark, smooth(0.55, 0.05, u.y)) : light; // (the body's stripes carry on down the legs, round each one)
@@ -1656,6 +1663,18 @@ const MAMMALS = {
     const nb = [L * 0.28, byb + Hb * 0.15, 0], nh = F.at(0.12, 0.2), nm = [L * 0.34, plain ? nb[1] + (nh[1] - nb[1]) * 0.42 : by + H * 0.44, 0], neck = [nb, plain ? [nm[0], nm[1] - H * 0.02, 0] : nm, nh]; // (an Exmoor's thicker mid-neck set a little low, so it fills out the throat more than the crest) // (a zebra's as before)
     const crestAt = plain ? [[L * 0.2, byb + Hb * 0.42, 0], [L * 0.33, nm[1] + H * 0.21, 0]] // (an Exmoor's crest lying on the neck: higher, it stood as a hump over the withers, Cole 2026-12-06)
       : [[L * 0.2, byb + Hb * 0.5, 0], [L * 0.33, nm[1] + H * 0.27, 0]];
+    // (an Exmoor's coat darkens to the mane's brown under it, along the top of the neck and over the
+    // withers: hair at the roots, so wherever the locks part, in any pose, dark hair shows, not bay.
+    // Cole, 2026-12-12: "bald spots on the ponies mane". Painted on the coat, so it costs nothing and
+    // bends with the neck; its lower edge soft and uneven, inside the locks' reach)
+    const poll = F.at(0.02, 0.1), crestX = [crestAt[0][0], crestAt[1][0], poll[0] - H * 0.06, poll[0]], crestY = [crestAt[0][1], crestAt[1][1], poll[1] + H * 0.02, poll[1]];
+    const underMane = p => {
+      if (!plain || p.x < crestX[0] - H * 0.12 || p.x > crestX[3] + H * 0.02) return 0;
+      let k = 0; while (k < 2 && p.x > crestX[k + 1]) k++;
+      const t = Math.max(0, Math.min(1, (p.x - crestX[k]) / (crestX[k + 1] - crestX[k]))), f = (p.x - crestX[0]) / (crestX[3] - crestX[0]);
+      const depth = crestY[k] + (crestY[k + 1] - crestY[k]) * t - p.y, reach = H * (0.1 + 0.07 * Math.sin(Math.PI * Math.max(0, Math.min(1, f * 1.15)))) * (1 + 0.25 * Math.sin(p.x * 1.7));
+      return 0.9 * smooth(reach, reach * 0.55, depth) * smooth(crestX[0] - H * 0.12, crestX[0] + H * 0.05, p.x);
+    };
     const noseDark = col('#3a2e2a').clone(), zebraFace = () => bands(14, 0.17, 0.8, (u, p) => tmp.copy(light).lerp(noseDark, smooth(0.76, 0.9, F.local(p)[0])));
     return {
       H: Hb, leg, bodyLen: L, wide: plain ? 0.92 : 1, front: plain ? 0.41 : 0.45, /* (Cole: the chest "a little bulbous under its neck") */ detail: true, fine: 2, smoothLegs: true, legSeg: 14, legR0: H * (plain ? 0.155 : 0.14), legR1: H * (plain ? 0.074 : 0.065), shoulder: 0.08, chest: plain ? 0.93 : 0.97, // (plain: an Exmoor, deep-chested on short, stout legs)
@@ -1665,7 +1684,7 @@ const MAMMALS = {
       foot: (m, foot, r, o) => m.ell([foot[0] + r * 0.25, r * 0.68, foot[2]], [r * 1.15, r * 0.68, r * 1.0], '#141414', o),
       coat: stripes, legColor: legC, headColor: null,
       head: hP, headR: hR, snout: H * 0.04, muzzle: light, nose: false,
-      ears: 'none', eyeR, horse: F, headPaint: plain ? ring : zebraFace(), eyeOut: eyeAt[2] / hR[2],
+      ears: 'none', eyeR, horse: F, headPaint: plain ? ring : zebraFace(), neckColor: plain ? (u, p) => ring(u, p).lerp(dark, underMane(p)) : undefined, eyeOut: eyeAt[2] / hR[2],
       eyeColor: deerEye(), eyeFar: plain ? '#1c130d' : '#15110e', // (a horse's dark eye with a wide, flat pupil, as a deer's)
       face: (m, hp, hr, hd) => horseFace(m, F, s, hd, eyeR, plain ? null : bands(7, 0.25), crestAt),
       tail: plain ? (m, b) => {

@@ -56,6 +56,28 @@ check('Only natural ground blends across contrasting edges, including after a lo
   }
 });
 
+check('A dug creek feathers across the field edge, stopping at a road and clearing on fill', () => {
+  const { t, g, w } = paint('pnw', [[20, 20, T.FIELD], [21, 20, T.CREEK], [22, 20, T.ROAD]]);
+  const attr = t.mesh.geometry.attributes.aDugBank;
+  const corners = x => {
+    const k = ((20 - t.Y0) * t.TW + x - t.X0) * 6;
+    return Array.from(attr.array.slice(k, k + 6));
+  };
+  const patch = () => t.updateSurface(g, { x0: 21, y0: 20, x1: 21, y1: 20 });
+  assert.ok(attr.normalized);
+  assert.ok(corners(20).every(v => v === 0));
+  w.dugBed[w.idx(21, 20)] = 1;
+  patch();
+  const field = corners(20), bed = corners(21);
+  assert.ok(field[2] > 0 && field[0] === 0);
+  assert.equal(field[2], bed[0]);
+  assert.equal(field[1], bed[4]);
+  assert.ok(corners(22).every(v => v === 0));
+  w.terrain[w.idx(21, 20)] = T.SOIL;
+  patch();
+  assert.ok(corners(20).every(v => v === 0));
+});
+
 check('Reef sand, rock and rubble blend, with the rubble tint restored on a patch', () => {
   const { t, g, w } = paint('reef', [[20, 20, T.GRAVEL], [21, 20, T.PASTURE], [22, 20, T.SOIL]]);
   const k = ((20 - t.Y0) * t.TW + 20 - t.X0) * 4;

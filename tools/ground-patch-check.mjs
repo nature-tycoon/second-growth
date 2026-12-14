@@ -22,7 +22,7 @@ for (let season = 0; season < 4; season++) for (const t of Object.values(T)) {
 }
 let checks = 0;
 const check = (name, fn) => { fn(); checks++; console.log('PASS ' + name); };
-const ATTRS = ['color', 'aSnow', 'aShore', 'uv'];
+const ATTRS = ['color', 'aSnow', 'aShore', 'aDugBank', 'uv'];
 const snapshot = terrain => ({
   ...Object.fromEntries(ATTRS.map(n => [n, terrain.mesh.geometry.attributes[n].array.slice()])),
   tileData: terrain.tileData.slice(), tintData: terrain.tintData.slice(),
@@ -118,7 +118,7 @@ check('Only the rows a patch covers are sent to the graphics chip', () => {
   for (const name of ATTRS) {
     const attr = terrain.mesh.geometry.attributes[name], ranges = attr.updateRanges;
     assert.equal(ranges.length, 1, name);
-    assert.ok(ranges[0].count * 4 < attr.array.byteLength * 0.1, `${name}: ${ranges[0].count * 4} of ${attr.array.byteLength} bytes`);
+    assert.ok(ranges[0].count * attr.array.BYTES_PER_ELEMENT < attr.array.byteLength * 0.1, `${name}: ${ranges[0].count * attr.array.BYTES_PER_ELEMENT} of ${attr.array.byteLength} bytes`);
   }
   terrain.updateSurface(game);
   for (const name of ATTRS) assert.equal(terrain.mesh.geometry.attributes[name].updateRanges.length, 0, name + ' goes up whole');

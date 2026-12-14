@@ -7,7 +7,7 @@ import { gingerStalks, pandanBranches } from './shrubs.js';
 // ---------------------------------------------------------------- groundcover tufts
 const TITAN_BLOOM = 1.3; // a corpse flower in bloom: about 0.4 tall at the spathe's rim, 0.86 to the spadix tip
 // lo: a light version for anything but close-ups (fewer, straighter blades, simpler flowers).
-export function tuft(type, seed, lo = false) {
+export function tuft(type, seed, lo = false, spike = null) {
   const r = mulberry32(seed);
   const parts = [];
   const few = n => lo ? Math.max(2, Math.round(n * 0.45)) : n;
@@ -49,7 +49,27 @@ export function tuft(type, seed, lo = false) {
       parts.push(sheet(pos, col));
       break;
     }
-    case 'cattail': blades(6, 0.44, 0.013, 0.35, 0.08); break;
+    case 'cattail':
+      blades(6, 0.44, 0.013, 0.35, 0.08);
+      if (spike) {
+        // Vertex colour is multiplied by the tuft's leaf colour. Compensate
+        // for that tint so a yellow flower stays yellow on a green stem.
+        const paint = new THREE.Color(spike.head), leaf = new THREE.Color(spike.leaf);
+        for (const channel of ['r', 'g', 'b']) paint[channel] /= Math.max(.001, leaf[channel]);
+        const petals = spike.flowerHead === 'petals', h = petals ? 0.48 : 0.43;
+        parts.push(prep(new THREE.CylinderGeometry(.006, .009, h, 3, lo ? 1 : 2, true).translate(0, h / 2, 0)));
+        if (petals) {
+          for (let k = 0; k < 3; k++) {
+            const petal = new THREE.OctahedronGeometry(.033).scale(.63, .35, 1.2);
+            petal.rotateX(-.35).translate(0, h, .023).rotateY(k * Math.PI * 2 / 3);
+            parts.push(prep(petal, paint));
+          }
+        } else {
+          const head = new THREE.CylinderGeometry(.017, .019, .15, lo ? 4 : 6);
+          parts.push(prep(head.translate(0, h + .065, 0), paint));
+        }
+      }
+      break;
     case 'lily': {
       // floating round pads with a notch, raised rims on the giant water lily
       for (let k = 0, m = lo ? 2 : 4; k < m; k++) {

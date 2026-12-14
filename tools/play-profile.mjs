@@ -76,7 +76,10 @@ try {
         const {game,renderer:R,ui}=window.secondGrowth;
         const {PerformancePhases}=await import('/js/performance.js');
         if (R.valleyMist) R.valleyMist.force = 0; // (no morning mist unless PLAY_SETUP asks: whether a run crosses a misty dawn would be chance, 0064)
+        if (R.quality === 'cinematic') await R.cinematicReady;
         ${process.env.PLAY_SETUP || ''};
+        const detail = () => ({ status: R.cinematicStatus, groups: R.cinematic?.groups, buffer: [R.gl.domElement.width,R.gl.domElement.height] });
+        const startDetail = detail();
         game.speed=${speed}; R.zoom=${zoom}; R.zoomGoal=null; R.centerOn(${center.join(',')}); R.updateCamera();
         ${SPLIT ? 'R.autoRes=false; R.setRes(1);' : ''}
         await new Promise(r=>setTimeout(r,3000));
@@ -113,7 +116,7 @@ try {
         ui.frame=frame; probes.dispose();
         gaps.sort((a,b)=>a-b);
         const s=R.perfSample(false), n=frames.length; frames.sort((a,b)=>a-b);
-        return {fps:s.fps, simulationMs:s.cpu_simulation_ms, simulationP95Ms:s.cpu_simulation_p95_ms, drawingCpuMs:s.cpu_render_ms, drawingCpuP95Ms:s.cpu_render_p95_ms,
+        return {startDetail, endDetail:detail(), adaptive:R.autoRes, fps:s.fps, simulationMs:s.cpu_simulation_ms, simulationP95Ms:s.cpu_simulation_p95_ms, drawingCpuMs:s.cpu_render_ms, drawingCpuP95Ms:s.cpu_render_p95_ms,
           gpuMs:s.gpu_frame_ms, gpuP95Ms:s.gpu_frame_p95_ms, syncedMs:synced.length?+[...synced].sort((a,b)=>a-b)[synced.length>>1].toFixed(1):null, slowestFrameMs:+frames[n-1].toFixed(1),
           frameP95Ms:+gaps[Math.floor(gaps.length*.95)].toFixed(1), longestGapMs:+gaps[gaps.length-1].toFixed(1), gapsOver50:gaps.filter(g=>g>50).length,
           plantInstances:R.flora.plantView.stats.candidates, plantVisible:R.flora.plantView.stats.visible,
@@ -123,6 +126,12 @@ try {
             return [k,{gpu:m('gpu'),draw:m('draw'),fps:m('fps'),redraws:m('redraws'),sync:+q[q.length>>1].toFixed(2),syncP25:+q[q.length>>2].toFixed(2),syncN:q.length}];})),
           antialias:R.gl.getContext().getContextAttributes().antialias, animals:game.wildlife.agents.length, closeUp:[...R.actors.fauna.species.values()].reduce((n,p)=>n+(p.close?.count||0),0), carcasses:(game.wildlife.carcasses||[]).length, day:game.day};})()`, SPLIT ? 600000 : 120000);
       browser.assertHealthy();
+      if (quality === 'cinematic') {
+        console.log('Cinematic', row.startDetail.status, 'to', row.endDetail.status, row.endDetail.buffer.join('×'));
+        if (row.quality !== quality || !row.adaptive && [row.startDetail,row.endDetail].some(d => d.status !== 'full')) {
+          throw Error('Requested Cinematic comparison was not active');
+        }
+      }
       rows.push({ map, view, speed, zoom, ...row });
       const p = row.phasesPerFrameMs;
       console.log(`${map} ${view}: ${row.fps} fps | sim ${row.simulationMs} ms, drawing ${row.drawingCpuMs} ms (plants ${p.plants ?? 0}, plant culling ${((p.visibility ?? 0) + (p.shadowSelection ?? 0)).toFixed(2)}, animals ${p.actors ?? 0}), ${row.syncedMs != null && SYNC ? `synced ${row.syncedMs} ms (GPU timer ${row.gpuMs}, unreliable here)` : `GPU ${row.gpuMs} ms`} | slowest ${row.slowestFrameMs} ms, frame p95 ${row.frameP95Ms} ms, longest gap ${row.longestGapMs} ms (${row.gapsOver50} over 50) | plants ${row.plantVisible}/${row.plantInstances} drawn | ${(row.triangles / 1e6).toFixed(1)}M triangles, ${row.animals} animals${row.closeUp ? ` (${row.closeUp} drawn close up)` : ''}`);

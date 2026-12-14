@@ -20,21 +20,29 @@ import { inRut } from './cervid-groups.js';
 import { isMaleVariant } from '../data/animals.js';
 
 // share: of its time a leader (or a lone animal) rests, kept as a balance owed as primates' is (0049),
-// so it holds however its decisions fall; bout length (days: one is about 1.4 s at normal speed);
-// 'stand': the share of a horse's rests it lies down for, briefly
+// so it holds however its decisions fall; bout length (days: one is about 1.4 s at normal speed, and a
+// drawn day of sun is about 250, so an hour about 10). Cattle lie in bouts of about an hour, 10-14 a
+// day, 10-12 hours in all: cud bouts 7-13 days at 0.4 give about ten a drawn day.
+// 'stand': the share of a horse's rests it lies down for, by the drawn sun (lie: night, day, and headless the same on average).
+// Horses doze standing (the stay apparatus locks their legs) and lie down for a few short naps,
+// mostly at night (Sussex ponies: Cole, 2026-12-12, "get up and sit down a bunch of times in a row").
 export const REST_STYLE = {
-  cud: { pose: 'lie', share: 0.3, bout: [4, 7] },
-  stand: { pose: 'doze', share: 0.25, bout: [2.5, 5], lie: 0.15, lieBout: [1.2, 2.5] },
-  flat: { pose: 'flat', share: 0.35, bout: [5, 8] },
+  cud: { pose: 'lie', share: 0.4, bout: [7, 13] },
+  stand: { pose: 'doze', share: 0.25, bout: [2.5, 5], lie: [0.5, 0.03, 0.1], lieBout: [2, 4] },
+  flat: { pose: 'flat', share: 0.35, bout: [8, 14] },
 };
-const OWED = 10; // (days of rest owed or ahead at most)
+const OWED = 20; // (days of rest owed or ahead at most: more than a bout, paid up front, so the clamp never forgives one)
+const GAP = [2, 4]; // (days up between rests at the least: up from a bout it grazes on a while, never straight back down)
+const OUTLAST = 1; // (a follower lies a day past its leader's bout, so it gets up with its leader, never before: restStep.
+// The leader's time left is on its own clock: each animal's age is its own, hundreds of days apart)
 const LOOK = 1.5;   // days between a resting animal's looks round, as often as an ordinary pause ends
 const NEAR = 64;    // a follower lies down by its leader (or a calf by its mother) within 8 tiles (squared)
 // (the drawn sun, game.todU, as primate-behavior.js: 0 dawn, 0.42 noon, 0.86 sunset; headless unset, flat)
 const NOON = 0.42, DAYLIGHT = 0.86, DAWN_END = 0.975;
+const night = u => u > DAYLIGHT && u < DAWN_END;
 export function restShare(share, u) {
   if (u == null) return share;
-  if (u > DAYLIGHT && u < DAWN_END) return Math.min(0.9, share * 2); // (cattle and deer lie most of the night)
+  if (night(u)) return Math.min(0.9, share * 2); // (cattle and deer lie most of the night)
   return share * (0.7 + 0.6 * Math.max(0, Math.cos(2 * Math.PI * (u - NOON) / DAYLIGHT))); // (and through the midday heat)
 }
 export const resting = a => a.state === 'idle' && !!a.restPose && a.restUntil > a.age;
@@ -58,13 +66,12 @@ function lie(a, pose, bout, lead = null, after = 0) {
 // Between walks: lie down (or doze) for a rest bout, or not. Followers of a herd go by their leader.
 export function restChoose(wl, a, def) {
   const style = REST_STYLE[trait(def, 'rests')];
-  if (!style || a.leaving || a.fromFire || a.dormancy || a.drinkT || a.socialWith != null) return false;
+  if (!style || a.leaving || a.fromFire || a.dormancy || a.drinkT || a.socialWith != null || a.age < a.restNext) return false;
   // (a migrating herd on the move grazes as it goes, 0052: it rests only between trips, and half as much)
   if (def.crossing && (a.trip != null || a.landed || a.follow)) return false;
   // (an antlered male in the rut hardly lies down: he guards his hinds and meets challengers, and barely
   // eats or rests for weeks. Lying, a harem bull was never challenged: cervid-behavior-check, 2026-12-07)
   if (def.sprite.male?.antlers && inRut(wl.game) && isMaleVariant(def, a)) return false;
-  if (wl.drinks(def) && a.thirst >= drinkEvery(wl, a, def)) return false; // (due a drink: water first, as waterhole goes)
   const w = wl.game.world, x = Math.floor(a.x), y = Math.floor(a.y);
   if (!w.inb(x, y)) return false;
   const i = w.idx(x, y);
@@ -74,17 +81,20 @@ export function restChoose(wl, a, def) {
   {
     if (lead && lead !== a) {
       if (!resting(lead) || (lead.x - a.x) ** 2 + (lead.y - a.y) ** 2 > NEAR || crowded(wl, a)) return false;
-      lie(a, lead.restPose, Math.max(1, lead.restUntil - a.age + (simRandom() - 0.5) * 0.6), lead);
+      lie(a, lead.restPose, lead.restUntil - lead.age + OUTLAST, lead);
       return true;
     }
   }
+  // (due a drink: water first, as waterhole goes. Only for one that goes to water itself: a herd follower
+  // or calf drinks when its herd reaches a bank, and held up by thirst it never lay down with them)
+  if (wl.drinks(def) && a.thirst >= drinkEvery(wl, a, def)) return false;
   // (the rest owed: its share of the time since it last asked, by the time of day)
   const now = a.age, el = a.restAsked == null ? 0 : Math.min(30, now - a.restAsked);
   if (a.restAsked == null) a.restBal = (simRandom() - 0.3) * 6 * style.share; // (one just arrived starts part way through its day)
   a.restAsked = now;
   a.restBal = Math.max(-OWED, Math.min(OWED, a.restBal + restShare(style.share, wl.game.todU) * el * (def.crossing ? 0.5 : 1)));
   if (a.restBal <= 0) return false;
-  const brief = style.lie && simRandom() < style.lie, [b0, b1] = brief ? style.lieBout : style.bout;
+  const u = wl.game.todU, brief = style.lie && simRandom() < style.lie[u == null ? 2 : night(u) ? 0 : 1], [b0, b1] = brief ? style.lieBout : style.bout;
   lie(a, brief ? 'lie' : style.pose, b0 + simRandom() * (b1 - b0));
   if (def.herd) herdLies(wl, a, def);
   return true;
@@ -95,12 +105,12 @@ export function restChoose(wl, a, def) {
 function herdLies(wl, lead, def) {
   for (const o of wl.agents) {
     if (o === lead || o.sp !== lead.sp || o.leaving || o.fromFire || def.crossing && (o.trip != null || o.landed || o.follow) || o.restPose || o.state !== 'idle' || o.drinkT || o.socialWith != null || o.alertT > 0 || o.dormancy) continue;
-    if ((o.x - lead.x) ** 2 + (o.y - lead.y) ** 2 > NEAR || wl.drinks(def) && o.thirst >= drinkEvery(wl, o, def) || crowded(wl, o)) continue;
+    if ((o.x - lead.x) ** 2 + (o.y - lead.y) ** 2 > NEAR || o.age < o.restNext || crowded(wl, o)) continue;
     const mom = o.mom != null ? wl.ids.get(o.mom) : null;
     if (!(mom ? mom === lead || mom.herdOf === lead.id || wl.herdLeader(mom) === lead : wl.herdLeader(o) === lead)) continue;
     const w = wl.game.world, x = Math.floor(o.x), y = Math.floor(o.y);
     if (!w.inb(x, y) || w.fire[w.idx(x, y)] || shallows(w, w.idx(x, y)) || w.distWater[w.idx(x, y)] === 0) continue;
-    lie(o, lead.restPose, Math.max(1, lead.restUntil - o.age + (simRandom() - 0.5) * 0.6), lead, 0.1 + simRandom() * 0.6);
+    lie(o, lead.restPose, lead.restUntil - lead.age + OUTLAST, lead, 0.1 + simRandom() * 0.6);
   }
 }
 
@@ -111,12 +121,16 @@ export function restStep(wl, a, def, dt) {
   if (!resting(a) || a.alertT > 0 || a.socialWith != null || a.greetT > 0 || a.drinkT) { wake(a); return; }
   if (a.restWith != null) {
     const lead = wl.ids.get(a.restWith);
-    if (!lead || !resting(lead)) { a.restWith = null; a.wait = Math.min(a.wait, 0.1 + simRandom() * 0.4); return; }
+    if (!lead || !resting(lead)) { // (up a moment after its leader; the bout ends with it, so nothing is banked: wake)
+      a.restWith = null; a.wait = Math.min(a.wait, 0.1 + simRandom() * 0.4); a.restUntil = Math.min(a.restUntil, a.age + a.wait); return;
+    }
   }
   if ((a.restLook -= dt) <= 0) { a.restLook = LOOK; if (watch(wl, a, def)) wake(a); }
 }
-// Up: the rest is over (its wait may run on; a change of state takes it from here).
+// Up: the rest is over (its wait may run on; a change of state takes it from here). Up, it stays up a
+// while (GAP): at the end of a bout it once lay straight back down, drawn half up and down again.
 export function wake(a) {
+  if (a.restPose) a.restNext = a.age + GAP[0] + simRandom() * (GAP[1] - GAP[0]);
   if (a.restUntil > a.age) { // (cut short: up and on, not standing out the rest of the bout; a leader's rest refunded)
     if (a.restWith == null) a.restBal = (a.restBal || 0) + a.restUntil - a.age;
     a.wait = Math.min(a.wait, Math.max(a.alertT || 0, 0.3));

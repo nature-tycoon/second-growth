@@ -9,7 +9,11 @@
 //      flat lies beside its own spot;
 //   4. a lying buffalo with a lion rushing it gets up and runs: the rest ends and the drawn fold is
 //      gone within RISE_MAX days; a follower gets up when its leader does;
-//   5. a save doesn't carry a rest over.
+//   5. a save doesn't carry a rest over;
+//   6. no bobbing (Cole, Sussex 2026-12-12: "get up and sit down a bunch of times in a row"): drawn
+//      down, an animal never half rises and drops again, never lies straight back down within BOB_GAP
+//      days of standing, and a leader never gets up within MIN_BOUT days of lying down unless stirred.
+//      The runs go by a drawn sun (todU), as in the game, so ponies' night naps are in them.
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 import { restoredGame } from './map-audit-fixtures.mjs';
@@ -23,7 +27,9 @@ const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
 globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeItem() {} };
 
-const SHARE = [0.02, 0.6], RISE_MAX = 0.5, DAYS = +(process.env.DAYS || 16), SEEDS = [1987, 91];
+// (SHARE's top: by the drawn sun a midday rest runs 1.3 times the share, and pigs and roe deer, at 0.35-0.4,
+// rest most of the day as they do in life)
+const SHARE = [0.02, 0.7], RISE_MAX = 0.5, BOB_GAP = 1, MIN_BOUT = 2, DAYS = +(process.env.DAYS || 16), SEEDS = [1987, 91];
 const fails = [], fail = m => { fails.push(m); console.log('FAIL', m); };
 
 // 1. traits
@@ -36,17 +42,22 @@ const fails = [], fail = m => { fails.push(m); console.log('FAIL', m); };
 }
 
 // 2-3. seeded runs through the frame loop
-const frameRun = (g, days, fps, each) => {
+const frameRun = (g, days, fps, each, sun = false) => {
   const actors = new Actors(new THREE.Scene()), right = new THREE.Vector3(1, 0, 0);
   const frames = Math.round(days / (SPEEDS[g.speed] / fps));
-  for (let f = 0; f < frames; f++) { g.update(1 / fps); actors.update(g, right, f / fps); each?.(actors, f); }
+  let u = 0.3; // (the drawn sun as scene.js runs it at normal speed: a day 360 s, the dark hours 1.5 times faster)
+  for (let f = 0; f < frames; f++) {
+    if (sun) { u = (u + (u > 0.872 && u < 0.95 ? 1.5 : 1) / fps / 360) % 1; g.todU = u; }
+    g.update(1 / fps); actors.update(g, right, f / fps); each?.(actors, f);
+  }
   return actors;
 };
 for (const map of ['weald', 'serengeti']) {
   const sh = {};
+  let bobs = 0, relies = 0, quick = 0, bouts = 0, fol = 0, folOff = 0; const bob = new Map();
   let folded = 0, sunk = 0, worst = 0, flatOff = 0, flat = 0, kneelT = 0, kneelOn = 0, kneelOdd = 0;
   for (const seed of SEEDS) {
-    Math.random = mulberry32(seed);
+    Math.random = mulberry32(seed); bob.clear(); // (ids start again each run)
     const g = restoredGame(map, seed); populate(g, mulberry32(seed + 1)); g.speed = 1;
     frameRun(g, DAYS, 30, (actors) => {
       for (const a of g.wildlife.agents) {
@@ -55,6 +66,23 @@ for (const map of ['weald', 'serengeti']) {
         const r = sh[a.key] ||= { t: 0, rest: 0, down: 0 };
         r.t++; if (resting(a)) r.rest++;
         const st = actors.pose.get(a.id);
+        { // 6. bobbing: each animal's drawn folds and its rest, frame to frame
+          const b = bob.get(a.id) || { down: false, half: false, upAt: -1e9, rest: false, from: 0, lead: false };
+          bob.set(a.id, b);
+          const H = st?.lieH ?? 0, F = st?.lieF ?? 0;
+          if (H > 0.99) { if (b.half) bobs++; else if (!b.down && a.age - b.upAt < BOB_GAP) { relies++; if (process.env.BOBS) console.log('relie', a.key, a.id, 'with', a.restWith, 'pose', a.restPose, 'gap', (a.age - b.upAt).toFixed(2), 'why', b.why); } b.down = true; b.half = false; }
+          else if (b.down && H < 0.7) { b.down = false; b.half = true; }
+          if (b.half && F < 0.01) { b.half = false; b.upAt = a.age; }
+          if (b.down && !b.half && H <= 0.99 && b.why == null) b.why = `${a.state} rest ${resting(a)} alert ${(a.alertT||0).toFixed(2)} wait ${a.wait.toFixed(2)}`; if (H > 0.99) b.why = null;
+          const r2 = resting(a) && a.restPose !== 'doze';
+          if (r2 && !b.rest) { b.from = a.age; b.lead = a.restWith == null; bouts++; }
+          if (!r2 && b.rest && b.lead && a.age - b.from < MIN_BOUT && !(a.alertT > 0) && a.state !== 'flee' && a.state !== 'leave' && !a.leaving) { quick++; if (process.env.BOBS) console.log('quick', a.key, a.id, a.state, 'bout', (a.age - b.from).toFixed(2), 'social', a.socialWith, a.greetT, 'drink', a.drinkT); }
+          if (r2 && !b.rest && a.restWith != null) { // (a follower lies out its leader's bout, on the leader's clock)
+            const lead = g.wildlife.ids.get(a.restWith); fol++;
+            if (lead && resting(lead) && Math.abs((a.restUntil - a.age) - (lead.restUntil - lead.age) - 1) > 0.05) folOff++;
+          }
+          b.rest = r2;
+        }
         if (st && trait(def, 'kneelsToGraze')) { // (on its knees only to crop on the spot: never walking, never with its head up)
           kneelT++;
           if (st.kneel > 0.99) { kneelOn++; if (st.gait > 0.4 || !(st.graze > 0.6)) kneelOdd++; }
@@ -78,8 +106,15 @@ for (const map of ['weald', 'serengeti']) {
           worst = Math.max(worst, below);
         }
       }
-    });
+    }, true);
   }
+  console.log(`${map}: ${bouts} lie-downs; ${bobs} drawn half up and down again, ${relies} down again within ${BOB_GAP} days of standing, ${quick} leaders up within ${MIN_BOUT} days unstirred`);
+  console.log(`${map}: ${fol} followers lay down with their leader, ${folOff} not for its bout`);
+  if (!fol) fail(`${map}: no follower lay down with its leader`);
+  if (folOff) fail(`${map}: ${folOff} of ${fol} followers lying for other than their leader's bout and a day`);
+  if (bobs) fail(`${map}: ${bobs} animals drawn half rising and lying down again`);
+  if (relies) fail(`${map}: ${relies} animals lying straight back down within ${BOB_GAP} days of getting up`);
+  if (quick > bouts * 0.02) fail(`${map}: ${quick} of ${bouts} leaders up within ${MIN_BOUT} days of lying down, unstirred`);
   for (const [k, r] of Object.entries(sh)) {
     const share = r.rest / r.t;
     console.log(`${map} ${k}: resting ${(share * 100).toFixed(0)}% of the time, drawn down ${(r.down / r.t * 100).toFixed(0)}%`);
