@@ -3,16 +3,17 @@ import { spawn, execFileSync } from 'node:child_process';
 import { readdir, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { availableParallelism } from 'node:os';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), out = join(root, 'tools/release-output');
 const args = process.argv.slice(2);
 const allowed = ['--headless', '--browser', '--update-visuals', '--list', '--help'];
-const shardArg = args.find(arg => arg.startsWith('--shard='));
+const shardArg = args.find(arg => arg.startsWith('--shard=')), jobsOpt = args.find(arg => arg.startsWith('--jobs='));
 const [shard, shards] = shardArg ? shardArg.slice(8).split('/').map(Number) : [1, 1];
 if (!(shards >= 1 && shard >= 1 && shard <= shards) || shards > 1 && !args.includes('--browser')) throw new Error('--shard=i/n splits the browser suite: use it with --browser, 1 <= i <= n.');
-if (args.some(arg => !allowed.includes(arg) && arg !== shardArg) || args.includes('--headless') && args.includes('--browser')) throw new Error('Use --headless or --browser, optionally --update-visuals.');
+if (args.some(arg => !allowed.includes(arg) && arg !== shardArg && arg !== jobsOpt) || args.includes('--headless') && args.includes('--browser')) throw new Error('Use --headless or --browser, optionally --update-visuals.');
 if (args.includes('--help')) {
-  console.log('node tools/check-release.mjs [--headless | --browser [--shard=i/n]] [--update-visuals] [--list]\n--list prints the checks that would run, without running them. --shard=i/n runs the i-th of n parts of the browser suite, split by how long each check takes on CI.\nDefault: all headless and browser checks. --update-visuals explicitly replaces reference images; never use it in CI. Reports: tools/release-output/.');
+  console.log('node tools/check-release.mjs [--headless | --browser [--shard=i/n]] [--update-visuals] [--list] [--jobs=n]\n--jobs=n runs up to n headless checks at once (default: up to 4, by cores); checks that time themselves run alone after. --list prints the checks that would run, without running them. --shard=i/n runs the i-th of n parts of the browser suite, split by how long each check takes on CI.\nDefault: all headless and browser checks. --update-visuals explicitly replaces reference images; never use it in CI. Reports: tools/release-output/.');
   process.exit(0);
 }
 if (args.includes('--update-visuals') && (process.env.CI || args.includes('--headless'))) throw new Error('Visual references can only be updated explicitly in a local browser run.');
@@ -40,11 +41,19 @@ let revision = 'uncommitted';
 try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(); } catch {}
 const report = { revision, node: process.version, ...(shards > 1 && { shard: `${shard}/${shards}` }), startedAt: new Date().toISOString(), checks: [] };
 let failed = false;
-for (const file of selected) {
+// Headless checks run several at once, one process each (CI's runner has 4 cores; the suite took
+// 21 to over 30 minutes one at a time and ran into the job's limit on a slow runner). The longest
+// start first so the last one doesn't finish alone. Checks that assert their own milliseconds run
+// alone afterwards, so a neighbour never slows them. The browser suite stays one at a time.
+// Seconds each headless check took on CI (2026-12-13); unlisted ones count as 5.
+const headlessSeconds = { 'primate-stall-check.mjs': 147, 'hunt-check.mjs': 66, 'plant-performance-check.mjs': 56, 'fish-marsh-pile-check.mjs': 49, 'terrain-edit-check.mjs': 46, 'bird-nest-check.mjs': 41, 'animal-eyes-check.mjs': 40, 'perf-guard-check.mjs': 40, 'opening-lapse-check.mjs': 40, 'howler-game-tree-jump-check.mjs': 36, 'motion-sweep-check.mjs': 36, 'monkey-pace-check.mjs': 30, 'terrain-patch-check.mjs': 29, 'dipper-check.mjs': 24, 'succession-check.mjs': 21, 'lying-rest-check.mjs': 21 };
+const timed = new Set(['animal-course-check.mjs', 'creek-ribbon-check.mjs', 'ground-patch-check.mjs', 'water-check.mjs']);
+const jobs = jobsOpt ? Math.max(1, +jobsOpt.slice(7) || 1) : Math.min(4, availableParallelism());
+function run(file) {
   const started = Date.now();
   const extra = file === 'plant-performance-check.mjs' ? ['--checks-only'] : file === 'release-browser-check.mjs' && args.includes('--update-visuals') ? ['--update-visuals'] : [];
   console.log(`Checking ${file}…`);
-  const result = await new Promise(resolve => {
+  return new Promise(resolve => {
     const child = spawn(process.execPath, [join(root, 'tools', file), ...extra], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '', timedOut = false, settled = false, forceKill;
     child.stdout.on('data', data => { output += data; if (browserNames.has(file)) process.stdout.write(data); });
@@ -53,6 +62,9 @@ for (const file of selected) {
     const finish = (code, signal, error) => { if (settled) return; settled = true; clearTimeout(timeout); clearTimeout(forceKill); resolve({ file, exitCode: code, signal, timedOut, error: error?.message, durationMs: Date.now() - started, output }); };
     child.once('error', error => finish(null, null, error)); child.once('close', finish);
   });
+}
+async function record(result) {
+  const { file } = result;
   await writeFile(join(out, file + '.log'), result.output);
   const { output, ...summary } = result; report.checks.push(summary);
   if (result.exitCode !== 0 || result.timedOut) {
@@ -61,5 +73,10 @@ for (const file of selected) {
   // Keep a useful report even when a later check is interrupted.
   report.passed = !failed; await writeFile(join(out, 'checks.json'), JSON.stringify(report, null, 2));
 }
+const together = selected.filter(file => !browserNames.has(file) && !timed.has(file))
+  .sort((a, b) => (headlessSeconds[b] ?? 5) - (headlessSeconds[a] ?? 5) || a.localeCompare(b));
+const queue = [...together];
+await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => { while (queue.length) await record(await run(queue.shift())); }));
+for (const file of selected.filter(file => !together.includes(file))) await record(await run(file));
 console.log(`${report.checks.length} scripts checked; ${failed ? 'release blocked' : 'all passed'}. Logs: tools/release-output/`);
 process.exitCode = failed ? 1 : 0;
