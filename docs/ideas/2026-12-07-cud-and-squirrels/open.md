@@ -60,3 +60,14 @@ All seven sessions landed on `claude/ideas-cud-and-squirrels` (not pushed). Sess
 - Next batch: **marten fixes from review, plus marten nest raids in spring**.
 - Every other question: **as recommended**. That means work on: feather rings last 15–20 days; duck broods drawn up to 8; storks may nest on big snags; a full field-guide portrait recapture before the next website deploy.
 - Not chosen for now: safer up a tree, dreys, middens, owl pellets.
+
+## Next batch (not started; Cole, 2026-12-08: leave it here for now)
+
+Start it with `/ideas` from this list when wanted:
+
+- **Marten fixes from review** (s7): draw the climb down when it switches from a crown to a ground hunt; a grey caught on the ground is eaten on the ground; drink before hunting when thirsty; paws no longer dip a few mm into hollows.
+- **Marten nest raids in spring**: eggs and chicks from the drawn nests (s4), feeding martens when greys are hard to catch.
+- **Feather rings last 15–20 days** (now 3–5), still capped at 24 rings.
+- **Duck broods drawn up to 8 ducklings** (ducks only; breeding unchanged).
+- **Storks may nest on big snags** (platform nests on large dead oaks).
+- **Recapture the whole field-guide portrait set** before the next website deploy.
