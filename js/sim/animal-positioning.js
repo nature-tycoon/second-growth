@@ -8,7 +8,19 @@ import { lastDry } from './waterline.js';
 import { inWood, past } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 
+// The last answer is kept (walkers ask for their own radius several times a step: shape, steer,
+// crowd, the spacing rebuild): it depends only on these fields of the animal and the catalog, so
+// the same ones give the same number. (age moves every step, so it never outlives a step)
+const LAST = { a: null, catalog: null, sp: -1, id: -1, age: NaN, lag: NaN, juvenile: undefined, passageDef: undefined, r: 0 };
 export function animalRadius(a, catalog = activeCatalog) {
+  const m = LAST;
+  if (m.a === a && m.catalog === catalog && m.age === a.age && m.lag === a.lag && m.sp === a.sp && m.id === a.id &&
+    m.juvenile === a.juvenile && m.passageDef === a.passageDef) return m.r;
+  const r = radiusOf(a, catalog);
+  m.a = a; m.catalog = catalog; m.age = a.age; m.lag = a.lag; m.sp = a.sp; m.id = a.id; m.juvenile = a.juvenile; m.passageDef = a.passageDef; m.r = r;
+  return r;
+}
+function radiusOf(a, catalog) {
   const def = drawDef(animalDef(a, catalog), a), s = def.sprite;
   const age = def.mature > 0 ? clamp(0.55 + 0.45 * lifeAge(a) / (def.mature * DAYS_PER_YEAR), 0.55, 1) : 1;
   return Math.max(0.06, (s.len || s.size || 10) * adultAnimalScale(s) *
@@ -80,8 +92,13 @@ export class AnimalSpacing {
     for (const a of agents) {
       const band = layer(w, a);
       if (band == null) continue;
-      const e = pool[n] ||= { a: null, band: null, r: 0, moved: 0 }; n++;
-      e.a = a; e.band = band; e.r = animalRadius(a, catalog); e.moved = 0;
+      const e = pool[n] ||= { a: null, band: null, r: 0, moved: 0, age: NaN, lag: NaN, juvenile: undefined, sp: -1, passageDef: undefined, catalog: null, id: -1 }; n++;
+      // (its radius kept from the last rebuild while nothing it depends on has changed: animalRadius.
+      // Between a step's second rebuild and the next step's first, no animal has aged)
+      if (!(e.a === a && e.age === a.age && e.lag === a.lag && e.juvenile === a.juvenile && e.sp === a.sp && e.id === a.id && e.passageDef === a.passageDef && e.catalog === catalog)) {
+        e.r = radiusOf(a, catalog); e.age = a.age; e.lag = a.lag; e.juvenile = a.juvenile; e.sp = a.sp; e.passageDef = a.passageDef; e.catalog = catalog; e.id = a.id;
+      }
+      e.a = a; e.band = band; e.moved = 0;
       const b = (Math.floor(a.y / 3) + 1) * gw + Math.floor(a.x / 3) + 1, c = fill[b];
       if (!c) filled.push(b);
       grid[b][c] = e; fill[b] = c + 1;
@@ -285,47 +302,52 @@ export class AnimalSpacing {
       return true;
     };
     const near = [];
-    for (const e of this.entries) for (const bucket of this.around(e.a.x, e.a.y, near)) for (const f of bucket) {
-      if (e.a.id >= f.a.id || !this.compatible(e.a, f, e.band)) continue;
-      const a = e.a, b = f.a;
-      if (a.state === 'hunt' && a.target === b.id || b.state === 'hunt' && b.target === a.id) continue;
-      if (a.state === 'spar' && a.sparWith === b.id) continue; // (rivals locked head to head)
-      this.comparisons++;
-      let dx = a.x - b.x, dy = a.y - b.y;
-      // (clearly apart: skip the square root, the slow part of a packed herd's thousands of pairs)
-      const reach = e.r + f.r + 0.02 + 1e-6;
-      if (dx * dx + dy * dy > reach * reach) {
-        // Grazing herd mates standing closer than a body length's clear ground drift apart, a
-        // little at a time, as a grazing herd spreads out (0025). Not drinking, nor a calf by its mother.
-        if (a.sp !== b.sp || !herd(a) || !grazing(a) || !grazing(b) || a.mom === b.id || b.mom === a.id) continue;
-        const room = (e.r + f.r) / 0.65 * HERD_ROOM, d2 = dx * dx + dy * dy;
-        if (d2 >= room * room || e.band !== 'ground') continue;
-        const d = Math.sqrt(d2), gap = (room - d) * 0.04;
-        shift(e, dx / d, dy / d, gap); shift(f, -dx / d, -dy / d, gap);
-        continue;
-      }
-      let d = Math.hypot(dx, dy);
-      const overlap = e.r + f.r + 0.025 - d;
-      if (overlap <= 0.005) continue;
-      if (d < 1e-6) { const angle = (a.id + b.id * 7) * 2.39996; dx = Math.cos(angle); dy = Math.sin(angle); d = 1; }
-      dx /= d; dy /= d;
-      if (e.band !== 'reef' && (settled(a) || settled(b))) {
-        if (!settled(a) || !settled(b)) {
-          const aStill = settled(a), still = aStill ? e : f, walker = aStill ? f : e, s = aStill ? -1 : 1;
-          // (one hemmed in, getting nowhere: those only standing about shuffle aside to let it through)
-          const squeeze = yields(still.a) && walker.a.moveProgress?.stalled > 0.5;
-          if (shift(walker, dx * s, dy * s, overlap * (squeeze ? 0.5 : 1)) && !squeeze || !yields(still.a)) continue;
-          shift(still, -dx * s, -dy * s, overlap * (squeeze ? 0.5 : 1));
+    // (compatible, spelled out for the thousands of pairs a step: the ids kept on the entries by
+    // rebuild, then the band; only reef fish need the depth test. The same pairs)
+    for (const e of this.entries) {
+      const ae = e.a, eid = e.id, band = e.band;
+      for (const bucket of this.around(ae.x, ae.y, near)) for (const f of bucket) {
+        if (eid >= f.id || f.a === ae || f.band !== band || band === 'reef' && !this.compatible(ae, f, band)) continue;
+        const a = ae, b = f.a;
+        if (a.state === 'hunt' && a.target === b.id || b.state === 'hunt' && b.target === a.id) continue;
+        if (a.state === 'spar' && a.sparWith === b.id) continue; // (rivals locked head to head)
+        this.comparisons++;
+        let dx = a.x - b.x, dy = a.y - b.y;
+        // (clearly apart: skip the square root, the slow part of a packed herd's thousands of pairs)
+        const reach = e.r + f.r + 0.02 + 1e-6;
+        if (dx * dx + dy * dy > reach * reach) {
+          // Grazing herd mates standing closer than a body length's clear ground drift apart, a
+          // little at a time, as a grazing herd spreads out (0025). Not drinking, nor a calf by its mother.
+          if (a.sp !== b.sp || !herd(a) || !grazing(a) || !grazing(b) || a.mom === b.id || b.mom === a.id) continue;
+          const room = (e.r + f.r) / 0.65 * HERD_ROOM, d2 = dx * dx + dy * dy;
+          if (d2 >= room * room || e.band !== 'ground') continue;
+          const d = Math.sqrt(d2), gap = (room - d) * 0.04;
+          shift(e, dx / d, dy / d, gap); shift(f, -dx / d, -dy / d, gap);
           continue;
         }
-        if (yields(a) !== yields(b)) {
-          const aYields = yields(a), mover = aYields ? e : f, s = aYields ? 1 : -1;
-          if (shift(mover, dx * s, dy * s, overlap)) continue;
+        let d = Math.hypot(dx, dy);
+        const overlap = e.r + f.r + 0.025 - d;
+        if (overlap <= 0.005) continue;
+        if (d < 1e-6) { const angle = (a.id + b.id * 7) * 2.39996; dx = Math.cos(angle); dy = Math.sin(angle); d = 1; }
+        dx /= d; dy /= d;
+        if (e.band !== 'reef' && (settled(a) || settled(b))) {
+          if (!settled(a) || !settled(b)) {
+            const aStill = settled(a), still = aStill ? e : f, walker = aStill ? f : e, s = aStill ? -1 : 1;
+            // (one hemmed in, getting nowhere: those only standing about shuffle aside to let it through)
+            const squeeze = yields(still.a) && walker.a.moveProgress?.stalled > 0.5;
+            if (shift(walker, dx * s, dy * s, overlap * (squeeze ? 0.5 : 1)) && !squeeze || !yields(still.a)) continue;
+            shift(still, -dx * s, -dy * s, overlap * (squeeze ? 0.5 : 1));
+            continue;
+          }
+          if (yields(a) !== yields(b)) {
+            const aYields = yields(a), mover = aYields ? e : f, s = aYields ? 1 : -1;
+            if (shift(mover, dx * s, dy * s, overlap)) continue;
+          }
         }
+        const ea = shift(e, dx, dy, overlap * 0.5), fb = shift(f, -dx, -dy, overlap * 0.5);
+        if (!ea && fb) shift(f, -dx, -dy, overlap * 0.5);
+        if (!fb && ea) shift(e, dx, dy, overlap * 0.5);
       }
-      const ea = shift(e, dx, dy, overlap * 0.5), fb = shift(f, -dx, -dy, overlap * 0.5);
-      if (!ea && fb) shift(f, -dx, -dy, overlap * 0.5);
-      if (!fb && ea) shift(e, dx, dy, overlap * 0.5);
     }
     for (const e of this.entries) if (!e.moved && e.a.pushX) { e.a.pushX = 0; e.a.pushY = 0; }
   }

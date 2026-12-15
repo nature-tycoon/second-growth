@@ -111,10 +111,14 @@ function predatorsOf(wl, sp) {
   if (!wl.preds || wl.preds.eco !== eco || wl.preds.n !== wl.game.catalog.animals.length) {
     const sets = wl.game.catalog.animals.map(() => null);
     for (const d of wl.game.catalog.animals) for (const k of preyFor(d, wl.game) || []) if (wl.game.catalog.animal[k]) (sets[wl.game.catalog.animal[k].index] ||= new Set()).add(d.index);
-    wl.preds = { eco, n: wl.game.catalog.animals.length, sets };
+    // (and each as a flag per species, for watch's scan of every animal: a typed lookup, not a set's)
+    const masks = sets.map(set => { if (!set) return null; const m = new Uint8Array(sets.length); for (const k of set) m[k] = 1; return m; });
+    wl.preds = { eco, n: wl.game.catalog.animals.length, sets, masks };
   }
   return wl.preds.sets[sp];
 }
+// predatorsOf as flags by species index (null where nothing hunts it)
+function predatorMask(wl, sp) { predatorsOf(wl, sp); return wl.preds.masks[sp]; }
 
 // ---------------------------------------------------------------- hunting
 // Immediate danger and an ongoing meal take priority over starting another hunt.
@@ -735,14 +739,18 @@ const hiddenBy = (wl, o) => o.hunt ? o.hunt.hide || 0 : o.state === 'idle' ? hun
 // aquatic prey use the same diet rules, then escape with their own movement policy.
 export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
   if (a.leaving || a.fromFire || a.state === 'dormant' || a.state === 'flee' && !a.play) return false;
-  const preds = predatorsOf(wl, a.sp);
+  const preds = predatorMask(wl, a.sp);
   if (!preds) return false;
   let p = null, best = Infinity, bd = 0;
   // (the cheap tests first, distance before the cover and footing checks: every animal runs this
   // against every hunter several times a day)
   for (const o of candidates) {
-    if (!preds.has(o.sp) || o.leaving || o.state === 'feed') continue;
-    const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2, hide = hiddenBy(wl, o);
+    if (preds[o.sp] !== 1 || o.leaving || o.state === 'feed') continue;
+    const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
+    // (hide is never below 0 or above 0.7, so one 8.4 tiles off or more is out of sight whatever its
+    // cover: skipped before working the cover out. The same answer, for most of the map's hunters)
+    if (d2 >= 70.6) continue;
+    const hide = hiddenBy(wl, o);
     // (a stalker in cover, or frozen, is only seen closer: decision 0026; a hunter out in the open
     // is seen from further, up to 8.4 tiles rather than 6: decision 0037)
     if (d2 >= 70.6 * (1 - hide) ** 2) continue;

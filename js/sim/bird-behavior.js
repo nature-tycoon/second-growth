@@ -271,14 +271,27 @@ function threatens(wl, pred, def) {
   if (!t.m[k]) t.m[k] = birdThreat(pred, def, wl.game) ? 1 : -1;
   return t.m[k] > 0;
 }
+// threatens(wl, animals[k], def) for every species k, as flags (kept with the pair table, so made
+// afresh whenever it is): birdAlarm tests the species first, as most animals threaten no bird.
+function threatRow(wl, def) {
+  const animals = wl.game.catalog.animals;
+  threatens(wl, animals[0], def); // (the pair table, checked or made afresh as threatens does)
+  const t = wl.birdThreats, rows = t.rows ||= [];
+  let row = rows[def.index];
+  if (!row) { row = rows[def.index] = new Uint8Array(animals.length); for (let k = 0; k < animals.length; k++) row[k] = threatens(wl, animals[k], def) ? 1 : 0; }
+  return row;
+}
 // A flock lifts together when one notices a close predator. Pollinators and
 // airborne passersby are not recruited.
 export function birdAlarm(wl, a, def) {
   if (!isBird(def) || a.leaving || a.fromFire) return false;
   let threat = null, best = 16;
+  // (the species test first: threatens is a fixed answer per pair, so the same one found)
+  const row = threatRow(wl, def);
   for (const p of wl.agents) {
+    if (row[p.sp] !== 1) continue;
     const d = (a.x - p.x) ** 2 + (a.y - p.y) ** 2;
-    if (d >= best || p === a || p.leaving || p.state === 'feed' || !threatens(wl, wl.game.catalog.animals[p.sp], def)) continue;
+    if (d >= best || p === a || p.leaving || p.state === 'feed') continue;
     best = d; threat = p;
   }
   if (!threat) return false;

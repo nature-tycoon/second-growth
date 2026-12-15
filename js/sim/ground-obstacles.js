@@ -129,9 +129,15 @@ export function treeTrunk(w, x, y, bankless = false) {
 // Walkers ask for the same trunks many times a step: keep each tile's until its tree, growth or
 // distance to water changes. (A flood shifting a bank tree's dry spot is picked up when it grows.)
 const caches = new WeakMap();
+// (the last world's cache kept to hand: gather asks once a call, thousands of times a step, and a
+// WeakMap lookup each time cost more than the trunks it saved. The same record the map holds;
+// held weakly, so a finished game's world is not kept alive by it)
+let trunksFor = null, trunksLast = null;
 function trunkCache(w) {
+  if (trunksFor?.deref() === w && trunksLast.tid.length === w.n) return trunksLast;
   let c = caches.get(w);
   if (!c || c.tid.length !== w.n) caches.set(w, c = { tid: new Int32Array(w.n).fill(-1), g: new Float32Array(w.n), dw: new Int16Array(w.n), xyr: new Float32Array(w.n * 3) });
+  trunksFor = new WeakRef(w); trunksLast = c;
   return c;
 }
 // (c: trunkCache(w), looked up once by gather for all nine tiles)
@@ -148,9 +154,12 @@ function cachedTrunk(w, x, y, i, c) {
 // The snag or log on tile i, as drawn ([x, y, yaw]; yaw 0 for a snag), kept until the feature or
 // the distance to water changes.
 const woodCaches = new WeakMap();
+let woodFor = null, woodLast = null; // (as trunksFor)
 function deadwoodCache(w) {
+  if (woodFor?.deref() === w && woodLast.f.length === w.n) return woodLast;
   let c = woodCaches.get(w);
-  if (!c || c.f.length !== w.n) woodCaches.set(w, c = { f: new Uint8Array(w.n), dw: new Int16Array(w.n), xyr: new Float32Array(w.n * 3) });
+  if (!c || c.f.length !== w.n) woodCaches.set(w, c = { f: new Uint8Array(w.n), dw: new Int16Array(w.n), xyr: new Float32Array(w.n * 3), axis: new Float64Array(w.n * 2) });
+  woodFor = new WeakRef(w); woodLast = c;
   return c;
 }
 function cachedDeadwood(w, x, y, i, c) {
@@ -159,8 +168,10 @@ function cachedDeadwood(w, x, y, i, c) {
     const bank = !isWater(w.terrain[i]) && w.distWater[i] <= 2 && visibleLevel(w, x, y) != null;
     const s = f === F.LOG ? logSpot(w, x, y, bank) : [...snagSpot(w, x, y, bank), 0];
     c.f[i] = f; c.dw[i] = dw; c.xyr[i * 3] = s[0]; c.xyr[i * 3 + 1] = s[1]; c.xyr[i * 3 + 2] = s[2];
+    // (a log's half axis, as gather pushes it: worked out from the yaw as stored, so the same doubles)
+    const rot = c.xyr[i * 3 + 2]; c.axis[i * 2] = Math.cos(rot) * LOG_HALF; c.axis[i * 2 + 1] = -Math.sin(rot) * LOG_HALF;
   }
-  return c.xyr;
+  return c;
 }
 
 // Whose way wood is in: walkers on the ground. Not fliers, swimmers or climbers, and no primate
@@ -209,10 +220,10 @@ function gather(w, a, def, x, y, body, wood = true) {
       // still keeps half the body clear, or a grazer feeding there stood half inside it: decision 0037)
       if (r > 0) push(c[i * 3], c[i * 3 + 1], 0, 0, r, Math.min(r + body, Math.max(KEEP_MAX, r + body * 0.55)), i);
     }
-    if (f === F.SNAG && !tid) { const c = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)); push(c[i * 3], c[i * 3 + 1], 0, 0, SNAG_R, Math.min(SNAG_R + body, KEEP_MAX), i); }
+    if (f === F.SNAG && !tid) { const c = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)).xyr; push(c[i * 3], c[i * 3 + 1], 0, 0, SNAG_R, Math.min(SNAG_R + body, KEEP_MAX), i); }
     else if (f === F.LOG && small) {
-      const c = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)), rot = c[i * 3 + 2]; // (along the log as drawn: its local x turned by rot about the vertical)
-      push(c[i * 3], c[i * 3 + 1], Math.cos(rot) * LOG_HALF, -Math.sin(rot) * LOG_HALF, LOG_R, LOG_R + body, i);
+      const d = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)), c = d.xyr; // (along the log as drawn: its local x turned by its yaw about the vertical, kept with the spot)
+      push(c[i * 3], c[i * 3 + 1], d.axis[i * 2], d.axis[i * 2 + 1], LOG_R, LOG_R + body, i);
     }
   }
   return count;
@@ -328,7 +339,10 @@ function set(depth, dx, dy, d) {
 // out to the trunk's edge, so the walker can arrive instead of pressing on it.
 export function clearSpot(w, a, def, x, y) {
   if ((x - a.x) ** 2 + (y - a.y) ** 2 > 2.25 || !groundWalker(def, a)) return [x, y]; // (only matters on arrival)
-  const reach = shape(w, a, def).reach, n = gather(w, a, def, x, y, body.half, wood(a));
+  // (only the body's half width and reach: shape's turn and rack aren't needed here. The same sums as shape's)
+  const r = animalRadius(a, w.catalog), half = r * 0.38, reach = Math.max(0, r / 0.65 / 2 - half);
+  const n = gather(w, a, def, x, y, half, wood(a));
+  if (!n) return [x, y];
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < n; k++) {
     // (it will stand there facing who knows which way: room for its length too, short of the
     // gap between two trunks, so a spot in a dense stand still exists)

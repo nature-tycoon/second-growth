@@ -14,7 +14,7 @@
 - `checkMovementProgress` measures progress to the cleared target. Walks start from `a.heading`.
 - Per-animal fields `woodLost`, `squeeze`, `trampled`, `dodge`, `dodgeOff` are declared on `Animal` and not saved. Trunks are cached per tile (`cachedTrunk`).
 - Balance: use 16+ seeds of `restore` before calling a shift real (8 can't tell a 3-elk difference from noise).
-- Hot loops (2026-12-15, slow laptops): no arrays, closures or destructuring per obstacle (`closest` leaves its point in `CP`, a Float64Array, as a double in a plain module variable is boxed on every write); test `past`/`within` (squared distance with a 1e-9 margin, the same answer as `Math.hypot`, which costs about fifty square roots) before calling `Math.hypot`. Seeded results must stay byte-identical.
+- Hot loops (2026-12-15, slow laptops): no arrays, closures or destructuring per obstacle (`closest` leaves its point in `CP`, a Float64Array, as a double in a plain module variable is boxed on every write); test `past`/`within` (squared distance with a 1e-9 margin, the same answer as `Math.hypot`, which costs about fifty square roots) before calling `Math.hypot`. The last world's trunk and deadwood caches are kept to hand (`trunksFor`, `woodFor`) and a log's axis is cached with its spot (`axis`); `clearSpot` needs only the body's half width and reach, not `shape`. Seeded results must stay byte-identical.
 - Check: `node tools/ground-obstacles-check.mjs`; the motion sweep's `struct` count (limit 0) and `trunk` count, which includes crossing climbers.
 
 ## History
