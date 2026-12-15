@@ -1,7 +1,7 @@
 // Cull against the sun's shadow camera, not the player's camera: a tree outside
 // the view can still shade the visible ground. Keep the existing caster shapes.
 import * as THREE from 'three';
-import { PlantBatch, shadowOnly } from './plant-view.js';
+import { PlantBatch, shadowOnly, pickAll, pickVisible } from './plant-view.js';
 
 export class PlantShadows {
   constructor(scene, enabled = true) {
@@ -76,13 +76,16 @@ export class PlantShadows {
       if (!force && same) state = old;
       else {
         state = old || { indices: [], matrices: new Float32Array(0), revision: 0 };
-        const previous = state.indices, previousGeometry = state.geometry, previousPacked = state.packed;
-        const indices = state.indices = [], bounds = this.boundsFor(source, geometry);
-        // (a region wholly in the sun's view needs no test plant by plant)
-        if (!packed || this.within(bounds.region)) for (let k = 0; k < source.n; k++) indices.push(k);
-        else if (this.frustum.intersectsSphere(bounds.region)) for (let k = 0; k < source.n; k++) if (this.visible(bounds.data, k * 4)) indices.push(k);
-        let different = !old || previousGeometry !== geometry || previousPacked !== packed || !packed || previous.length !== indices.length;
-        for (let k = 0; !different && k < indices.length; k++) different = indices[k] !== previous[k];
+        const previousGeometry = state.geometry, previousPacked = state.packed, previousLength = state.indices.length;
+        const indices = state.indices, bounds = this.boundsFor(source, geometry);
+        // (picked again in place, `moved` saying whether the pick came out different; a region wholly
+        // in the sun's view needs no test plant by plant, and when it was wholly in view before with
+        // as many plants, its pick is already 0..n-1)
+        let moved = false;
+        if (!packed || this.within(bounds.region)) moved = !(old && old.count === source.n && previousLength === source.n) && pickAll(indices, source.n);
+        else if (this.frustum.intersectsSphere(bounds.region)) moved = pickVisible(this.frustum, bounds.data, source.n, indices);
+        else if (previousLength) { indices.length = 0; moved = true; }
+        let different = !old || previousGeometry !== geometry || previousPacked !== packed || !packed || moved;
         // (the same casters with the same instance buffer can't have moved, so the copy of their
         // matrices is compared, and kept, only when the buffer or the pick changed: a re-cull for a
         // moved sun or camera no longer copies every caster on the map)
@@ -94,9 +97,9 @@ export class PlantShadows {
             if (v !== state.matrices[k * 16 + j]) { different = true; state.matrices[k * 16 + j] = v; }
           }
         }
-        if (!indices.length && !previous.length) different = false;
+        if (!indices.length && !previousLength) different = false;
         if (different) { changed = true; state.revision++; }
-        Object.assign(state, { geometry, attribute, attributeVersion: attribute.version, count: source.n, packed });
+        state.geometry = geometry; state.attribute = attribute; state.attributeVersion = attribute.version; state.count = source.n; state.packed = packed;
       }
       next.set(source, state); stats.instances += state.indices.length;
       if (packed && state.indices.length) {
@@ -135,7 +138,9 @@ export class PlantShadows {
         if (batch.shadowStates?.[s] !== entries[s].state || batch.shadowRevisions[s] !== entries[s].state.revision) changed.push(s);
       }
       // (only the regions whose casters changed, when the rest keep their places: PlantBatch.patch)
-      if (batch.mesh?.geometry !== geometry || !batch.patch(sources, changed)) batch.write(sources, geometry, shadowOnly, false);
+      // (and when it can't, the regions before the first that changed keep their place: PlantBatch.write)
+      if (batch.mesh?.geometry !== geometry) batch.write(sources, geometry, shadowOnly, false);
+      else if (!batch.patch(sources, changed)) batch.write(sources, geometry, shadowOnly, false, changed.length ? changed[0] : sources.length);
       else batch.mesh.visible = batch.count > 0;
       batch.shadowSources = sources; batch.shadowStates = entries.map(e => e.state); batch.shadowRevisions = entries.map(e => e.state.revision);
     }
