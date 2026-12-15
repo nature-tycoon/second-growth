@@ -7,6 +7,18 @@ import { withLookShift } from '../look-through.js';
 import { CLOSE_PIXELS, FAR_PIXELS, simplifyAnimal } from './animal-lod.js';
 
 // ---------------------------------------------------------------- instanced pools
+// A pool's count for the frame, and its buffers marked for upload up to it (Fauna.end).
+function endPool(p) {
+  p.mesh.count = p.count;
+  p.mesh.visible = p.count > 0;
+  if (p.count) {
+    p.mesh.instanceMatrix.clearUpdateRanges(); p.mesh.instanceMatrix.addUpdateRange(0, p.count * 16);
+    p.anim.clearUpdateRanges(); p.anim.addUpdateRange(0, p.count * 4);
+    p.mesh.instanceMatrix.needsUpdate = true; p.anim.needsUpdate = true;
+    if (p.grips) for (const a of p.grips) { a.clearUpdateRanges(); a.addUpdateRange(0, p.count * 4); a.needsUpdate = true; }
+    if (p.ears) { p.ears.clearUpdateRanges(); p.ears.addUpdateRange(0, p.count * 3); p.ears.needsUpdate = true; }
+  }
+}
 class SpeciesMesh {
   constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion)))) {
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
@@ -62,7 +74,7 @@ const CLOSE_STALE = 3; // (frames since a kind was last large on screen before a
 export class Fauna {
   constructor(scene) {
     this.scene = scene;
-    this.species = new Map();
+    this.species = new Map(); this.keys = new WeakMap();
     // Rendering switch: draw simplified models for animals smaller than FAR_PIXELS on screen.
     // Ecology, poses, contact and picking never read it.
     this.farModels = true; this.pixelsPerUnit = Infinity;
@@ -79,7 +91,14 @@ export class Fauna {
     if (!p) { p = new SpeciesMesh(this.scene, def); this.species.set(key, p); }
     return p;
   }
-  modelKey(def) { return `${def.mapId || 'shared'}:${def.key}`; }
+  // (asked several times per animal per frame: the string is kept per look, made again only if its key or map changes)
+  modelKey(def) {
+    const kept = this.keys.get(def);
+    if (kept && kept.key === def.key && kept.mapId === def.mapId) return kept.s;
+    const s = `${def.mapId || 'shared'}:${def.key}`;
+    this.keys.set(def, { key: def.key, mapId: def.mapId, s });
+    return s;
+  }
   motion(def) { return this.pool(def).motion; }
   // How far forward of its origin the model reaches with its head fully lowered (antler or horn
   // tips, in model units): two rivals stand so these just interlock. Measured once per model.
@@ -203,22 +222,24 @@ export class Fauna {
     if (p.grips) {
       // Four xyz offsets occupy three attributes, staying within WebGL's
       // minimum attribute budget. Primates do not use the grazing slot.
-      const offsets = grips ? grips.flatMap(v => v.toArray()) : Array(12).fill(0);
-      p.grips.forEach((attribute, i) => attribute.setXYZW(k, ...offsets.slice(i * 4, i * 4 + 4)));
+      // (written straight in, the same twelve numbers in the same order, without making arrays for
+      // them per animal per frame; anything but four Vector3s goes the general way)
+      const ga = p.grips[0], gb = p.grips[1], gc = p.grips[2];
+      if (!grips) { ga.setXYZW(k, 0, 0, 0, 0); gb.setXYZW(k, 0, 0, 0, 0); gc.setXYZW(k, 0, 0, 0, 0); }
+      else if (grips.length === 4 && grips[0]?.isVector3 && grips[1]?.isVector3 && grips[2]?.isVector3 && grips[3]?.isVector3) {
+        const a = grips[0], b = grips[1], c = grips[2], d = grips[3];
+        ga.setXYZW(k, a.x, a.y, a.z, b.x); gb.setXYZW(k, b.y, b.z, c.x, c.y); gc.setXYZW(k, c.z, d.x, d.y, d.z);
+      } else {
+        const offsets = grips.flatMap(v => v.toArray());
+        p.grips.forEach((attribute, i) => attribute.setXYZW(k, ...offsets.slice(i * 4, i * 4 + 4)));
+      }
     }
   }
   end() {
-    for (const near of this.species.values()) for (const p of [near, near.far, near.close]) {
-      if (!p) continue;
-      p.mesh.count = p.count;
-      p.mesh.visible = p.count > 0;
-      if (p.count) {
-        p.mesh.instanceMatrix.clearUpdateRanges(); p.mesh.instanceMatrix.addUpdateRange(0, p.count * 16);
-        p.anim.clearUpdateRanges(); p.anim.addUpdateRange(0, p.count * 4);
-        p.mesh.instanceMatrix.needsUpdate = true; p.anim.needsUpdate = true;
-        p.grips?.forEach(a => { a.clearUpdateRanges(); a.addUpdateRange(0, p.count * 4); a.needsUpdate = true; });
-        if (p.ears) { p.ears.clearUpdateRanges(); p.ears.addUpdateRange(0, p.count * 3); p.ears.needsUpdate = true; }
-      }
+    for (const near of this.species.values()) {
+      endPool(near);
+      if (near.far) endPool(near.far);
+      if (near.close) endPool(near.close);
     }
   }
   clear() { this.begin(); this.end(); }
