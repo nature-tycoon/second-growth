@@ -206,8 +206,10 @@ export class BrowserSaves {
       request.onsuccess = () => {
         try {
           const checked = this.checked.get(map);
+          // Only the newest stored snapshot is trusted by its label (this session wrote or
+          // checked it moments ago); older backups are re-hashed so one damaged since is dropped.
           const previous = (Array.isArray(request.result?.snapshots) ? request.result.snapshots : [])
-            .filter(s => checked?.has(`${s?.savedAt}|${s?.checksum}`) || intact(s));
+            .filter((s, i) => (i === 0 && checked?.has(`${s?.savedAt}|${s?.checksum}`)) || intact(s));
           // Frequent hidden-tab or manual saves of unchanged state keep useful backups.
           // (the new copy, same checksum, goes in place of the old one's data)
           const snapshots = rotate && previous[0]?.checksum === checksum ?
