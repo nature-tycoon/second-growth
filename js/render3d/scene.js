@@ -28,6 +28,7 @@ import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
 import { Actors } from './actors.js';
+import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
 import { building, diveBoat, JETTY_BOAT } from './geometry/buildings.js';
 import { hash2, mulberry32 } from '../rng.js';
@@ -260,6 +261,7 @@ export class Renderer {
     this.flora = new Flora(this.scene, { catalog: this.catalog, impostors: smallCards ? { cell: 64, size: 1024 } : {} });
     this.lightingDepth = true;
     this.actors = new Actors(this.scene, this.flora);
+    sharePortraitModels(this.actors.fauna); // (field-guide portraits reuse the models built here)
     this.actors.terrain = this.terrain; // (for the drawn water surface)
     this.seaSurface = new SeaSurface(this.scene);
     this.structMat = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 1.1));
