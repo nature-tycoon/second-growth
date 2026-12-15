@@ -5,7 +5,7 @@ import { activeCatalog } from '../data/catalog.js';
 import { T, F, isWater, clamp, DAYS_PER_YEAR, lifeAge } from '../config.js';
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { lastDry } from './waterline.js';
-import { inWood } from './ground-obstacles.js';
+import { inWood, past } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 
 export function animalRadius(a, catalog = activeCatalog) {
@@ -47,46 +47,68 @@ export const STEER_VEER = 1.0;
 export const standsStill = a => a.state === 'idle' || a.state === 'feed' || a.state === 'forage' || a.state === 'stash' || a.waitFam?.on != null;
 const standing = standsStill;
 const HERD_ROOM = 0.85; // (of the two bodies' lengths, centre to centre: about a body length of ground between)
+// steer's look ahead, turned by t off its line (dx, dy): can it stand there? The point is left in
+// OPEN (no closure or array a call: steer runs for every walker every step).
+const OPEN = new Float64Array(2); // (typed: a double kept in a plain variable is boxed afresh on every write)
+function openAt(w, a, dx, dy, look, t, canStand) {
+  const c = Math.cos(t), s = Math.sin(t), px = a.x + (dx * c - dy * s) * look, py = a.y + (dx * s + dy * c) * look;
+  if (!(w.inb(Math.floor(px), Math.floor(py)) && canStand(w, w.idx(Math.floor(px), Math.floor(py)), a))) return false;
+  OPEN[0] = px; OPEN[1] = py;
+  return true;
+}
 
 export class AnimalSpacing {
-  constructor() { this.grid = []; this.gw = 0; this.gh = 0; this.entries = []; this.filled = []; this.around9 = []; }
+  constructor() { this.grid = []; this.gw = 0; this.gh = 0; this.entries = []; this.filled = []; this.fill = new Int32Array(0); this.around9 = []; }
   rebuild(w, agents) {
     this.w = w;
-    for (const bucket of this.filled) bucket.length = 0;
-    this.filled.length = 0;
     // (one square of margin all round, for the squares round an animal at the edge)
     const gw = Math.ceil(w.w / 3) + 2, gh = Math.ceil(w.h / 3) + 2;
     if (gw !== this.gw || gh !== this.gh) {
       this.gw = gw; this.gh = gh;
       this.grid = Array.from({ length: gw * gh }, () => []);
+      this.fill = new Int32Array(gw * gh); this.filled.length = 0;
     }
+    // Each bucket is written over in place, entry by entry in the agents' order, and cut to its new
+    // length at the end, rather than emptied and pushed afresh (emptied, an array lets go of its
+    // store and grows it again: twice a substep for every bucket). Same entries, same order.
+    // (filled: the indices of the buckets that held anyone last time; fill: how many each holds now)
+    const grid = this.grid, fill = this.fill, filled = this.filled, was = filled.length;
+    for (let k = 0; k < was; k++) fill[filled[k]] = 0;
     // (entry records are reused from the last rebuild rather than made afresh each time)
-    const pool = this.entries; let n = 0;
+    const pool = this.entries, catalog = w.catalog; let n = 0;
     // Three-tile buckets also accommodate the largest boosted reef models.
     for (const a of agents) {
       const band = layer(w, a);
       if (band == null) continue;
       const e = pool[n] ||= { a: null, band: null, r: 0, moved: 0 }; n++;
-      e.a = a; e.band = band; e.r = animalRadius(a, w.catalog); e.moved = 0;
-      const bucket = this.grid[(Math.floor(a.y / 3) + 1) * gw + Math.floor(a.x / 3) + 1];
-      if (!bucket.length) this.filled.push(bucket);
-      bucket.push(e);
+      e.a = a; e.band = band; e.r = animalRadius(a, catalog); e.moved = 0;
+      const b = (Math.floor(a.y / 3) + 1) * gw + Math.floor(a.x / 3) + 1, c = fill[b];
+      if (!c) filled.push(b);
+      grid[b][c] = e; fill[b] = c + 1;
     }
     pool.length = n;
+    // (a bucket emptied since last time, then each one filled now, cut to what it holds)
+    for (let k = 0; k < was; k++) { const b = filled[k]; if (!fill[b]) grid[b].length = 0; }
+    let m = 0;
+    for (let k = was; k < filled.length; k++) { const b = filled[k], bucket = grid[b]; if (bucket.length !== fill[b]) bucket.length = fill[b]; filled[m++] = b; }
+    filled.length = m;
   }
   // The non-empty buckets round (x, y), row by row. Pass `out` when a loop over one call's buckets
   // could call this again.
   around(x, y, out = this.around9) {
-    out.length = 0;
-    const bx = Math.floor(x / 3) + 1, by = Math.floor(y / 3) + 1, gw = this.gw;
+    // (written over in place and cut to length, not emptied and pushed: emptied, the array lets go
+    // of its store and grows it again on every call)
+    let n = 0;
+    const bx = Math.floor(x / 3) + 1, by = Math.floor(y / 3) + 1, gw = this.gw, gh = this.gh, grid = this.grid;
     for (let yy = by - 1; yy <= by + 1; yy++) {
-      if (yy < 0 || yy >= this.gh) continue;
+      if (yy < 0 || yy >= gh) continue;
       for (let xx = bx - 1; xx <= bx + 1; xx++) {
         if (xx < 0 || xx >= gw) continue;
-        const bucket = this.grid[yy * gw + xx];
-        if (bucket.length) out.push(bucket);
+        const bucket = grid[yy * gw + xx];
+        if (bucket.length) out[n++] = bucket;
       }
     }
+    if (out.length !== n) out.length = n;
     return out;
   }
   compatible(a, e, band = layer(this.w, a)) {
@@ -98,7 +120,9 @@ export class AnimalSpacing {
     const r = animalRadius(a, this.w.catalog);
     const band = layer(this.w, a, x, y, true);
     for (const bucket of this.around(x, y)) for (const e of bucket) if (this.compatible(a, e, band)) {
-      cost += Math.max(0, r + e.r + 0.04 - Math.hypot(x - e.a.x, y - e.a.y));
+      const reach = r + e.r + 0.04;
+      if (past(x - e.a.x, y - e.a.y, reach)) continue; // (out of touch, it adds nothing: past in ground-obstacles.js)
+      cost += Math.max(0, reach - Math.hypot(x - e.a.x, y - e.a.y));
     }
     return cost;
   }
@@ -112,7 +136,9 @@ export class AnimalSpacing {
     const r = animalRadius(a, this.w.catalog), hx = Math.cos(a.heading ?? 0), hy = Math.sin(a.heading ?? 0);
     for (const bucket of this.around(a.x, a.y)) for (const e of bucket) {
       if (!this.compatible(a, e, band) || !standing(e.a)) continue;
-      const ox = e.a.x - a.x, oy = e.a.y - a.y, d = Math.hypot(ox, oy);
+      const ox = e.a.x - a.x, oy = e.a.y - a.y;
+      if (past(ox, oy, r + e.r + 0.04)) continue;
+      const d = Math.hypot(ox, oy);
       if (d < r + e.r + 0.04 && ox * hx + oy * hy > d * 0.7) return band;
     }
     return null;
@@ -127,7 +153,9 @@ export class AnimalSpacing {
     const r = animalRadius(a, this.w.catalog);
     for (const bucket of this.around(x, y)) for (const e of bucket) {
       if (e.a === a || e.a.sp !== a.sp || e.band !== 'ground' || e.a.mom === a.id) continue;
-      short += Math.max(0, (r + e.r) / 0.65 * HERD_ROOM - Math.hypot(x - e.a.x, y - e.a.y));
+      const room = (r + e.r) / 0.65 * HERD_ROOM;
+      if (past(x - e.a.x, y - e.a.y, room)) continue;
+      short += Math.max(0, room - Math.hypot(x - e.a.x, y - e.a.y));
     }
     return short;
   }
@@ -155,7 +183,7 @@ export class AnimalSpacing {
     if (d < 0.05) return null;
     dx /= d; dy /= d;
     const r = animalRadius(a, this.w.catalog), look = Math.min(d, r * 2 + 0.6);
-    let need = [0, 0], any = false; // clearance angle needed passing on the left [0] or the right [1]
+    let needL = 0, needR = 0, any = false; // clearance angle needed passing on the left or the right
     for (const bucket of this.around(a.x, a.y)) for (const e of bucket) {
       if (!this.compatible(a, e, band)) continue;
       const ox = e.a.x - a.x, oy = e.a.y - a.y, reach = r + e.r + 0.04;
@@ -165,29 +193,27 @@ export class AnimalSpacing {
       const coming = Math.cos(e.a.heading ?? 0) * dx + Math.sin(e.a.heading ?? 0) * dy < -0.5;
       const toward = e.a.state === 'walk' && coming;
       const at = Math.max(0.15, along);
-      need[0] = Math.max(need[0], Math.atan2(reach + lat, at) + (toward ? 0.6 : 0));
-      need[1] = Math.max(need[1], Math.atan2(reach - lat, at));
+      needL = Math.max(needL, Math.atan2(reach + lat, at) + (toward ? 0.6 : 0));
+      needR = Math.max(needR, Math.atan2(reach - lat, at));
       any = true;
     }
     if (!any) { a.avoidSide = 0; return null; }
-    // the cheaper side, unless it's already committed to one that still works
-    let side = need[0] < need[1] ? 0 : 1;
-    if (a.avoidSide && need[a.avoidSide > 0 ? 0 : 1] < 1.3) side = a.avoidSide > 0 ? 0 : 1;
-    const turn = Math.min(need[side], 1.3) * (side === 0 ? 1 : -1);
-    const open = t => {
-      const c = Math.cos(t), s = Math.sin(t), px = a.x + (dx * c - dy * s) * look, py = a.y + (dx * s + dy * c) * look;
-      return w.inb(Math.floor(px), Math.floor(py)) && canStand(w, w.idx(Math.floor(px), Math.floor(py)), a) ? [px, py] : null;
-    };
-    let p = open(turn);
-    if (!p) { side = 1 - side; p = open(Math.min(need[side], 1.3) * (side === 0 ? 1 : -1)); }
-    if (!p) return null;
+    // the cheaper side (0 left, 1 right), unless it's already committed to one that still works
+    let side = needL < needR ? 0 : 1;
+    if (a.avoidSide && (a.avoidSide > 0 ? needL : needR) < 1.3) side = a.avoidSide > 0 ? 0 : 1;
+    let need = side === 0 ? needL : needR;
+    if (!openAt(w, a, dx, dy, look, Math.min(need, 1.3) * (side === 0 ? 1 : -1), canStand)) {
+      side = 1 - side; need = side === 0 ? needL : needR;
+      if (!openAt(w, a, dx, dy, look, Math.min(need, 1.3) * (side === 0 ? 1 : -1), canStand)) return null;
+    }
+    const px = OPEN[0], py = OPEN[1];
     a.avoidSide = side === 0 ? 1 : -1;
     // (and nearly touching one in front, it waits a moment rather than walking into it: one
     // following along behind another, or edging through a resting herd: 0025. In front means in
     // the lane it actually walks, turned aside as far as a walker veers (STEER_VEER), not on the
     // straight line to its target: braking for one it was already stepping round held herds up
     // on half their walking steps through a grazing herd)
-    const veer = clamp(Math.min(need[side], 1.3) * (side === 0 ? 1 : -1), -STEER_VEER, STEER_VEER);
+    const veer = clamp(Math.min(need, 1.3) * (side === 0 ? 1 : -1), -STEER_VEER, STEER_VEER);
     const ux = dx * Math.cos(veer) - dy * Math.sin(veer), uy = dx * Math.sin(veer) + dy * Math.cos(veer);
     let ahead = Infinity, edging = false; // (room left before it touches the nearest one in that lane)
     for (const bucket of this.around(a.x, a.y)) for (const e of bucket) {
@@ -206,7 +232,7 @@ export class AnimalSpacing {
       ahead = Math.min(ahead, along - reach);
     }
     const brake = ahead < 0.08 ? clamp(0.15 + ahead * 5, 0.15, 1) : edging ? 0.65 : 1;
-    return [p[0], p[1], Math.min(brake, need[side] > 1.3 ? 0.35 : 1 - 0.3 * Math.min(1, need[side] / 1.3))];
+    return [px, py, Math.min(brake, need > 1.3 ? 0.35 : 1 - 0.3 * Math.min(1, need / 1.3))];
   }
 
   separate(dt, canStand) {
@@ -285,7 +311,7 @@ export class AnimalSpacing {
       dx /= d; dy /= d;
       if (e.band !== 'reef' && (settled(a) || settled(b))) {
         if (!settled(a) || !settled(b)) {
-          const [still, walker, s] = settled(a) ? [e, f, -1] : [f, e, 1];
+          const aStill = settled(a), still = aStill ? e : f, walker = aStill ? f : e, s = aStill ? -1 : 1;
           // (one hemmed in, getting nowhere: those only standing about shuffle aside to let it through)
           const squeeze = yields(still.a) && walker.a.moveProgress?.stalled > 0.5;
           if (shift(walker, dx * s, dy * s, overlap * (squeeze ? 0.5 : 1)) && !squeeze || !yields(still.a)) continue;
@@ -293,7 +319,7 @@ export class AnimalSpacing {
           continue;
         }
         if (yields(a) !== yields(b)) {
-          const [mover, s] = yields(a) ? [e, 1] : [f, -1];
+          const aYields = yields(a), mover = aYields ? e : f, s = aYields ? 1 : -1;
           if (shift(mover, dx * s, dy * s, overlap)) continue;
         }
       }
