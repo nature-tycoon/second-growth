@@ -22,7 +22,7 @@ Vanilla JS, no build step, three.js vendored in `vendor/three`. Serve with `pyth
 
 Read the record for an area before changing it. Each record in [docs/decisions/](docs/decisions/) opens with `## Rules` (what an edit must keep, the gotchas, the functions to go through, the checks to run); `## History` below it is background, read only when you need the why.
 
-Search [the decision index](DECISIONS.md) by topic when needed. Always run `node tools/motion-sweep-check.mjs` before and after movement, facing or turning changes. For animal models follow 0069 and the animal-model checklist.
+Search [the decision index](DECISIONS.md) by topic when needed. Always run `node tools/motion-sweep-check.mjs` before and after movement, facing or turning changes. For animal models follow 0069 and the animal-model checklist. Only Codex edits animal models (Cole, 2026-12-14): Claude Code never changes or commits an animal's shape, face, coat or builder code, even work left uncommitted in the checkout; leave it for Codex and tell Cole.
 
 Ask a trait, never a species name: behaviour and drawing ask `trait(def, name)` (`js/data/animal-kinds.js`: defaults by `sprite.kind`, a species overrides with a field of the same name), so a fix reaches every animal with the trait. A name check stays only where a species is truly unique, with a one-line comment saying why. `node tools/species-name-count.mjs` (headless suite) fails if name checks rise; `--update` after they fall.
 
