@@ -231,6 +231,10 @@ export class Renderer {
     this.gl.toneMapping = THREE.CustomToneMapping;
     this.gl.toneMappingExposure = 1.0;
     this.scene = new THREE.Scene();
+    // The scene itself never moves. Recomposing its matrix each frame made three.js recompute every
+    // child's world matrix too; now only the children that move (matrixAutoUpdate, the default) do,
+    // and the plant meshes, fixed at the origin (plant-view.js atOrigin), are left as they are.
+    this.scene.matrixAutoUpdate = false;
     // Haze, for watch mode's eye-level view only (see setEyeLevel). It is always there but pushed out
     // of reach in the usual view, so switching to eye level doesn't recompile every material.
     this.scene.fog = new THREE.Fog(0x9fb2a4, 1e5, 2e5);

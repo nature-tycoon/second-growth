@@ -1,7 +1,7 @@
 // Plant instance buffers, detail levels, chunk replay and shadow proxies.
 import * as THREE from 'three';
 import { floraChunkKey } from './flora-changes.js';
-import { shadowOnly, skipMainDraw } from './plant-view.js';
+import { shadowOnly, skipMainDraw, atOrigin, instanceSphere } from './plant-view.js';
 
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3();
 
@@ -73,12 +73,12 @@ export class PlantPool {
     if (this.n > this.cap) {
       this.dispose();
       this.cap = Math.max(16, Math.ceil(this.n * 1.5));
-      this.mesh = new THREE.InstancedMesh(this.renderGeo(this.geoFor(this.lod)), this.mat, this.cap);
+      this.mesh = atOrigin(new THREE.InstancedMesh(this.renderGeo(this.geoFor(this.lod)), this.mat, this.cap));
       this.mesh.castShadow = this.shadow && !this.shadowGeo; this.mesh.receiveShadow = this.receive;
       this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3);
       this.scene.add(this.mesh);
       if (this.shadow && this.shadowGeo) {
-        const p = this.proxy = skipMainDraw(new THREE.InstancedMesh(this.renderGeo(this.shadowGeo), shadowOnly, this.cap));
+        const p = this.proxy = atOrigin(skipMainDraw(new THREE.InstancedMesh(this.renderGeo(this.shadowGeo), shadowOnly, this.cap)));
         p.instanceMatrix = this.mesh.instanceMatrix; // (the same trees, in the same places)
         p.castShadow = true;
         this.scene.add(p);
@@ -92,8 +92,17 @@ export class PlantPool {
     // (a colour-only edit leaves the matrices, and so the shadow casters picked from them, as they were)
     if (!matricesSame) this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
-    // lets three.js skip this chunk when it's off screen
-    if (this.n) { this.mesh.computeBoundingSphere(); this.mesh.boundingSphere.radius += 3; }
+    // lets three.js skip this chunk when it's off screen. (The sphere comes from the instances and
+    // the model drawn now; when neither changed since it was last worked out, as for a colour-only
+    // edit, it would come out the same, so it is kept.)
+    if (this.n) {
+      const geometry = this.mesh.geometry, g = geometry.boundingSphere, k = this.sphereOf;
+      if (!(matricesSame && k && k.geometry === geometry && k.sphere === g && g && k.x === g.center.x && k.y === g.center.y && k.z === g.center.z && k.r === g.radius)) {
+        instanceSphere(this.mesh); this.mesh.boundingSphere.radius += 3;
+        const b = geometry.boundingSphere;
+        this.sphereOf = { geometry, sphere: b, x: b.center.x, y: b.center.y, z: b.center.z, r: b.radius };
+      }
+    }
     if (this.proxy) { this.proxy.count = this.n; if (this.n) this.proxy.boundingSphere = this.mesh.boundingSphere.clone(); this.useProxy(); }
     return true;
   }
