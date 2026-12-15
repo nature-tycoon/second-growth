@@ -118,6 +118,11 @@ async function runOne(root, map, farm, run) {
       if (R.valleyMist) R.valleyMist.force = 0;
       window.__benchCenter=${JSON.stringify(center)}; })()`);
     await pause(SETTLE * 1000);
+    // (profiling: also time the game's own named parts per frame, and saves, so a slow frame says what it held)
+    if (PROFILE) await b.evaluate(`(async()=>{ const {game,renderer:R}=window.secondGrowth, B=window.__bench;
+      const {PerformancePhases}=await import('/js/performance.js'); B.ph=new PerformancePhases(game,R).times;
+      const wrap=(o,m,l)=>{const f=o[m]; o[m]=function(...a){const t=performance.now(); try{return f.apply(this,a);}finally{B.ph[l]=(B.ph[l]||0)+performance.now()-t;}};};
+      wrap(game,'saveData','saveData'); wrap(game,'update','gameUpdate'); wrap(R,'draw','draw'); })()`);
     if (PROFILE) { await b.send('Profiler.enable'); await b.send('Profiler.setSamplingInterval', { interval: 250 }); await b.send('Profiler.start'); }
     // the camera path runs inside the page, set before each frame's draw (camera only: no input handlers)
     await b.evaluate(`(()=>{ const {renderer:R}=window.secondGrowth, B=window.__bench, path=${PATH}, T=${SECONDS * 1000};
@@ -154,7 +159,10 @@ async function runOne(root, map, farm, run) {
 }
 
 function summarize(r, meta, profile, stopAt) {
-  const gaps = r.frames.map(f => f[1]), span = gaps.reduce((s, g) => s + g, 0);
+  // (gaps between drawn frames, as players' gap_p95_ms; a frame rate held to 30 skips refreshes, so the
+  // browser's own refresh gaps are kept only for freezes: the main thread blocked, drawn or not)
+  const gaps = r.work.slice(1).map((f, i) => f.t - r.work[i].t), span = gaps.reduce((s, g) => s + g, 0);
+  const raf = r.frames.map(f => f[1]);
   // interactions: the longest event per interaction id (as INP takes it)
   const byId = new Map(); for (const e of r.events) if (!byId.has(e.id) || byId.get(e.id).d < e.d) byId.set(e.id, e);
   const inter = [...byId.values()];
@@ -170,7 +178,7 @@ function summarize(r, meta, profile, stopAt) {
   const scripts = new Map(); for (const l of r.loafs) for (const s of l.scripts) { const k = `${s.type}:${s.inv} ${s.src}`; scripts.set(k, (scripts.get(k) || 0) + s.d); }
   const row = { ...meta, quality: r.quality, buffer: r.buffer, day: r.day, animals: r.animals,
     fps: r1(gaps.length * 1000 / span), gapP50: r1(pct(gaps, .5)), gapP95: r1(pct(gaps, .95)), gapP99: r1(pct(gaps, .99)), gapMax: r1(Math.max(...gaps)),
-    over50: gaps.filter(g => g > 50).length, over100: gaps.filter(g => g > 100).length, over100PerMin: r1(gaps.filter(g => g > 100).length / sec * 60),
+    over50: gaps.filter(g => g > 50).length, over100: raf.filter(g => g > 100).length, over100PerMin: r1(raf.filter(g => g > 100).length / sec * 60), rafMax: r1(Math.max(...raf)),
     workP50: r1(pct(work, .5)), workP95: r1(pct(work, .95)), simP95: r1(pct(sim, .95)), renderP95: r1(pct(render, .95)),
     clicks: inter.length, inpP75: r1(pct(inter.map(e => e.d), .75)), inpMax: r1(Math.max(0, ...inter.map(e => e.d))),
     inpDelayP75: r1(pct(inter.map(e => e.ps - e.s), .75)), inpProcP75: r1(pct(inter.map(e => e.pe - e.ps), .75)), inpPresP75: r1(pct(inter.map(e => e.s + e.d - e.pe), .75)),
