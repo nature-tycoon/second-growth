@@ -161,7 +161,7 @@ for (const map of ['weald', 'serengeti']) {
     }
     const st = actors.pose.get(lead.id);
     if (!(st?.lieF > 0.9)) fail(`alarm: the buffalo isn't drawn lying before the lion (fold ${st?.lieF?.toFixed(2)})`);
-    const lion = wl.agents.find(a => g.catalog.animals[a.sp].key === 'lion');
+    const lion = wl.agents.find(a => g.catalog.animals[a.sp].key === 'lion' && !a.leaving); // (not one walking off the map: prey ignore those, and which lion comes first moves with any change to the run)
     if (!lion) fail('alarm: no lion');
     else {
       lion.x = lead.x + 2.2; lion.y = lead.y; lion.state = 'walk'; lion.path = null;
