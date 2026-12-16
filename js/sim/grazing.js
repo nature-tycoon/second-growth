@@ -210,9 +210,10 @@ const TRAMPLE = 0.004; // a day, at full: about a third of small seedlings a yea
 // Herds wear back the edge of a grown thicket (wood-pasture: cattle and ponies browse and push into
 // the outer bushes, so a stocked range keeps its grass lawns between the thorn). Only a bush with open
 // ground on EDGE_OPEN of its 8 sides; a thicket's middle, where saplings and scrub birds shelter, is
-// never touched. Same stocking scale as treading; by taste, thorns take most of it.
+// never touched, nor bank scrub within 2 tiles of water. Same stocking scale as treading; by taste,
+// thorns take most of it.
 export function edgeBrowsed(w, i, p, g, rng) {
-  if (g < REACH || !w.herbivory || p.aquatic || p.mangrove || w.treeG[i] >= 0.6) return false;
+  if (g < REACH || !w.herbivory || p.aquatic || p.mangrove || w.treeG[i] >= 0.6 || w.distWater[i] <= 2) return false; // (bank scrub shading the creek is riparian habitat, not lost grassland: browsing it cut PNW's creek shade .59 -> .10)
   const kg = herbivoreKg(w, i, 'graze') + herbivoreKg(w, i, 'browse');
   if (kg <= 0) return false;
   const e = 1 - Math.exp(-kg / (3 * w.herbivory.ref));

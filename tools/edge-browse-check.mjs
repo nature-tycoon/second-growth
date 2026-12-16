@@ -34,6 +34,7 @@ const odds = (i, p, g = 1) => {
   for (let k = 0; k < 40; k++) { const v = (lo + hi) / 2; if (edgeBrowsed(w, i, p, g, () => v)) lo = v; else hi = v; }
   return lo;
 };
+for (let y = y0 - 1; y <= y0 + 5; y++) for (let x = x0 - 1; x <= x0 + 5; x++) w.distWater[w.idx(x, y)] = 9; // (well away from water)
 const corner = w.idx(x0, y0), side = w.idx(x0 + 2, y0), middle = w.idx(x0 + 2, y0 + 2);
 
 stock(0);
@@ -61,6 +62,11 @@ check(thorn > 0 && Math.abs(thorn / heavy - expect) < 0.02, 'thorns take most of
 w.feature[corner] = F.FENCE;
 check(odds(corner, P.snowberry) < heavy * 0.2, 'a fence shelters the bush');
 w.feature[corner] = 0;
+
+// bank scrub by the water shades the creek: never browsed back
+const dw = w.distWater[corner]; w.distWater[corner] = 1;
+check(odds(corner, P.snowberry) === 0, 'no browsing back of bank scrub by the water');
+w.distWater[corner] = dw;
 
 // a bush under a grown tree is woodland, not a grazed edge
 w.tree[corner] = P.alder?.id || P.douglasfir?.id; w.treeG[corner] = 0.8;

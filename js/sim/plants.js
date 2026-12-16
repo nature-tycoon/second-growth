@@ -567,7 +567,9 @@ export function updatePlants(game) {
       else if (bank && p.invasive && bank[i] && bankK > 0 && w.ground[i] && !game.catalog.plants[w.ground[i]].invasive && w.groundG[i] > 0.5 && rng() < 0.0025 * bankK) g = 0;
       // and a grown native bush ages out at about 1/life a year, as long-lived groundcovers do: inside
       // a thicket its neighbours sucker or seed back in, at the edge the sward may take the gap
-      else if (tussocks && g > 0.9 && !p.invasive && p.life && rng() < 1 / (p.life * DAYS_PER_YEAR)) g = 0;
+      // (not bank scrub within 2 tiles of water: willow, dogwood and salmonberry sprout again from the root
+      // and layer, so the clump that shades the creek holds; dying, they halved PNW's creek shade)
+      else if (tussocks && g > 0.9 && !p.invasive && p.life && w.distWater[i] > 2 && rng() < 1 / (p.life * DAYS_PER_YEAR)) g = 0;
       if (ecology && g > 0) g = stressYoungPlant(game, i, p, g);
       if (g <= 0) { w.shrub[i] = 0; w.shrubG[i] = 0; }
       else {
