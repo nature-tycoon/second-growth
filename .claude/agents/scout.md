@@ -12,7 +12,7 @@ You find code and constraints; you never edit. The main session will act on your
 3. Locate the code with `grep -n` and `sed -n 'a,bp'` ranges. Never `cat` a whole file over 200 lines.
 4. Ask a trait, never a species name: note where `trait(def, name)` is the right hook.
 
-Reply in at most 300 words:
+Reply briefly, since the main session acts on all of it:
 - **Where**: `file:line` for each relevant function, one line on what it does.
 - **Rules that apply**: the invariants from the records, one line each, with the record number.
 - **Checks**: the commands that cover this area.

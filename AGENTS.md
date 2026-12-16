@@ -4,14 +4,7 @@ Act as a senior software architect and simulation engineer working on Second Gro
 
 ## Before implementing substantial features
 
-1. Examine the existing code and identify the relevant subsystems.
-2. Explain the current architecture and its limitations.
-3. Propose the simplest architecture that meets the requirements.
-4. Define clear responsibilities and interfaces between components.
-5. Identify important invariants, edge cases, and failure modes.
-6. Consider performance as the ecosystem scales.
-7. Define measurable acceptance criteria and regression tests.
-8. Identify which existing components should be reused.
+Work out the design first. It covers the current architecture and where it falls short, the simplest design that meets the need (what each component owns, the interfaces between them, which existing components it reuses), its invariants, edge cases and failure modes, how its cost grows with the ecosystem, and measurable acceptance criteria with the regression tests that check them.
 
 ## Principles
 
@@ -29,7 +22,7 @@ Vanilla JS, no build step, three.js vendored in `vendor/three`. Serve with `pyth
 
 Read the record for an area before changing it. Each record in [docs/decisions/](docs/decisions/) opens with `## Rules` (what an edit must keep, the gotchas, the functions to go through, the checks to run); `## History` below it is background, read only when you need the why.
 
-Search [the decision index](DECISIONS.md) by topic when needed. Always run `node tools/motion-sweep-check.mjs` before and after movement, facing or turning changes. For animal models follow 0069 and the animal-model checklist.
+Search [the decision index](DECISIONS.md) by topic when needed. Always run `node tools/motion-sweep-check.mjs` before and after movement, facing or turning changes. For animal models follow 0069 and the animal-model checklist. Only Codex edits animal models (Cole, 2026-12-14): Claude Code never changes or commits an animal's shape, face, coat or builder code, even work left uncommitted in the checkout; leave it for Codex and tell Cole.
 
 Ask a trait, never a species name: behaviour and drawing ask `trait(def, name)` (`js/data/animal-kinds.js`: defaults by `sprite.kind`, a species overrides with a field of the same name), so a fix reaches every animal with the trait. A name check stays only where a species is truly unique, with a one-line comment saying why. `node tools/species-name-count.mjs` (headless suite) fails if name checks rise; `--update` after they fall.
 
@@ -43,9 +36,9 @@ Backend (`server/`, a Cloudflare Worker: feedback email via Resend, Kit newslett
 
 Website (secondgrowth.earth, `website/`), the loading screen's look, site video and stills, the field guide: read [docs/website-notes.md](docs/website-notes.md) before touching any of them. The plan is [docs/website-plan-2026-11.md](docs/website-plan-2026-11.md).
 
-Intro film (first visit; game copy `assets/intro/`, website 1080p): staged from one plan, `tools/intro-film-plan.mjs` (shots, animal marks, cameras, trims), which the script, the map (`tools/film-shots.html`) and the checks all read. `nice -n 15 node tools/film-intro.mjs` films it (`--rough` for a 360p review cut, `tools/film-review.html`); `tools/intro-film-motion.mjs` judges the staging by numbers (in the browser suite as `intro-film-motion-browser-check.mjs`), `intro-film-check.mjs` holds the last frame to the start view. Playback and picture (film-playback.md there): H.264 only, at constant quality (a quantizer per frame, finer on the forest overviews; `nice -n 15 node tools/intro-film-quality.mjs` gives PSNR/SSIM per frame and the keyframe pulse), MP4s interleave sound with video by the second (`muxMp4`; `tools/remux-mp4.mjs` re-wraps old ones without re-encoding), the film starts only once its measured download can carry it, judged in bytes from `kbBySecond` in intro-film.json (else 1080p gives way to 720p, or the farm opens without it), the title drop is HTML over the video (`TITLE_IN/OUT`); `nice -n 15 node tools/intro-playback-probe.mjs` measures stalls and dropped frames unthrottled, CPU x4, 4G and slow 3G. How-to and history: `docs/ideas/2026-11-21-first-minutes/` s8, f1–f3.
+Intro film (first visit; game copy `assets/intro/`, website 1080p): staged from one plan, `tools/intro-film-plan.mjs`; `nice -n 15 node tools/film-intro.mjs` films it. Read [docs/intro-film.md](docs/intro-film.md) before filming, staging or touching playback.
 
-Latest real-player picture, three.js verdict and ranked next steps: [2026-11-26 review](docs/performance-review-2026-11-26.md). Frame-rate rules and the draw-pacing A/B, read from players: [2026-12-10 review](docs/frame-rate-review-2026-12-10.md). Performance budget: [2026-10-23 review](docs/performance-review-2026-10-23.md) has where a frame goes, the per-part ceilings for new graphics and simulation, and the open fixes (young climbing primates, daily plant redraw, daily environment update). Measure a new feature with `node tools/play-profile.mjs [maps] [quality] [years]` before and after: an organically grown game through the real frame loop, simulation vs drawing vs GPU.
+Real-player picture, three.js verdict and ranked next steps: [2026-11-26 review](docs/performance-review-2026-11-26.md). Frame-rate rules and the draw-pacing A/B, read from players: [2026-12-10 review](docs/frame-rate-review-2026-12-10.md). Performance budget: [2026-10-23 review](docs/performance-review-2026-10-23.md) has where a frame goes, the per-part ceilings for new graphics and simulation, and the open fixes (young climbing primates, daily plant redraw, daily environment update). Measure a new feature with `node tools/play-profile.mjs [maps] [quality] [years]` before and after: an organically grown game through the real frame loop, simulation vs drawing vs GPU.
 Looks without frame cost: [aesthetics plan 2026-11-26](docs/aesthetics-plan-2026-11-26.md) ranks what to change (horizon, value pass, canopy variety, light instead of overlay washes) by impact for the GPU budget.
 `tools/perf-guard-check.mjs` (headless CI) fails when draw calls, triangles, plant or animal instances, or plant regions rebuilt rise over 10% on a seeded fixture; if the rise is intended, check it against the budget, run it with `--update` and commit `tools/perf-guard-baseline.json` with the change. It counts geometry only, not shader or pixel cost.
 
@@ -57,7 +50,7 @@ Looks without frame cost: [aesthetics plan 2026-11-26](docs/aesthetics-plan-2026
 How to spend tokens (model routing, subagents, short outputs, measure before screenshots) and how branches stay safe: [docs/agent-workflow.md](docs/agent-workflow.md). In short:
 
 - Before designing or editing an area, `node tools/impact.mjs <files>` names the decision records whose Rules apply and the checks that cover it; `--run` runs those checks.
-- Subagents in `.claude/agents/`: `scout` (find code, Sonnet), `checker` (run checks, Sonnet), `visual-qa` (measure first, screenshot to confirm, Sonnet), `regression-reviewer` (plan and diff against the records, Opus), `architect` (cross-subsystem design, Fable, sparingly).
+- Subagents in `.claude/agents/`: `scout` (find code, Sonnet), `checker` (run checks, Haiku), `visual-qa` (measure first, screenshot to confirm, Sonnet), `regression-reviewer` (plan and diff against the records, Opus), `architect` (cross-subsystem design, Fable, sparingly).
 - Start a branch with `node tools/branch-doctor.mjs start <topic>` (cut from origin/main, never local main); `node tools/branch-doctor.mjs` before a push or PR. A Claude Code hook runs it on `git push` and `gh pr create`, in the checkout the command runs in (a worktree's own, not the main one's).
 - `node tools/agent-usage.mjs` reports Claude usage. Add `--codex` for local Codex sessions.
 
@@ -91,12 +84,12 @@ Cole works on the same machine while agents test, and the 3D game is heavy. Befo
 
 ## Checklists
 
-Step-by-step checklists live in `.claude/skills/` (Claude Code runs them as `/balance`, `/perf`, `/ship`, `/testing`, `/ideas`, `/outside-ideas` and `/animal-model`; other agents can read them as plain files):
+Step-by-step checklists live in `.claude/skills/` (Claude Code runs them as `/balance`, `/perf`, `/ship`, `/testing`, `/ideas`, `/outside-ideas`; `/animal-model` is for Codex only; other agents can read them as plain files):
 
 - [balance](.claude/skills/balance/SKILL.md): seeded before/after `balance-sim` for ecology changes. `balance-sim` is unseeded, so seed `Math.random` through `node --import` to compare.
 - [perf](.claude/skills/perf/SKILL.md): check the machine first (Low Power Mode, battery, load average), which profiler answers which question, and the per-part budget.
 - [ship](.claude/skills/ship/SKILL.md): checks, committing only your own hunks, the preview for Cole, and the push/merge steps.
 - [testing](.claude/skills/testing/SKILL.md): sharing Cole's Mac while testing, and the gotchas of browser and seeded checks.
 - [ideas](.claude/skills/ideas/SKILL.md): turn a list of Cole's rough game ideas into a chain of right-sized sessions on one batch branch, then collect their open questions (`docs/ideas/`). It was once committed only on a side branch and vanished on a branch switch: skills must live on main.
-- [animal-model](.claude/skills/animal-model/SKILL.md): reshape an animal so it looks like the real one, one change at a time against Wikimedia photos in `tools/animal-photo-overlay.html`, Cole judging each step; his taste rules from the cougar (as realistic as the budget allows, nothing stuck on, eyes under a brow, soft markings); `tools/animal-shots.mjs` for before/after pictures.
+- [animal-model](.claude/skills/animal-model/SKILL.md) (Codex only, see above): reshape an animal so it looks like the real one, one change at a time against Wikimedia photos in `tools/animal-photo-overlay.html`, Cole judging each step; his taste rules from the cougar (as realistic as the budget allows, nothing stuck on, eyes under a brow, soft markings); `tools/animal-shots.mjs` for before/after pictures.
 - [outside-ideas](.claude/skills/outside-ideas/SKILL.md): vet other people's ideas and bug reports (playtesters, emails, the feedback form) against the code, the map region's real ecology and the budgets, then bring Cole a decision list; records in `docs/ideas/outside/`. Nothing is built until Cole decides.

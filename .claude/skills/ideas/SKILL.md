@@ -36,6 +36,8 @@ Right-size each session:
 
 Looks (animal models, plants, anything judged by eye; [0069](../../../docs/decisions/0069-animal-model-reviews.md), after three model passes went wrong):
 
+- Animal model work (shape, face, coat, builder code) is Codex's, never a Claude Code session's (AGENTS.md): leave it out of the batch and list it for Cole to hand to Codex. Plants and other looks stay in the batch.
+
 - Write what the real thing looks like, never a number to hit. Quote Cole's words, and name the opposite fault to avoid ("fuller thighs, without making the body stubby").
 - A session changing a shared builder pictures every species it reaches, with three versions: before the pass, last approved, new.
 - For anything Cole has flagged twice, the brief says: make one change, end the turn with a side and a 3/4 picture, and wait for Cole in that session.
@@ -57,7 +59,7 @@ If the chain stops (the app pauses auto-continue after many events without Cole)
 
 ### Worker brief template
 
-Keep it under ~250 words. Workers start with no memory of this conversation.
+Workers start with no memory of this conversation: give each only what its session needs, briefly.
 
 ```
 Second Growth idea batch <slug>, session <N>/<total>: <title>.
