@@ -16,7 +16,7 @@ How Claude Code sessions should spend tokens on Second Growth, and the tools tha
 | Work | Who | Model |
 | --- | --- | --- |
 | Finding code, records and checks for a task | `scout` subagent | Sonnet |
-| Running checks, calibrate, motion sweep, profiles | `checker` subagent | Sonnet |
+| Running checks, calibrate, motion sweep, profiles | `checker` subagent | Haiku |
 | Does it look or move right | `visual-qa` subagent | Sonnet |
 | What could this break (plan, then diff) | `regression-reviewer` subagent | Opus |
 | New system or cross-subsystem rework | `architect` subagent | Fable, sparingly |
