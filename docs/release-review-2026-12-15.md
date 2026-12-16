@@ -49,6 +49,17 @@ PostHog project 630638, last 30 days unless said (first-visit funnel from 2026-1
    analytics, so its signups show only in Kit. **Ratings: 1 ever** (the website shows the average
    from 20).
 
+## Already fixed on main (merged 2026-12-16 02:20 UTC, after the data above)
+
+- PR 158 fixes the replay start (the `loaded` stub, exactly as in gap 1 above).
+- PR 157 (decision 0072) makes autosaves cheaper (only the newest snapshot trusted by its label),
+  plus the daily ground repaint, plant view and shadows, per-step wildlife checks and drawing
+  garbage; distant animal models are built in idle time. Slow-laptop bench: mature PNW freezes
+  over 100 ms 35.9 → 17.3 a minute, mature Sumatra 54.5 → 39.9. The frame data above is all from
+  before it; 0072 has the before/after query for two weeks after release.
+- Still open: the privacy wording (main still says "no session recordings"), the newsletter and
+  rating timing, a Kit test with a real address.
+
 ## Suggested before release (smallest first)
 
 1. Fix the replay start and the privacy wording together.
