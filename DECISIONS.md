@@ -34,7 +34,7 @@
 - [0030](docs/decisions/0030-everyday-animal-behaviours.md) Everyday behaviours: fishing, woodpeckers, climbers, night animals, flight clearance, waders (`wades`, `shallowsFor`) and the creek-bound dipper (`fastWater`, `alongCreek`)
 - [0031](docs/decisions/0031-ecosystem-report.md) Ecosystem Report (`sim/eco-metrics.js`), About this place (`aboutPlace`)
 - [0032](docs/decisions/0032-real-moon-and-clear-sky.md) Real moon and clear-day sky
-- [0033](docs/decisions/0033-herbivore-pressure.md) Herbivore pressure (`sim/herbivory.js`)
+- [0033](docs/decisions/0033-herbivore-pressure.md) Herbivore pressure (`sim/herbivory.js`); herds wear back grown thicket edges, never the middle (`edgeBrowsed`; `edge-browse-check`)
 - [0034](docs/decisions/0034-water-and-wetlands.md) Water model, beaver ponds (dams grow over years, `rise`; spill when full), wallows that hold water through the wet months on clay (`clay`, `clayHold`), fish depth, wallows, stranded air-breathing fish wriggle over wet ground to the next water (`breathesAir`, `js/sim/fish-wriggle.js`; `fish-wriggle-check`)
 - [0035](docs/decisions/0035-fire-randomness-deadwood.md) Run seed, deadwood placement, stones, savanna fire
 - [0036](docs/decisions/0036-savanna-grass-recovery.md) Savanna grass recovery

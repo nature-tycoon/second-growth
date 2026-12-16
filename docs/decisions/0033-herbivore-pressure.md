@@ -10,6 +10,7 @@
 - Shelters (brush, fences, thorny shrubs, thicket edges, nurse logs, `UNDER_CANOPY`) cut browsing; trampling (`trampledSeedling`), elephants (`elephantFelled`) and rut rubbing (`rubSapling`) are general rules on every map (the savanna-only trample is gone). Trees killed go through `removeTree` (0028).
 - `w.herbivory` is declared in the `World` constructor and isn't saved; a loaded farm rebuilds it from that day's animals.
 - A tree in a wire guard (0057, `guarded(w, i)`) is spared browsing, treading and rubbing, not elephants.
+- Herds wear back grown thicket edges (`edgeBrowsed`, called from the shrub step): a bush over `REACH` with open ground on `EDGE_OPEN` (3) of 8 sides dies at `EDGE_BROWSE` (0.005/day) × the treading stocking curve × (0.5 + 0.5 palatability), thorns × `ARMED`, a fence or brush × 0.15; never a thicket's middle (the thorn nursery, 0061), bank scrub within 2 tiles of water (creek shade), under a grown tree or with no herds. 0.007 stripped PNW's overstocked elk range to 3-5% shrub with invasives filling in. Check: `node tools/edge-browse-check.mjs`.
 - Checks: `node tools/herbivore-pressure-check.mjs`; long runs `node tools/herbivore-pressure.mjs pnw,serengeti,atlanta 200 7,11,23 [--exclosure]`; seeded `balance-sim restore 15`.
 
 ## History
@@ -252,3 +253,7 @@ from regional deer-resistance ratings, not measured.
 - Stroh et al. 2008, For. Ecol. Manage. (deer and redcedar regeneration).
 - Vourc'h et al. 2002, Oecologia (deer browsing on western redcedar).
 - Woodward et al. 1994, Northwest Science (Olympic elk exclosures).
+
+### 2026-12-15: herds wear back the thicket edge
+
+Cole: Sussex and PNW overrun by shrubs. Grown bushes were out of every herbivore rule's reach, so at the Sussex rewilding's real stocking (about 100 kg/ha at the scrub edge) herds stopped only ~30% of the edge's new shoots and scrub spread for ever (55% by year 40, 18% grassland, on the branch before main's 2026-12 wildlife changes). Knepp's Southern Block went from 13% to 42% woodland plus scrub in about 15-20 years (Queen Mary 2021). With `edgeBrowsed` at 0.005 and 0027's forb sward and die-back, measured on main (4ae77764), seeds 7 and 11: Sussex rewild woody 28-30% at year 16, 32% at 21; by year 41 scrub 30-36%, grassland (meadow + ley) 43-46%, woodland 11-13%. Lighter than Knepp's early woody gain, the price of the grassland Cole asked for; 0.004 would sit nearer Knepp. calibrate all 15 3 against main: PNW shrub 1872 -> 999 tiles (reference 954), its over-reference finding cleared, score and water within seed noise over 5 seeds (water .56 -> .54); Weald shrub 3141 -> 2130 (score 72 -> 71, carbon .32 -> .28); other maps within seed noise. Browsing bank scrub first cut PNW's creek shade .59 -> .10, hence the water exemption.

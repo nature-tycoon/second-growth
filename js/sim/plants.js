@@ -3,7 +3,7 @@
 import { T, F, PLACED, isWater, clamp, DAYS_PER_YEAR } from '../config.js';
 import { layerLight } from './environment.js';
 import { stressYoungPlant } from './ecological-pressure.js';
-import { grazedRecruitOdds, grazedSeedlingLost, grazedGrowth, overgrazedLoss, grazedForbEdge, elephantFelled, trampledSeedling } from './grazing.js';
+import { grazedRecruitOdds, grazedSeedlingLost, grazedGrowth, overgrazedLoss, grazedForbEdge, elephantFelled, trampledSeedling, edgeBrowsed } from './grazing.js';
 import { plantAffinity } from '../plant-patterns.js';
 import { hash2 } from '../rng.js';
 import { tileWaterLevel, groundAt } from './waterline.js';
@@ -224,6 +224,7 @@ export function trySeed(w, p, i, rng) {
   if (p.layer > 0 && w.ground[i] && (w.groundG[i] > 0.6 || (w.hayDay && cutLately(w, i))) && !(p.nurse && rottenLog(w, i))) { // (or cut for hay lately: sim/hay.js)
     const gp = w.catalog.plants[w.ground[i]];
     if (gp.look.type === 'grass' || gp.look.type === 'sedge' || gp.look.type === 'tallgrass') odds *= open ? 0.1 : 0.3;
+    else if (gp.look.type === 'forb' || gp.look.type === 'tallforb') odds *= FORB_SWARD; // (a dense wildflower meadow shades and roots out woody seedlings too, less than grass does)
     else if (gp.smother) odds *= gp.smother; // (a creeper that blankets the ground, like Sumatra's Chinese violet)
   }
   odds *= grazedRecruitOdds(w, i, p); // and herds crop or tread most of what comes up where they feed
@@ -256,6 +257,7 @@ export const patchOdds = (p, x, y) => Math.min(1, Math.max(0.08, Math.sqrt(plant
 // so the summer drought neither shrinks them nor lets another plant take their ground.
 const dormantNow = (p, m) => !!p.dormant && p.dormant.includes(m);
 const MEADOW_LIGHT = 0.3; // a groundcover needing at least this much sun is a meadow plant
+const FORB_SWARD = 0.5; // a thick forb sward's hold on woody seedlings (thick grass: 0.3)
 const OUTLIVE = 0.25; // how hard a long-lived native presses on a short-lived one (vs 0.5 for a better-suited one)
 const CANOPY_G = 0.6; // a tree this grown has its crown up in the canopy, in the sun
 
@@ -557,12 +559,17 @@ export function updatePlants(game) {
       if (s >= 0.3) g += p.grow * gf * (s - 0.3) / 0.7 * 1.4 * grazedGrowth(w, i, p, g) * swardGrowth(w, i, p, g);
       else if (g < 0.9) g -= p.grow * 0.5 * (0.3 - s) / 0.3 * (gf > 0.1 ? 1 : 0.3);
       else if (rng() < 0.004 * (0.3 - s) / 0.3) g = 0; // shaded out
-      if (droughtKills(w, i, g, gf, rng) || grazedSeedlingLost(w, i, p, g, rng) || trampledSeedling(w, i, p, g, rng)) g = 0;
+      if (droughtKills(w, i, g, gf, rng) || grazedSeedlingLost(w, i, p, g, rng) || trampledSeedling(w, i, p, g, rng) || edgeBrowsed(w, i, p, g, rng)) g = 0;
       // (drowned under a beaver pond, as the trees are: drownOdds)
       else if (w.waterWetDays?.[i] >= WET_START && rng() < drownOdds(w, i, p, false)) g = 0;
       // weedy bushes on healthy grassland lose out over the years (a thick native sward, hotter
       // grass fires and browsing all work against them)
       else if (bank && p.invasive && bank[i] && bankK > 0 && w.ground[i] && !game.catalog.plants[w.ground[i]].invasive && w.groundG[i] > 0.5 && rng() < 0.0025 * bankK) g = 0;
+      // and a grown native bush ages out at about 1/life a year, as long-lived groundcovers do: inside
+      // a thicket its neighbours sucker or seed back in, at the edge the sward may take the gap
+      // (not bank scrub within 2 tiles of water: willow, dogwood and salmonberry sprout again from the root
+      // and layer, so the clump that shades the creek holds; dying, they halved PNW's creek shade)
+      else if (tussocks && g > 0.9 && !p.invasive && p.life && w.distWater[i] > 2 && rng() < 1 / (p.life * DAYS_PER_YEAR)) g = 0;
       if (ecology && g > 0) g = stressYoungPlant(game, i, p, g);
       if (g <= 0) { w.shrub[i] = 0; w.shrubG[i] = 0; }
       else {
