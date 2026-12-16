@@ -18,8 +18,13 @@ let day = 0;
 const step = (n, dt, k) => { for (let d = 0; d < n; d++) { plan.day(day++); g.dailyTick(); for (let i = 0; i < k; i++) g.wildlife.update(dt); } };
 step(5 * 120, 0.1, 10);
 assert.ok(g.wildlife.state[sp].K >= 1, `a restored creek holds dippers (K ${g.wildlife.state[sp].K.toFixed(2)})`);
-g.wildlife.immigrate(def, 2);
-step(40, 0.01, 100); // (settling: the pair flies in from the edge to the creek)
+// A pair set down on the creek (the check is how a settled dipper keeps to its creek, not where newcomers
+// arrive: on CI's Linux run the pair came in on the river bank, took fright at a hawk and left, so none was
+// watched). Two creek tiles a stretch apart, the same on every machine: the creek's tiles in map order.
+const creek = []; for (let i = 0; i < w.n; i++) if (w.terrain[i] === T.CREEK) creek.push(i);
+assert.ok(creek.length >= 10, `the restored farm has a creek (${creek.length} tiles)`);
+for (const i of [creek[creek.length >> 2], creek[(creek.length * 3) >> 2]]) g.wildlife.spawn(def, i % w.w + 0.5, (i / w.w | 0) + 0.5, { silent: true });
+step(40, 0.01, 100); // (settling in)
 // (flights are counted from a takeoff on the creek: a newcomer's flight in from the map's edge is
 // over land, as any arrival is)
 const fromCreek = new Set();
