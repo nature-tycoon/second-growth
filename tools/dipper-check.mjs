@@ -9,6 +9,7 @@ const { Game } = await import('../js/game.js');
 const { ToolActions } = await import('../js/tool-actions.js');
 const { hollisRestorePlan } = await import('./hollis-restore-plan.mjs');
 const { T } = await import('../js/config.js');
+const { bolt } = await import('../js/sim/animal-life.js');
 
 const g = new Game(); g.newGame(1987);
 const w = g.world, plan = hollisRestorePlan(g, ToolActions), def = g.catalog.animal.dipper, sp = def.index;
@@ -56,3 +57,18 @@ assert.ok(flying === 0 || overLand / flying < 0.1, `flies along the water (${(10
 assert.ok(flying > 50, `flies along the creek now and then (${flying})`);
 assert.ok(flying < standing, 'mostly on its rock, not on the wing');
 console.log(`PASS dipper: ${(100 * offWater / standing).toFixed(1)}% standing off the creek, ${(100 * overLand / Math.max(1, flying)).toFixed(1)}% of flight over land, ${(100 * flying / (flying + standing)).toFixed(0)}% flying`);
+
+// Off its creek a dipper flees as any bird: just arrived on the river bank, held to the water with a
+// hawk in view it ducked every 0.2 s and never moved (160 days on one tile, PR 161's Linux CI run;
+// 70-80 of these 100 alarms left it put before the fix).
+{
+  const wl = g.wildlife; let still = 0, tries = 0;
+  for (const [hx, hy] of [[116.5, 82.5], [118.5, 81.5], [119.5, 80.5], [117.5, 84.5], [115.5, 83.5]]) {
+    const a = wl.spawn(def, 119.5, 83.5, { silent: true }), hawk = wl.spawn(g.catalog.animal.hawk, hx, hy, { silent: true });
+    for (let k = 0; k < 20; k++) { a.x = 119.5; a.y = 83.5; a.flying = false; a.alt = 0; a.state = 'idle'; bolt(wl, a, hawk, def.speed * 2, 1, 0, 5); tries++; if (a.state === 'idle' && !a.flying) still++; }
+    wl.agents.splice(wl.agents.indexOf(a), 1); wl.agents.splice(wl.agents.indexOf(hawk), 1);
+  }
+  assert.ok(!creekBank(w.idx(119, 83)), 'fixture: the river-bank tile is off the creek (map changed?)');
+  assert.ok(still === 0, `a dipper off its creek flees a hawk (stayed put on ${still} of ${tries} alarms)`);
+  console.log(`PASS dipper: off its creek it flees a hawk (stayed put on ${still} of ${tries})`);
+}
