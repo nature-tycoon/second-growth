@@ -224,6 +224,7 @@ export function trySeed(w, p, i, rng) {
   if (p.layer > 0 && w.ground[i] && (w.groundG[i] > 0.6 || (w.hayDay && cutLately(w, i))) && !(p.nurse && rottenLog(w, i))) { // (or cut for hay lately: sim/hay.js)
     const gp = w.catalog.plants[w.ground[i]];
     if (gp.look.type === 'grass' || gp.look.type === 'sedge' || gp.look.type === 'tallgrass') odds *= open ? 0.1 : 0.3;
+    else if (gp.look.type === 'forb' || gp.look.type === 'tallforb') odds *= FORB_SWARD; // (a dense wildflower meadow shades and roots out woody seedlings too, less than grass does)
     else if (gp.smother) odds *= gp.smother; // (a creeper that blankets the ground, like Sumatra's Chinese violet)
   }
   odds *= grazedRecruitOdds(w, i, p); // and herds crop or tread most of what comes up where they feed
@@ -256,6 +257,7 @@ export const patchOdds = (p, x, y) => Math.min(1, Math.max(0.08, Math.sqrt(plant
 // so the summer drought neither shrinks them nor lets another plant take their ground.
 const dormantNow = (p, m) => !!p.dormant && p.dormant.includes(m);
 const MEADOW_LIGHT = 0.3; // a groundcover needing at least this much sun is a meadow plant
+const FORB_SWARD = 0.5; // a thick forb sward's hold on woody seedlings (thick grass: 0.3)
 const OUTLIVE = 0.25; // how hard a long-lived native presses on a short-lived one (vs 0.5 for a better-suited one)
 const CANOPY_G = 0.6; // a tree this grown has its crown up in the canopy, in the sun
 
@@ -521,6 +523,9 @@ export function updatePlants(game) {
       // weedy bushes on healthy grassland lose out over the years (a thick native sward, hotter
       // grass fires and browsing all work against them)
       else if (bank && p.invasive && bank[i] && bankK > 0 && w.ground[i] && !game.catalog.plants[w.ground[i]].invasive && w.groundG[i] > 0.5 && rng() < 0.0025 * bankK) g = 0;
+      // and a grown native bush ages out at about 1/life a year, as long-lived groundcovers do: inside
+      // a thicket its neighbours sucker or seed back in, at the edge the sward may take the gap
+      else if (tussocks && g > 0.9 && !p.invasive && p.life && rng() < 1 / (p.life * DAYS_PER_YEAR)) g = 0;
       if (ecology && g > 0) g = stressYoungPlant(game, i, p, g);
       if (g <= 0) { w.shrub[i] = 0; w.shrubG[i] = 0; }
       else {
