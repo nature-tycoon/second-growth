@@ -34,13 +34,17 @@ async function fresh() {
     startSessionRecording() { this.recording = true; },
     stopSessionRecording() { this.recording = false; },
   };
-  return { A, config, log, fake, load: () => { window.posthog = fake; config.loaded(); } };
+  // The real library (array.js) calls `loaded` from inside init, before it swaps window.posthog from
+  // the loader's stand-in to itself (until 2026-12-15 this fake swapped first, so it missed that every
+  // replay picked on the loading screen was asked of the stand-in, threw, and never recorded).
+  return { A, config, log, fake, load: () => { config.loaded(fake); window.posthog = fake; } };
 }
 const events = log => log.map(e => e[0]);
 
 // The init never starts recording on its own.
 {
   const { config } = await fresh();
+  assert.equal(typeof window.posthog.startSessionRecording, 'undefined', "the loader's stand-in can't record: replays must go to the library `loaded` hands over");
   assert.equal(config.disable_session_recording, true, 'recording off unless started');
   assert.ok(!config.session_recording?.captureCanvas, 'the 3D view is never filmed');
 }
@@ -77,13 +81,16 @@ const events = log => log.map(e => e[0]);
 
 // Picked before PostHog finished loading: waits for it.
 {
-  const { A, fake, load } = await fresh();
+  const { A, log, fake, load } = await fresh();
   sessionStorage.setItem('sg-replay', '1');
   window.posthog.register = () => {}; // the loader's stand-in queues calls
   A.maybeReplay({ firstVisit: true, touch: false, weak: false });
   assert.equal(fake.recording, false);
   load();
-  assert.equal(fake.recording, true, 'starts when the library arrives');
+  assert.equal(fake.recording, true, 'starts when the library arrives, on the instance `loaded` gives (window.posthog is still the stand-in then)');
+  assert.ok(events(log).includes('replay_started'), 'replay_started sent through the library');
+  A.track('perf_sample', { fps: 20, target_fps: 60, slow_frames_pct: 30 });
+  assert.equal(fake.recording, false, 'and a slow sample stops it there too');
 }
 
 // Each strain sign stops it; a step back up in quality does not.

@@ -16,8 +16,10 @@ export const GAME_VERSION = '0.5';
 // PostHog, looked up each time rather than kept: the loader puts a stand-in on window.posthog that
 // queues calls, and when the library arrives it replaces that stand-in with the real thing. A
 // kept reference would go on feeding the stand-in's queue, which nothing reads any more.
-let started = false;
-const P = () => (started ? window.posthog : null);
+let started = false, lib = null;
+// lib: the real library, from `loaded`. PostHog calls `loaded` before it swaps window.posthog from the
+// loader's stand-in to itself, and the stand-in has no startSessionRecording, so replays must use lib.
+const P = () => (started ? (lib || window.posthog) : null);
 const localOnly = () => ['localhost', '127.0.0.1', ''].includes(location.hostname) && !new URLSearchParams(location.search).has('ph');
 const browserOptOut = () => navigator.globalPrivacyControl === true ||
   [navigator.doNotTrack, navigator.msDoNotTrack, window.doNotTrack].some(value => value === '1' || value === 'yes');
@@ -62,7 +64,7 @@ function loadPostHog() {
     // October), so a replay shows the page, panels, film and pointer over a blank view.
     disable_session_recording: true,
     session_recording: { maskAllInputs: false, maskTextSelector: '.ph-mask' },
-    loaded: () => { libLoaded = true; if (replayWanted) startReplay(); },
+    loaded: ph => { lib = ph; if (replayWanted) startReplay(); },
     // Also gate automatic/queued SDK events if the player opts out while it loads.
     before_send: event => trackingAllowed() ? event : null,
   });
@@ -93,7 +95,7 @@ export const analyticsReady = () => !!P();
 // (0.2 until 2026-12-10: about one recording a week at our traffic, too few to learn from)
 const REPLAY_SHARE = 0.8, REPLAY_MAX_MS = 4 * 60 * 1000;
 const STRAIN = new Set(['software_render_notice', 'battery_hint', 'quality_hint', 'webgl_context_lost']);
-let libLoaded = false, replayWanted = false, replay = null; // replay: { t0, timer } while recording
+let replayWanted = false, replay = null; // replay: { t0, timer } while recording
 function replayPicked() {
   try {
     let v = sessionStorage.getItem('sg-replay');
@@ -107,7 +109,7 @@ export function maybeReplay({ firstVisit, touch, weak }) {
   if (!ph || !firstVisit || touch || weak) return;
   const picked = replayPicked();
   ph.register({ replay_group: picked ? 'recorded' : 'control' });
-  if (picked) { replayWanted = true; if (libLoaded) startReplay(); }
+  if (picked) { replayWanted = true; if (lib) startReplay(); }
 }
 function startReplay() {
   const ph = P();
