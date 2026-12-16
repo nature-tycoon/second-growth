@@ -42,6 +42,14 @@ for (let d = 0; d < 160; d++) {
   }
 }
 assert.ok(standing > 1000, `dippers watched (${standing})`);
+if (offWater / standing >= 0.05) { // (the stuck one's own fields, and what it does over a day)
+  const fields = a => Object.entries(a).filter(([, v]) => v != null && v !== false && (typeof v !== 'object' || Array.isArray(v) && v.length < 6)).map(([k, v]) => `${k}=${typeof v === 'number' ? +v.toFixed(2) : JSON.stringify(v)}`).join(' ');
+  for (const a of g.wildlife.agents.filter(o => o.sp === sp)) console.log(' fields', fields(a), ' objects:', Object.entries(a).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v)).map(([k, v]) => `${k}=${JSON.stringify(v).slice(0, 120)}`).join(' '));
+  console.log(' K', g.wildlife.state[sp].K.toFixed(2), 'pop', g.wildlife.state[sp].pop);
+  const seq = [];
+  for (let k = 0; k < 300; k++) { g.wildlife.update(0.01); const a = g.wildlife.agents.find(o => o.sp === sp); if (a) { const t = `${a.state}${a.flying ? '/fly' : ''} w${(a.wait || 0).toFixed(1)} ${a.x.toFixed(1)},${a.y.toFixed(1)}`; if (seq[seq.length - 1] !== t) seq.push(t); } }
+  console.log(' over 3 s:', seq.slice(0, 20).join(' > '));
+}
 if (offWater / standing >= 0.05) console.log('off the creek (dipper tile terrain distWater state: samples):', [...offAt].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k}: ${n}`).join(' | '), '\n dippers now:', g.wildlife.agents.filter(a => a.sp === sp).map(a => `${a.id} ${a.x.toFixed(1)},${a.y.toFixed(1)} ${a.state}${a.leaving ? ' leaving' : ''} home ${JSON.stringify(a.home ?? a.territory?.core ?? null)}`).join(' | '));
 assert.ok(offWater / standing < 0.05, `stands in the creek or on its edge (${(100 * offWater / standing).toFixed(1)}% off it)`);
 assert.ok(flying === 0 || overLand / flying < 0.1, `flies along the water (${(100 * overLand / Math.max(1, flying)).toFixed(1)}% of flight over land)`);
