@@ -28,6 +28,7 @@ Tried and dropped (no gain beyond noise, or not repeated):
 - Ground repaint in day bands, a bigger plant rebuild budget, incremental simulation bookkeeping (round one: within noise).
 - Save hashing in a worker: blocked by CSP; sliced save hashing over frames: no gain.
 - Fewer plant tiles redrawn a day (30% fewer tiles, but the gain did not repeat; it also held a corpse-flower bloom fix, a visible change awaiting Cole).
+- Plants through three.js `BatchedMesh` (r186): it issues one sub-draw per visible instance (10k–50k on mature farms), not per model, so the counted draw calls fall (~80) while the driver's draws rise a hundredfold; a spike measured the frame including the GPU process slower on every view (PNW play 5.5 → 7 ms, Sumatra wide 7.5 → 18 ms on the M5). Its fallback without `WEBGL_multi_draw` is worse. Every plant shader hook reads `instanceMatrix` only under `USE_INSTANCING`, and the tree-card shader unguarded, so they would draw wrong under batching. What would fit is `multiDrawElementsInstancedWEBGL` (one draw per model with its instance count) through a custom path; not built, needs a design.
 - Incremental and leaner plant culling, leaner actors, leaner and patch-only water rebuilds, leaner plant rebuild buffers: within noise.
 
 Result, the original code (ba141810) against the branch, timed alternately in one session (CPU ×6, 3 runs, medians; rows in `tools/release-output/ab/stack2.json`):
