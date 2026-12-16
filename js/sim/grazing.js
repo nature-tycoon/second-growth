@@ -207,6 +207,31 @@ export function trampledSeedling(w, i, p, g, rng) {
 }
 const TRAMPLE = 0.004; // a day, at full: about a third of small seedlings a year
 
+// Herds wear back the edge of a grown thicket (wood-pasture: cattle and ponies browse and push into
+// the outer bushes, so a stocked range keeps its grass lawns between the thorn). Only a bush with open
+// ground on EDGE_OPEN of its 8 sides; a thicket's middle, where saplings and scrub birds shelter, is
+// never touched. Same stocking scale as treading; by taste, thorns take most of it.
+export function edgeBrowsed(w, i, p, g, rng) {
+  if (g < REACH || !w.herbivory || p.aquatic || p.mangrove || w.treeG[i] >= 0.6) return false;
+  const kg = herbivoreKg(w, i, 'graze') + herbivoreKg(w, i, 'browse');
+  if (kg <= 0) return false;
+  const e = 1 - Math.exp(-kg / (3 * w.herbivory.ref));
+  const odds = e * EDGE_BROWSE * (0.5 + 0.5 * palatability(p)) * (p.thorny ? ARMED : 1);
+  const r = rng();
+  if (r >= odds) return false; // (rolled first: shelter and the side count below are the costly part)
+  if ((w.feature[i] === F.FENCE || w.feature[i] === F.BRUSH || brushProtection(w, i)) && r >= odds * 0.15) return false; // (a fence or brush pile keeps most of them off)
+  const x = i % w.w, y = i / w.w | 0;
+  let open = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if ((!dx && !dy) || !w.inb(x + dx, y + dy)) continue;
+    const j = w.idx(x + dx, y + dy);
+    if (!(w.shrub[j] && w.shrubG[j] > 0.4) && !(w.tree[j] && w.treeG[j] > 0.6) && !isWater(w.terrain[j])) open++;
+  }
+  return open >= EDGE_OPEN;
+}
+const EDGE_BROWSE = 0.005; // a day, at full stocking, for a favourite bush (0.007 stripped PNW's overstocked range of shrubs)
+const EDGE_OPEN = 3;
+
 // Where grazers keep the sward short, wildflowers get in among the grasses (decision 0033).
 export function grazedForbEdge(w, i, p, cp) {
   return p.layer === 0 && !p.invasive && w.grazed?.[i] > 0.3 && SWARD[cp.look.type] && FORB[p.look.type];

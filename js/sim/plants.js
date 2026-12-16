@@ -3,7 +3,7 @@
 import { T, F, PLACED, isWater, clamp, DAYS_PER_YEAR } from '../config.js';
 import { layerLight } from './environment.js';
 import { stressYoungPlant } from './ecological-pressure.js';
-import { grazedRecruitOdds, grazedSeedlingLost, grazedGrowth, overgrazedLoss, grazedForbEdge, elephantFelled, trampledSeedling } from './grazing.js';
+import { grazedRecruitOdds, grazedSeedlingLost, grazedGrowth, overgrazedLoss, grazedForbEdge, elephantFelled, trampledSeedling, edgeBrowsed } from './grazing.js';
 import { plantAffinity } from '../plant-patterns.js';
 import { hash2 } from '../rng.js';
 import { tileWaterLevel, groundAt } from './waterline.js';
@@ -559,7 +559,7 @@ export function updatePlants(game) {
       if (s >= 0.3) g += p.grow * gf * (s - 0.3) / 0.7 * 1.4 * grazedGrowth(w, i, p, g) * swardGrowth(w, i, p, g);
       else if (g < 0.9) g -= p.grow * 0.5 * (0.3 - s) / 0.3 * (gf > 0.1 ? 1 : 0.3);
       else if (rng() < 0.004 * (0.3 - s) / 0.3) g = 0; // shaded out
-      if (droughtKills(w, i, g, gf, rng) || grazedSeedlingLost(w, i, p, g, rng) || trampledSeedling(w, i, p, g, rng)) g = 0;
+      if (droughtKills(w, i, g, gf, rng) || grazedSeedlingLost(w, i, p, g, rng) || trampledSeedling(w, i, p, g, rng) || edgeBrowsed(w, i, p, g, rng)) g = 0;
       // (drowned under a beaver pond, as the trees are: drownOdds)
       else if (w.waterWetDays?.[i] >= WET_START && rng() < drownOdds(w, i, p, false)) g = 0;
       // weedy bushes on healthy grassland lose out over the years (a thick native sward, hotter
