@@ -124,10 +124,28 @@ export function renderPlants(list) {
   return out;
 }
 
+// The game's animal models (Fauna, animal-pools.js; set by the renderer). A portrait of a look the
+// game has built already shares that model's geometry instead of building and baking the same
+// model again (buildSpecies gives the same model for the same look every time): on a slow laptop
+// each build was a pause of a few hundred milliseconds.
+let gameModels = null;
+export function sharePortraitModels(fauna) { gameModels = fauna; }
+function gameModel(def) {
+  const pool = gameModels?.species.get(gameModels.modelKey(def));
+  if (pool?.def !== def) return null;
+  // (its own geometry over the same attributes, without the game's per-instance ones, as
+  // look-through.js's ghost does: disposing it after the portrait frees only this context's copy)
+  const geo = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(pool.geo.attributes)) if (!attr.isInstancedBufferAttribute) geo.setAttribute(name, attr);
+  if (pool.geo.index) geo.setIndex(pool.geo.index);
+  for (const g of pool.geo.groups) geo.addGroup(g.start, g.count, g.materialIndex);
+  return { geo, motion: pool.motion };
+}
+
 // Returns a canvas with the species on a transparent background.
 export function renderPortrait(def, { fly: flying = false } = {}) {
   if (!R) setup();
-  const { geo, motion } = buildSpecies(def);
+  const { geo, motion } = gameModel(def) || buildSpecies(def);
   const fly = trait(def, 'alwaysFlying') || flying ? 1 : 0; // bats (and mantas) are shown on the wing
   geo.setAttribute('aAnim', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, fly, 0]), 4));
   if (motion.canopyFeet) for (const name of ['aGripA', 'aGripB', 'aGripC'])

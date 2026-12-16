@@ -28,6 +28,7 @@ import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
 import { Actors } from './actors.js';
+import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
 import { building, diveBoat, JETTY_BOAT } from './geometry/buildings.js';
 import { hash2, mulberry32 } from '../rng.js';
@@ -230,6 +231,10 @@ export class Renderer {
     this.gl.toneMapping = THREE.CustomToneMapping;
     this.gl.toneMappingExposure = 1.0;
     this.scene = new THREE.Scene();
+    // The scene itself never moves. Recomposing its matrix each frame made three.js recompute every
+    // child's world matrix too; now only the children that move (matrixAutoUpdate, the default) do,
+    // and the plant meshes, fixed at the origin (plant-view.js atOrigin), are left as they are.
+    this.scene.matrixAutoUpdate = false;
     // Haze, for watch mode's eye-level view only (see setEyeLevel). It is always there but pushed out
     // of reach in the usual view, so switching to eye level doesn't recompile every material.
     this.scene.fog = new THREE.Fog(0x9fb2a4, 1e5, 2e5);
@@ -260,6 +265,7 @@ export class Renderer {
     this.flora = new Flora(this.scene, { catalog: this.catalog, impostors: smallCards ? { cell: 64, size: 1024 } : {} });
     this.lightingDepth = true;
     this.actors = new Actors(this.scene, this.flora);
+    sharePortraitModels(this.actors.fauna); // (field-guide portraits reuse the models built here)
     this.actors.terrain = this.terrain; // (for the drawn water surface)
     this.seaSurface = new SeaSurface(this.scene);
     this.structMat = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 1.1));

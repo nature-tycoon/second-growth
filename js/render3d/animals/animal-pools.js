@@ -7,6 +7,18 @@ import { withLookShift } from '../look-through.js';
 import { CLOSE_PIXELS, FAR_PIXELS, simplifyAnimal } from './animal-lod.js';
 
 // ---------------------------------------------------------------- instanced pools
+// A pool's count for the frame, and its buffers marked for upload up to it (Fauna.end).
+function endPool(p) {
+  p.mesh.count = p.count;
+  p.mesh.visible = p.count > 0;
+  if (p.count) {
+    p.mesh.instanceMatrix.clearUpdateRanges(); p.mesh.instanceMatrix.addUpdateRange(0, p.count * 16);
+    p.anim.clearUpdateRanges(); p.anim.addUpdateRange(0, p.count * 4);
+    p.mesh.instanceMatrix.needsUpdate = true; p.anim.needsUpdate = true;
+    if (p.grips) for (const a of p.grips) { a.clearUpdateRanges(); a.addUpdateRange(0, p.count * 4); a.needsUpdate = true; }
+    if (p.ears) { p.ears.clearUpdateRanges(); p.ears.addUpdateRange(0, p.count * 3); p.ears.needsUpdate = true; }
+  }
+}
 class SpeciesMesh {
   constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion)))) {
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
@@ -57,15 +69,18 @@ export function carcassPhase({ strip = 0, wither = 0, dry = 0 }) {
 export const PERSON_LOOKS = Array.from({ length: 8 }, (_, look) => ({ key: 'person' + look, sprite: { kind: 'person', look } }));
 export const SNORKEL_LOOKS = Array.from({ length: 8 }, (_, look) => ({ key: 'snorkel' + look, sprite: { kind: 'person', look, snorkel: true } }));
 
+const CLOSE_STALE = 3; // (frames since a kind was last large on screen before a busy page stops building its close-up)
+
 export class Fauna {
   constructor(scene) {
     this.scene = scene;
-    this.species = new Map();
+    this.species = new Map(); this.keys = new WeakMap();
     // Rendering switch: draw simplified models for animals smaller than FAR_PIXELS on screen.
     // Ecology, poses, contact and picking never read it.
     this.farModels = true; this.pixelsPerUnit = Infinity;
     // and close-up models for animals larger than CLOSE_PIXELS, built one at a time when the page is idle
-    this.closeModels = true; this.closeWanted = new Set(); this.closeBuilding = false;
+    this.closeModels = true; this.closeWanted = new Set(); this.closeBuilding = false; this.frame = 0;
+    this.farWanted = new Set(); // (kinds small on screen whose distant model waits for idle time, see distant)
     this.tracked = [];
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
     this.yAxis = new THREE.Vector3(0, 1, 0); this.zAxis = new THREE.Vector3(0, 0, 1); this.xAxis = new THREE.Vector3(1, 0, 0); this.qp = new THREE.Quaternion();
@@ -76,7 +91,14 @@ export class Fauna {
     if (!p) { p = new SpeciesMesh(this.scene, def); this.species.set(key, p); }
     return p;
   }
-  modelKey(def) { return `${def.mapId || 'shared'}:${def.key}`; }
+  // (asked several times per animal per frame: the string is kept per look, made again only if its key or map changes)
+  modelKey(def) {
+    const kept = this.keys.get(def);
+    if (kept && kept.key === def.key && kept.mapId === def.mapId) return kept.s;
+    const s = `${def.mapId || 'shared'}:${def.key}`;
+    this.keys.set(def, { key: def.key, mapId: def.mapId, s });
+    return s;
+  }
   motion(def) { return this.pool(def).motion; }
   // How far forward of its origin the model reaches with its head fully lowered (antler or horn
   // tips, in model units): two rivals stand so these just interlock. Measured once per model.
@@ -121,26 +143,51 @@ export class Fauna {
   // eye: { x, y, z, scale } for a perspective camera (see perspectiveScale), whose pixels per unit
   // fall off with each animal's distance.
   begin(pixelsPerUnit = Infinity, eye = null) {
-    this.pixelsPerUnit = pixelsPerUnit; this.eye = eye;
+    this.pixelsPerUnit = pixelsPerUnit; this.eye = eye; this.frame++;
     this.tracked = []; // (where the tracked animals went this frame, for look-through.js)
     for (const p of this.species.values()) { p.count = 0; if (p.far) p.far.count = 0; if (p.close) p.close.count = 0; }
   }
   // The close-up model if it's ready; otherwise null, and it's built when the page is next idle
-  // (one per idle moment: the finest take a few tens of milliseconds).
+  // (one per idle moment: the finest take a few tens of milliseconds, several times that on a slow
+  // laptop). When the wait times out instead (a busy page with no idle time between frames), only a
+  // kind still drawn large in the last few frames is built; one the camera has left is dropped from
+  // the queue, and asked for again the next time it's large on screen.
   closeUp(near) {
+    near.closeFrame = this.frame;
     if (near.close || !near.def) return near.close;
     this.closeWanted.add(near);
-    if (!this.closeBuilding && typeof window !== 'undefined') {
-      this.closeBuilding = true;
-      const idle = window.requestIdleCallback ? f => window.requestIdleCallback(f, { timeout: 1000 }) : f => setTimeout(f, 50);
-      const step = () => {
-        const next = this.closeWanted.values().next().value;
-        if (next) { this.closeWanted.delete(next); next.closeUp(); }
-        if (this.closeWanted.size) idle(step); else this.closeBuilding = false;
-      };
-      idle(step);
-    }
+    this.buildLater();
     return null;
+  }
+  // The distant model if it's ready. Otherwise the usual model stands in for it and the distant
+  // one is built when the page is next idle, like a close-up: built on the spot, it was a second
+  // long pause in the frame that first drew a kind (a slow laptop: tens of milliseconds more on
+  // top of the usual model's own build). In node, with no idle time, it's built on the spot.
+  distant(near) {
+    if (near.far) return near.far;
+    if (typeof window === 'undefined') return near.distant();
+    near.farFrame = this.frame;
+    this.farWanted.add(near);
+    this.buildLater();
+    return near;
+  }
+  // One waiting model per idle moment, distant models first (they're the cheaper). When the wait
+  // times out (a busy page), a kind no longer drawn at that size is dropped from the queue first.
+  buildLater() {
+    if (this.closeBuilding || typeof window === 'undefined') return;
+    this.closeBuilding = true;
+    const idle = window.requestIdleCallback ? f => window.requestIdleCallback(f, { timeout: 1000 }) : f => setTimeout(f, 50);
+    const step = deadline => {
+      if (deadline?.didTimeout) {
+        for (const p of this.farWanted) if (p.far || this.frame - p.farFrame > CLOSE_STALE) this.farWanted.delete(p);
+        for (const p of this.closeWanted) if (this.frame - p.closeFrame > CLOSE_STALE) this.closeWanted.delete(p);
+      }
+      const far = this.farWanted.values().next().value, next = far ? null : this.closeWanted.values().next().value;
+      if (far) { this.farWanted.delete(far); far.distant(); }
+      else if (next) { this.closeWanted.delete(next); next.closeUp(); }
+      if (this.farWanted.size || this.closeWanted.size) idle(step); else this.closeBuilding = false;
+    };
+    idle(step);
   }
   // One animal this frame. scale converts model pixels to scene units. detail keeps the full
   // model whatever its size (the selected or followed animal). remains, for a kill:
@@ -151,7 +198,7 @@ export class Fauna {
     const near = this.pool(def);
     const e = this.eye, ppu = e ? e.scale / Math.max(0.05, Math.hypot(x - e.x, y - e.y, z - e.z)) : this.pixelsPerUnit;
     const pixels = near.motion.len * scale * ppu;
-    const p = this.farModels && !detail && pixels < FAR_PIXELS ? near.distant()
+    const p = this.farModels && !detail && pixels < FAR_PIXELS ? this.distant(near)
       : this.closeModels && Number.isFinite(pixels) && pixels > CLOSE_PIXELS && this.closeUp(near) || near;
     if (p.count >= p.cap) {
       // carry over what this frame has already written, then grow
@@ -175,22 +222,24 @@ export class Fauna {
     if (p.grips) {
       // Four xyz offsets occupy three attributes, staying within WebGL's
       // minimum attribute budget. Primates do not use the grazing slot.
-      const offsets = grips ? grips.flatMap(v => v.toArray()) : Array(12).fill(0);
-      p.grips.forEach((attribute, i) => attribute.setXYZW(k, ...offsets.slice(i * 4, i * 4 + 4)));
+      // (written straight in, the same twelve numbers in the same order, without making arrays for
+      // them per animal per frame; anything but four Vector3s goes the general way)
+      const ga = p.grips[0], gb = p.grips[1], gc = p.grips[2];
+      if (!grips) { ga.setXYZW(k, 0, 0, 0, 0); gb.setXYZW(k, 0, 0, 0, 0); gc.setXYZW(k, 0, 0, 0, 0); }
+      else if (grips.length === 4 && grips[0]?.isVector3 && grips[1]?.isVector3 && grips[2]?.isVector3 && grips[3]?.isVector3) {
+        const a = grips[0], b = grips[1], c = grips[2], d = grips[3];
+        ga.setXYZW(k, a.x, a.y, a.z, b.x); gb.setXYZW(k, b.y, b.z, c.x, c.y); gc.setXYZW(k, c.z, d.x, d.y, d.z);
+      } else {
+        const offsets = grips.flatMap(v => v.toArray());
+        p.grips.forEach((attribute, i) => attribute.setXYZW(k, ...offsets.slice(i * 4, i * 4 + 4)));
+      }
     }
   }
   end() {
-    for (const near of this.species.values()) for (const p of [near, near.far, near.close]) {
-      if (!p) continue;
-      p.mesh.count = p.count;
-      p.mesh.visible = p.count > 0;
-      if (p.count) {
-        p.mesh.instanceMatrix.clearUpdateRanges(); p.mesh.instanceMatrix.addUpdateRange(0, p.count * 16);
-        p.anim.clearUpdateRanges(); p.anim.addUpdateRange(0, p.count * 4);
-        p.mesh.instanceMatrix.needsUpdate = true; p.anim.needsUpdate = true;
-        p.grips?.forEach(a => { a.clearUpdateRanges(); a.addUpdateRange(0, p.count * 4); a.needsUpdate = true; });
-        if (p.ears) { p.ears.clearUpdateRanges(); p.ears.addUpdateRange(0, p.count * 3); p.ears.needsUpdate = true; }
-      }
+    for (const near of this.species.values()) {
+      endPool(near);
+      if (near.far) endPool(near.far);
+      if (near.close) endPool(near.close);
     }
   }
   clear() { this.begin(); this.end(); }

@@ -14,18 +14,102 @@ export function skipMainDraw(mesh) {
   return mesh;
 }
 
+// Plant meshes stay at the scene's origin: their instances carry every transform. three.js then
+// needn't recompose their matrices each frame (the renderer's scene doesn't force it: scene.js).
+export function atOrigin(mesh) { mesh.matrixAutoUpdate = false; return mesh; }
+
+// mesh.boundingSphere set exactly as InstancedMesh.computeBoundingSphere sets it (three r186: each
+// instance's copy of the geometry's sphere, through Vector3.applyMatrix4 and getMaxScaleOnAxis,
+// merged by Sphere.union and expandByPoint), the same arithmetic in the same order, without a
+// Matrix4, two Spheres and their Vectors per instance.
+export function instanceSphere(mesh) {
+  const geometry = mesh.geometry;
+  if (mesh.boundingSphere === null) mesh.boundingSphere = new THREE.Sphere();
+  if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+  const gs = geometry.boundingSphere, gx = gs.center.x, gy = gs.center.y, gz = gs.center.z, gr = gs.radius;
+  const e = mesh.instanceMatrix.array, count = mesh.count;
+  let cx = 0, cy = 0, cz = 0, r = -1;
+  for (let i = 0; i < count; i++) {
+    const o = i * 16;
+    const e0 = e[o], e1 = e[o + 1], e2 = e[o + 2], e4 = e[o + 4], e5 = e[o + 5], e6 = e[o + 6], e8 = e[o + 8], e9 = e[o + 9], e10 = e[o + 10];
+    const w = 1 / (e[o + 3] * gx + e[o + 7] * gy + e[o + 11] * gz + e[o + 15]);
+    const x = (e0 * gx + e4 * gy + e8 * gz + e[o + 12]) * w;
+    const y = (e1 * gx + e5 * gy + e9 * gz + e[o + 13]) * w;
+    const z = (e2 * gx + e6 * gy + e10 * gz + e[o + 14]) * w;
+    const sr = gr * Math.sqrt(Math.max(e0 * e0 + e1 * e1 + e2 * e2, e4 * e4 + e5 * e5 + e6 * e6, e8 * e8 + e9 * e9 + e10 * e10));
+    // Sphere.union
+    if (sr < 0) continue;
+    if (r < 0) { cx = x; cy = y; cz = z; r = sr; continue; }
+    if (x === cx && y === cy && z === cz) { r = Math.max(r, sr); continue; }
+    let vx = x - cx, vy = y - cy, vz = z - cz;
+    const s = 1 / (Math.sqrt(vx * vx + vy * vy + vz * vz) || 1); // (Vector3.setLength: normalize, then scale)
+    vx *= s; vy *= s; vz *= s; vx *= sr; vy *= sr; vz *= sr;
+    for (let side = 0; side < 2; side++) {
+      // Sphere.expandByPoint (never empty here)
+      const px = side ? x - vx : x + vx, py = side ? y - vy : y + vy, pz = side ? z - vz : z + vz;
+      const dx = px - cx, dy = py - cy, dz = pz - cz, lengthSq = dx * dx + dy * dy + dz * dz;
+      if (lengthSq > r * r) {
+        const length = Math.sqrt(lengthSq), delta = (length - r) * 0.5, f = delta / length;
+        cx += dx * f; cy += dy * f; cz += dz * f; r += delta;
+      }
+    }
+  }
+  mesh.boundingSphere.center.set(cx, cy, cz); mesh.boundingSphere.radius = r;
+}
+
 const ZOOM_SLACK = 1.5; // (how far a view may zoom in on the plants picked for it before they're picked again)
+
+// Sets `indices` to 0..n-1 in place; true if that changed it.
+export function pickAll(indices, n) {
+  let moved = indices.length !== n;
+  for (let k = 0; k < n; k++) if (indices[k] !== k) { indices[k] = k; moved = true; }
+  indices.length = n;
+  return moved;
+}
+
+// Sets `indices`, in place, to the instances whose bounding sphere (x, y, z, r in `bounds`, four
+// numbers each) is not wholly behind any plane of `frustum`; true if that changed it. The same
+// test, term for term, as testing each plane in turn, with the six planes read once.
+export function pickVisible(frustum, bounds, n, indices) {
+  const [p0, p1, p2, p3, p4, p5] = frustum.planes;
+  const ax = p0.normal.x, ay = p0.normal.y, az = p0.normal.z, ac = p0.constant;
+  const bx = p1.normal.x, by = p1.normal.y, bz = p1.normal.z, bc = p1.constant;
+  const cx = p2.normal.x, cy = p2.normal.y, cz = p2.normal.z, cc = p2.constant;
+  const dx = p3.normal.x, dy = p3.normal.y, dz = p3.normal.z, dc = p3.constant;
+  const ex = p4.normal.x, ey = p4.normal.y, ez = p4.normal.z, ec = p4.constant;
+  const fx = p5.normal.x, fy = p5.normal.y, fz = p5.normal.z, fc = p5.constant;
+  let j = 0, moved = false;
+  for (let k = 0, o = 0; k < n; k++, o += 4) {
+    const x = bounds[o], y = bounds[o + 1], z = bounds[o + 2], r = -bounds[o + 3];
+    if (ax * x + ay * y + az * z + ac < r || bx * x + by * y + bz * z + bc < r || cx * x + cy * y + cz * z + cc < r ||
+      dx * x + dy * y + dz * z + dc < r || ex * x + ey * y + ez * z + ec < r || fx * x + fy * y + fz * z + fc < r) continue;
+    if (indices[j] !== k) { indices[j] = k; moved = true; }
+    j++;
+  }
+  if (indices.length !== j) { indices.length = j; moved = true; }
+  return moved;
+}
 
 export class PlantBatch {
   constructor(scene, shadow = false) { this.scene = scene; this.shadow = shadow; this.mesh = null; this.capacity = 0; this.indices = []; this.count = 0; }
-  write(sources, geometry, material, receiveShadow) {
+  // `keep`: how many leading sources the caller knows have the same instances, unchanged, as at
+  // the last write (checked against this.runs). Their runs, already in place in the buffer, are
+  // neither copied nor uploaded again.
+  write(sources, geometry, material, receiveShadow, keep = 0) {
     const count = this.count;
     if (count > this.capacity) {
-      this.dispose();
+      this.dispose(); keep = 0;
       this.capacity = Math.max(16, Math.ceil(count * 1.5));
-      this.mesh = new THREE.InstancedMesh(geometry, material, this.capacity);
+      this.mesh = atOrigin(new THREE.InstancedMesh(geometry, material, this.capacity));
       this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      if (this.shadow) { this.mesh.castShadow = true; skipMainDraw(this.mesh); }
+      if (this.shadow) {
+        this.mesh.castShadow = true; skipMainDraw(this.mesh);
+        // A shadow batch is never culled by its bounds (below), and in the view's own pass it draws
+        // no instances, so its sphere only places it in the view's sort among other casters that
+        // draw nothing there. A fixed one does that as well as the instances' own, recounted at
+        // every write, did; the shadow pass doesn't sort.
+        this.mesh.boundingSphere = new THREE.Sphere();
+      }
       else {
         this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 3), 3);
         this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -39,23 +123,46 @@ export class PlantBatch {
     if (!mesh) return;
     mesh.geometry = geometry; mesh.material = material; mesh.receiveShadow = receiveShadow;
     mesh.count = count; mesh.visible = count > 0;
+    const lengths = this.lengths(sources.length), runs = this.runs;
+    let start = 0;
+    if (!(keep > 0 && runs && keep <= sources.length && keep <= runs.sources.length)) keep = 0;
+    for (let s = 0; s < keep; s++) {
+      if (runs.sources[s] !== sources[s] || runs.lengths[s] !== lengths[s]) { keep = s; break; }
+      start += lengths[s];
+    }
+    if (!keep) start = 0;
     const matrices = mesh.instanceMatrix.array, colors = mesh.instanceColor?.array;
-    for (let k = 0; k < count; k++) {
-      const source = this.indices[k * 2], index = this.indices[k * 2 + 1], original = sources[source].mesh;
-      const m = original.instanceMatrix.array, c = original.instanceColor?.array;
-      for (let j = 0; j < 16; j++) matrices[k * 16 + j] = m[index * 16 + j];
-      if (colors) { colors[k * 3] = c[index * 3]; colors[k * 3 + 1] = c[index * 3 + 1]; colors[k * 3 + 2] = c[index * 3 + 2]; }
-    }
+    this.copy(sources, start, count, matrices, colors);
     if (count) {
-      mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(0, count * 16);
-      mesh.instanceMatrix.needsUpdate = true;
-      if (colors) {
-        mesh.instanceColor.clearUpdateRanges(); mesh.instanceColor.addUpdateRange(0, count * 3);
-        mesh.instanceColor.needsUpdate = true;
+      // (as in patch: every write is drawn, so uploaded, before the next one)
+      mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceColor?.clearUpdateRanges();
+      if (start < count) {
+        mesh.instanceMatrix.addUpdateRange(start * 16, (count - start) * 16);
+        mesh.instanceMatrix.needsUpdate = true;
+        if (colors) { mesh.instanceColor.addUpdateRange(start * 3, (count - start) * 3); mesh.instanceColor.needsUpdate = true; }
       }
-      if (this.shadow) mesh.computeBoundingSphere();
     }
-    this.runs = { sources: sources.slice(), lengths: this.lengths(sources.length) };
+    this.runs = { sources: sources.slice(), lengths };
+  }
+  // Copies batch slots [from, to) from their sources, a run of one source's consecutive instances
+  // (a region wholly in view) as one block: the same values as copying them one by one.
+  copy(sources, from, to, matrices, colors) {
+    const pairs = this.indices;
+    for (let k = from; k < to;) {
+      const source = pairs[k * 2], index = pairs[k * 2 + 1], original = sources[source].mesh;
+      let end = k + 1;
+      while (end < to && pairs[end * 2] === source && pairs[end * 2 + 1] === index + end - k) end++;
+      const m = original.instanceMatrix.array, c = original.instanceColor?.array, n = end - k;
+      if (n >= 4) {
+        matrices.set(m.subarray(index * 16, (index + n) * 16), k * 16);
+        if (colors) colors.set(c.subarray(index * 3, (index + n) * 3), k * 3);
+      } else for (let q = 0; q < n; q++) {
+        const o = (index + q) * 16, w = (k + q) * 16;
+        for (let j = 0; j < 16; j++) matrices[w + j] = m[o + j];
+        if (colors) { const a = (index + q) * 3, b = (k + q) * 3; colors[b] = c[a]; colors[b + 1] = c[a + 1]; colors[b + 2] = c[a + 2]; }
+      }
+      k = end;
+    }
   }
   // How many instances each source has in the batch, from the pairs in this.indices.
   lengths(n) {
@@ -80,12 +187,7 @@ export class PlantBatch {
       for (; s < c; s++) start += lengths[s];
       const n = lengths[c];
       if (!n) continue;
-      const original = sources[c].mesh, m = original.instanceMatrix.array, col = original.instanceColor?.array;
-      for (let k = start; k < start + n; k++) {
-        const index = this.indices[k * 2 + 1];
-        for (let j = 0; j < 16; j++) matrices[k * 16 + j] = m[index * 16 + j];
-        if (colors) { colors[k * 3] = col[index * 3]; colors[k * 3 + 1] = col[index * 3 + 1]; colors[k * 3 + 2] = col[index * 3 + 2]; }
-      }
+      this.copy(sources, start, start + n, matrices, colors);
       mesh.instanceMatrix.addUpdateRange(start * 16, n * 16);
       if (colors) mesh.instanceColor.addUpdateRange(start * 3, n * 3);
       wrote = true;
@@ -203,11 +305,12 @@ export class PlantView {
   }
   detachSource(pool) {
     const mesh = pool.mesh;
-    this.scene.remove(mesh);
+    // (scene.remove searches every child of the scene, and this runs for every region each new view)
+    if (mesh.parent === this.scene) this.scene.remove(mesh);
     // A source using its own geometry as the shadow caster needs a separate
     // shadow mesh now. Detailed trees already have their simpler proxy.
     if (mesh.castShadow && !pool.viewShadow) {
-      pool.viewShadow = skipMainDraw(new THREE.InstancedMesh(mesh.geometry, shadowOnly, pool.cap));
+      pool.viewShadow = atOrigin(skipMainDraw(new THREE.InstancedMesh(mesh.geometry, shadowOnly, pool.cap)));
       pool.viewShadow.castShadow = true;
       this.scene.add(pool.viewShadow);
     }
@@ -239,6 +342,8 @@ export class PlantView {
     const elements = this.matrix.elements;
     const covered = this.covers(camera, elements);
     if (this.enabled && version === this.version && covered) return false;
+    // (waking from the source view, every batch was hidden: write them whole)
+    const wake = !this.enabled;
     this.enabled = true; this.version = version;
     if (!covered) {
       this.previous.set(elements); this.cameraReady = true; this.orthographic = !!camera.isOrthographicCamera;
@@ -268,7 +373,8 @@ export class PlantView {
         continue;
       }
       worked = true;
-      let needsPack = !this.incremental || !covered || batch.sourceCount !== pool.subs.size;
+      // (a new view alone repacks only the sources whose pick changed: see changedSources)
+      let needsPack = !this.incremental || wake || batch.sourceCount !== pool.subs.size;
       const changedSources = [];
       batch.count = 0;
       const sources = [...pool.subs.values()].filter(p => p.mesh);
@@ -291,29 +397,32 @@ export class PlantView {
           selected.count !== source.n || selected.visible !== mesh.visible || selected.materialVisible !== mesh.material.visible;
         const colorChanged = !selected || selected.color !== color || selected.colorVersion !== color?.version;
         if (!selected) { selected = { indices: [] }; this.selections.set(source, selected); }
+        let moved = false;
         if (!this.incremental || !covered || changed) {
-          selected.indices.length = 0;
+          // (picked again in place: `moved` says whether the pick came out different)
+          const indices = selected.indices;
           if (mesh.visible && mesh.material.visible && source.n) {
             const bounds = this.boundsFor(source), region = this.bounds.get(source).region;
-            // (a region wholly in view, as most are zoomed out, needs no test plant by plant)
-            if (this.within(region)) for (let k = 0; k < source.n; k++) selected.indices.push(k);
-            else if (this.frustum.intersectsSphere(region)) {
-              for (let k = 0; k < source.n; k++) if (this.visible(bounds, k * 4)) selected.indices.push(k);
-            }
-          }
-          Object.assign(selected, { attribute, version: attribute.version, count: source.n,
-            visible: mesh.visible, materialVisible: mesh.material.visible });
+            // (a region wholly in view, as most are zoomed out, needs no test plant by plant, and
+            // when it was wholly in view before with as many plants, its pick is already 0..n-1)
+            if (this.within(region)) moved = !(selected.count === source.n && indices.length === source.n) && pickAll(indices, source.n);
+            else if (this.frustum.intersectsSphere(region)) moved = pickVisible(this.frustum, bounds, source.n, indices);
+            else if (indices.length) { indices.length = 0; moved = true; }
+          } else if (indices.length) { indices.length = 0; moved = true; }
+          selected.attribute = attribute; selected.version = attribute.version; selected.count = source.n;
+          selected.visible = mesh.visible; selected.materialVisible = mesh.material.visible;
         }
         // A distant source can change while remaining outside the padded view. Retain the
-        // model's packed buffer unless a previously or currently visible source changed.
-        if ((changed || colorChanged) && (wasVisible || selected.indices.length)) changedSources.push(s);
+        // model's packed buffer unless a previously or currently visible source changed, or
+        // a new view picked other plants of it.
+        if ((changed || colorChanged || moved) && (wasVisible || selected.indices.length)) changedSources.push(s);
         selected.color = color; selected.colorVersion = color?.version;
         for (const k of selected.indices) {
           batch.indices[batch.count * 2] = s; batch.indices[batch.count * 2 + 1] = k; batch.count++;
         }
       }
       if (first && (needsPack || changedSources.length)) {
-        if (needsPack || !batch.patch(sources, changedSources)) batch.write(sources, first.geometry, first.material, first.receiveShadow);
+        if (needsPack || !batch.patch(sources, changedSources)) batch.write(sources, first.geometry, first.material, first.receiveShadow, needsPack ? 0 : changedSources[0]);
         stats.packedUpdates++;
       }
       else if (!combine && batch.mesh) batch.mesh.visible = false;

@@ -121,6 +121,26 @@ export class Actors {
     this.ring.visible = false; this.ring.renderOrder = 2;
     scene.add(this.ring);
     this.m = new THREE.Matrix4();
+    // (Actors.update's per-frame scratch, reused every frame: see there)
+    this.seenIds = new Set(); this.chasedIds = new Set(); this.peopleSeen = new Set(); this.peopleLists = [null, null]; this.frameScratch = {};
+    this.shadowN = 0; // (shadows written this frame)
+    this.shadowAt = (x, y, z, r) => {
+      if (this.shadowN >= this.shadows.instanceMatrix.count) {
+        // Keep every visible shadow in dense scenes; a fixed quota would change which
+        // animals have shadows as offscreen instances are omitted.
+        const old = this.shadows;
+        this.shadows = new THREE.InstancedMesh(this.shadowGeo, this.shadowMat, old.instanceMatrix.count * 2);
+        this.shadows.instanceMatrix.array.set(old.instanceMatrix.array);
+        this.shadows.frustumCulled = false; this.shadows.renderOrder = 1;
+        this.scene.remove(old); old.dispose(); this.scene.add(this.shadows);
+      }
+      this.m.makeScale(r, 1, r); this.m.setPosition(x, y + 0.012, z);
+      this.shadows.setMatrixAt(this.shadowN++, this.m);
+    };
+    // (a nest's pixels per unit: by its distance from the eye at eye level, else the frame's one scale)
+    this.nestEye = null; this.nestPersp = 0; this.nestPpu = 0;
+    this.nestSizeEye = (x, y, z) => this.nestPersp / Math.max(0.1, Math.hypot(x - this.nestEye.position.x, y - this.nestEye.position.y, z - this.nestEye.position.z));
+    this.nestSizeFlat = () => this.nestPpu;
   }
 
   tex(canvas) {
@@ -147,23 +167,13 @@ export class Actors {
     const w = game.world;
     this.view.update(camera, viewportHeight, this.cullOffscreen);
     this.visibleWildlife.length = 0;
-    const seen = new Set();
+    // (the frame's sets, records and shadow writer are kept from frame to frame, emptied here, so a
+    // frame allocates none of them; canopySites and bridges stay new: Flora and SlothBridges keep them)
+    const seen = this.seenIds; seen.clear();
     const canopySites = new Set();
     const bridges = new Set();
-    let sh = 0;
-    const shadow = (x, y, z, r) => {
-      if (sh >= this.shadows.instanceMatrix.count) {
-        // Keep every visible shadow in dense scenes; a fixed quota would change which
-        // animals have shadows as offscreen instances are omitted.
-        const old = this.shadows;
-        this.shadows = new THREE.InstancedMesh(this.shadowGeo, this.shadowMat, old.instanceMatrix.count * 2);
-        this.shadows.instanceMatrix.array.set(old.instanceMatrix.array);
-        this.shadows.frustumCulled = false; this.shadows.renderOrder = 1;
-        this.scene.remove(old); old.dispose(); this.scene.add(this.shadows);
-      }
-      this.m.makeScale(r, 1, r); this.m.setPosition(x, y + 0.012, z);
-      this.shadows.setMatrixAt(sh++, this.m);
-    };
+    this.shadowN = 0;
+    const shadow = this.shadowAt;
 
     // ---- wildlife
     const frameDt = Math.min(0.1, Math.max(0, this.lastT != null ? time - this.lastT : 0.016));
@@ -174,10 +184,12 @@ export class Actors {
     this.silhouettes.begin(); this.acorns.begin(); this.nests.begin();
     // the prey a hunter is rushing right now (a longtom skips away from it), and every hunter out
     // hunting (a school of chromis or anthias drops into the coral when one comes near)
-    const chased = new Set(), hunters = this.hunters || (this.hunters = []);
-    hunters.length = 0;
+    const chased = this.chasedIds, hunters = this.hunters || (this.hunters = []);
+    chased.clear(); hunters.length = 0;
     for (const h of game.wildlife.agents) if (h.state === 'hunt') { hunters.push(h); if (h.hunt?.phase === 'rush') chased.add(h.target); }
-    const fr = { game, w, F, k, frameDt, time, seen, chased, hunters, canopySites, bridges, shadow };
+    const fr = this.frameScratch;
+    fr.game = game; fr.w = w; fr.F = F; fr.k = k; fr.frameDt = frameDt; fr.time = time; fr.seen = seen; fr.chased = chased;
+    fr.hunters = hunters; fr.canopySites = canopySites; fr.bridges = bridges; fr.shadow = shadow;
     // Each animal through the same steps in the same order; a step is a mode's (actors-ground.js,
     // -climb, -fly, -swim, -reef) or everyone's (actors-common.js), and does nothing for the others.
     // (none drawn while the time-lapse runs, `hidden`: at sixty game days a second they'd streak; ui/timelapse.js)
@@ -219,8 +231,9 @@ export class Actors {
     for (const id of this.pose.keys()) if (!seen.has(id)) this.pose.delete(id);
     // the nests (a few pixels across at least: nearby, or zoomed in)
     if (!hide) {
-      const ppu = pixelsPerUnit(camera, viewportHeight);
-      this.nests.draw(this, game, w, persp ? (x, y, z) => persp / Math.max(0.1, Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z)) : () => ppu, time);
+      this.nestPpu = pixelsPerUnit(camera, viewportHeight); this.nestEye = camera; this.nestPersp = persp;
+      this.nests.draw(this, game, w, persp ? this.nestSizeEye : this.nestSizeFlat, time);
+      this.nestEye = null; // (not kept past the frame)
     }
     for (const bridge of bridges) { canopySites.add(bridge.source); canopySites.add(bridge.target); }
     this.flora?.showCanopySites(canopySites);
@@ -263,8 +276,10 @@ export class Actors {
     this.remains.end();
 
     // ---- visitors: same instanced 3D style as the wildlife
-    const pseen = new Set();
-    for (const v of hide ? NONE : game.residents ? game.visitors.agents.concat(game.residents) : game.visitors.agents) {
+    const pseen = this.peopleSeen; pseen.clear();
+    // (visitors, then residents, without joining the two lists into a new one each frame)
+    const people = this.peopleLists; people[0] = game.visitors.agents; people[1] = game.residents || NONE;
+    for (const list of hide ? NONE : people) for (const v of list) {
       pseen.add(v.id);
       let st = this.people.get(v.id);
       if (!st) { st = { yaw: 0, gait: 0, px: v.x, py: v.y }; this.people.set(v.id, st); }
@@ -290,6 +305,7 @@ export class Actors {
     this.feathers.update(game, this.pose, pixelsPerUnit(camera, viewportHeight), !!persp);
     for (const id of this.people.keys()) if (!pseen.has(id)) this.people.delete(id);
 
+    const sh = this.shadowN;
     this.shadows.count = sh;
     this.shadows.visible = sh > 0;
     if (sh) {

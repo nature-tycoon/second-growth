@@ -4,7 +4,9 @@ import { isFruiting } from '../data/plants.js';
 import { watch } from './animal-life.js';
 import { trait } from '../data/animal-kinds.js';
 
-export const isPrimate = def => ['monkey', 'orangutan'].includes(def?.sprite.kind);
+// (a set made once, not an array a call: every ground walker's step asks this, through groundWalker)
+const PRIMATE_KINDS = new Set(['monkey', 'orangutan']);
+export const isPrimate = def => PRIMATE_KINDS.has(def?.sprite.kind);
 export function fruitAt(game, i, plant = null) {
   const w = game.world, p = game.catalog.plants[w.tree[i]];
   return !!(p && (!plant || p.id === plant) && w.treeG[i] > .65 && !w.fire[i] && isFruiting(p, game.month));

@@ -129,9 +129,19 @@ export function treeTrunk(w, x, y, bankless = false) {
 // Walkers ask for the same trunks many times a step: keep each tile's until its tree, growth or
 // distance to water changes. (A flood shifting a bank tree's dry spot is picked up when it grows.)
 const caches = new WeakMap();
-function cachedTrunk(w, x, y, i) {
+// (the last world's cache kept to hand: gather asks once a call, thousands of times a step, and a
+// WeakMap lookup each time cost more than the trunks it saved. The same record the map holds;
+// held weakly, so a finished game's world is not kept alive by it)
+let trunksFor = null, trunksLast = null;
+function trunkCache(w) {
+  if (trunksFor?.deref() === w && trunksLast.tid.length === w.n) return trunksLast;
   let c = caches.get(w);
   if (!c || c.tid.length !== w.n) caches.set(w, c = { tid: new Int32Array(w.n).fill(-1), g: new Float32Array(w.n), dw: new Int16Array(w.n), xyr: new Float32Array(w.n * 3) });
+  trunksFor = new WeakRef(w); trunksLast = c;
+  return c;
+}
+// (c: trunkCache(w), looked up once by gather for all nine tiles)
+function cachedTrunk(w, x, y, i, c) {
   const tid = w.tree[i], g = w.treeG[i], dw = Math.min(w.distWater[i], 3);
   if (c.tid[i] !== tid || c.g[i] !== g || c.dw[i] !== dw) {
     const t = treeTrunk(w, x, y);
@@ -144,16 +154,24 @@ function cachedTrunk(w, x, y, i) {
 // The snag or log on tile i, as drawn ([x, y, yaw]; yaw 0 for a snag), kept until the feature or
 // the distance to water changes.
 const woodCaches = new WeakMap();
-function cachedDeadwood(w, x, y, i) {
+let woodFor = null, woodLast = null; // (as trunksFor)
+function deadwoodCache(w) {
+  if (woodFor?.deref() === w && woodLast.f.length === w.n) return woodLast;
   let c = woodCaches.get(w);
-  if (!c || c.f.length !== w.n) woodCaches.set(w, c = { f: new Uint8Array(w.n), dw: new Int16Array(w.n), xyr: new Float32Array(w.n * 3) });
+  if (!c || c.f.length !== w.n) woodCaches.set(w, c = { f: new Uint8Array(w.n), dw: new Int16Array(w.n), xyr: new Float32Array(w.n * 3), axis: new Float64Array(w.n * 2) });
+  woodFor = new WeakRef(w); woodLast = c;
+  return c;
+}
+function cachedDeadwood(w, x, y, i, c) {
   const f = w.feature[i], dw = Math.min(w.distWater[i], 3);
   if (c.f[i] !== f || c.dw[i] !== dw) {
     const bank = !isWater(w.terrain[i]) && w.distWater[i] <= 2 && visibleLevel(w, x, y) != null;
     const s = f === F.LOG ? logSpot(w, x, y, bank) : [...snagSpot(w, x, y, bank), 0];
     c.f[i] = f; c.dw[i] = dw; c.xyr[i * 3] = s[0]; c.xyr[i * 3 + 1] = s[1]; c.xyr[i * 3 + 2] = s[2];
+    // (a log's half axis, as gather pushes it: worked out from the yaw as stored, so the same doubles)
+    const rot = c.xyr[i * 3 + 2]; c.axis[i * 2] = Math.cos(rot) * LOG_HALF; c.axis[i * 2 + 1] = -Math.sin(rot) * LOG_HALF;
   }
-  return c.xyr;
+  return c;
 }
 
 // Whose way wood is in: walkers on the ground. Not fliers, swimmers or climbers, and no primate
@@ -180,29 +198,32 @@ function gather(w, a, def, x, y, body, wood = true) {
   // (a climber crossing the ground, 0041, walks from the trunk it came down to the one it climbs:
   // neither is in its way, or it slid off the first with a jump and was turned off the second)
   const x0 = Math.floor(x), y0 = Math.floor(y), gap = a.gapTo ?? -1, down = gap >= 0 ? a.downAt ?? -1 : -1;
+  // (the per-tile arrays and both caches looked up once a call, not once a tile: the same tiles, in the same order)
+  const W = w.w, H = w.h, struct = w.struct, feature = w.feature, terrain = w.terrain, tree = w.tree, treeG = w.treeG;
+  let trunks = null, dead = null;
   for (let yy = y0 - 1; yy <= y0 + 1; yy++) for (let xx = x0 - 1; xx <= x0 + 1; xx++) {
-    if (!w.inb(xx, yy)) continue;
-    const i = w.idx(xx, yy), k = w.struct[i];
+    if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+    const i = yy * W + xx, k = struct[i];
     if (k >= 0) {
       const s = w.structures[k];
       // (one box per building, however many of its tiles are near: a 4x3 barn fills most of the 3x3)
       if (s && !hasBox(k)) { box(s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2, body, -1 - k); }
       continue;
     }
-    if (w.feature[i] === F.BLIND) { box(xx + 0.5, yy + 0.5, BLIND_HALF, BLIND_HALF, body, i); continue; }
-    if (!wood || isWater(w.terrain[i])) continue; // (mangrove roots and floating logs: the swimmers' business)
-    const tid = w.tree[i];
-    if (tid && !(big && w.treeG[i] < SAPLING) && i !== gap && i !== down) {
-      const c = cachedTrunk(w, xx, yy, i).xyr, r = c[i * 3 + 2];
+    const f = feature[i];
+    if (f === F.BLIND) { box(xx + 0.5, yy + 0.5, BLIND_HALF, BLIND_HALF, body, i); continue; }
+    if (!wood || isWater(terrain[i])) continue; // (mangrove roots and floating logs: the swimmers' business)
+    const tid = tree[i];
+    if (tid && !(big && treeG[i] < SAPLING) && i !== gap && i !== down) {
+      const c = cachedTrunk(w, xx, yy, i, trunks ||= trunkCache(w)).xyr, r = c[i * 3 + 2];
       // (the cap keeps a way between thin trunks in a dense stand; beside a thick one, a baobab, it
       // still keeps half the body clear, or a grazer feeding there stood half inside it: decision 0037)
       if (r > 0) push(c[i * 3], c[i * 3 + 1], 0, 0, r, Math.min(r + body, Math.max(KEEP_MAX, r + body * 0.55)), i);
     }
-    const f = w.feature[i];
-    if (f === F.SNAG && !tid) { const c = cachedDeadwood(w, xx, yy, i); push(c[i * 3], c[i * 3 + 1], 0, 0, SNAG_R, Math.min(SNAG_R + body, KEEP_MAX), i); }
+    if (f === F.SNAG && !tid) { const c = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)).xyr; push(c[i * 3], c[i * 3 + 1], 0, 0, SNAG_R, Math.min(SNAG_R + body, KEEP_MAX), i); }
     else if (f === F.LOG && small) {
-      const c = cachedDeadwood(w, xx, yy, i), rot = c[i * 3 + 2]; // (along the log as drawn: its local x turned by rot about the vertical)
-      push(c[i * 3], c[i * 3 + 1], Math.cos(rot) * LOG_HALF, -Math.sin(rot) * LOG_HALF, LOG_R, LOG_R + body, i);
+      const d = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)), c = d.xyr; // (along the log as drawn: its local x turned by its yaw about the vertical, kept with the spot)
+      push(c[i * 3], c[i * 3 + 1], d.axis[i * 2], d.axis[i * 2 + 1], LOG_R, LOG_R + body, i);
     }
   }
   return count;
@@ -217,19 +238,28 @@ const BOX_SLACK = 0.03;
 const box = (cx, cy, hx, hy, body, i) => push(cx, cy, hx, hy, 0, body + BOX_SLACK, i, 2);
 function hasBox(k) { for (let n = 0; n < count; n++) if (near[n].i === -1 - k) return true; return false; }
 // Closest point on an obstacle's axis (a box: its outline) to (x, y). Inside a box: the nearest
-// point of its outline, and boxInside says so.
-let boxInside = false;
+// point of its outline, and boxInside says so. The point is left in CP[0], CP[1] (no array a call:
+// the walkers' hot loops ask this thousands of times a frame).
+let boxInside = false; const CP = new Float64Array(2); // (a typed array: a double kept in a plain variable is boxed afresh on every write)
 function closest(o, x, y) {
   if (o.kind === 2) {
     const dx = x - o.cx, dy = y - o.cy, ex = o.hx - Math.abs(dx), ey = o.hy - Math.abs(dy);
     boxInside = ex > 0 && ey > 0;
-    if (!boxInside) return [o.cx + clamp(dx, -o.hx, o.hx), o.cy + clamp(dy, -o.hy, o.hy)];
-    return ex < ey ? [o.cx + (dx < 0 ? -o.hx : o.hx), y] : [x, o.cy + (dy < 0 ? -o.hy : o.hy)];
+    if (!boxInside) { CP[0] = o.cx + clamp(dx, -o.hx, o.hx); CP[1] = o.cy + clamp(dy, -o.hy, o.hy); return; }
+    if (ex < ey) { CP[0] = o.cx + (dx < 0 ? -o.hx : o.hx); CP[1] = y; } else { CP[0] = x; CP[1] = o.cy + (dy < 0 ? -o.hy : o.hy); }
+    return;
   }
-  if (!o.hx && !o.hy) return [o.cx, o.cy];
+  if (!o.hx && !o.hy) { CP[0] = o.cx; CP[1] = o.cy; return; }
   const L2 = o.hx * o.hx + o.hy * o.hy, t = clamp(((x - o.cx) * o.hx + (y - o.cy) * o.hy) / L2, -1, 1);
-  return [o.cx + o.hx * t, o.cy + o.hy * t];
+  CP[0] = o.cx + o.hx * t; CP[1] = o.cy + o.hy * t;
 }
+// Math.hypot costs some fifty square roots, and most wood near a walker is clearly out of touch: a
+// squared distance past the limit by a billionth (a million times more than hypot's rounding) settles
+// "is it nearer than lim?" the same way hypot would, so hypot runs only where the answer is close
+// or the distance itself is used. (past: surely farther than lim; within: surely nearer, lim >= 0)
+const FAR = 1 + 1e-9, NEAR = 1 - 1e-9;
+export const past = (dx, dy, lim) => dx * dx + dy * dy > lim * lim * FAR;
+export const within = (dx, dy, lim) => lim >= 0 && dx * dx + dy * dy < lim * lim * NEAR;
 const bodyOf = (w, a) => animalRadius(a, w.catalog) * 0.38; // (half the body's width: animalRadius runs along its length; this world's catalog, not whichever map is active)
 // (squeezing through a cramped stand, wood doesn't block it for a while; structures always do)
 const wood = a => !(a.squeeze > 0);
@@ -252,16 +282,21 @@ function intrusion(o, x, y, b) {
   out.depth = 0;
   if (o.kind === 2) return boxIntrusion(o, x, y, b);
   if (o.kind === 1) { // (a log)
-    const [px, py] = closest(o, x, y), d = Math.hypot(x - px, y - py);
+    closest(o, x, y);
+    const px = CP[0], py = CP[1];
+    if (past(x - px, y - py, o.keep)) return out;
+    const d = Math.hypot(x - px, y - py);
     if (d < o.keep) set(o.keep - d, x - px, y - py, d);
     return out;
   }
   const t = clamp((o.cx - x) * b.ux + (o.cy - y) * b.uy, -b.reach, b.reach);
-  const bx = x + b.ux * t, by = y + b.uy * t, d = Math.hypot(bx - o.cx, by - o.cy);
-  if (d < o.keep) set(o.keep - d, bx - o.cx, by - o.cy, d);
+  const bx = x + b.ux * t, by = y + b.uy * t;
+  if (!past(bx - o.cx, by - o.cy, o.keep)) { const d = Math.hypot(bx - o.cx, by - o.cy); if (d < o.keep) set(o.keep - d, bx - o.cx, by - o.cy, d); }
   if (b.rack) {
-    const hx = x + b.ux * (b.reach + b.half), hy = y + b.uy * (b.reach + b.half), dh = Math.hypot(hx - o.cx, hy - o.cy);
+    const hx = x + b.ux * (b.reach + b.half), hy = y + b.uy * (b.reach + b.half);
     const keep = Math.min(o.r + b.rack, Math.max(KEEP_MAX, o.r + b.rack * 0.55)); // (as for the body, in gather)
+    if (past(hx - o.cx, hy - o.cy, keep)) return out;
+    const dh = Math.hypot(hx - o.cx, hy - o.cy);
     if (dh < keep && keep - dh > out.depth) set(keep - dh, hx - o.cx, hy - o.cy, dh);
   }
   return out;
@@ -273,7 +308,7 @@ function boxIntrusion(o, x, y, b) {
   let t = clamp((o.cx - x) * b.ux + (o.cy - y) * b.uy, -b.reach, b.reach), px = x, py = y, qx = 0, qy = 0;
   for (let pass = 0; pass < 3; pass++) {
     px = x + b.ux * t; py = y + b.uy * t;
-    [qx, qy] = closest(o, px, py);
+    closest(o, px, py); qx = CP[0]; qy = CP[1];
     if (boxInside) break;
     const t2 = clamp((qx - x) * b.ux + (qy - y) * b.uy, -b.reach, b.reach);
     if (Math.abs(t2 - t) < 1e-4) break;
@@ -282,15 +317,16 @@ function boxIntrusion(o, x, y, b) {
   boxDepth(qx, qy, px, py, o.keep);
   if (b.rack) {
     const hx = x + b.ux * (b.reach + b.half), hy = y + b.uy * (b.reach + b.half), depth = out.depth, nx = out.nx, ny = out.ny;
-    [qx, qy] = closest(o, hx, hy);
+    closest(o, hx, hy); qx = CP[0]; qy = CP[1];
     boxDepth(qx, qy, hx, hy, b.rack);
     if (out.depth < depth) { out.depth = depth; out.nx = nx; out.ny = ny; }
   }
   return out;
 }
 function boxDepth(qx, qy, px, py, keep) {
-  const d = Math.hypot(px - qx, py - qy);
   out.depth = 0;
+  if (!boxInside && past(px - qx, py - qy, keep)) return;
+  const d = Math.hypot(px - qx, py - qy);
   if (boxInside) { out.depth = keep + d; out.nx = d > 1e-6 ? (qx - px) / d : 0; out.ny = d > 1e-6 ? (qy - py) / d : 0; }
   else if (d < keep) set(keep - d, px - qx, py - qy, d);
 }
@@ -303,20 +339,28 @@ function set(depth, dx, dy, d) {
 // out to the trunk's edge, so the walker can arrive instead of pressing on it.
 export function clearSpot(w, a, def, x, y) {
   if ((x - a.x) ** 2 + (y - a.y) ** 2 > 2.25 || !groundWalker(def, a)) return [x, y]; // (only matters on arrival)
-  const reach = shape(w, a, def).reach, n = gather(w, a, def, x, y, body.half, wood(a));
+  // (only the body's half width and reach: shape's turn and rack aren't needed here. The same sums as shape's)
+  const r = animalRadius(a, w.catalog), half = r * 0.38, reach = Math.max(0, r / 0.65 / 2 - half);
+  const n = gather(w, a, def, x, y, half, wood(a));
+  if (!n) return [x, y];
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < n; k++) {
     // (it will stand there facing who knows which way: room for its length too, short of the
     // gap between two trunks, so a spot in a dense stand still exists)
-    const o = near[k], [px, py] = closest(o, x, y), inside = o.kind === 2 && boxInside, d = Math.hypot(x - px, y - py);
-    if (inside) { // (on a blind or a building: out past its nearer side)
+    const o = near[k];
+    closest(o, x, y);
+    const px = CP[0], py = CP[1];
+    if (o.kind === 2 && boxInside) { // (on a blind or a building: out past its nearer side)
+      const d = Math.hypot(x - px, y - py);
       const nx = px + (px - x) / (d || 1) * (keep0(o, reach) + 0.01), ny = py + (py - y) / (d || 1) * (keep0(o, reach) + 0.01);
       if (d > 1e-6 && standable(w, a, nx, ny, x, y)) { x = nx; y = ny; }
       continue;
     }
     // (beside a building: room for its whole length, short of half a tile, so a lane one tile wide between two still has a spot)
     const keep = keep0(o, reach);
+    if (past(x - px, y - py, keep)) continue;
+    const d = Math.hypot(x - px, y - py);
     if (d >= keep) continue;
-    const [ux, uy] = d > 1e-4 ? [(x - px) / d, (y - py) / d] : [Math.cos(a.id || 0), Math.sin(a.id || 0)];
+    const ux = d > 1e-4 ? (x - px) / d : Math.cos(a.id || 0), uy = d > 1e-4 ? (y - py) / d : Math.sin(a.id || 0);
     const nx = px + ux * (keep + 0.01), ny = py + uy * (keep + 0.01);
     if (standable(w, a, nx, ny, x, y)) { x = nx; y = ny; }
   }
@@ -340,9 +384,9 @@ export function steerAround(w, a, def, heading, reach) {
   let side = 0, out = heading;
   const left = n ? sweep(a, heading, reach, n, 1) : heading;
   if (left !== heading) {
-    const right = sweep(a, heading, reach, n, -1), turn = h => Math.abs(h - heading);
-    side = turn(left) <= turn(right) ? 1 : -1;
-    if (a.dodge && a.dodge !== side && turn(a.dodge > 0 ? left : right) < turn(side > 0 ? left : right) + SWITCH) side = a.dodge;
+    const right = sweep(a, heading, reach, n, -1), turnL = Math.abs(left - heading), turnR = Math.abs(right - heading);
+    side = turnL <= turnR ? 1 : -1;
+    if (a.dodge && a.dodge !== side && (a.dodge > 0 ? turnL : turnR) < (side > 0 ? turnL : turnR) + SWITCH) side = a.dodge;
     out = side > 0 ? left : right;
   }
   a.dodge = side;
@@ -356,17 +400,24 @@ export function steerAround(w, a, def, heading, reach) {
 }
 // Swing heading one way (side +1: anticlockwise) past each trunk it points into, until it's clear.
 function sweep(a, heading, reach, n, side) {
+  // (the point half the reach ahead, worked out again only when the heading swings: the same numbers)
+  const ax = a.x, ay = a.y;
+  let lx = ax + Math.cos(heading) * reach * 0.5, ly = ay + Math.sin(heading) * reach * 0.5;
   for (let pass = 0; pass < 4; pass++) {
     let moved = false;
     for (let k = 0; k < n; k++) {
-      const o = near[k], [px, py] = closest(o, a.x + Math.cos(heading) * reach * 0.5, a.y + Math.sin(heading) * reach * 0.5);
-      const dx = px - a.x, dy = py - a.y, d = Math.hypot(dx, dy);
+      const o = near[k];
+      closest(o, lx, ly);
+      const dx = CP[0] - ax, dy = CP[1] - ay;
+      if (within(dx, dy, o.keep) || past(dx, dy, reach + o.keep)) continue;
+      const d = Math.hypot(dx, dy);
       if (d <= o.keep || d > reach + o.keep) continue; // (already touching: the step's resolve slides it round)
       const toward = Math.atan2(dy, dx), half = Math.asin(Math.min(1, (o.keep + 0.02) / d));
       let off = heading - toward;
       off -= Math.round(off / (Math.PI * 2)) * Math.PI * 2;
       if (Math.abs(off) >= half - 1e-9 || Math.abs(off) > Math.PI / 2) continue;
       heading += side * half - off; moved = true; // (to toward + side × half, without wrapping)
+      lx = ax + Math.cos(heading) * reach * 0.5; ly = ay + Math.sin(heading) * reach * 0.5;
     }
     if (!moved) break;
   }
@@ -457,12 +508,13 @@ export function settleBody(wl, a, def) {
   // at a tree's foot does, there is no way out from the centre: sideways off its own line, as
   // resolveStep does, the other side if that one can't be stood on. Skipped, it stood in the trunk
   // for good: Chinandega, 2026-11-21)
-  for (const side of a.id & 1 ? [1, -1] : [-1, 1]) {
+  for (let s = 0; s < 2; s++) {
+    const side = (a.id & 1 ? 1 : -1) * (s ? -1 : 1);
     let x = a.x, y = a.y, hit = false;
     for (let pass = 0; pass < 3; pass++) for (let k = 0; k < n; k++) {
       const o = intrusion(near[k], x, y, b);
       if (!(o.depth > 0.002)) continue;
-      const [ux, uy] = o.nx || o.ny ? [o.nx, o.ny] : [-b.uy * side, b.ux * side];
+      const turned = !(o.nx || o.ny), ux = turned ? -b.uy * side : o.nx, uy = turned ? b.ux * side : o.ny;
       hit = true; x += ux * o.depth; y += uy * o.depth;
     }
     if (!hit) break;
