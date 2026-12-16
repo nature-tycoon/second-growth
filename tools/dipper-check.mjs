@@ -26,6 +26,7 @@ const creekBank = i => { const x = i % w.w, y = i / w.w | 0;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (w.inb(x + dx, y + dy) && w.terrain[w.idx(x + dx, y + dy)] === T.CREEK) return true;
   return false; };
 let standing = 0, offWater = 0, flying = 0, overLand = 0;
+const offAt = new Map(); // (where a dipper stood off the creek: printed on a failure, as CI's Linux run can differ from a Mac's)
 for (let d = 0; d < 160; d++) {
   plan.day(day++); g.dailyTick();
   for (let k = 0; k < 100; k++) {
@@ -36,11 +37,12 @@ for (let d = 0; d < 160; d++) {
       // its creek is arriving, not straying, so a takeoff from the river doesn't count)
       const i = w.idx(Math.floor(a.x), Math.floor(a.y)), creekOrEdge = creekBank(i);
       if (a.flying) { if (fromCreek.has(a.id)) { flying++; if (w.distWater[i] > 1) overLand++; } }
-      else { standing++; if (!creekOrEdge) offWater++; if (creekOrEdge) fromCreek.add(a.id); else fromCreek.delete(a.id); }
+      else { standing++; if (!creekOrEdge) { offWater++; const k = `${a.id} ${Math.floor(a.x)},${Math.floor(a.y)} t${w.terrain[i]} dw${w.distWater[i]} ${a.state}`; offAt.set(k, (offAt.get(k) || 0) + 1); } if (creekOrEdge) fromCreek.add(a.id); else fromCreek.delete(a.id); }
     }
   }
 }
 assert.ok(standing > 1000, `dippers watched (${standing})`);
+if (offWater / standing >= 0.05) console.log('off the creek (dipper tile terrain distWater state: samples):', [...offAt].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k}: ${n}`).join(' | '), '\n dippers now:', g.wildlife.agents.filter(a => a.sp === sp).map(a => `${a.id} ${a.x.toFixed(1)},${a.y.toFixed(1)} ${a.state}${a.leaving ? ' leaving' : ''} home ${JSON.stringify(a.home ?? a.territory?.core ?? null)}`).join(' | '));
 assert.ok(offWater / standing < 0.05, `stands in the creek or on its edge (${(100 * offWater / standing).toFixed(1)}% off it)`);
 assert.ok(flying === 0 || overLand / flying < 0.1, `flies along the water (${(100 * overLand / Math.max(1, flying)).toFixed(1)}% of flight over land)`);
 assert.ok(flying > 50, `flies along the creek now and then (${flying})`);
