@@ -22,6 +22,7 @@ Dashboard: **Player drop-off**, https://us.posthog.com/project/630638/dashboard/
 | Watch mode | `watch_mode { map, from? }`: no `from` for the watch tool, C or Menu; `inspect` for the inspect panel's Watch button, `follow_deer`, `timelapse` | `inspect` 2026-12-07 |
 | First tool / each tool | `first_tool`, `tool_used { tool, category, tiles, cost }`, `tool_failed { reason }`, `undo` | start |
 | Play time | **`play_milestone { minutes: 1\|3\|10\|30, map, first_visit, opening_stage, last_tool, last_panel, fps_band, quality, tools_session, rewards_session, game_year, ... }`**, once each per page load; `play_heartbeat` every 5 active minutes | `play_milestone` 2026-11-27 |
+| Rating and signup card | `newsletter_shown { first_play, shown }` after 8 active minutes on any visit, at most twice a device; `rating_card { rating }` for a face (also sent as a `feedback` rating, emailed and counted in the average); `rating_card_more` (Tell us more); `newsletter_dismissed { rated }`; `newsletter_subscribed { source }`. Website signups show only in Kit | rating 2026-12-15 |
 | Rewards | `goal_completed`, `species_discovered`, `objective_done`, `chapter_complete`, `moment` | start / 2026-11-09 |
 | Years | `year_reached` (each new game year, `game_year`) | start |
 | Panels | `panel_opened { panel }`, `panel_closed { panel, seconds }` | start / 2026-11-09 |

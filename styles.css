@@ -454,6 +454,9 @@ button:focus-visible, select:focus-visible, .tool-card:focus-visible { outline: 
 .toast.clickable { cursor: pointer; }
 .news-card .news-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .news-card .small { opacity: 0.85; }
+.news-card .news-rate { gap: 6px; margin: 2px 0; }
+.news-card .news-rate button { font-size: 19px; width: 36px; height: 36px; border-radius: 10px; }
+.news-card .news-more { align-self: flex-start; }
 /* sharing a farm (ui/share.js): the visit card and the share dialog */
 .visit-card .small { color: inherit; opacity: 0.85; }
 .visit-card .visit-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
