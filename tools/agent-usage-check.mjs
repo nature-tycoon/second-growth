@@ -38,7 +38,9 @@ try {
   writeFileSync(join(project, 'claude.jsonl'), reply + '\n' + reply);
   assert.deepEqual(run().map(s => [s.id, s.calls, s.weight]), [['claude', 1, 20]]);
   const imports = readFileSync(join(cwd, 'CLAUDE.md'), 'utf8');
-  for (const file of ['AGENTS.md', 'DECISIONS.md']) assert.ok(imports.includes('@' + file));
+  // CLAUDE.md imports AGENTS.md only; the decision index is searched by topic (docs/agent-workflow.md).
+  assert.ok(imports.includes('@AGENTS.md'));
+  assert.ok(!imports.includes('@DECISIONS.md'));
   console.log('PASS agent usage and Claude imports');
 } finally {
   rmSync(dir, { recursive: true, force: true });

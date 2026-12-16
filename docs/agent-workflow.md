@@ -58,7 +58,7 @@ For anything beyond a single-file fix:
 
 ## Local usage reports
 
-Claude Code imports both AGENTS.md and DECISIONS.md through CLAUDE.md. Codex can search the index on demand. Add new decision summaries to DECISIONS.md so impact and branch-doctor see them.
+Claude Code imports AGENTS.md through CLAUDE.md; neither Claude Code nor Codex loads DECISIONS.md up front (about 4.4k tokens a session), both search it by topic and `tools/impact.mjs` names the records that apply. Add new decision summaries to DECISIONS.md so impact and branch-doctor see them.
 
 - `node tools/agent-usage.mjs` keeps the Claude Code report and its model weights.
 - `node tools/agent-usage.mjs --codex --days=7 --top=10` reads local JSONL files in `$CODEX_HOME/sessions` (default `~/.codex/sessions`). Use `--dir=...` to select another sessions directory. It includes this checkout, nested directories and standard Codex worktrees named after the repo.
