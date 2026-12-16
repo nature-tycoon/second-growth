@@ -1533,7 +1533,7 @@ export class UI {
         ${toggle('brushPreview', 'Show brush preview', 'Before you plant, the ground under the brush shows green where the seed will take and red where it won’t.')}
         <div class="small" style="margin-top:10px">Brush sizes are remembered for each tool group.</div>`],
       privacy: ['Privacy', `
-        ${toggle('analytics', 'Share anonymous play data', 'Which tools get used, progress, and game performance. No session recordings or cookies. Turn off to stop sharing play data.')}
+        ${toggle('analytics', 'Share anonymous play data', 'Which tools get used, progress, and game performance, and on some first visits a short recording of the page (never the 3D view or anything typed). No cookies. Turn off to stop sharing play data.')}
         <p class="small"><a href="https://secondgrowth.earth/privacy/" target="_blank" rel="noopener">${tr('What we collect and how to ask for deletion')}</a></p>`],
     };
     const nav = Object.entries(TABS).map(([k, [name]]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${name}</button>`).join('');

@@ -302,7 +302,7 @@ addStrings({
   'Lower it if the game feels slow. Fast also uses simpler plants until you zoom in.': 'Bajala si el juego va lento. Rápida también usa plantas más simples hasta que te acercás.',
   'For players 13 and older, or ask a parent first.': 'Para jugadores de 13 años o más, o pedile permiso a un adulto.', 'What we collect and how to ask for deletion': 'Qué datos recogemos y cómo pedir que se borren',
   'Share anonymous play data': 'Compartir datos anónimos del juego',
-  'Which tools get used, progress, and game performance. No session recordings or cookies. Turn off to stop sharing play data.': 'Qué herramientas se usan, el progreso y el rendimiento del juego. Sin grabaciones de sesiones ni cookies. Desactivá esta opción para dejar de compartir datos del juego.',
+  'Which tools get used, progress, and game performance, and on some first visits a short recording of the page (never the 3D view or anything typed). No cookies. Turn off to stop sharing play data.': 'Qué herramientas se usan, el progreso y el rendimiento del juego, y en algunas primeras visitas una grabación corta de la página (nunca la vista 3D ni lo que escribís). Sin cookies. Desactivá esta opción para dejar de compartir datos del juego.',
   // feedback
   "Second Growth is a work in progress, and every note gets read. What's fun, what's confusing, what broke?": 'Second Growth todavía se está haciendo, y leemos cada mensaje. ¿Qué es divertido, qué confunde, qué se arruinó?',
   'How are you liking it?': '¿Qué te está pareciendo?', 'Your thoughts': 'Lo que pensás', 'Want a reply? Leave an email or Reddit username (optional)': '¿Querés respuesta? Dejá un correo o usuario de Reddit (opcional)',
@@ -314,7 +314,7 @@ addStrings({
   "Feedback can't be sent from this copy of the game. Please email us instead, below.": 'No se puede enviar desde esta copia del juego. Mejor escribinos por correo, abajo.',
   "That didn't go through (an ad blocker or a lost connection can stop it). Your note is still here: please try again, or email it to us below.": 'No se envió (un bloqueador de anuncios o una conexión caída lo pueden parar). Tu mensaje sigue aquí: probá otra vez, o mandanoslo por correo, abajo.',
   'Too many tries. Your note is still here: please wait a minute and send it again.': 'Demasiados intentos. Tu mensaje sigue aquí: esperá un minuto y enviálo otra vez.',
-  'Want monthly updates?': '¿Querés novedades cada mes?', "One email a month about what's new in Second Growth. Unsubscribe from any email.": 'Un correo al mes con las novedades de Second Growth. Podés darte de baja desde cualquier correo.',
+  'Want monthly updates?': '¿Querés novedades cada mes?', "How's it going so far?": '¿Cómo va hasta ahora?', 'of 5': 'de 5', 'Tell us more': 'Contanos más', 'Glad you like it! Want monthly updates?': '¡Qué bueno que te guste! ¿Querés novedades cada mes?', 'Thanks! Want monthly updates?': '¡Gracias! ¿Querés novedades cada mes?', "One email a month about what's new in Second Growth. Unsubscribe from any email.": 'Un correo al mes con las novedades de Second Growth. Podés darte de baja desde cualquier correo.',
   'you@example.com': 'vos@ejemplo.com', 'Email address': 'Correo electrónico', Subscribe: 'Suscribirme', Dismiss: 'Descartar',
   "That email doesn't look right. Please check it.": 'Ese correo no parece correcto. Revisalo, por favor.', 'Too many tries. Please wait a minute.': 'Demasiados intentos. Esperá un minuto.',
   "That didn't go through. Please try again in a moment.": 'No se envió. Probá otra vez en un momento.',

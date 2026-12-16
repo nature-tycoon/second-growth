@@ -63,7 +63,10 @@ function loadPostHog() {
     // drawing buffer and read it back from the graphics chip, which cost players frame rate in
     // October), so a replay shows the page, panels, film and pointer over a blank view.
     disable_session_recording: true,
-    session_recording: { maskAllInputs: false, maskTextSelector: '.ph-mask' },
+    // Anything typed is blanked (the privacy page promises it): every text-like field by type, and
+    // .ph-mask on the email, feedback and report boxes too. Checkboxes and sliders stay visible.
+    session_recording: { maskAllInputs: false, maskTextSelector: '.ph-mask',
+      maskInputOptions: { password: true, email: true, text: true, textarea: true, search: true, tel: true, url: true, number: true } },
     loaded: ph => { lib = ph; if (replayWanted) startReplay(); },
     // Also gate automatic/queued SDK events if the player opts out while it loads.
     before_send: event => trackingAllowed() ? event : null,
