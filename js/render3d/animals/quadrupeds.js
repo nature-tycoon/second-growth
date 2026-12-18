@@ -1215,6 +1215,25 @@ const MAMMALS = {
         m.ell([hp[0] + hr[0] * 0.35, hp[1] - hr[1] * 0.55, 0], [hr[0] * 0.55, hr[1] * 0.45, hr[2] * 0.75], s.belly, hd); // white throat
         for (const side of [1, -1]) m.ell([hp[0] + hr[0] * 0.95, hp[1] - hr[1] * 0.2, side * hr[2] * 0.42], [hr[0] * 0.3, hr[1] * 0.1, hr[2] * 0.12], black, { ...hd, lo: true }); // dark muzzle line
       } : null,
+      // A low forehead running into a tapered muzzle. The blunt end sits inside the nose.
+      ...(s.wedgeFace && {
+        headR: [Hs * 0.36, Hs * 0.255, Hs * 0.27], disc: [0.11, 0.09], bridge: 1.05,
+        muzzleDepth: 0.49, muzzleWidth: 0.46, muzzleBlend: 0.72, cheeks: 0.035,
+        eyeFwd: 0.81, eyeUp: 0.2, eyeOut: 0.555, eyeR: Hs * 0.044,
+        earUp: 0.68, earSide: 0.59, earOut: 0.29, earTurn: 0.23, earInner: '#ba9681',
+        headPaint: grad(s.color, s.belly, -0.17, 0.32), muzzle: grad(s.color, s.belly, 0.14, 0.24),
+        nose: false,
+        face: (m, hp, hr, hd, sn) => {
+          m.ell([sn[0] + Hs * 0.426, sn[1] + Hs * 0.024, 0], [Hs * 0.055, Hs * 0.042, Hs * 0.068], black, { ...hd, lo: true, gloss: 1 });
+          if (!m.close) return;
+          const from = [sn[0] + Hs * 0.22, sn[1], 0];
+          for (const side of [1, -1]) {
+            const lip = (x, y, z) => [sn[0] + Hs * x, sn[1] - Hs * y, side * Hs * z];
+            surfaceStrip(m, [m.headGeo], from, [lip(0.02, 0.014, 0.13), lip(0.21, 0.044, 0.12), lip(0.39, 0.034, 0.06), lip(0.47, 0.015, 0)],
+              { ...hd, width: Hs * 0.012, color: '#35271f', strength: 0.8, sub: 2 });
+          }
+        },
+      }),
       tail: (m, b) => {
         // grown out of the rump below the topline (rumpTail), narrow at the root, bushing out along
         // its length and carried low: a coyote's hangs to the hocks, a fox's brush runs long and low,

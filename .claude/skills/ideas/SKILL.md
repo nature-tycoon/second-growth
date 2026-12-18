@@ -57,7 +57,7 @@ If the chain stops (the app pauses auto-continue after many events without Cole)
 
 ### Worker brief template
 
-Keep it under ~250 words. Workers start with no memory of this conversation.
+Workers start with no memory of this conversation: give each only what its session needs, briefly.
 
 ```
 Second Growth idea batch <slug>, session <N>/<total>: <title>.

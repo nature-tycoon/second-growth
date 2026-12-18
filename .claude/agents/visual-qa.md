@@ -10,4 +10,4 @@ You verify what the player would see. Screenshots are the most expensive way to 
 2. Only when a number can't decide it, take one screenshot at `scale: 0.5`, or `zoom` the region that matters.
 3. Follow `.claude/skills/testing/SKILL.md`: `nice -n 15` headless Chrome, close the tabs you open, ask before reloading Cole's tab.
 
-Reply in at most 250 words: what you measured and the values, pass/fail against what should be true, the likely cause with `file:line` if you looked, and the path of at most one saved screenshot. If a measurement would make a good regression check, say what it would assert.
+Keep the reply short: what you measured and the values, pass/fail against what should be true, the likely cause with `file:line` if you looked, and the path of at most one saved screenshot. If a measurement would make a good regression check, say what it would assert.

@@ -1,6 +1,6 @@
 // Rodents, squirrels, rabbits and bears.
 import * as THREE from 'three';
-import { P, SPH_HI, col, grad, hash3, pinna, pillarLeg, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, tmp } from './model-core.js';
+import { P, SPH, SPH_HI, col, grad, hash3, pinna, pillarLeg, pinnaAt, pixelCoat, place, rumpTail, sculpt, shade, smooth, tmp } from './model-core.js';
 
 // A vole is a furry egg with a blunt nose: tiny feet, ears tucked in the fur, a short tail.
 // A chipmunk (stripes) is the same egg, perkier: head up, bold back stripes, a striped face
@@ -48,6 +48,7 @@ function squirrel(m, s) {
   const coat = u => u.y < -0.38 ? col(s.belly) : u.y < -0.16 ? col(shade(s.color, -0.35)) : col(s.color); // belly, dark flank line, back
   m.ell([0, 3.5, 0], [3.4, 2.5, 2.2], coat, { rot: [0, 0, 0.35] });
   m.ell([-1.8, 3.0, 0], [2.5, 2.4, 2.4], coat);
+  m.bodyGeo = m.parts[m.parts.length - 1];
   m.ell([1.7, 4.2, 0], [1.9, 2.1, 1.9], coat, { rot: [0, 0, 0.5] });
   // head with a pale eye ring and tufted ears
   const neck = [2.4, 4.6, 0], hd = { part: P.HEAD, pivot: neck }, hp = [3.8, 5.8, 0];
@@ -63,24 +64,29 @@ function squirrel(m, s) {
     m.limb([3.35, 7.9, side * 0.95], [3.2, 8.6, side * 1.0], 0.22, 0.05, '#2a1f18', { ...hd, caps: false });
   }
   m.skull = false;
-  // short front legs, big folded hind legs with long feet
+  // Short front legs, big folded hind legs with long feet.
+  const haunch = grad(s.color, shade(s.color, -0.2), -0.6, 0.4);
   for (const side of [1, -1]) {
     const sh = [2.3, 3.4, side * 0.9], fl = { part: side > 0 ? P.LEG_FL : P.LEG_FR, pivot: sh };
     m.limb(sh, [2.9, 0.45, side * 0.95], 0.48, 0.36, shade(s.belly, -0.1), fl);
     paw(m, [3.2, 0.3, side * 0.95], [0.55, 0.3, 0.4], shade(s.color, -0.2), fl);
     const hip = [-1.6, 3.1, side * 1.5], hl = { part: side > 0 ? P.LEG_BL : P.LEG_BR, pivot: hip };
-    m.ell([-1.4, 2.3, side * 1.55], [1.75, 1.55, 0.85], coat, { ...hl, rot: [0, 0, 0.3] });
-    paw(m, [-0.3, 0.35, side * 1.5], [1.35, 0.35, 0.5], shade(s.color, -0.2), hl);
+    m.ell([-1.4, 2.3, side * 1.55], [1.75, 1.55, 0.85], haunch, { ...hl, rot: [0, 0, 0.3] });
+    // Raise just the back of the paw into the folded leg, keeping the sole flat.
+    sculpt(m, d => {
+      const heel = Math.max(0, d.y) * smooth(0, 0.7, -d.x);
+      return [-0.3 + 1.35 * d.x - 0.32 * heel, 0.35 + 0.35 * d.y + 0.72 * heel, side * 1.5 + 0.5 * d.z];
+    }, shade(s.color, -0.2), hl, SPH);
   }
-  // the tail: a smooth plume sweeping up and curling forward over the back, pale at the fringe
-  const tailPts = [[-3.7, 3.3, 1.2], [-5.0, 4.6, 1.6], [-5.7, 6.4, 1.95], [-5.6, 8.3, 2.1], [-4.8, 9.8, 2.05], [-3.5, 10.6, 1.85], [-2.2, 10.5, 1.5], [-1.4, 9.8, 1.1]];
-  const plume = grad(shade(s.color, -0.1), shade(s.belly, -0.05), -0.4, 0.7);
-  const to = { part: P.TAIL, pivot: [-3.6, 3.4, 0] };
-  for (let k = 0; k < tailPts.length - 1; k++) for (let j = 0; j < 5; j++) {
-    const a = tailPts[k], b = tailPts[k + 1], t = j / 5;
-    const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, r = a[2] + (b[2] - a[2]) * t;
-    m.ell([x, y, 0], [r, r, r * 0.72], plume, to);
-  }
+  // Carry the plume's narrow axis across the animal through the entire curl.
+  // The root stays inside the haunch as the tail swings back in a leap.
+  const plume = col(shade(s.color, -0.12)), fringe = col(s.belly);
+  rumpTail(m, [[-3.6, 3.4, 0], [-5.1, 4.6, 0], [-5.9, 6.6, 0], [-5.6, 8.8, 0],
+    [-4.2, 10.25, 0], [-2.35, 10.6, 0], [-0.8, 10.05, 0], [0.05, 9.35, 0]],
+    [[0.62, 0.88], [0.89, 1.24], [1.22, 1.74], [1.35, 1.93],
+      [1.29, 1.85], [1.07, 1.53], [0.72, 1.02], [0.32, 0.46]],
+    u => tmp.copy(plume).lerp(fringe, 0.28 * smooth(0.65, 1, Math.abs(u.z))),
+    { up: [0, 0, 1], pivot: [-3.6, 3.4, 0], fillet: false, seg: 16, sub: 4 });
 }
 
 function rabbit(m, s) {

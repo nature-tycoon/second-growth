@@ -345,7 +345,7 @@ export default function buildAtlantaAnimals(def) {
       breed: [1], litter: [1, 2], life: 8,
       prey: ['cottontail', 'chipmunk'], preyPer: 12,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86 },
+      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86, wedgeFace: true },
       desc: 'An adaptable hunter that follows wooded corridors through the suburbs. Rabbits and small mammals support just a few residents.',
       hint: 'Connected meadow and brushy woodland with plenty of rabbits and chipmunks.' });
   }

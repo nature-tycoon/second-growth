@@ -514,7 +514,7 @@ export function faunaMaterial(motion) {
   const u = {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
-    uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uTailFlag: { value: motion.tailFlag ?? 0 }, uFlap: { value: motion.flap },
+    uStride: { value: motion.stride ?? 0 }, uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uTailFlag: { value: motion.tailFlag ?? 0 }, uFlap: { value: motion.flap },
     uHead: { value: motion.head ?? 0.9 },
     uDipA: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.base, ...motion.dip.poll] : [0, 0, 0, 0])) },
     uDipB: { value: new THREE.Vector4(...(motion.dip ? [motion.dip.turn, motion.dip.tuck, motion.dip.stretch, motion.dip.band] : [0, 0, 0, 0])) },
@@ -558,7 +558,7 @@ export function faunaMaterial(motion) {
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
       uniform vec4 uDipA, uDipB, uDipC, uDipD; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll, the withers' height, the forehand's pitch; the hind hips, the forelegs' splay. neck-dip.js)
       uniform vec4 uTongueNod;
-      uniform float uPrimate, uLength, uLeg, uBob, uTail, uTailFlag, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
+      uniform float uPrimate, uLength, uStride, uLeg, uBob, uTail, uTailFlag, uFlap, uHead, uWave, uWaveK, uWaveHead, uWaveLen, uWaveMin, uWavePow, uWaveRest, uTongue, uVerticalWave, uBend, uBird, uWingSpan, uWingRoot, uSlither, uSlitherLen, uSlitherNose, uSlitherBody;
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
       vec3 rotZ(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z); }
@@ -620,15 +620,16 @@ export function faunaMaterial(motion) {
         // body instead of meeting, and the paws plant wider, the fore ones forward and the hind back, as
         // a stalking cat's do: cos t + cos s = 2(1 - drop/H) keeps the paw on the ground.)
         float H = max(aPivot.y, 1e-3), c0 = clamp(1.0 - drop / H, 0.4, 1.0), sg = aPart < 2.5 ? -1.0 : 1.0;
-        float t = 0.55 * acos(c0), s = acos(clamp(2.0 * c0 - cos(t), -1.0, 1.0));
-        t *= sg; s *= sg;
+        float t = sg * 0.55 * acos(c0), cosS = clamp(2.0 * c0 - cos(t), -1.0, 1.0);
+        float s = sg * acos(cosS);
         float top = 1.0 - smoothstep(H * 0.8, H * 1.1, p.y); // (the thigh or shoulder: none of the turn up inside the body)
         float w = 1.0 - smoothstep(H * 0.36, H * 0.64, p.y); // (the shin)
         float wp = 1.0 - smoothstep(H * 0.1, H * 0.2, p.y); // (the paw)
         vec3 knee = rotZ(vec3(aPivot.x, H * 0.5, aPivot.z), aPivot, t);
-        vec3 ankle = rotZ(rotZ(vec3(aPivot.x, H * 0.15, aPivot.z), aPivot, t), knee, -(t + s));
+        // From knee to ankle the thigh turn cancels. Use the shin direction directly.
+        vec3 ankle = knee - vec3(sin(s), cosS, 0.0) * (0.35 * H);
         p = rotZ(rotZ(p, aPivot, t * top), knee, -(t + s) * w);
-        p = rotZ(p, ankle, s * wp); p.y += wp * H * 0.15 * (1.0 - cos(s));
+        p = rotZ(p, ankle, s * wp); p.y += wp * H * 0.15 * (1.0 - cosS);
         n = rotZ(n, vec3(0.0), t * top - (t + s) * w + s * wp);
       }
       // A resting grazer's leg folded under it by L (lie-pose.js, lieLegPoint mirrors it: change both
@@ -854,8 +855,26 @@ export function faunaMaterial(motion) {
           // (a negative fly is a leaping cat or fox, stretched out: forelegs reach forward, hind legs trail)
           // (head down grazing on the move, short steps: a full stride swung the forelegs up into the dipped face)
           float fl = max(max(fly, 0.0), air) * (1.0 - stand), lp = max(-fly, 0.0);
-          float swing = sin(ph + off) * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
-          p = rotZ(p, aPivot, swing); n = rotZ(n, zero, swing);
+          if (uStride > 0.0 && fly == 0.0 && gait > 0.0) {
+            // Four beats at a walk, diagonal pairs at a trot. The paw stays level through
+            // stance, even on a folded leg. Only lift on the return, easing both ends.
+            float trot = smoothstep(0.85, 1.3, gait);
+            float lag = aPart > 2.5 ? 0.22 * (1.0 - trot) : 0.0;
+            float cycle = fract((ph + off) * 0.159154943 + lag);
+            float stance = 0.56 - 0.14 * trot;
+            float back = smoothstep(stance, 1.0, cycle);
+            float stepX = (0.5 * stance - cycle + back) * uStride * gait * (1.0 - uDipD.w * min(1.0, dipR()));
+            float stepY = 4.0 * back * (1.0 - back) * aPivot.y * 0.2 * gait - abs(sin(ph)) * uBob * gait;
+            // Keep the shoulder in the trunk and the whole paw together below the ankle.
+            float span = 0.82 * aPivot.y;
+            float weight = clamp((aPivot.y - position.y) / span, 0.0, 1.0);
+            p.xy += weight * vec2(stepX, stepY);
+            // Inverse transpose of the shear between hip and ankle.
+            if (weight > 0.0 && weight < 1.0) n.y += dot(n.xy, vec2(stepX, stepY)) / (span - stepY);
+          } else {
+            float swing = sin(ph + off) * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
+            p = rotZ(p, aPivot, swing); n = rotZ(n, zero, swing);
+          }
           `}
           if (dr > 0.0) { float sp = -sign(aPivot.z) * uDipD.z * dr; p = rotX(p, aPivot, sp); n = rotX(n, zero, sp); p.xy += hipTo; }
           }

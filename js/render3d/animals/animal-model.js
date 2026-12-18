@@ -29,7 +29,7 @@ export function buildSpecies(def, { close = false } = {}) {
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
     case 'squirrel': squirrel(m, s); mo.leg = 0.45; mo.bob = 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
-    case 'marten': quadrupedModel(m, s, mo); mo.leapTail = !!trait(def, 'crownLeap'); break; // (a pine marten: the shared quadruped, its tail streaming in a crown leap)
+    case 'marten': quadrupedModel(m, s, mo, def); mo.leapTail = !!trait(def, 'crownLeap'); break; // (a pine marten: the shared quadruped, its tail streaming in a crown leap)
     case 'rodent': vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
     case 'rabbit': rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
     case 'bear': bear(m, s); mo.leg = 0.38; mo.bob = 0.6; mo.sink = s.leg + s.h * 0.45; break;
@@ -68,7 +68,7 @@ export function buildSpecies(def, { close = false } = {}) {
     // nearly still and the sweep growing toward the tail, whose fin turns in step with it: animatePart)
     case 'fish': fish(m, s); mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
     // (every other four-legged mammal and every bird: the shared builders, from each kind's options)
-    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
+    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
   }
   mo.mouth = m.mouthAt || null; // (a held acorn: held-acorns.js)
   mo.eye = m.eyeAt || null; mo.eyePivot = m.eyePivot || [0, 0, 0]; // where the eyes are, in model units (for eye-shine)
@@ -153,16 +153,21 @@ export function buildSpecies(def, { close = false } = {}) {
   return { geo, motion: mo };
 }
 
-function quadrupedModel(m, s, mo) {
+function quadrupedModel(m, s, mo, def) {
   const own = OWN_QUADRUPED[s.kind]?.(s);
-  if (own) { Object.assign(mo, own(m, s)); return; }
-  const o = MAMMALS[s.kind](s);
-  quadruped(m, s, o);
-  mo.bob = o.H * (o.bobMotion ?? 0.04);
-  mo.leg = o.legMotion ?? 0.55;
-  mo.sink = o.leg + o.H * 0.45;
-  if (o.felineWalk) mo.felineWalk = true;
-  if (o.tailFlag) mo.tailFlag = o.tailFlag; // (a tail hanging at rest that goes up as a flag at a run: the shader's uTailFlag)
+  if (own) Object.assign(mo, own(m, s));
+  else {
+    const o = MAMMALS[s.kind](s);
+    quadruped(m, s, o);
+    mo.bob = o.H * (o.bobMotion ?? 0.04);
+    mo.leg = o.legMotion ?? 0.55;
+    mo.sink = o.leg + o.H * 0.45;
+    if (o.felineWalk) mo.felineWalk = true;
+    if (o.tailFlag) mo.tailFlag = o.tailFlag; // (a tail hanging at rest that goes up as a flag at a run: the shader's uTailFlag)
+  }
+  // Distance per full cycle in model units. The shared builds use sink as the
+  // approximate hip height, with a shorter stride for stiff, column-legged walkers.
+  if (def.move === 'ground' || def.move === 'semi') mo.stride = mo.sink * (0.6 + 2.4 * mo.leg);
 }
 
 function birdModel(m, s, mo, wades) {
