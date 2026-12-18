@@ -10,75 +10,71 @@ header,nav{display:flex;align-items:center;justify-content:center;gap:10px;flex-
 h1{font:normal 26px Georgia;margin:0 1em 0 0}
 button{font:inherit;padding:7px 15px;border:1px solid #bbc3af;border-radius:25px;background:transparent;color:inherit;cursor:pointer}
 button[aria-pressed=true]{background:#253f39;color:white}
-canvas{display:block;width:100%;height:70vh;touch-action:none;cursor:grab}
+#fx{display:none}canvas{display:block;width:100%;height:70vh;touch-action:none;cursor:grab}
 </style>
-<header><h1>Cougar study</h1><button id="study">Soft low poly</button><button id="original">Current</button></header>
+<header><h1>Cougar study</h1><button id="study">Tawny study</button><button id="original">Current</button></header>
 <canvas aria-label="Drag to rotate the cougar"></canvas>
-<nav><button id="quarter">Three-quarter</button><button id="side">Side</button><button id="rear">Rear</button><button id="face">Face</button><button id="habitat">Hide scenery</button></nav>
+<nav><button id="quarter">Three-quarter</button><button id="side">Side</button><button id="rear">Rear</button><button id="face">Face</button><button id="habitat">Studio</button></nav>
 <script type="module">
 import * as T from 'three';
 import {cougarStudy} from './cougar-study.js';
 import {buildSpecies} from '../js/render3d/fauna.js';
-import {loadAnimals,ANIMALS} from '../js/data/animals.js';
-import pnw from '../js/data/animals-pnw.js';
+import {ANIMAL} from '../js/data/animals.js';
+import {LEVEL,T as terrain} from '../js/config.js';
+import {Renderer} from '../js/render3d/scene.js';
+import {releaseGame} from './release-fixtures.mjs';
 
+// A paused, restored Pacific Northwest world. Clear only the camera lane
+// and level the patch beneath the paws before the terrain is built.
+const {game,center:[x,z]}=releaseGame('pnw','forest'), w=game.world;
+const level=w.tileH(x,z);
+for(let dx=-4;dx<=4;dx++) for(let dz=-3;dz<=7;dz++){
+  const i=(z+dz)*w.w+x+dx;
+  w.tree[i]=0;
+  if(Math.abs(dx)<=2 && dz>=-2){
+    w.shrub[i]=w.feature[i]=0;
+    if(dz<=2){
+      w.setVert(x+dx,z+dz,level);
+      w.ground[i]=0;
+      w.terrain[i]=terrain.SOIL;
+    }
+  }
+}
 const canvas=document.querySelector('canvas');
-const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=T.PCFShadowMap;
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-const scene=new T.Scene(), camera=new T.PerspectiveCamera(26,1,.01,60);
-scene.background=new T.Color(0x92d8fa);
-scene.fog=new T.FogExp2(0xc8e9fa,.038);
-const light=new T.DirectionalLight(0xffecd1,2.38);
-light.position.set(4,6,.3);
-light.castShadow=true;
-light.shadow.mapSize.set(2048,2048);
-Object.assign(light.shadow.camera,{left:-5,right:5,top:5,bottom:-5});
-light.shadow.normalBias=.008;
-scene.add(light,new T.HemisphereLight(0xfffaff,0x9385bb,1.55));
-
-const meadow=new T.Group();
-scene.add(meadow);
-function prop(geo,color,x,y,z,parent=meadow){
-  const m=new T.Mesh(geo,new T.MeshLambertMaterial({color}));
-  m.position.set(x,y,z);
-  m.receiveShadow=true;
-  parent.add(m);
-  return m;
-}
-prop(new T.PlaneGeometry(90,90).rotateX(-Math.PI/2),0xa6d04f,0,0,0,scene);
-for(let i=0;i<53;i++){
-  const a=i*2.4, r=5.6+i%7*1.45, x=r*Math.sin(a),z=r*Math.cos(a);
-  const h=2+1.4*Math.cos(17*i)+r*.19;
-  prop(new T.CylinderGeometry(.09,.19,h*.6,7),0x694236,x,h*.3,z);
-  for(let j=0;j<3;j++){
-    prop(new T.ConeGeometry(h*(.29-.048*j),h*.54,8),[0x31865b,0x47a964,0x81c85a][j],x,h*(.56+.17*j),z);
-  }
-  prop(new T.DodecahedronGeometry(1),0x8397b2,x*3,0,z*3).scale.set(7,6+i%6,7);
-  prop(new T.DodecahedronGeometry(1),0xb1aca4,x*.72,.03,z*.72).scale.set(.32+i%3*.24,.28+i%4*.13,.51);
-}
-for(let i=0;i<75;i++){
-  const a=i*2.4,r=2.65+i%13*.21;
-  for(let j=-1;j<=1;j++){
-    const m=prop(new T.ConeGeometry(.045,.21-.05*Math.abs(j),4),i%2?0x78aa39:0xbddb50,
-      r*Math.sin(a)+j*.069,.063,r*Math.cos(a));
-    m.rotation.z=-j*.47;
-  }
-}
-
-loadAnimals(pnw);
-const current=new T.Mesh(buildSpecies(ANIMALS.find(d=>d.key==='cougar'),{close:true}).geo,
+const world=new Renderer(canvas,{preserveDrawingBuffer:true});
+world.applySettings({quality:'high',qualityChosen:true,shadows:true,wind:false,dayCycle:false,weather:false});
+world.autoRes=false;
+world.time=17;
+world.zoom=1.6;
+world.centerOn(x,z);
+world.updateCamera();
+world.drawFX=()=>{};
+world.draw(game,{clean:true,overlay:'none'},0);
+const {gl:renderer,scene}=world;
+scene.add(new T.HemisphereLight(0xe4eeff,0xffe3ce,.43));
+scene.background=new T.Color(0xb8d5df);
+scene.fog=new T.FogExp2(0xc3d3ce,.046);
+const camera=new T.PerspectiveCamera(26,1,.04,50);
+const studio=new T.Scene();
+studio.background=new T.Color(0x9a9e9a);
+const key=new T.DirectionalLight(0xfff2da,2.5);
+key.position.set(3,6,4);
+key.castShadow=true;
+const floor=new T.Mesh(new T.PlaneGeometry(100,100).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x959a97}));
+floor.receiveShadow=true;
+studio.add(key,new T.HemisphereLight(0xfffaff,0xaba2a1,1.5),floor);
+const pivot=new T.Group();
+const current=new T.Mesh(buildSpecies(ANIMAL.cougar,{close:true}).geo,
   new T.MeshLambertMaterial({vertexColors:true}));
 const study=cougarStudy();
 for(const cat of [study,current]){
   cat.geometry.computeBoundingBox();
   const {min,max}=cat.geometry.boundingBox;
-  const scale=1.74/(max.y-min.y);
+  const scale=cat===study?1:3.87/(max.x-min.x);
   cat.scale.setScalar(scale);
-  cat.position.set(1.78-max.x*scale,-min.y*scale,0);
+  cat.position.set(1.7-max.x*scale,-min.y*scale,0);
   cat.castShadow=cat.receiveShadow=true;
-  scene.add(cat);
+  pivot.add(cat);
 }
 // A feathered patch of shade where the body blocks skylight.
 const shade=document.createElement('canvas');
@@ -90,21 +86,30 @@ ctx.fillStyle=fade;
 ctx.fillRect(0,0,128,128);
 const shadow=new T.Mesh(new T.PlaneGeometry(3.6,1.18).rotateX(-Math.PI/2),
   new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false}));
-shadow.position.y=.002;
-scene.add(shadow);
+shadow.position.y=.025;
+pivot.add(shadow);
 const $=id=>document.getElementById(id);
-let angle=.98, close=false;
+let angle=.99, close=false, outside=true;
 function draw(){
   const ratio=canvas.clientWidth/canvas.clientHeight;
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
-  const width=close?Math.max(1.45,ratio*1.04):Math.max(5.1,ratio*2.75);
-  const target=close?new T.Vector3(1.38,1.35,0):new T.Vector3(-.13,.87,0);
-  camera.position.set(5*Math.sin(angle),close ? .29 : .64,5*Math.cos(angle)).add(target);
-  camera.lookAt(target);
+  const stage=outside?scene:studio, scale=outside ? .48 : 1;
+  if(pivot.parent!==stage) stage.add(pivot);
+  pivot.rotation.y=-angle;
+  pivot.scale.setScalar(scale);
+  if(outside) pivot.position.set(x,level*LEVEL+.013,z);
+  else pivot.position.set(0,0,0);
+  const width=close?Math.max(1.34,ratio*1.02):Math.max(4.75,ratio*3.1);
+  const target=new T.Vector3(-.15,1.06,0);
+  if(close) target.set(1.34,study.visible?1.84:current.geometry.boundingBox.max.y*current.scale.y-.23,0);
+  pivot.localToWorld(target);
+  camera.position.set(0,close ? .32 : .99,7).multiplyScalar(scale).add(target);
   camera.aspect=ratio;
-  camera.fov=T.MathUtils.radToDeg(2*Math.atan(width/(2*ratio*camera.position.distanceTo(target))));
+  camera.fov=T.MathUtils.radToDeg(2*Math.atan(width*scale/(2*ratio*camera.position.distanceTo(target))));
+  camera.lookAt(target);
   camera.updateProjectionMatrix();
-  renderer.render(scene,camera);
+  renderer.shadowMap.needsUpdate=true;
+  renderer.render(stage,camera);
 }
 function select(isStudy){
   study.visible=isStudy;
@@ -115,12 +120,12 @@ function select(isStudy){
 }
 $('study').onclick=()=>select(true);
 $('original').onclick=()=>select(false);
-for(const [id,a] of Object.entries({side:0,quarter:.98,rear:-.78,face:1.29})){
+for(const [id,a] of Object.entries({side:0,quarter:.99,rear:-.78,face:1.29})){
   $(id).onclick=()=>{angle=a;close=id==='face';draw()};
 }
 $('habitat').onclick=()=>{
-  meadow.visible=!meadow.visible;
-  $('habitat').textContent=meadow.visible?'Hide scenery':'Show scenery';
+  outside=!outside;
+  $('habitat').textContent=outside?'Studio':'Pacific Northwest';
   draw();
 };
 canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
