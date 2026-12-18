@@ -183,7 +183,7 @@ ok(kneelers > 0, 'no grazer kneels to graze (trait kneelsToGraze: the warthog)')
 ok(oddZ === 0, `${oddZ} head points have a pivot z other than 0 or SKULL_Z (model-core.js add): the shader and this check would read them differently`);
 { // a shorter stride while dipped quickens the steps by the same factor, so hooves never skate (actors-ground.js gait)
   const ag = (await import('node:fs')).readFileSync(new URL('../js/render3d/actors-ground.js', import.meta.url), 'utf8');
-  for (const bit of ['const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;', '(moving && stride ? stride.rate : 1) * dipQuick;'])
+  for (const bit of ['const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;', 'st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;'])
     ok(ag.includes(bit), `graze-walk steps no longer quicken with the shorter stride (actors-ground.js): missing \`${bit}\``);
 }
 // (the kind traits a stray comment once swallowed: rabbits freeze and jink, rodents and pigs graze)

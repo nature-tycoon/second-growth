@@ -34,11 +34,22 @@ export function gait(c) {
   const walker = !flying && !mo.primate && !mo.swims && !swimming && !def.reef && (def.move === 'ground' || def.move === 'semi');
   const clock = returning ? 0 : a.phase - (st.legClock ?? a.phase);
   st.legClock = a.phase;
-  const stride = walker && game.speed > 0 ? strideFollowsGround(st, def, Math.sqrt(dx * dx + dz * dz), clock, k) : null;
+  const stepping = walker && game.speed > 0;
+  const travel = stepping ? Math.sqrt(dx * dx + dz * dz) : 0;
+  const stride = stepping ? strideFollowsGround(st, def, travel, clock, k) : null;
   // (head down grazing on the move the drawn stride is shorter, so the steps quicken to cover the same ground: last frame's dip, reachPose runs later)
   const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;
-  if (walker) st.legPhase = (st.legPhase ?? a.phase * Math.PI) + Math.max(0, Math.min(3, clock)) * Math.PI * (moving && stride ? stride.rate : 1) * dipQuick;
   st.gait += ((moving ? Math.min(1.35, 0.55 + 0.45 * (a.run || 1)) * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
+  if (walker) {
+    const tick = Math.max(0, Math.min(3, clock)) * Math.PI;
+    // The planted foot travels back one stride per cycle. Follow actual travel, including
+    // a shortened grazing step. Limit catch-up on tiny young, spacing shoves and starts.
+    // A sprint already accelerates the clock. Never add catch-up on top of it.
+    const advance = mo.stride && moving && stride
+      ? Math.min(a.run > 1 ? tick : tick * 1.35, travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait)))
+      : tick * (moving && stride ? stride.rate : 1);
+    st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;
+  }
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
   const birdWings = bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
   st.fly += ((flying ? 1 : birdWings) - st.fly) * k * 1.5;

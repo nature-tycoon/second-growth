@@ -54,6 +54,15 @@ How to spend tokens (model routing, subagents, short outputs, measure before scr
 - Start a branch with `node tools/branch-doctor.mjs start <topic>` (cut from origin/main, never local main); `node tools/branch-doctor.mjs` before a push or PR. A Claude Code hook runs it on `git push` and `gh pr create`, in the checkout the command runs in (a worktree's own, not the main one's).
 - `node tools/agent-usage.mjs` reports Claude usage. Add `--codex` for local Codex sessions.
 
+## Per-animal workflow and token budget
+
+Aim for **under 500,000 total tokens including cache reads** and **under 25,000 fresh input plus output tokens** per animal. If either target is at risk, trim context and optional captures, keep every required check and explain any overrun.
+
+1. Prefer a fresh thread for each animal. In Codex, run `node tools/animal-cost.mjs start <unique-tag>` before research. Use `node tools/animal-cost.mjs read <same-tag>` in that thread and report both totals after baseline, implementation and final verification. Add `input` and `output` for the fresh budget.
+2. Check for concurrent edits and avoid working on the same animation files at once. Use `impact.mjs` to focus reading on applicable Rules and relevant functions. Batch related tool calls and filter output.
+3. Capture a baseline. For walking quadrupeds use [animal-pilot](docs/animal-pilot.md). Reuse existing motion code, including the cougar walk where the anatomy fits.
+4. Measure first, then show one compact comparison covering required views, versions and affected species under 0069. Batch regression checks, save verbose logs locally and report failures and totals.
+
 ## Working alongside other agents
 
 Several agents (Claude Code, Codex, Cursor) often edit this checkout at the same time, so uncommitted changes may belong to someone else.
