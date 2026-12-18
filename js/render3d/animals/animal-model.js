@@ -161,6 +161,7 @@ function quadrupedModel(m, s, mo) {
   mo.bob = o.H * (o.bobMotion ?? 0.04);
   mo.leg = o.legMotion ?? 0.55;
   mo.sink = o.leg + o.H * 0.45;
+  if (o.felineWalk) mo.felineWalk = true;
   if (o.tailFlag) mo.tailFlag = o.tailFlag; // (a tail hanging at rest that goes up as a flag at a run: the shader's uTailFlag)
 }
 

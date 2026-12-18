@@ -727,6 +727,7 @@ export function faunaMaterial(motion) {
       }`}
       // In a grazer's dip the forehand goes down (neck-dip.js forehand): the body, neck, head and tail
       // turn nose down about the hind hips, and the forelegs fold so their hooves stay put (dipFold).
+      ${motion.felineWalk ? FELINE_WALK : ''}
       void animatePart(inout vec3 p, inout vec3 n) {
         animateRest(p, n);
         float r = dipR();
@@ -917,6 +918,7 @@ export function faunaMaterial(motion) {
         ${coats ? 'vCoat = aCoat; vCoatP = position; // (the resting pose, so the markings move with the skin)' : ''}
         if (aAnim.x < -99999.0) { vec3 d = carcassDecay(); vDry = d.z; decay(faunaPosition, d.x, d.y); }
         animatePart(faunaPosition, objectNormal);
+        ${motion.felineWalk ? 'felineWalk(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)
@@ -964,6 +966,46 @@ export function faunaMaterial(motion) {
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.24), smoothstep(0.0, 0.008, vUnder) * (0.62 + 0.3 * smoothstep(0.01, 0.2, vUnder)));`);
   };
-  mat.customProgramCacheKey = () => `fauna:${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
+  mat.customProgramCacheKey = () => `fauna:${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
   return mat;
 }
+
+// Layer weight transfer on the ground stride. Rest coordinates keep the bend
+// bands on the same rings of the leg even at full reach.
+const FELINE_WALK = `
+  void felineWalk(inout vec3 p, inout vec3 n) {
+    float gait = aAnim.y;
+    if (aAnim.z != 0.0 || gait <= 0.0 || gait >= 1.3) return;
+    float scale = uLength * gait * (1.0 - smoothstep(1.0, 1.3, gait));
+    float ph = animPhase();
+    float x = position.x / uLength;
+    bool leg = aPart > 0.5 && aPart < 4.5;
+    float h = leg ? position.y / aPivot.y : 1.0;
+    // The chest passes over the supporting forepaw. The pelvis follows
+    // the hind beat, with less travel. Fade into the neck and tail roots.
+    float front = smoothstep(-0.18, 0.18, x);
+    float trunk = leg ? 1.0 : 1.0 - smoothstep(0.29, 0.48, abs(x));
+    float load = sin(ph - 0.15);
+    float sway = mix(-0.016 * cos(ph - 0.15), 0.026 * load, front);
+    p.z += scale * trunk * sway * smoothstep(0.18, 0.86, h);
+    // Carry the blade back and up under load, then forward under the skin.
+    float side = leg ? sign(aPivot.z) : clamp(position.z * 11.0 / uLength, -1.0, 1.0);
+    float blade = trunk * front * side * smoothstep(0.4, 0.93, h);
+    p.xy += scale * blade * vec2(0.045 * cos(ph), 0.035 * load);
+    if (!leg) return;
+
+    // Flex on recovery. Elbow folds back, stifle forward and hock back.
+    // A smooth bump at each joint keeps the paw rigid below 0.14 hip height.
+    bool fore = aPart < 2.5;
+    float lag = 0.22 * (1.0 - smoothstep(0.85, 1.3, gait));
+    float beat = ph + (fore ? 0.0 : 6.283185 * lag + 3.141593);
+    float fold = smoothstep(0.08, 1.0, -side * sin(beat - 0.15));
+    vec2 t = clamp((h - vec2(fore ? 0.56 : 0.50, 0.25)) / vec2(0.36, 0.11), -1.0, 1.0);
+    vec2 arc = 1.0 - t * t;
+    vec2 bend = scale * fold * (fore ? vec2(-0.046, 0.012) : vec2(0.051, -0.019));
+    p.x += dot(bend, arc * arc);
+    // Inverse transpose of the additional bend along the leg.
+    n.y += n.x * dot(bend, 4.0 * t * arc / vec2(0.36, 0.11)) / aPivot.y;
+    n = normalize(n);
+  }
+`;
