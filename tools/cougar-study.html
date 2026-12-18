@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cougar study · Second Growth</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>
+body{margin:0;background:#fbf7ed;color:#253f39;font:16px system-ui}
+header,nav{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px}
+h1{font:normal 26px Georgia;margin:0 1em 0 0}
+button{font:inherit;padding:7px 15px;border:1px solid #bbc3af;border-radius:25px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#253f39;color:white}
+canvas{display:block;width:100%;height:70vh;touch-action:none;cursor:grab}
+</style>
+<header><h1>Cougar study</h1><button id="study">Soft low poly</button><button id="original">Current</button></header>
+<canvas aria-label="Drag to rotate the cougar"></canvas>
+<nav><button id="quarter">Three-quarter</button><button id="side">Side</button><button id="rear">Rear</button><button id="face">Face</button><button id="habitat">Hide scenery</button></nav>
+<script type="module">
+import * as T from 'three';
+import {cougarStudy} from './cougar-study.js';
+import {buildSpecies} from '../js/render3d/fauna.js';
+import {loadAnimals,ANIMALS} from '../js/data/animals.js';
+import pnw from '../js/data/animals-pnw.js';
+
+const canvas=document.querySelector('canvas');
+const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(26,1,.01,60);
+scene.background=new T.Color(0x92d8fa);
+scene.fog=new T.FogExp2(0xc8e9fa,.038);
+const light=new T.DirectionalLight(0xffecd1,2.38);
+light.position.set(4,6,.3);
+light.castShadow=true;
+light.shadow.mapSize.set(2048,2048);
+Object.assign(light.shadow.camera,{left:-5,right:5,top:5,bottom:-5});
+light.shadow.normalBias=.008;
+scene.add(light,new T.HemisphereLight(0xfffaff,0x9385bb,1.55));
+
+const meadow=new T.Group();
+scene.add(meadow);
+function prop(geo,color,x,y,z,parent=meadow){
+  const m=new T.Mesh(geo,new T.MeshLambertMaterial({color}));
+  m.position.set(x,y,z);
+  m.receiveShadow=true;
+  parent.add(m);
+  return m;
+}
+prop(new T.PlaneGeometry(90,90).rotateX(-Math.PI/2),0xa6d04f,0,0,0,scene);
+for(let i=0;i<53;i++){
+  const a=i*2.4, r=5.6+i%7*1.45, x=r*Math.sin(a),z=r*Math.cos(a);
+  const h=2+1.4*Math.cos(17*i)+r*.19;
+  prop(new T.CylinderGeometry(.09,.19,h*.6,7),0x694236,x,h*.3,z);
+  for(let j=0;j<3;j++){
+    prop(new T.ConeGeometry(h*(.29-.048*j),h*.54,8),[0x31865b,0x47a964,0x81c85a][j],x,h*(.56+.17*j),z);
+  }
+  prop(new T.DodecahedronGeometry(1),0x8397b2,x*3,0,z*3).scale.set(7,6+i%6,7);
+  prop(new T.DodecahedronGeometry(1),0xb1aca4,x*.72,.03,z*.72).scale.set(.32+i%3*.24,.28+i%4*.13,.51);
+}
+for(let i=0;i<75;i++){
+  const a=i*2.4,r=2.65+i%13*.21;
+  for(let j=-1;j<=1;j++){
+    const m=prop(new T.ConeGeometry(.045,.21-.05*Math.abs(j),4),i%2?0x78aa39:0xbddb50,
+      r*Math.sin(a)+j*.069,.063,r*Math.cos(a));
+    m.rotation.z=-j*.47;
+  }
+}
+
+loadAnimals(pnw);
+const current=new T.Mesh(buildSpecies(ANIMALS.find(d=>d.key==='cougar'),{close:true}).geo,
+  new T.MeshLambertMaterial({vertexColors:true}));
+const study=cougarStudy();
+for(const cat of [study,current]){
+  cat.geometry.computeBoundingBox();
+  const {min,max}=cat.geometry.boundingBox;
+  const scale=1.74/(max.y-min.y);
+  cat.scale.setScalar(scale);
+  cat.position.set(1.78-max.x*scale,-min.y*scale,0);
+  cat.castShadow=cat.receiveShadow=true;
+  scene.add(cat);
+}
+// A feathered patch of shade where the body blocks skylight.
+const shade=document.createElement('canvas');
+shade.width=shade.height=128;
+const ctx=shade.getContext('2d'), fade=ctx.createRadialGradient(64,64,0,64,64,64);
+fade.addColorStop(0,'#44332699');
+fade.addColorStop(1,'#44332600');
+ctx.fillStyle=fade;
+ctx.fillRect(0,0,128,128);
+const shadow=new T.Mesh(new T.PlaneGeometry(3.6,1.18).rotateX(-Math.PI/2),
+  new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false}));
+shadow.position.y=.002;
+scene.add(shadow);
+const $=id=>document.getElementById(id);
+let angle=.98, close=false;
+function draw(){
+  const ratio=canvas.clientWidth/canvas.clientHeight;
+  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+  const width=close?Math.max(1.45,ratio*1.04):Math.max(5.1,ratio*2.75);
+  const target=close?new T.Vector3(1.38,1.35,0):new T.Vector3(-.13,.87,0);
+  camera.position.set(5*Math.sin(angle),close ? .29 : .64,5*Math.cos(angle)).add(target);
+  camera.lookAt(target);
+  camera.aspect=ratio;
+  camera.fov=T.MathUtils.radToDeg(2*Math.atan(width/(2*ratio*camera.position.distanceTo(target))));
+  camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+}
+function select(isStudy){
+  study.visible=isStudy;
+  current.visible=!isStudy;
+  $('study').setAttribute('aria-pressed',isStudy);
+  $('original').setAttribute('aria-pressed',!isStudy);
+  draw();
+}
+$('study').onclick=()=>select(true);
+$('original').onclick=()=>select(false);
+for(const [id,a] of Object.entries({side:0,quarter:.98,rear:-.78,face:1.29})){
+  $(id).onclick=()=>{angle=a;close=id==='face';draw()};
+}
+$('habitat').onclick=()=>{
+  meadow.visible=!meadow.visible;
+  $('habitat').textContent=meadow.visible?'Hide scenery':'Show scenery';
+  draw();
+};
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{
+  if(canvas.hasPointerCapture(e.pointerId)){angle+=e.movementX*.009;draw()}
+};
+window.onresize=draw;
+select(true);
+</script>
+</html>
