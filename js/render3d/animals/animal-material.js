@@ -830,7 +830,10 @@ export function faunaMaterial(motion) {
           // the leg flexes by that much, keeping the hoof put, splays a touch, and is carried along)
           float dr = aPart < 2.5 ? dipR() : 0.0; vec2 hipTo = vec2(0.0);
           if (dr > 0.0) hipTo = rotZ(vec3(aPivot.xy, 0.0), vec3(uDipD.xy, 0.0), -uDipC.w * dr).xy - aPivot.xy;
-          if (crouch > 0.0) foldLeg(p, n, crouch);
+          if (crouch > 0.0) {
+            ${motion.felineWalk ? 'if (aAnim.w <= 1.5) stalkLeg(p, n, crouch); else' : ''}
+            foldLeg(p, n, crouch);
+          }
           float lie = aPart < 2.5 ? lieF : lieH;
           if (lie > 0.0) lieLeg(p, n, lie);
           if (cock > 0.0 && aPart > 2.5 && (aPivot.z < 0.0 ? -1.0 : 1.0) == cockSide) cockLeg(p, n, cock);
@@ -973,10 +976,30 @@ export function faunaMaterial(motion) {
 // Layer weight transfer on the ground stride. Rest coordinates keep the bend
 // bands on the same rings of the leg even at full reach.
 const FELINE_WALK = `
+  // The long-legged cat sinks between its shoulders. Spread the shortening
+  // over the limb instead of hinging the forearm out parallel to the ground.
+  // Translate the paw as a unit, then let the usual stride plant it.
+  void stalkLeg(inout vec3 p, inout vec3 n, float drop) {
+    bool fore = aPart < 2.5;
+    float span = 0.84 * aPivot.y;
+    float t = clamp((position.y / aPivot.y - 0.16) / 0.84, 0.0, 1.0);
+    float w = 1.0 - t;
+    // A little reach in front, with a tucked elbow. Behind, bring the
+    // stifle forward above a trailing hock.
+    float reach = fore ? 0.45 : -0.42;
+    float bend = fore ? -1.65 : 2.6;
+    p.xy += drop * w * vec2(reach + bend * t, 1.0);
+    if (t > 0.0 && t < 1.0) {
+      float slope = bend * (1.0 - 2.0 * t) - reach;
+      n.y += drop * (n.y - slope * n.x) / (span - drop);
+    }
+  }
   void felineWalk(inout vec3 p, inout vec3 n) {
     float gait = aAnim.y;
-    if (aAnim.z != 0.0 || gait <= 0.0 || gait >= 1.3) return;
+    bool stalk = aAnim.z < -1.5 && aAnim.w <= 1.5;
+    if ((!stalk && aAnim.z != 0.0) || gait <= 0.0 || gait >= 1.3) return;
     float scale = uLength * gait * (1.0 - smoothstep(1.0, 1.3, gait));
+    if (stalk) scale *= 0.68;
     float ph = animPhase();
     float x = position.x / uLength;
     bool leg = aPart > 0.5 && aPart < 4.5;
