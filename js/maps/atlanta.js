@@ -355,6 +355,7 @@ export default {
   goals: GOALS,
   generate: generateSubdivision,
   stones: 0.03, // the odds loosening the soil turns up stones on a tile (0035): Piedmont clay with quartz and granite rubble
+  clay: 0.8, // how well the soil holds standing water through the wet months (0034 wallows): Piedmont red clay
   borderCell: atlantaBorderCell,
   northCreek: creekX, // (its creek carried on through the drawn land beyond the north fence, outsideCreek)
   stats: suburbStats,

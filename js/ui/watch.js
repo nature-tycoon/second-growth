@@ -44,6 +44,7 @@ import { SEASONS, MONTH_NAMES, clamp, SPEEDS, WATCH_PACE, DAYS_PER_MONTH } from 
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { track } from '../analytics.js';
 import { animalThumb } from './thumbnails.js';
+import { mulberry32 } from '../rng.js';
 import { densest } from './opening-plan.js';
 import { insideNest } from '../sim/bird-nests.js';
 
@@ -445,7 +446,7 @@ export class Watch {
     // the species being watched has none left out (all gone, or asleep for the winter): back to everything
     if (!a && this.species) { this.species = null; this.showSpecies(); a = this.pick(); }
     if (a) this.frameAnimal(a);
-    else this.wideShot();
+    else this.wideShot(wide);
     this.recent.unshift(a ? animalDef(a, g.catalog).key : null);
     this.recent.length = Math.min(this.recent.length, 3);
   }
@@ -506,19 +507,35 @@ export class Watch {
     this.caption(this.shot, true);
   }
 
-  wideShot(zoom = [0.75, 1.15]) {
+  wideShot(scheduled) {
     const r = this.renderer, w = this.game.world;
     r.setEyeLevel(null);
     this.ui.follow = null; this.game.selectedAgent = null;
     // somewhere with something growing, well inside the map
-    let x = w.w / 2, y = w.h / 2;
+    const scenic = scheduled && r.cinematic?.groups.camera && !this.ui.opening?.running && !this.ui.quietNow();
+    let roll = Math.random, best = -1, x = w.w / 2, y = w.h / 2;
     for (let k = 0; k < 12; k++) {
-      const tx = Math.floor(w.w * (0.2 + Math.random() * 0.6)), ty = Math.floor(w.h * (0.2 + Math.random() * 0.6));
+      const tx = Math.floor(w.w * (0.2 + roll() * 0.6)), ty = Math.floor(w.h * (0.2 + roll() * 0.6));
+      if (scenic) {
+        // After the ordinary stopping point keep extra samples local so they
+        // don't consume the random choices for the next animal or camera move.
+        const i = ty * w.w + tx;
+        if (roll === Math.random && (w.tree[i] || w.shrub[i])) roll = mulberry32(i);
+        const score = r.cinematic.landscapeScore(w, tx, ty);
+        if (score > best) { best = score; x = tx; y = ty; }
+        continue;
+      }
       x = tx; y = ty;
       if (w.tree[ty * w.w + tx] || w.shrub[ty * w.w + tx]) break; // (trees or shrubs: something to look at)
     }
-    r.flyTo(x, y, zoom[0] + Math.random() * (zoom[1] - zoom[0]), 3);
+    r.flyTo(x, y, 0.75 + Math.random() * 0.4, 3);
     this.shot = { agent: null, t: 0, len: SHOT.wide, eye: false, drift: (Math.random() < 0.5 ? -1 : 1) * 0.06 };
+    // Let the glide finish. Hold particularly varied scenes still.
+    if (scenic) {
+      this.shot.ease = 5;
+      this.shot.drift *= 0.35;
+      if (best >= 21) { this.shot.len = 15; this.shot.drift = 0; }
+    }
     this.caption(this.shot, true);
   }
 

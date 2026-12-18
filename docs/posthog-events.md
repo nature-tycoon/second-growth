@@ -18,10 +18,11 @@ Dashboard: **Player drop-off**, https://us.posthog.com/project/630638/dashboard/
 | Game starts | `game_start { mode, map, first_visit? }` (`mode: 'continue'` for a return) | start |
 | First animal | `first_animal_seen { seconds, species, beyond_fence? }` (first visit) | 2026-11-21 |
 | Opening (0053) | `opening_prompt { step, map, seconds }` as each prompt shows (fence, culvert, pull, trees, meadow); `farm_opened { how: fence\|culvert, prompted }`; `opening_step { step, how }` (`skipped` for × on any prompt, fence and culvert included from 2026-11-27) | `opening_prompt` 2026-11-27 |
-| Time-lapse | `timelapse_started`, `timelapse_watched` | 2026-11-22 |
+| Time-lapse | `timelapse_started`, `timelapse_watched` with `from` set to `menu` or `invitation` (previously `auto` for automatic playback). Both intro groups get the choice. | 2026-11-22 |
 | Watch mode | `watch_mode { map, from? }`: no `from` for the watch tool, C or Menu; `inspect` for the inspect panel's Watch button, `follow_deer`, `timelapse` | `inspect` 2026-12-07 |
 | First tool / each tool | `first_tool`, `tool_used { tool, category, tiles, cost }`, `tool_failed { reason }`, `undo` | start |
 | Play time | **`play_milestone { minutes: 1\|3\|10\|30, map, first_visit, opening_stage, last_tool, last_panel, fps_band, quality, tools_session, rewards_session, game_year, ... }`**, once each per page load; `play_heartbeat` every 5 active minutes | `play_milestone` 2026-11-27 |
+| Rating and signup card | `newsletter_shown { first_play, shown }` after 8 active minutes on any visit, at most twice a device; `rating_card { rating }` for a face (also sent as a `feedback` rating, emailed and counted in the average); `rating_card_more` (Tell us more); `newsletter_dismissed { rated }`; `newsletter_subscribed { source }`. Website signups show only in Kit | rating 2026-12-15 |
 | Rewards | `goal_completed`, `species_discovered`, `objective_done`, `chapter_complete`, `moment` | start / 2026-11-09 |
 | Years | `year_reached` (each new game year, `game_year`) | start |
 | Panels | `panel_opened { panel }`, `panel_closed { panel, seconds }` | start / 2026-11-09 |
@@ -49,6 +50,30 @@ Can't, or only roughly:
 - **Why** someone left: the fields are circumstances, not reasons. The feedback form is the
   only "why".
 - A crash with no next visit, and a crash in a private window (no storage).
+
+## First-visit intro test
+
+`intro_assigned { experiment: 'intro_v1', group: 'film' | 'direct', map: 'pnw' }` fires before
+film requests, landscape creation and `game_start`, after saves, eligibility and WebGL checks.
+One random byte splits eligible browsers evenly. Both groups consume the automatic showing
+(`second-growth-intro-seen` stores `1` or `direct`). Saved farms, shared visits, map switches,
+other maps, prior showings, Save-Data, unavailable storage, automation and forced previews
+(`?intro=0` or `?intro=1`) stay outside the test. Menu replay never assigns.
+The direct group gets the usual late-afternoon opening. This compares both complete openings.
+
+1. Exclude testers. Take each person's earliest `intro_v1` assignment and group them by that
+   event's `group`. Keep **everyone assigned** in each denominator, including people with no
+   further events, skips, failures and people who never start. Use a left join on person ID
+   with time and outcome filters inside the join or conditional counts. Check the split and
+   report counts alongside percentages. Opt-outs and events lost before delivery are invisible.
+2. For each of 3 and 10 minutes, count distinct assigned people reaching `play_milestone`
+   with the matching `minutes` and `intro_group` on the assignment page (same `$window_id`,
+   after assignment, within 24 hours). Only that page tags milestones. Active time excludes
+   initial loading and automatic playback. `game_start` can fire underneath the film.
+3. For a return within seven days, count distinct assigned people with a later `game_start`
+   on any map in a different `$session_id` within 168 hours of assignment. Include returns
+   after an abandoned first load. Use cohorts aged at least seven days for all three rates.
+   Compare direct minus film in percentage points. Lost browser identity can hide returns.
 
 ## Adding an event
 

@@ -24,14 +24,16 @@ const STUBBLE = [0.88, 0.8, 0.54]; // (the colour of fresh hay stubble)
 
 // Does a water tile have a corner the shore pass lifted out of its water (0054): one above the tile's
 // fill line that no other water tile touches? (A steep creek's high side is shared with the creek above.)
+// (corner and neighbour offsets as flat constants: it runs on every water tile of every repaint)
+const LIFT_CORNER = [0, 0, 1, 0, 1, 1, 0, 1], LIFT_TOUCH = [0, 0, -1, 0, 0, -1, -1, -1];
 function liftedCorner(w, x, y, t) {
   const L = Math.min(w.vert(x, y), w.vert(x + 1, y), w.vert(x + 1, y + 1), w.vert(x, y + 1)) + WATER_FILL[t] + 0.02;
-  for (const [dx, dy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-    const vx = x + dx, vy = y + dy;
+  for (let c = 0; c < 8; c += 2) {
+    const vx = x + LIFT_CORNER[c], vy = y + LIFT_CORNER[c + 1];
     if (w.vert(vx, vy) <= L) continue;
     let others = 0;
-    for (const [ox, oy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
-      const tx = vx + ox, ty = vy + oy;
+    for (let o = 0; o < 8; o += 2) {
+      const tx = vx + LIFT_TOUCH[o], ty = vy + LIFT_TOUCH[o + 1];
       if ((tx !== x || ty !== y) && w.inb(tx, ty) && isWater(w.terrain[w.idx(tx, ty)])) others++;
     }
     if (!others) return true;
@@ -42,6 +44,8 @@ function liftedCorner(w, x, y, t) {
 // Grass, soil and water colours come from the world’s map catalog.
 
 const lin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+// (the tint texture stores a colour square-root encoded: clamp(v / 1.5, 0, 1), written out so it runs per tile)
+const encTint = v => { const q = v / 1.5; return Math.round(Math.sqrt(q < 0 ? 0 : q > 1 ? 1 : q) * 255); };
 const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 const mixRgb = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // A ground tile's two triangles: its corners in drawing order (A C B, A D C), as offsets into
@@ -140,7 +144,13 @@ export class Terrain {
   }
 
   // The Fast graphics setting draws the ground with one texture pick per pixel instead of two.
-  setFast(on) {
+  setFast(on, lite = false) {
+    for (const mat of [this.material, this.waterMat]) {
+      const defines = mat.defines ||= {};
+      if (!!defines.LIGHT_DETAIL === lite) continue;
+      if (lite) defines.LIGHT_DETAIL = 1; else delete defines.LIGHT_DETAIL;
+      mat.needsUpdate = true;
+    }
     this.banks.setFast(on);
     const d = this.material.defines || (this.material.defines = {});
     if (!!d.GROUND_FAST === on) return;
@@ -155,6 +165,8 @@ export class Terrain {
     this.X0 = -BORDER; this.Y0 = -BORDER;
     this.TW = world.w + BORDER * 2; this.TH = world.h + BORDER * 2;
     const n = this.TW * this.TH;
+    // (each tile's meadow patch, meadowPatch: fixed by where the tile is, so worked out on its first repaint)
+    this.patchAt = new Array(n);
     for (const m of [this.mesh, this.water, this.falls, this.spills, this.fallRock, this.flood, this.skirt, this.line, this.overlay, this.preview]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 18), 3));
@@ -399,50 +411,67 @@ export class Terrain {
       this.topLo = lo; this.topHi = hi; this.topHv = this.hv;
     }
     const top = this.top, hLo = this.topLo, hHi = this.topHi;
-    const turfCache = new Map(), atlasKeys = new Map();
+    // (this runs on every tile at every repaint, part a day on slow laptops: the map's definition is
+    // looked up once, not per tile, and the colour kept in three numbers, not a new array per step.
+    // Each step is the same arithmetic as mixRgb, in the same order, so the ground paints the same to
+    // the bit: checked against the per-tile arrays it replaced on every map, seasons and years in,
+    // 2026-12-15. Keep that if you edit it: no reordered sums or products.)
+    const def = game.catalog.definition, look = def.look, plants = game.catalog.plants;
+    const litterLook = look.litter, moss = look.borderMoss, underwater = look.underwater;
+    const mudC = look.mud, soilC = look.soil;
+    const turfCache = new Map(), atlasAt = [];
     // grassland of any kind shares one texture, tinted by what grows there
-    const pasture = pastureColor(game.catalog.definition.id, season, game.catalog.definition.look.pasture[season]).map((v, q) => v / [0.86, 0.88, 0.8][q]);
-    const barePasture = PALETTES[game.catalog.definition.id] ? resat(pasture, DEGRADED.sat) : pasture; // (grazed-out pasture, nothing native in it)
+    const pasture = pastureColor(def.id, season, look.pasture[season]).map((v, q) => v / [0.86, 0.88, 0.8][q]);
+    const barePasture = PALETTES[def.id] ? resat(pasture, DEGRADED.sat) : pasture; // (grazed-out pasture, nothing native in it)
+    const pr = pasture[0], pg = pasture[1], pb = pasture[2];
+    const sandTrail = def.sandBed ? pastureColor(def.id, season, look.pasture[season]).map(v => v * 1.04) : null; // (a snorkel trail is just marked with buoys over the sand)
+    const mossBed = moss ? moss.map(v => v * 0.8) : null;
+    const gravelKind = def.hardpan && !def.sandBed ? 255 : look.sand ? 150 : 200; // (earth, sand, stones)
+    const X0 = this.X0, Y0 = this.Y0, atlas = this.atlas, td = this.tileData, tintData = this.tintData;
+    const terrain = w.terrain, variant = w.variant, canopyA = w.canopy, groundA = w.ground, groundGA = w.groundG;
+    const treeA = w.tree, treeGA = w.treeG, shrubA = w.shrub, shrubGA = w.shrubG, patchAt = this.patchAt;
+    const R = TRAIL_RESOLUTION, width = TW * R, sourceWidth = w.w * R, trailData = this.trailData, density = w.trailDensity;
     for (let ty = T0.ty0; ty <= T0.ty1; ty++) for (let tx = T0.tx0; tx <= T0.tx1; tx++) {
-      const x = tx + this.X0, y = ty + this.Y0, k = ty * this.TW + tx;
+      const x = tx + X0, y = ty + Y0, k = ty * TW + tx;
       const inside = w.inb(x, y);
       const i = inside ? w.idx(x, y) : -1;
       const bi = inside ? -1 : B.bi(x, y);
-      const t = inside ? w.terrain[i] : (bi >= 0 ? B.terrain[bi] : extTerrain(w, x, y));
-      const v = inside ? w.variant[i] : ((x * 7 + y * 13) & 3);
-      let tex = t, c = [1, 1, 1];
+      const t = inside ? terrain[i] : (bi >= 0 ? B.terrain[bi] : extTerrain(w, x, y));
+      const v = inside ? variant[i] : ((x * 7 + y * 13) & 3);
+      const water = isWater(t);
+      let tex = t, cr = 1, cg = 1, cb = 1;
       // how much bare earth shows, for the close-up soil the shader paints, whether it's mud, and what
       // kind of ground: gravel is crusted hardpan on Serengeti, sand where the map says so, and stones
       // elsewhere (the reef's rubble too)
       let bare = t === T.SOIL || t === T.MUD || t === T.FIELD || t === T.GRAVEL ? 1 : 0;
       // (a water tile whose outer corner stands out of the water, where the shore cuts across it
       // (0054): its bed shows there, so it's drawn as the wet mud of a shore, not a square of pond bed)
-      const shore = inside && isWater(t) && t !== T.RIVER && liftedCorner(w, x, y, t);
-      const mud = t === T.MUD || shore, def = game.catalog.definition;
+      const shore = inside && water && t !== T.RIVER && liftedCorner(w, x, y, t);
+      const mud = t === T.MUD || shore;
       if (shore) bare = 1;
-      const kind = t !== T.GRAVEL || (def.hardpan && !def.sandBed) ? 255 : def.look.sand ? 150 : 200; // (earth, sand, stones)
-      if (shore) { tex = S.TURF; c = def.look.mud; }
-      else if (t === T.MARSH) { tex = S.TURF; c = [0.52, 0.58, 0.42]; }
-      else if (t === T.TRAIL && game.catalog.definition.sandBed) { tex = S.TURF; c = pastureColor(game.catalog.definition.id, season, game.catalog.definition.look.pasture[season]).map(v => v * 1.04); } // (a snorkel trail is just marked with buoys over the sand)
+      const kind = t !== T.GRAVEL ? 255 : gravelKind;
+      if (shore) { tex = S.TURF; cr = mudC[0]; cg = mudC[1]; cb = mudC[2]; }
+      else if (t === T.MARSH) { tex = S.TURF; cr = 0.52; cg = 0.58; cb = 0.42; }
+      else if (t === T.TRAIL && def.sandBed) { tex = S.TURF; cr = sandTrail[0]; cg = sandTrail[1]; cb = sandTrail[2]; }
       // pond beds share the marsh's soft texture (just darker), so the two blend at their edges
-      else if (t === T.POND) { tex = S.TURF; c = [0.4, 0.44, 0.34]; }
+      else if (t === T.POND) { tex = S.TURF; cr = 0.4; cg = 0.44; cb = 0.34; }
       // (the creek beyond the fence, outsideCreek: on a mossy forest floor its bed is moss too, as a
       // forest stream's stones are; where the farm's bank stays natural beside it, the bed out of the
       // water showed as bare brown earth)
-      else if (!inside && t === T.CREEK && def.look.borderMoss) { tex = S.TURF; c = def.look.borderMoss.map(v => v * 0.8); bare = 0; }
-      else if (isWater(t)) { tex = S.BED; c = [0.7, 0.66, 0.58]; }
+      else if (!inside && t === T.CREEK && moss) { tex = S.TURF; cr = mossBed[0]; cg = mossBed[1]; cb = mossBed[2]; bare = 0; }
+      else if (water) { tex = S.BED; cr = 0.7; cg = 0.66; cb = 0.58; }
       else {
-        const canopy = inside ? w.canopy[i] : 0;
-        const gid = inside ? w.ground[i] : (bi >= 0 ? B.ground[bi] : 0);
-        const gg = inside ? w.groundG[i] : 1;
-        if (tex === T.PASTURE) { tex = S.TURF; c = gid ? pasture : barePasture; }
-        else if (tex === T.SOIL) { tex = S.TURF; c = game.catalog.definition.look.soil; }
-        else if (tex === T.MUD) { tex = S.TURF; c = game.catalog.definition.look.mud; }
+        const canopy = inside ? canopyA[i] : 0;
+        const gid = inside ? groundA[i] : (bi >= 0 ? B.ground[bi] : 0);
+        const gg = inside ? groundGA[i] : 1;
+        if (tex === T.PASTURE) { tex = S.TURF; const c = gid ? pasture : barePasture; cr = c[0]; cg = c[1]; cb = c[2]; }
+        else if (tex === T.SOIL) { tex = S.TURF; cr = soilC[0]; cg = soilC[1]; cb = soilC[2]; }
+        else if (tex === T.MUD) { tex = S.TURF; cr = mudC[0]; cg = mudC[1]; cb = mudC[2]; }
         if (gid && gg > 0.12 && t !== T.TRAIL) {
-          const p = game.catalog.plants[gid];
+          const p = plants[gid];
           // (look.litter, the open ground round them, is its own colour: sprites.js; only where they
           // grow thick, so a patch frays into the grass round it instead of ending in a stamped edge)
-          if ((p.look.type === 'fern' || p.look.type === 'skunk') && (!def.look.litter || gg > 0.3)) { tex = T.DUFF; if (def.look.litter) c = [1, 1, 1]; }
+          if ((p.look.type === 'fern' || p.look.type === 'skunk') && (!litterLook || gg > 0.3)) { tex = T.DUFF; if (litterLook) { cr = 1; cg = 1; cb = 1; } }
           else if (tex !== T.DUFF) {
             let tc = turfCache.get(gid);
             if (!tc) {
@@ -452,72 +481,94 @@ export class Terrain {
             }
             const f = clamp((gg - 0.12) * 2, 0, 1);
             bare *= 1 - f;
-            if (p.layer === 0 && !p.aquatic) tc = patchColor(tc, meadowPatch(x + 0.5, y + 0.5), 1); // (the same patches as the tufts on it)
-            if (tex === S.TURF) c = mixRgb(pasture, tc, f);
-            else if (gg > 0.35) { tex = S.TURF; c = mixRgb(pasture, tc, f); }
-            else c = mixRgb([1, 1, 1], [0.85, 1, 0.8], f);
+            if (p.layer === 0 && !p.aquatic) tc = patchColor(tc, patchAt[k] || (patchAt[k] = meadowPatch(x + 0.5, y + 0.5)), 1); // (the same patches as the tufts on it)
+            if (tex === S.TURF) { cr = pr + (tc[0] - pr) * f; cg = pg + (tc[1] - pg) * f; cb = pb + (tc[2] - pb) * f; }
+            else if (gg > 0.35) { tex = S.TURF; cr = pr + (tc[0] - pr) * f; cg = pg + (tc[1] - pg) * f; cb = pb + (tc[2] - pb) * f; }
+            else { cr = 1 + (0.85 - 1) * f; cg = 1 + (1 - 1) * f; cb = 1 + (0.8 - 1) * f; }
           }
         }
         // the old forest round a farm (border tiles with a fern floor): moss and needles, where bare
         // duff between the trunks read as thin, cut woods (look.borderMoss, PNW)
-        if (!inside && def.look.borderMoss && gid && game.catalog.plants[gid].look.type === 'fern') { tex = S.TURF; c = def.look.borderMoss; bare = 0; }
+        if (!inside && moss && gid && plants[gid].look.type === 'fern') { tex = S.TURF; cr = moss[0]; cg = moss[1]; cb = moss[2]; bare = 0; }
         // under a closing canopy the ground fades into shaded forest floor
         if (canopy > 0.3 && t !== T.ROAD && t !== T.GRAVEL && t !== T.TRAIL) {
           if (canopy > 0.6 && (tex === T.FIELD || tex === T.SOIL)) tex = S.TURF;
-          c = mixRgb(c, [0.5, 0.45, 0.33], clamp((canopy - 0.3) * 1.2, 0, 0.7));
-          bare *= 1 - clamp((canopy - 0.3) * 1.2, 0, 0.7);
+          const f = clamp((canopy - 0.3) * 1.2, 0, 0.7);
+          cr = cr + (0.5 - cr) * f; cg = cg + (0.45 - cg) * f; cb = cb + (0.33 - cb) * f;
+          bare *= 1 - f;
         }
         // a little soft shade where trunks and shrubs meet the ground, so they sit in the land
-        const tid2 = inside ? w.tree[i] : (bi >= 0 ? B.tree[bi] : 0), sid2 = inside ? w.shrub[i] : (bi >= 0 ? B.shrub[bi] : 0);
-        const tg = inside ? w.treeG[i] : 0.9, sg = inside ? w.shrubG[i] : 0.9;
-        if (tid2 && tg > 0.25) c = c.map(q => q * (1 - 0.14 * Math.min(1, tg)));
-        else if (sid2 && sg > 0.3) c = c.map(q => q * (1 - 0.08 * Math.min(1, sg)));
+        const tid2 = inside ? treeA[i] : (bi >= 0 ? B.tree[bi] : 0), sid2 = inside ? shrubA[i] : (bi >= 0 ? B.shrub[bi] : 0);
+        const tg = inside ? treeGA[i] : 0.9, sg = inside ? shrubGA[i] : 0.9;
+        if (tid2 && tg > 0.25) { const s = 1 - 0.14 * Math.min(1, tg); cr *= s; cg *= s; cb *= s; }
+        else if (sid2 && sg > 0.3) { const s = 1 - 0.08 * Math.min(1, sg); cr *= s; cg *= s; cb *= s; }
         // ground the player can't work yet (the suburb's other yards) is washed out toward grey
-        if (inside && game.catalog.definition.locked?.(game, i)) { const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) * 1.08; c = mixRgb(c, [l, l, l * 0.96], 0.55); }
-        if (inside && (w.marks[i] & 1)) c = mixRgb(c, [1, 1, 0.96], 0.24); // (a snorkel trail: just a faint line on the seabed under the buoys)
-        if (inside && game.catalog.definition.look.groundTint) c = game.catalog.definition.look.groundTint(w, i, c) || c; // (Sumatra: dark peat showing through)
+        if (inside && def.locked?.(game, i)) {
+          const l = (cr * 0.3 + cg * 0.59 + cb * 0.11) * 1.08, lb = l * 0.96;
+          cr = cr + (l - cr) * 0.55; cg = cg + (l - cg) * 0.55; cb = cb + (lb - cb) * 0.55;
+        }
+        if (inside && (w.marks[i] & 1)) { cr = cr + (1 - cr) * 0.24; cg = cg + (1 - cg) * 0.24; cb = cb + (0.96 - cb) * 0.24; } // (a snorkel trail: just a faint line on the seabed under the buoys)
+        if (inside && look.groundTint) { const c = look.groundTint(w, i, [cr, cg, cb]); if (c) { cr = c[0]; cg = c[1]; cb = c[2]; } } // (Sumatra: dark peat showing through)
         // (bare earth by water is darker, damp: the shore's mud grading into the bank)
         // (only the tiles touching water: a ground patch repaints one tile beyond what changed, so a
         // wider band could lag behind a dug pond until the next whole repaint)
-        if (inside && bare > 0.3 && w.distWater[i] <= 1 && !game.catalog.definition.look.underwater) c = c.map(q => q * (1 - WET_SOIL * bare));
-        if (inside && w.hayDay && gid && gg > 0.12) { const f = stubble(w, i, game.day); if (f) c = mixRgb(c, STUBBLE, 0.7 * f); } // (cut for hay: pale stubble, sim/hay.js)
-        if (inside && w.scorch[i] > 0) { const f = clamp(w.scorch[i] / 160, 0, 1) * 0.7; c = mixRgb(c, [0.22, 0.2, 0.18], f); bare = Math.max(bare, f); }
+        if (inside && bare > 0.3 && w.distWater[i] <= 1 && !underwater) { const s = 1 - WET_SOIL * bare; cr *= s; cg *= s; cb *= s; }
+        if (inside && w.hayDay && gid && gg > 0.12) { // (cut for hay: pale stubble, sim/hay.js)
+          const f = stubble(w, i, game.day);
+          if (f) { const m = 0.7 * f; cr = cr + (STUBBLE[0] - cr) * m; cg = cg + (STUBBLE[1] - cg) * m; cb = cb + (STUBBLE[2] - cb) * m; }
+        }
+        if (inside && w.scorch[i] > 0) {
+          const f = clamp(w.scorch[i] / 160, 0, 1) * 0.7;
+          cr = cr + (0.22 - cr) * f; cg = cg + (0.2 - cg) * f; cb = cb + (0.18 - cb) * f; bare = Math.max(bare, f);
+        }
       }
       {
-        const canopyS = inside ? w.canopy[i] : (bi >= 0 && B.tree?.[bi] ? 0.7 : 0.2);
+        const canopyS = inside ? canopyA[i] : (bi >= 0 && B.tree?.[bi] ? 0.7 : 0.2);
         const elev = (top[k] - hLo) / Math.max(0.01, hHi - hLo);
-        snowT[k] = isWater(t) ? 0 : (1 - canopyS * 0.55) * (0.75 + elev * 0.55);
+        snowT[k] = water ? 0 : (1 - canopyS * 0.55) * (0.75 + elev * 0.55);
       }
       // a map can colour the land beyond its edge itself (Chinandega's volcano: ash, not grass)
-      const own = !inside && !isWater(t) ? game.catalog.definition.look.borderTint?.(x, y, c) : null;
-      if (own) c = own;
+      const own = !inside && !water && look.borderTint ? look.borderTint(x, y, [cr, cg, cb]) : null;
+      if (own) { cr = own[0]; cg = own[1]; cb = own[2]; }
       const b = 0.95 + hash2(x, y, 5) * 0.1;
       const dim = inside || own ? 1 : 0.8;
-      tint[k * 3] = lin(c[0] * b * dim); tint[k * 3 + 1] = lin(c[1] * b * dim); tint[k * 3 + 2] = lin(c[2] * b * dim);
+      const k3 = k * 3, k4 = k * 4;
+      tint[k3] = lin(cr * b * dim); tint[k3 + 1] = lin(cg * b * dim); tint[k3 + 2] = lin(cb * b * dim);
       const base = tex === T.DUFF ? litter : tex === S.BED ? bed : tex === T.GRAVEL ? rubble : null;
       if (base) {
-        tint[k * 3] *= base.r; tint[k * 3 + 1] *= base.g; tint[k * 3 + 2] *= base.b;
+        tint[k3] *= base.r; tint[k3 + 1] *= base.g; tint[k3 + 2] *= base.b;
       }
+      // (the tint texture: the colour as stored, square-root encoded)
+      tintData[k4] = encTint(tint[k3]); tintData[k4 + 1] = encTint(tint[k3 + 1]); tintData[k4 + 2] = encTint(tint[k3 + 2]);
       // UVs, rotated per tile so repeats don't line up
       const ak = tex * 64 + v; // (season is fixed for the whole pass)
-      let at = atlasKeys.get(ak);
+      let at = atlasAt[ak];
       if (!at) {
-        const key = this.atlas.uv[`${tex}|${season}|${v}`] ? `${tex}|${season}|${v}` : `${T.PASTURE}|${season}|0`;
-        at = { r: this.atlas.uv[key], slot: this.atlas.slot[key] };
-        atlasKeys.set(ak, at);
+        const key = atlas.uv[`${tex}|${season}|${v}`] ? `${tex}|${season}|${v}` : `${T.PASTURE}|${season}|0`;
+        const r = atlas.uv[key], cell = new Float32Array(12), rot = v & 3;
+        // (corners 0-3 of the atlas cell are (r0,r1) (r2,r1) (r2,r3) (r0,r3); the tile's six vertices
+        // take corners A C B A D C, rotated by the variant: the same for every tile of one key)
+        for (let j = 0; j < 6; j++) {
+          const q = (rot + TRI_CORNER[j]) & 3;
+          cell[j * 2] = q === 0 || q === 3 ? r[0] : r[2]; cell[j * 2 + 1] = q < 2 ? r[1] : r[3];
+        }
+        at = atlasAt[ak] = { uv: cell, slot: atlas.slot[key] };
       }
-      const r = at.r;
-      const td = this.tileData, crisp = t === T.ROAD || t === T.TRAIL || t === T.FIELD;
+      const crisp = t === T.ROAD || t === T.TRAIL || t === T.FIELD;
       // Filter this mask with the colour. Only textures with the same neutral base blend.
-      this.tintData[k * 4 + 3] = !crisp && (tex === S.TURF || base) ? 255 : 0;
-      td[k * 4] = at.slot; td[k * 4 + 1] = (t === T.FIELD ? 0 : (v & 3) * 64) + Math.round(bare * 31) + (mud ? 32 : 0); // plowed furrows all run the same way; low bits: bare earth, mud
-      td[k * 4 + 2] = crisp ? 0 : kind; td[k * 4 + 3] = inside && trailSurface(w, i) ? 255 : 0;
-      // (corners 0-3 of the atlas cell are (r0,r1) (r2,r1) (r2,r3) (r0,r3); the tile's six vertices
-      // take corners A C B A D C, rotated by the variant)
-      const rot = v & 3, o = k * 12;
-      for (let j = 0; j < 6; j++) {
-        const q = (rot + TRI_CORNER[j]) & 3;
-        uv[o + j * 2] = q === 0 || q === 3 ? r[0] : r[2]; uv[o + j * 2 + 1] = q < 2 ? r[1] : r[3];
+      tintData[k4 + 3] = !crisp && (tex === S.TURF || base) ? 255 : 0;
+      const trail = inside && trailSurface(w, i);
+      td[k4] = at.slot; td[k4 + 1] = (t === T.FIELD ? 0 : (v & 3) * 64) + Math.round(bare * 31) + (mud ? 32 : 0); // plowed furrows all run the same way; low bits: bare earth, mud
+      td[k4 + 2] = crisp ? 0 : kind; td[k4 + 3] = trail ? 255 : 0;
+      const cell = at.uv, o = k * 12;
+      for (let j = 0; j < 12; j++) uv[o + j] = cell[j];
+      // the trail wear on the tile, at the trail texture's finer grain
+      if (trail) for (let dy = 0; dy < R; dy++) {
+        const target = (ty * R + dy) * width + tx * R, source = (y * R + dy) * sourceWidth + x * R;
+        for (let dx = 0; dx < R; dx++) trailData[target + dx] = Math.round(Math.min(1, (density ? density[source + dx] : 0) || 0) * 255);
+      } else for (let dy = 0; dy < R; dy++) {
+        const target = (ty * R + dy) * width + tx * R;
+        for (let dx = 0; dx < R; dx++) trailData[target + dx] = 0;
       }
     }
     // blend colors at shared corners so neighbouring tiles fade into each other: each corner
@@ -525,6 +576,13 @@ export class Terrain {
     const vc = this.vCol && this.vCol.length === VW * (TH + 1) * 3 ? this.vCol : (this.vCol = new Float32Array(VW * (TH + 1) * 3));
     const bank = this.vDugBank;
     const vs = this.vSnow && this.vSnow.length === VW * (TH + 1) ? this.vSnow : (this.vSnow = new Float32Array(VW * (TH + 1)));
+    // (whether each tile round these corners is a dug creek, looked up once a tile rather than once
+    // for each of its four corners)
+    const dugBed = w.dugBed, dugT = this.dugT && this.dugT.length === TW * TH ? this.dugT : (this.dugT = new Uint8Array(TW * TH));
+    for (let ty = Math.max(0, C0.cy0 - 1); ty <= Math.min(TH - 1, C0.cy1); ty++) for (let tx = Math.max(0, C0.cx0 - 1); tx <= Math.min(TW - 1, C0.cx1); tx++) {
+      const x = tx + X0, y = ty + Y0;
+      dugT[ty * TW + tx] = w.inb(x, y) && terrain[y * w.w + x] === T.CREEK && Number.isFinite(dugBed[y * w.w + x]) ? 1 : 0;
+    }
     for (let cy = C0.cy0; cy <= C0.cy1; cy++) for (let cx = C0.cx0; cx <= C0.cx1; cx++) {
       let r = 0, gg = 0, bb = 0, n = 0, sv = 0, dry = true, dug = 0;
       for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) {
@@ -532,9 +590,9 @@ export class Terrain {
         if (tx < 0 || ty < 0 || tx >= TW || ty >= TH) continue;
         const k = ty * TW + tx;
         r += tint[k * 3]; gg += tint[k * 3 + 1]; bb += tint[k * 3 + 2]; n++;
-        const x = tx + this.X0, y = ty + this.Y0;
-        if (w.inb(x, y) && w.terrain[y * w.w + x] === T.CREEK && Number.isFinite(w.dugBed[y * w.w + x])) dug++;
-        sv += snowT[k]; if (snowT[k] === 0) dry = false;
+        dug += dugT[k];
+        const s = snowT[k];
+        sv += s; if (s === 0) dry = false;
       }
       const o = (cy * VW + cx) * 3;
       vc[o] = r / n; vc[o + 1] = gg / n; vc[o + 2] = bb / n;
@@ -543,48 +601,41 @@ export class Terrain {
       vs[cy * VW + cx] = dry ? sv / n : sv / n * 0.5; // (snow thins out where it meets water)
     }
     const dugBank = g.attributes.aDugBank.array;
-    const sa = g.attributes.aSnow.array, shore = g.attributes.aShore.array;
+    const sa = g.attributes.aSnow.array, shore = g.attributes.aShore.array, shoreV = this.shoreVertices;
     for (let ty = R0.ty0; ty <= R0.ty1; ty++) for (let tx = R0.tx0; tx <= R0.tx1; tx++) {
       const k = ty * TW + tx;
       const a = ty * VW + tx, b = a + 1, c = a + VW + 1, d = a + VW;
       // keep a little of the tile's own color so edges stay readable
       const r0 = tint[k * 3], g0 = tint[k * 3 + 1], b0 = tint[k * 3 + 2];
       // crisp surfaces (a one-tile driveway, a trail) keep their own colour instead of taking on the lawn's
-      const crisp = this.tileData[k * 4 + 2] === 0;
+      const crisp = td[k * 4 + 2] === 0;
       const o = k * 18;
       const corner = TRI_VERTS; corner[0] = corner[3] = a; corner[1] = corner[5] = c; corner[2] = b; corner[4] = d;
-      for (let j = 0; j < 6; j++) {
-        const v = corner[j] * 3, at = o + j * 3;
-        if (crisp) { col[at] = r0; col[at + 1] = g0; col[at + 2] = b0; continue; }
-        col[at] = vc[v] * 0.92 + r0 * 0.08; col[at + 1] = vc[v + 1] * 0.92 + g0 * 0.08; col[at + 2] = vc[v + 2] * 0.92 + b0 * 0.08;
+      if (crisp) for (let j = 0; j < 18; j += 3) { col[o + j] = r0; col[o + j + 1] = g0; col[o + j + 2] = b0; }
+      else {
+        const r8 = r0 * 0.08, g8 = g0 * 0.08, b8 = b0 * 0.08;
+        for (let j = 0; j < 6; j++) {
+          const v = corner[j] * 3, at = o + j * 3;
+          col[at] = vc[v] * 0.92 + r8; col[at + 1] = vc[v + 1] * 0.92 + g8; col[at + 2] = vc[v + 2] * 0.92 + b8;
+        }
       }
       // snow affinity, blended at corners like the colours so its edges fade too
       const so = k * 6;
       sa[so] = vs[a]; sa[so + 1] = vs[c]; sa[so + 2] = vs[b]; sa[so + 3] = vs[a]; sa[so + 4] = vs[d]; sa[so + 5] = vs[c];
-      const eligible = !game.catalog.definition.look.underwater && bankAllowed(w, B, this.bankTerrainAt, tx + this.X0, ty + this.Y0);
-      const field = crisp && this.terrainAt(tx + this.X0, ty + this.Y0) === T.FIELD;
+      const eligible = !underwater && bankAllowed(w, B, this.bankTerrainAt, tx + X0, ty + Y0);
+      const field = crisp && this.terrainAt(tx + X0, ty + Y0) === T.FIELD;
+      const so2 = k * 12;
       for (let j = 0; j < 6; j++) {
         const v = corner[j];
         dugBank[so + j] = eligible || field ? bank[v] : 0;
-        shore[k * 12 + j * 2] = eligible ? this.shoreVertices[v * 2] : 0;
-        shore[k * 12 + j * 2 + 1] = eligible ? this.shoreVertices[v * 2 + 1] : 0;
+        shore[so2 + j * 2] = eligible ? shoreV[v * 2] : 0;
+        shore[so2 + j * 2 + 1] = eligible ? shoreV[v * 2 + 1] : 0;
       }
     }
+    // Three keeps the last published arrays on the GPU. Stage a day's rows in the
+    // existing CPU arrays, then upload all rows together, including trails and tint.
+    if (area?.dailyBand && !area.lastBand && span) return;
     this.banks.refresh(game.month);
-    { const td = this.tintData, enc = v => Math.round(Math.sqrt(clamp(v / 1.5, 0, 1)) * 255);
-      for (let ty = T0.ty0; ty <= T0.ty1; ty++) for (let tx = T0.tx0; tx <= T0.tx1; tx++) {
-        const k = ty * TW + tx;
-        td[k * 4] = enc(tint[k * 3]); td[k * 4 + 1] = enc(tint[k * 3 + 1]); td[k * 4 + 2] = enc(tint[k * 3 + 2]);
-      } }
-    const R = TRAIL_RESOLUTION, width = TW * R, sourceWidth = w.w * R;
-    for (let ty = T0.ty0; ty <= T0.ty1; ty++) for (let tx = T0.tx0; tx <= T0.tx1; tx++) {
-      const x = tx + this.X0, y = ty + this.Y0, eligible = w.inb(x, y) && trailSurface(w, w.idx(x, y));
-      for (let dy = 0; dy < R; dy++) for (let dx = 0; dx < R; dx++) {
-        const target = (ty * R + dy) * width + tx * R + dx;
-        const source = (y * R + dy) * sourceWidth + x * R + dx;
-        this.trailData[target] = eligible ? Math.round(Math.min(1, w.trailDensity?.[source] || 0) * 255) : 0;
-      }
-    }
     this.tiles.density.value.needsUpdate = true;
     // (the tile textures are small, 70 KB each, so they always go up whole)
     this.tiles.tex.value.needsUpdate = true; this.tiles.tint.value.needsUpdate = true;
@@ -593,7 +644,7 @@ export class Terrain {
     for (const [name, per] of [['color', 18], ['aSnow', 6], ['aShore', 12], ['aDugBank', 6], ['uv', 12]]) {
       const attr = g.attributes[name];
       attr.clearUpdateRanges();
-      if (span) attr.addUpdateRange(k0 * per, (k1 - k0) * per);
+      if (span && !area.dailyBand) attr.addUpdateRange(k0 * per, (k1 - k0) * per);
       attr.needsUpdate = true;
     }
   }
@@ -602,7 +653,7 @@ export class Terrain {
   // repaint is a noticeable pause on older laptops, and a day's growth barely changes a band
   // before the next one follows. Each band is a patch repaint working from today's month and
   // season, so once all are done the ground matches a whole-map repaint exactly; a new month or
-  // season goes in bands too (the change sweeps across the land over a few frames). null when
+  // season goes in bands too, published together on the last frame. null when
   // it must all go at once: reshaped land, or nothing painted yet in this world.
   dayBands(game, count = 4) {
     if (this.topHv !== this.hv || !this.top || !this.vCol) return null;
@@ -610,7 +661,7 @@ export class Terrain {
     this.paintedSeason = game.season; this.paintedMonth = game.month;
     const rows = Math.ceil(this.TH / count), bands = [];
     for (let ty = 0; ty < this.TH; ty += rows) {
-      bands.push({ x0: this.X0, y0: this.Y0 + ty, x1: this.X0 + this.TW - 1, y1: this.Y0 + Math.min(this.TH, ty + rows) - 1 });
+      bands.push({ dailyBand: true, lastBand: ty + rows >= this.TH, x0: this.X0, y0: this.Y0 + ty, x1: this.X0 + this.TW - 1, y1: this.Y0 + Math.min(this.TH, ty + rows) - 1 });
     }
     return bands;
   }

@@ -6,7 +6,7 @@
 //   hardware acceleration back on in this browser.
 // - On battery and slow: a laptop on battery still under 20 frames a second on Fast for two
 //   minutes of play in a row. Plugging in lets the computer run at full speed (Windows' battery
-//   saver slows the processor: fps-plan section 1). Only on Fast, since Sharp and Balanced have
+//   saver slows the processor: fps-plan section 1). Only on Fast or Light, since Sharp and Balanced have
 //   their own one notice suggesting Fast (Renderer.autoQuality), and one notice is enough.
 // Neither changes a setting. Both are 'warn' so the "important only" setting can't swallow them.
 
@@ -57,7 +57,7 @@ export class PerfNotices {
   }
   batteryFrame(now) {
     // (only on battery, on Fast and with the clock running; anything else starts the two minutes over)
-    if (this.onBattery() !== true || this.settings.quality !== 'fast' || !this.playing()) { this.win = null; this.slowSpells = 0; return; }
+    if (this.onBattery() !== true || (this.settings.quality !== 'fast' && this.settings.quality !== 'light') || !this.playing()) { this.win = null; this.slowSpells = 0; return; }
     const W = this.win;
     if (!W || now - W.last > 1000) { this.win = { t0: now, last: now, gaps: [] }; if (W) this.slowSpells = 0; return; } // (a long gap: the tab was hidden)
     W.gaps.push(now - W.last); W.last = now;

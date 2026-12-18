@@ -23,6 +23,7 @@ try {
   await b.navigate('/?ph&tester=tester');
   await b.waitFor('!!window.secondGrowth && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))', 'Game boot');
   b.assertHealthy();
+  assert.equal(await b.evaluate("events.some(e=>e.event==='intro_assigned')"), false, 'pending map starts are outside the intro test');
   // the tester tag, loading_left and first_animal_seen
   const tag = await b.evaluate(`(async()=>{
     const {game:g,renderer:R,ui}=window.secondGrowth, A=await import('/js/analytics.js');
@@ -104,6 +105,27 @@ try {
   assert.equal(L.last_panel, 'Test panel', 'game_left names the last panel opened, even once closed');
   assert.ok(L.fps_band == null || /^(under_15|15_25|25_40|40_up)$/.test(L.fps_band), 'fps_band is a band');
   b.assertHealthy();
+  // the rating-then-signup card (js/ui/newsletter.js): a face sends a rating through the feedback
+  // path (backend fetch stubbed here, nothing leaves), then the signup form takes its place
+  const card = await b.evaluate(`(async()=>{
+    const sent=[], realFetch=window.fetch;
+    window.fetch=async(u,o)=>{ if(String(u).includes('workers.dev')){sent.push({u:String(u),body:JSON.parse(o.body)});return new Response('{"ok":true}',{status:200,headers:{'Content-Type':'application/json'}});} return realFetch(u,o); };
+    const nl=await import('/js/ui/newsletter.js'); const before=+(localStorage.getItem('sg-news-shown')||0);
+    const c=nl.offerCard(window.secondGrowth.ui); const faces=c.querySelectorAll('[data-r]').length;
+    c.querySelector('[data-r="4"]').click(); await new Promise(r=>setTimeout(r,50));
+    const out={faces,form:!!c.querySelector('.news-form input[type=email]'),sent,shown:+localStorage.getItem('sg-news-shown')-before,
+      ev:window.events.filter(x=>x.event==='rating_card'||x.event==='newsletter_shown').map(x=>[x.event,x.props])};
+    c.querySelector('.notice-close').click(); out.key=localStorage.getItem('sg-news');
+    window.fetch=realFetch; c.remove(); return out; })()`);
+  assert.equal(card.faces, 5, 'the card offers five faces');
+  assert.ok(card.form, 'after a face, the signup form shows');
+  assert.equal(card.shown, 1, 'each showing is counted on the device');
+  const fb = card.sent.find(x => x.u.endsWith('/feedback'));
+  assert.ok(fb && fb.body.rating === 4 && fb.body.source === 'game' && !fb.body.message, 'the face is sent as a rating through /feedback');
+  assert.ok(card.ev.some(([e, p]) => e === 'rating_card' && p.rating === 4) && card.ev.some(([e]) => e === 'newsletter_shown'), 'rating_card and newsletter_shown tracked');
+  assert.equal(card.key, 'dismissed', 'closing the card stops it coming back');
+  await b.evaluate(`localStorage.removeItem('sg-news');localStorage.removeItem('sg-news-shown')`);
+  console.log('PASS rating card: five faces, rating sent through /feedback, then the signup form; dismiss remembered');
   // persists across a reload, cleared by ?tester=off; a page that died is page_crashed on the next start
   await b.evaluate(`sessionStorage.setItem('test-crash','1')`);
   await b.navigate('/?ph');

@@ -11,7 +11,7 @@ import { initLang } from './i18n.js';
 import { BIOMES } from './biome.js';
 import { sharedFarmAtBoot, startVisit, openError } from './ui/share.js';
 import { reloadIfStale, watchForNewVersion } from './fresh-version.js';
-import { IntroFilm, introBlocked } from './ui/intro.js';
+import { IntroFilm, introBlocked, firstIntro } from './ui/intro.js';
 import { PerfNotices } from './ui/perf-notices.js';
 import './lang/es.js'; // the Spanish language pack (only used when a map is played in Spanish)
 
@@ -102,7 +102,10 @@ async function boot() {
     // landscape has been built for nothing (posthog review 2026-12-10: Chromebooks pressing Try again
     // dozens of times at "Error creating WebGL context")
     if (!webgl2Available()) { showLoadError(new Error('WebGL 2 is not available'), 'no_webgl'); return; }
-    const intro = fresh && !introNot ? new IntroFilm({ first: true }) : null;
+    const group = fresh && !introNot ? firstIntro(startMap) : null;
+    const intro = group === 'film' ? new IntroFilm({ first: true }) : null;
+    // game_start can fire under the film. Count play only once both covers are gone.
+    if (group) loadState.waitingForPlay = true;
     const game = new Game();
     game.newGame(1987, 'free', 'standard', startMap, pending?.runSeed ?? Game.randomRunSeed());
     game.speed = 0; // paused until the player chooses Start or Continue
@@ -113,7 +116,7 @@ async function boot() {
     // the player has chosen a Detail level (the step the game would otherwise take only after a
     // few slow spells). Fast on a computer keeps the screen's sharpness: see Renderer.applySettings.
     // (Once the game has measured this computer itself and changed Detail, that wins over the chip.)
-    if (weak && !settings.qualityChosen && !settings.autoQualityAt && settings.quality !== 'fast') {
+    if (weak && !settings.qualityChosen && !settings.autoQualityAt && settings.quality !== 'fast' && settings.quality !== 'light') {
       track('auto_quality', { from: settings.quality, to: 'fast', reason: 'graphics_chip', gpu: chip });
       settings.quality = 'fast'; saveSettings();
     }
@@ -175,12 +178,12 @@ async function boot() {
     await nextPaint();
 
     // Frame rate: a slow, calm game reads just as well at 30 frames a second, and half the
-    // drawing keeps phones cool and laptop batteries going. Auto means 30 on touch screens and
+    // drawing keeps phones cool and laptop batteries going. Auto means 30 on Light, on touch screens and
     // while a laptop runs on battery (where the browser says so), 60 otherwise.
     const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
     let onBattery = null; // (unknown: Safari and Firefox don't say)
     navigator.getBattery?.().then(b => { const upd = () => { onBattery = !b.charging; }; upd(); b.addEventListener('chargingchange', upd); }).catch(() => {});
-    const targetFps = () => settings.fps === '60' ? 60 : settings.fps === '30' ? 30 : touch || onBattery ? 30 : 60;
+    const targetFps = () => settings.fps === '60' ? 60 : settings.fps === '30' ? 30 : touch || onBattery || settings.quality === 'light' ? 30 : 60;
     let frame = null; // (the frame loop, made below)
     // (refresh_hz: the screen's refresh as the frame loop measured it, which decides how often it draws for the cap)
     renderer.frameCap = () => ({ target_fps: targetFps(), on_battery: onBattery, refresh_hz: frame?.pace().refreshHz ?? null });
@@ -188,7 +191,8 @@ async function boot() {
     const notices = new PerfNotices({
       settings, save: saveSettings, track, gpu: renderer.gpuName(), ua: navigator.userAgent, onBattery: () => onBattery,
       notify: (text, extra) => game.notify(text, 'warn', null, extra),
-      shown: () => loaded && loading.classList.contains('done') && !ui.intro?.covering,
+      // A graphics hint can occupy the phone's only notice slot for 30 seconds.
+      shown: () => loaded && loading.classList.contains('done') && !ui.intro?.covering && !ui.timelapse.busy,
       playing: () => game.speed > 0 && !renderer.contextLost,
     });
     const frameErrors = new Set();
@@ -266,6 +270,10 @@ async function boot() {
           intro?.gameReady();
           (intro ? intro.decided : Promise.resolve()).then(() => {
             loading.classList.add('done');
+            if (group) Promise.resolve(intro?.done).then(() => {
+              ui.session.lastInput = performance.now(); // same initial activity window, even after a background load
+              loadState.waitingForPlay = false;
+            });
             loading.addEventListener('transitionend', () => loading.remove(), { once: true });
           });
         });

@@ -134,7 +134,10 @@ export class WildlifeMove {
     const w = this.game.world, j = a.state === 'walk' ? a.path[a.path.length - 1] : -1;
     let tx = a.localGoal?.[0], ty = a.localGoal?.[1];
     if (j >= 0) {
-      const [ox, oy] = smoothWalker(this.game.catalog.animals[a.sp]) ? pathPoint(w, a, a.path.length - 1).map((v, n) => v - (n ? (j / w.w | 0) : j % w.w) - 0.5) : spotIn(a, j, a.path.length === 1);
+      // (the path point less its tile's corner and half a tile, without a mapped array and closure a step)
+      let ox, oy;
+      if (smoothWalker(this.game.catalog.animals[a.sp])) { const q = pathPoint(w, a, a.path.length - 1); ox = q[0] - j % w.w - 0.5; oy = q[1] - (j / w.w | 0) - 0.5; }
+      else [ox, oy] = spotIn(a, j, a.path.length === 1);
       const rest = a.path.length === 1 && a.restSpot?.[0] === j;
       tx = rest ? a.restSpot[1] : j % w.w + 0.5 + ox;
       ty = rest ? a.restSpot[2] : (j / w.w | 0) + 0.5 + oy;

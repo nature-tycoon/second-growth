@@ -1,5 +1,5 @@
 // The isometric 3D view: an orthographic camera over a lit, shadowed heightmap diorama.
-// A transparent 2D canvas on top carries weather, sparkles and labels.
+// A transparent 2D canvas on top carries weather and labels.
 
 import { easeAnimalTarget, followHeight } from './animal-camera.js';
 import { drawGuide } from './guide.js';
@@ -28,6 +28,7 @@ import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
 import { Actors } from './actors.js';
+import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
 import { building, diveBoat, JETTY_BOAT } from './geometry/buildings.js';
 import { hash2, mulberry32 } from '../rng.js';
@@ -108,9 +109,8 @@ const MELT_LAND = 0.25, MELT_LAND_LIFT = 1.5, MELT_SUN = 0.8, MELT_NIGHT = 0.45;
 // in the sun's colour; and the night, a darker, bluer light (was a navy veil). Tune here.
 // water at golden hour: how much sharper (shininess) and stronger (specular) its highlights get; a
 // low sun ahead already turns a creek to a bright sheet, so sharper breaks it into glints rather than
-// brighter. And the 2D sparkles on open water (drawEffects): more of them, in the sun's colour,
-// which shows whichever way the view faces.
-const WATER_GLINT = [1.5, 0.15], SPARKLE_GOLD = [0.2, 0.7];
+// brighter.
+const WATER_GLINT = [1.5, 0.15];
 // (WASH_SEASON scales the map's look.tint and the glare: as light they read stronger than as a wash)
 const WASH_SEASON = 0.6, WASH_GLARE = [236 / 255, 216 / 255, 180 / 255, 0.015], WASH_GOLD = 0.045;
 const WASH_NIGHT = [12 / 255, 20 / 255, 44 / 255, 0.12], WASH_NIGHT_REF = 0.35;
@@ -203,10 +203,14 @@ export class Renderer {
     this.drawPerf = new FrameCpuStats(DRAW_REPORTED, 'draw');
     this.gapPerf = new FrameGapStats(); // (where a frame's time goes outside the game's work: refreshes missed, idle, a late call)
     this.gpuTimer = new GpuTimer(this.gl.getContext());
-    document.addEventListener('visibilitychange', () => { if (this.perf) this.perf.last = performance.now(); this.cpuSkipNext = true; });
+    document.addEventListener('visibilitychange', () => {
+      if (this.perf) this.perf.last = performance.now(); this.cpuSkipNext = true;
+      if (this.cinematic) { this.resWin = null; this.cinematicSlow = 0; }
+    });
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault(); // allow the browser and Three.js to restore the context
       this.contextLost = true; this.pacing = null; // (fences go with the old context)
+      if (this.quality === 'cinematic') this.stopCinematic('lost');
       this.onContextLost?.();
     });
     canvas.addEventListener('webglcontextrestored', () => {
@@ -217,6 +221,7 @@ export class Renderer {
       this.flora.impostors?.restore(); // (the baked tree pictures went with it too)
       this.flora.setZoom(this.flora.zoom ?? 1, true);
       this.onContextRestored?.();
+      if (this.quality === 'cinematic') this.onCinematic?.(this.cinematicStatus);
     });
     this.gl.setPixelRatio(this.dpr);
     this.gl.shadowMap.enabled = true;
@@ -226,6 +231,10 @@ export class Renderer {
     this.gl.toneMapping = THREE.CustomToneMapping;
     this.gl.toneMappingExposure = 1.0;
     this.scene = new THREE.Scene();
+    // The scene itself never moves. Recomposing its matrix each frame made three.js recompute every
+    // child's world matrix too; now only the children that move (matrixAutoUpdate, the default) do,
+    // and the plant meshes, fixed at the origin (plant-view.js atOrigin), are left as they are.
+    this.scene.matrixAutoUpdate = false;
     // Haze, for watch mode's eye-level view only (see setEyeLevel). It is always there but pushed out
     // of reach in the usual view, so switching to eye level doesn't recompile every material.
     this.scene.fog = new THREE.Fog(0x9fb2a4, 1e5, 2e5);
@@ -256,6 +265,7 @@ export class Renderer {
     this.flora = new Flora(this.scene, { catalog: this.catalog, impostors: smallCards ? { cell: 64, size: 1024 } : {} });
     this.lightingDepth = true;
     this.actors = new Actors(this.scene, this.flora);
+    sharePortraitModels(this.actors.fauna); // (field-guide portraits reuse the models built here)
     this.actors.terrain = this.terrain; // (for the drawn water surface)
     this.seaSurface = new SeaSurface(this.scene);
     this.structMat = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 1.1));
@@ -280,16 +290,19 @@ export class Renderer {
   }
 
   // Graphics preferences from the settings menu.
-  applySettings(s) {
-    const fast = s.quality === 'fast';
+  applySettings(s, retryCinematic = false) {
+    if (s.quality === 'cinematic' && s.qualityChosen !== true) s = { ...s, quality: TOUCH ? 'fast' : 'high' };
+    const switched = this.quality !== s.quality;
+    if (switched && this.quality === 'cinematic') this.stopCinematic();
+    const lite = s.quality === 'light', fast = lite || s.quality === 'fast';
     this.quality = s.quality; this.qualityChosen = !!s.qualityChosen;
     this.qualityAt = s.autoQualityAt || 0; this.upFailedAt = s.autoUpFailedAt || 0; // (see autoQuality)
     this.slowHinted = !!s.fastHintAt;
     // (every setting comes through here, the volume sliders included: only a change to the
     // detail or shadows starts the automatic resolution over)
-    const gfx = `${s.quality}|${s.shadows}`, fresh = gfx !== this.gfx;
+    const gfx = `${s.quality}|${s.shadows}`, fresh = gfx !== this.gfx || retryCinematic;
     this.gfx = gfx;
-    if (fresh) { this.sun.castShadow = !!s.shadows; this.shadowsDropped = false; this.chosenSlow = 0; } // (a new level gets its own minute before the Fast hint)
+    if (fresh) { this.sun.castShadow = !lite && !!s.shadows; this.shadowsDropped = false; this.chosenSlow = 0; } // (a new level gets its own minute before the Fast hint)
     // Fast: a smaller shadow map (it's redrawn every frame)
     const shadowRes = fast ? 1024 : 2048;
     if (this.sun.shadow.mapSize.x !== shadowRes) {
@@ -301,26 +314,73 @@ export class Renderer {
     // lighter models and shadows are most of what makes Fast fast. The automatic resolution lowers
     // it only on a computer that is still too slow (and takes the step back if it didn't help).
     // Phones keep one pixel a point.
-    const cap = { high: 2, balanced: 1.5, fast: TOUCH ? 1 : 1.5 }[s.quality] ?? 2;
+    const cap = { cinematic: 2, high: 2, balanced: 1.5, fast: TOUCH ? 1 : 1.5, light: 1 }[s.quality] ?? 2;
     this.baseDpr = Math.max(1, Math.min(cap, window.devicePixelRatio || 1));
     // (Fast on a phone: far plant models from its opening zoom, as many device pixels a tile as a
     // 1.5x laptop at 0.5, decision 0022. Computers wait for sharper tree pictures on 1x screens.)
-    this.flora.setFarBelow(fast && TOUCH ? 0.75 : 0.5);
+    this.flora.setFarBelow(lite || (fast && TOUCH) ? 0.75 : 0.5, lite ? 0.75 : 0.5);
     // the view adjusts its resolution to keep up (see autoResolution); it starts afresh whenever
     // the settings change
     this.autoRes = true;
     if (fresh) { this.resScale = 1; this.resWin = null; this.roomFor = 0; this.resStart = null; this.peakFps = 0; this.resTried = null; this.resNoGain = false; this.slowN = 0; this.resCeil = null; this.resCeilUntil = 0; this.raisedAt = null; this.raisedFrom = null; }
     this.dpr = this.baseDpr * this.resScale;
     this.gl.setPixelRatio(this.dpr);
-    this.windOn = !!s.wind;
+    this.windOn = !lite && !!s.wind;
     this.dayCycleOn = s.dayCycle !== false;
     this.actors.decayOn = s.decay !== false;
     this.weatherOn = !!s.weather;
     this.cloudsOn = !!s.weather && !fast; // cloud shadows cost a little on every pixel
     this.light = fast;
-    this.terrain.setFast(fast);
+    this.terrain.setFast(fast, lite);
     if (this.flora.setLight(fast)) this.floraPending = true;
     this.resize();
+    if (this.quality === 'cinematic') {
+      this.cinematicSettings = s;
+      if (switched || retryCinematic) return this.startCinematic();
+      if (this.cinematic) this.configureCinematic(this.cinematic.full);
+      return this.cinematicReady;
+    }
+  }
+
+  // The selected level stays Cinematic even when the picture has fallen back to Sharp.
+  // Only selection or a deliberate retry can turn the extras back on (decision 0071).
+  loadCinematic() { return import('./cinematic.js'); }
+  startCinematic() {
+    if (this.contextLost) return this.stopCinematic('lost');
+    this.stopCinematic('loading');
+    const pending = this.loadCinematic().then(({ Cinematic }) => {
+      if (this.cinematicReady !== pending) return; // switched away, lost the context or tried again
+      // A slow download can outlast the initial measurement. Keep the normal
+      // resolution recovery running if even Sharp already needed help.
+      if (this.resScale < 0.999 || this.shadowsDropped) return this.stopCinematic('off');
+      this.cinematic = new Cinematic(this);
+      this.resWin = null;
+      this.configureCinematic(true);
+    }).catch(error => {
+      if (this.cinematicReady === pending) this.stopCinematic('failed', error);
+    });
+    return this.cinematicReady = pending;
+  }
+  configureCinematic(full) {
+    try {
+      if (this.cinematic.configure(this.cinematicSettings, full)) {
+        if (this.flora.setWetStems?.(this.cinematic.groups.plants)) this.floraPending = true;
+        this.cinematicSlow = 0;
+        this.resWin = null;
+        const status = full ? 'full' : 'reduced';
+        if (status !== this.cinematicStatus) { this.cinematicStatus = status; this.onCinematic?.(status); }
+      }
+    } catch (error) { this.stopCinematic('failed', error); }
+  }
+  stopCinematic(status = null, error = null) {
+    this.cinematicReady = null; this.cinematicSlow = 0;
+    const active = this.cinematic;
+    this.cinematic = null;
+    if (active && this.flora.setWetStems?.(false)) this.floraPending = true;
+    try { active?.dispose(); } catch (e) { console.error('Cinematic cleanup failed', e); }
+    if (error) console.error('Cinematic effects failed', error);
+    this.cinematicStatus = status;
+    this.onCinematic?.(status);
   }
 
   // The first frame in two loading steps (main.js), so the bar moves instead of sitting near the end:
@@ -385,16 +445,32 @@ export class Renderer {
   // - It never goes below one pixel per screen point on a phone; a computer can go a little
   //   lower (built-in graphics on older laptops) before the shadows go.
   autoResolution() {
-    if (!this.autoRes) return;
+    if (!this.autoRes || (this.cinematic && document.hidden)) {
+      if (this.cinematic) { this.cinematicSlow = 0; this.resWin = null; }
+      return;
+    }
     const now = performance.now(), A = this.resWin;
     this.resStart ??= now;
     // a long gap means the game was in the background: start counting afresh (and so after a change)
-    if (!A || now - A.last > 3000 || now < (this.resQuietUntil ?? 0)) { this.resWin = { t0: now, last: now, gaps: [] }; return; }
+    if (!A || now - A.last > 3000 || (this.cinematic && now - A.last >= 2000) || now < (this.resQuietUntil ?? 0)) {
+      if (this.cinematic) this.cinematicSlow = 0;
+      this.resWin = { t0: now, last: now, gaps: [] }; return;
+    }
     A.gaps.push(now - A.last); A.last = now;
     if (now - A.t0 < 2000) return;
     this.resWin = { t0: now, last: now, gaps: [] };
     if (now - this.resStart < 6000) return;
     const g = A.gaps.sort((a, b) => a - b), fps = 1000 / Math.max(1, g[Math.floor(g.length * 0.75)]);
+    // Give each tier two consecutive bad windows. Keep a steady 30 and never trade
+    // sharpness for extra effects. Once they're off the usual protections still apply.
+    if (this.cinematic) {
+      this.cinematicSlow = fps < 28 ? this.cinematicSlow + 1 : 0;
+      if (this.cinematicSlow >= 2) {
+        if (this.cinematic.full) this.configureCinematic(false);
+        else this.stopCinematic('off');
+      }
+      return;
+    }
     this.peakFps = Math.min(120, Math.max(this.peakFps || 0, fps));
     const min = Math.min(1, (TOUCH ? 1 : 0.7) / this.baseDpr), peak = this.peakFps;
     let sc = this.resScale;
@@ -429,11 +505,11 @@ export class Renderer {
     }
   }
   // On a computer that can't keep up (a few frames a second on many older laptops' built-in
-  // graphics), step the Detail setting down once, to Fast, and say so. Only while the player
+  // graphics), step Detail down to Fast, then Light after a slow minute. Only while the player
   // hasn't chosen a Detail level themselves; it waits out loading, and needs three slow
   // three-second spells in a row, so a busy moment doesn't count.
   // Once the computer has room again (plugged back in, low power mode off, other apps closed),
-  // it steps back up one level at a time, Fast to Balanced to Sharp, but rarely:
+  // it steps back up one level at a time, Light to Fast to Balanced to Sharp, but rarely:
   // - only after a minute of play in a row near 60 frames a second, at full resolution with
   //   shadows on (a paused game draws faster than a running one, so paused time doesn't count),
   // - and at least three minutes after its last change to Detail, this session or an earlier one.
@@ -457,11 +533,11 @@ export class Renderer {
   // docs/ideas/2026-11-22-creeks-fps/fps-plan.md.)
   autoQuality(game) {
     if (!this.onQuality) return;
-    if (this.qualityChosen ? this.quality === 'fast' || this.slowHinted || !this.onSlowChosen : TOUCH) return;
+    if (this.qualityChosen ? this.quality === 'light' || this.quality === 'fast' || this.slowHinted || !this.onSlowChosen : TOUCH) return;
     const now = performance.now(), A = this.qWin;
     this.qStart ??= now;
     const timer = this.gpuTimer;
-    if (!A || now - A.last > 3000) { this.qWin = { t0: now, last: now, gaps: [] }; this.qWork = []; if (timer) timer.recent = []; return; }
+    if (!A || now - A.last > 3000) { this.qSlow = 0; this.qWin = { t0: now, last: now, gaps: [] }; this.qWork = []; if (timer) timer.recent = []; return; }
     A.gaps.push(now - A.last); A.last = now;
     if (now - A.t0 < 3000) return;
     this.qWin = { t0: now, last: now, gaps: [] };
@@ -484,10 +560,17 @@ export class Renderer {
       else if (now - trial.at > 120000) this.qTrial = null;
       return;
     }
-    this.qSlow = fps < 20 && this.quality !== 'fast' ? (this.qSlow || 0) + 1 : 0;
-    if (this.qSlow >= 3) { this.qSlow = 0; this.qGood = 0; this.qStart = null; this.onQuality('fast', Math.round(fps), this.qRaised ? 'undo' : 'slow', this.qLast); return; }
+    // Give Fast a full minute of slow play, including time for automatic
+    // resolution to settle. Pauses and smooth windows break the streak.
+    const onFast = this.quality === 'fast';
+    this.qSlow = fps < 20 && this.quality !== 'light' && (!onFast || game?.speed > 0) ? (this.qSlow || 0) + 1 : 0;
+    if (this.qSlow >= (onFast ? 20 : 3)) {
+      this.qSlow = 0; this.qGood = 0; this.qStart = null;
+      this.onQuality(onFast ? 'light' : 'fast', Math.round(fps), this.qRaised ? 'undo' : 'slow', this.qLast);
+      return;
+    }
     const flat = (window.devicePixelRatio || 1) <= 1.5;
-    const up = { fast: flat ? 'high' : 'balanced', balanced: 'high' }[this.quality];
+    const up = { light: 'fast', fast: flat ? 'high' : 'balanced', balanced: 'high' }[this.quality];
     const capped = (this.frameCap?.().target_fps ?? 60) <= 30;
     // (held to 30 and keeping up, with both sides of the frame done in half the time it has)
     const apple = /\bApple\b/.test(this.gpuName() || '');
@@ -985,6 +1068,9 @@ export class Renderer {
 
   // ------------------------------------------------------------------ world sync
   setWorld(game) {
+    if (this.cinematic && this.world) {
+      try { this.cinematic.resetWorld(); } catch (error) { this.stopCinematic('failed', error); }
+    }
     if (this.catalog !== game.catalog) {
       const old = this.atlas;
       this.atlas = buildAtlas(game.catalog);
@@ -1199,12 +1285,23 @@ export class Renderer {
     // (on the Fast setting the ground and plants catch up at a gentler pace, since each rebuild
     // is a noticeable pause on a phone)
     const light = this.light;
-    // Within a month the day's repaint goes a band of rows a frame (Terrain.dayBands), rather than
-    // the whole map in one long frame.
+    // Finish a pass before starting another. A new month changes the whole palette,
+    // so start over before publishing. An edit during a pass must never upload
+    // half-painted textures with the brush patch. Finish the map immediately then.
+    if (swapped || surface) this.groundBands = null;
+    if (this.groundBands?.length && this.editDirty) {
+      this.groundBands = null;
+      surface = true;
+    } else if (this.groundBands?.length && this.groundMonth !== game.month) {
+      this.groundBands = this.terrain.dayBands(game);
+      this.groundMonth = game.month;
+      surface = true;
+    }
     let patch = null, band = false, newDay = false;
-    if (this.dayDirty && (swapped || (this.frameN > this.dayDirty && now - (this.lastSurface || 0) > (light ? (pace >= SPEEDS[2] ? 1200 : 600) : pace >= SPEEDS[2] ? 250 : 0)))) {
+    if (!this.groundBands?.length && this.dayDirty && (swapped || (this.frameN > this.dayDirty && now - (this.lastSurface || 0) > (light ? (pace >= SPEEDS[2] ? 1200 : 600) : pace >= SPEEDS[2] ? 250 : 0)))) {
       surface = newDay = true; this.dayDirty = 0;
       this.groundBands = swapped ? null : this.terrain.dayBands(game);
+      this.groundMonth = game.month;
     } else if (this.groundBands?.length && !this.editDirty) surface = true;
     if (surface && this.groundBands?.length) { patch = this.groundBands.shift(); band = true; }
     if (this.editDirty) {
@@ -1350,6 +1447,8 @@ export class Renderer {
       : { key: 1, fill: 1, cool: 0, trim: 0, haze: 0 };
     // A little sky colour in the bounce light keeps shade cooler than sunlit surfaces, under a high sun.
     T.ground.lerp(T.sky, balance.cool).multiplyScalar(1 - balance.trim);
+    if (this.cinematic?.groups.atmosphere && this.lightingDepth && !game.catalog.definition.look.underwater)
+      this.cinematic.balanceLight(T, balance, tod.el, this.night, gloom);
     this.sun.color.lerp(T.sun, k); this.hemi.color.lerp(T.sky, k); this.hemi.groundColor.lerp(T.ground, k);
     this.sun.intensity += (L.sunI * gloom * tod.sun * balance.key - this.sun.intensity) * k;
     this.hemi.intensity += (L.hemiI * (gloom < 1 ? 1.22 : 1) * (0.72 + 0.28 * tod.sun) * balance.fill - this.hemi.intensity) * k;
@@ -1443,7 +1542,7 @@ export class Renderer {
     // a low, warm sun flashes off the water: sharper and stronger highlights toward golden hour and
     // sunset (and dawn), none of it under the midday sun or the blue moonlight (WATER_GLINT)
     {
-      const gold = this.waterGold = this.eyeOn ? 0 : clamp(tod.sunAmt * (tod.sunCol.r - tod.sunCol.b) * 2, 0, 1);
+      const gold = this.eyeOn ? 0 : clamp(tod.sunAmt * (tod.sunCol.r - tod.sunCol.b) * 2, 0, 1);
       for (let i = 0; i < 2; i++) {
         const m = i ? this.terrain.floodMat : this.terrain.waterMat;
         if (!m) continue;
@@ -1474,6 +1573,9 @@ export class Renderer {
     su.value += ((game.snow || 0) - su.value) * Math.min(1, dt * 1.5);
     this.actors.updateFire(game, this.time, wdt);
     this.seaSurface.update(this.time, this.sun, this.hemi, this.viewDir(), game, this.scene.fog, this.eyeOn);
+    if (this.cinematic && !this.preparing) {
+      try { this.cinematic.prepare(game, cam, wdt); } catch (error) { this.stopCinematic('failed', error); }
+    }
     this.lap('other');
     this.flora.syncShadows();
     this.flora.updateView(cam);
@@ -1491,9 +1593,17 @@ export class Renderer {
     this.lap('shadows');
     const at = performance.now();
     this.gpuTimer.poll(); this.gpuTimer.begin();
-    this.gl.render(this.scene, cam);
-    drawLookThrough(this.gl, this.scene, cam, this.actors.fauna, focus.uFocusAmt.value, [...this.flora.lookNear(), ...this.actors.nests.lookMeshes()]); // (the followed bird's nest too: bird-nests.js)
-    this.gpuTimer.end();
+    try {
+      this.gl.render(this.scene, cam);
+      // Only collect branches and nest meshes while the tracking lens is active.
+      if (focus.uFocusAmt.value >= 0.01 && this.actors.fauna.tracked?.length) {
+        drawLookThrough(this.gl, this.scene, cam, this.actors.fauna, focus.uFocusAmt.value, [...this.flora.lookNear(), ...this.actors.nests.lookMeshes()]);
+      }
+      if (this.cinematic?.shaderError) this.stopCinematic('failed', this.cinematic.shaderError);
+    } catch (error) {
+      if (!this.cinematic) throw error;
+      this.stopCinematic('failed', error);
+    } finally { this.gpuTimer.end(); }
     this.submitMs = performance.now() - at;
     this.lap('submit'); // (reported as cpu_submit_ms, as before)
     this.drawFX(game, ui, wdt); // (rain, snow, fireflies and drifting leaves hold still too)
@@ -1615,27 +1725,8 @@ export class Renderer {
       Math.max(-BORDER, Math.floor(Math.min(...zs)) - 2), Math.min(w.h + BORDER - 1, Math.ceil(Math.max(...zs)) + 2)];
   }
   drawEffects(game, ui, dt) {
-    const ctx = this.ux, w = this.world;
+    const ctx = this.ux;
     const [bx0, bx1, bz0, bz1] = this.viewTiles();
-
-    // sparkles on open water
-    if (this.zoom > 0.55) {
-      ctx.lineCap = 'round'; ctx.lineWidth = 1.2;
-      // (at golden hour more of them, in the low sun's colour: SPARKLE_GOLD)
-      const gold = this.waterGold || 0, from = 0.55 - SPARKLE_GOLD[0] * gold, sc = this.tod?.sunCol, k = SPARKLE_GOLD[1] * gold;
-      const mix = (c, s) => Math.round(255 * (c / 255 + ((s ?? c / 255) - c / 255) * k)), rgb = `${mix(235, sc?.r)},${mix(248, sc?.g)},${mix(248, sc?.b)}`;
-      for (let z = bz0; z <= bz1; z++) for (let x = bx0; x <= bx1; x++) {
-        const t = this.terrain.terrainAt(x, z);
-        if (t !== T.POND && t !== T.CREEK && t !== T.RIVER) continue;
-        const h = hash2(x, z, 99);
-        const a = 0.5 + 0.5 * Math.sin(this.time * (1.2 + h) + h * 20);
-        if (a < from) continue;
-        const px = x + 0.2 + h * 0.6, pz = z + 0.2 + hash2(x, z, 98) * 0.6;
-        const p = this.project(px, w.heightAt(clamp(px, -BORDER, w.w + BORDER - 0.01), clamp(pz, -BORDER, w.h + BORDER - 0.01)) * LEVEL + 0.04, pz);
-        ctx.strokeStyle = `rgba(${rgb},${Math.min(1, (a - from) * 1.2 * (1 + gold))})`;
-        ctx.beginPath(); ctx.moveTo(p.x - 3 * this.zoom, p.y); ctx.lineTo(p.x + 3 * this.zoom, p.y); ctx.stroke();
-      }
-    }
 
     this.ambience.drawWorld(ctx, this, game, dt, bx0, bx1, bz0, bz1);
     this.drawTrails(ctx, game, dt);
@@ -1690,7 +1781,7 @@ export class Renderer {
 
     // weather (the season tint, dry glare and golden hour are the light's own now: WASH_*)
     const wp = this.weatherParticles, kind = game.weather;
-    const want = this.weatherOn === false ? 0 : (kind === 'rain' ? 240 : kind === 'snow' ? 150 : 0) * (this.light ? 0.5 : 1);
+    const want = this.weatherOn === false ? 0 : Math.round((kind === 'rain' ? 240 : kind === 'snow' ? 150 : 0) * (this.quality === 'light' ? 0.25 : this.light ? 0.5 : 1));
     while (wp.length < want) wp.push({ x: Math.random() * this.vw, y: Math.random() * this.vh, s: 0.6 + Math.random() * 0.8 });
     if (wp.length > want) wp.length = want;
     if (kind === 'rain') {

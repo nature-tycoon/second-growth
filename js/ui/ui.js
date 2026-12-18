@@ -40,6 +40,7 @@ import { SaveControls } from './save-controls.js';
 import { SessionAnalytics } from './session-analytics.js';
 import { Cinematics } from './cinematics.js';
 import { Watch } from './watch.js';
+import { creekNote } from './creek-question.js';
 import { Opening } from './opening.js';
 import { IntroFilm } from './intro.js';
 import { Timelapse } from './timelapse.js';
@@ -260,19 +261,19 @@ export class UI {
     if (settings.notifications === 'hidden') $('#toasts').replaceChildren();
     // Menu blur is decorative, and it blurs the moving 3D view again every frame: off on Fast and on
     // any weak graphics chip (whatever its Detail), where the panels go solid paper (styles.css).
-    document.body.classList.toggle('menu-effects-off', settings.quality === 'fast' || weakGpu(this.renderer?.gpuName?.()));
+    document.body.classList.toggle('menu-effects-off', settings.quality === 'fast' || settings.quality === 'light' || weakGpu(this.renderer?.gpuName?.()));
     // the renderer asks for a lighter Detail level when this computer can't keep up, and a
     // sharper one again once it has had room for a while (see Renderer.autoQuality)
     this.renderer.onQuality ??= (quality, fps, reason, measured = {}) => {
       // (measured: the slower frames' processor and GPU ms that decided it, and on a step up whether
       // the frame rate was held to 30: see Renderer.autoQuality)
       track('auto_quality', { from: settings.quality, to: quality, fps, reason, ...measured });
-      const name = { high: 'Sharp', balanced: 'Balanced', fast: 'Fast' }[quality];
+      const name = { high: 'Sharp', balanced: 'Balanced', fast: 'Fast', light: 'Light' }[quality];
       settings.quality = quality; settings.autoQualityAt = Date.now();
       if (quality === 'fast') settings.slowFps = fps;
       if (reason === 'undo') settings.autoUpFailedAt = Date.now();
       saveSettings(); this.applySettings();
-      if (reason === 'slow') this.game.notify('The game was running slowly on this computer, so Detail is now Fast. You can change it back in Settings.', 'info');
+      if (reason === 'slow') this.game.notify(`The game was running slowly on this computer, so Detail is now ${name}. You can change it back in Settings.`, 'info');
       else if (reason === 'room') this.game.notify(`The game has been running smoothly, so Detail is back up to ${name}.`, 'info');
       else this.game.notify(`That was too much for this computer, so Detail is back to ${name}.`, 'info');
     };
@@ -282,9 +283,10 @@ export class UI {
       if (settings.fastHintAt) return;
       settings.fastHintAt = Date.now(); saveSettings();
       track('quality_hint', { quality: settings.quality, fps, ...measured });
-      const name = { high: 'Sharp', balanced: 'Balanced' }[settings.quality] || settings.quality;
+      const name = { cinematic: 'Cinematic', high: 'Sharp', balanced: 'Balanced' }[settings.quality] || settings.quality;
       this.game.notify(`The game is running at about ${fps} frames a second on ${name} here. Detail: Fast in Settings would make it much smoother.`, 'warn'); // ('warn': said once, so it must not be filtered out)
     };
+    this.renderer.onCinematic ??= () => this.syncCinematic();
     this.renderer.applySettings(settings);
     this.game.autosave = settings.autosave;
     this.refreshSaveStatus();
@@ -311,7 +313,6 @@ export class UI {
     $('#btn-settings').addEventListener('click', () => this.openSettings());
     $('#btn-sound').addEventListener('click', () => this.toggleMute());
     window.addEventListener('resize', () => this.fitTopbar());
-    $('#btn-feedback').addEventListener('click', () => this.openFeedback());
     // Visible on every device; Shift retains a quick quarter-turn on desktop.
     document.querySelectorAll('#view-ctrls [data-v^=rot]').forEach(b => b.addEventListener('click', e => {
       if (!this.modalOpen) this.renderer.rotate(b.dataset.v === 'rotl' ? -1 : 1, e.shiftKey ? 90 : 15);
@@ -433,7 +434,11 @@ export class UI {
     const wIcon = g.weather === 'clear' && (this.renderer.night || 0) > 0.4 ? 'moon' : { clear: 'sun', cloud: 'cloud', rain: 'rain', snow: 'snow' }[g.weather] || 'sun';
     const we = $('#stat-weather');
     if (we.dataset.w !== wIcon) { we.innerHTML = ICONS[wIcon]; we.dataset.w = wIcon; }
-    document.querySelectorAll('#speed button, #watch .w-speed button').forEach(b => b.classList.toggle('on', +b.dataset.speed === g.speed));
+    document.querySelectorAll('#speed button, #watch .w-speed button').forEach(b => {
+      const selected = +b.dataset.speed === g.speed;
+      b.classList.toggle('on', selected);
+      setAttr(b, 'aria-pressed', String(selected));
+    });
     const sc = Math.round(g.cache.score?.total ?? 0);
     setText($('#score-num'), sc);
     const ring = $('#score-ring');
@@ -534,14 +539,18 @@ export class UI {
     if (r.tool.cat === 'visitors') this.renderToolPanel();
   }
   markToolbar() {
-    document.querySelectorAll('#toolbar button').forEach(b => b.classList.toggle('on', b.dataset.cat === this.state.cat));
+    document.querySelectorAll('#toolbar [data-cat]').forEach(b => {
+      const selected = b.dataset.cat === this.state.cat;
+      b.classList.toggle('on', selected);
+      setAttr(b, 'aria-pressed', String(selected));
+    });
   }
   openCategory(cat) {
     const st = this.state;
     if (cat === st.cat && cat !== 'inspect' && !$('#toolpanel').classList.contains('hidden')) {
-      // (a folded panel opens back up; an open one hides)
+      // Closing the list ends editing. Only an explicitly folded panel keeps a tool in hand.
       if (st.toolCollapsed) { st.toolCollapsed = false; this.renderToolPanel(); }
-      else $('#toolpanel').classList.add('hidden');
+      else this.openCategory('inspect');
       return;
     }
     st.cat = cat;
@@ -552,7 +561,7 @@ export class UI {
     const list = this.toolsFor(cat, true);
     if (!list.length) st.tool = null; // (nothing unlocked here yet: the panel shows what's coming)
     else if (!st.tool || this.game.catalog.tools[st.tool].cat !== cat || !this.isOpen(st.tool)) this.selectTool(list[0].key, false);
-    if (TOUCH) st.toolCollapsed = false; // (picking a group on a phone always shows its tools)
+    st.toolCollapsed = false;
     this.renderToolPanel();
     $('#toolpanel').classList.remove('hidden');
   }
@@ -593,13 +602,17 @@ export class UI {
     this.toolPanelView = view;
     this.toolPanelTool = st.tool;
     panel.innerHTML = '';
-    const head = el('div', 'tp-head', `<button class="tp-collapse" title="${st.toolCollapsed ? 'Expand panel' : 'Collapse panel'}">${st.toolCollapsed ? '+' : '−'}</button><h2>${cat.name}</h2><p>${this.game.catalog.definition.categoryDesc?.[cat.key] || cat.desc}</p>`);
+    const head = el('div', 'tp-head', `<div class="tp-actions">
+      <button class="tp-collapse" aria-expanded="${!st.toolCollapsed}" title="${st.toolCollapsed ? 'Show tools' : 'Fold list and keep using this tool'}">${st.toolCollapsed ? 'Tools' : 'Fold'}</button>
+      <button class="tp-done" title="Return to Inspect (Esc)">Done</button>
+    </div><h2>${cat.name}</h2><p>${this.game.catalog.definition.categoryDesc?.[cat.key] || cat.desc}</p>`);
     head.querySelector('.tp-collapse').addEventListener('click', () => { st.toolCollapsed = !st.toolCollapsed; this.renderToolPanel(); });
+    head.querySelector('.tp-done').addEventListener('click', () => this.openCategory('inspect'));
     panel.appendChild(head);
     panel.classList.toggle('collapsed', !!st.toolCollapsed);
     if (st.toolCollapsed) {
       const t = this.game.catalog.tools[st.tool];
-      if (t) head.querySelector('p').textContent = `Using: ${t.name}`;
+      if (t) head.querySelector('h2').textContent = t.name;
       return;
     }
     if (st.cat === 'plants') {
@@ -620,13 +633,20 @@ export class UI {
     for (const t of this.toolsFor(st.cat)) {
       const open = this.isOpen(t.key), ch = open ? -1 : chapterOfTool(t.key, this.game);
       const price = listPrice(this.game, t);
-      const card = el('div', 'tool-card' + (t.key === st.tool ? ' on' : '') + (open && !this.game.sandbox && price > this.game.money ? ' poor' : '') + (open ? '' : ' locked'));
+      const card = el('button', 'tool-card' + (t.key === st.tool ? ' on' : '') + (open && !this.game.sandbox && price > this.game.money ? ' poor' : '') + (open ? '' : ' locked'));
+      card.setAttribute('aria-pressed', String(t.key === st.tool));
       const costTxt = !open ? (ch < 0 ? 'Later' : `Chapter ${ch + 1}`) : t.costFor ? 'varies' : price ? money(price) + (t.brush ? '/tile' : '') : 'free';
       card.innerHTML = `<img src="${iconThumb(t.icon, this.game.catalog)}" alt="">${open ? '' : `<span class="lock">${ICONS.lock}</span>`}<div class="nm">${t.name}</div><div class="cost">${costTxt}</div>`;
       // (a few tools aren't part of any chapter and open when the campaign is finished)
       const chName = this.game.catalog.chapters[ch]?.title; // (a tool a chapter on another map unlocks has no chapter here)
       card.title = open ? t.desc : ch < 0 || !chName ? 'Unlocks when you finish the campaign' : `Unlocks in Chapter ${ch + 1}: ${chName}`;
-      card.addEventListener('click', () => open ? this.selectTool(t.key) : this.game.notify(ch < 0 || !chName ? `${t.name} unlocks when you finish the campaign.` : `${t.name} unlocks in Chapter ${ch + 1}, "${chName}". Finish this chapter's goals to get there.`, 'info'));
+      card.addEventListener('click', () => {
+        if (open) {
+          const refocus = card.matches(':focus-visible');
+          this.selectTool(t.key);
+          if (refocus) panel.querySelector('.tool-card.on')?.focus({ preventScroll: true });
+        } else this.game.notify(ch < 0 || !chName ? `${t.name} unlocks when you finish the campaign.` : `${t.name} unlocks in Chapter ${ch + 1}, "${chName}". Finish this chapter's goals to get there.`, 'info');
+      });
       grid.appendChild(card);
     }
     panel.appendChild(grid);
@@ -663,8 +683,8 @@ export class UI {
       html += '</div></details>';
       if (t.brush) {
         html += `<div class="brush">Brush <span class="bsz"></span></div>`;
-      } else if (t.cat !== 'wildlife') html += `<div class="small" style="margin-top:6px">Click a tile to place.</div>`;
-      else html += `<div class="small" style="margin-top:6px">Click where you'd like to release them.</div>`;
+      } else if (t.cat !== 'wildlife') html += `<div class="small" style="margin-top:6px">${TOUCH ? 'Tap' : 'Click'} a tile to place.</div>`;
+      else html += `<div class="small" style="margin-top:6px">${TOUCH ? 'Tap' : 'Click'} where you'd like to release them.</div>`;
       d.innerHTML = html;
       const notes = d.querySelector('.tool-notes');
       notes.addEventListener('toggle', () => { st.toolNotesOpen = notes.open; });
@@ -851,6 +871,8 @@ export class UI {
     const bar = (v, col = 'var(--moss)') => `<div class="bar"><i style="width:${pct(clamp(v, 0, 1))};background:${col}"></i></div>`;
     let html = `<button class="close">×</button><h3><span class="chip" style="background:${hi.color}"></span>${hi.name}</h3>
       <div class="small">Tile ${x}, ${y} · ${this.game.catalog.terrainNames[t]}</div>`;
+    const creek = this.opening?.creek;
+    if (creek?.site === i && g.mode === 'free') html += `<p class="q-tip">${creekNote(g, creek)}</p>`;
     const sk = w.struct[i];
     if (sk >= 0) {
       const s = w.structures[sk], d = this.game.catalog.structures[s.type];
@@ -947,7 +969,11 @@ export class UI {
       if (!t.classList.contains('open') && text.scrollHeight > text.clientHeight + 2) { t.classList.add('open'); return; }
       t.classList.add('fade'); setTimeout(() => t.remove(), 500);
     });
-    box.prepend(t);
+    // Compact screens show just the first notice. Keep the planting choice
+    // reachable when routine news arrives, while alarms still go first.
+    const invitation = this.timelapse?.invite;
+    if (COMPACT() && invitation?.parentNode === box && !ALARMS.has(n.kind) && !n.sticky) invitation.after(t);
+    else box.prepend(t);
     // keep the land in view (everything is in the journal): routine notes go first, so a warning
     // isn't pushed off the screen by two bits of news that came in just after it
     if (n.sticky) t.classList.add('sticky'); // (a prompt waiting on the player: ui/opening.js)
@@ -1349,6 +1375,7 @@ export class UI {
         ${item('overlay', 'Map overlay')}
       </div></div>
       <div class="menu-group"><div class="section-title">Your farm</div><div class="menu-list">
+        ${item('guide', 'Field guide')}
         ${item('journal', 'Field journal')}
         ${item('save', 'Save game')}
         ${item('share', 'Share this farm')}
@@ -1362,7 +1389,7 @@ export class UI {
       <div class="menu-group"><div class="section-title">Help</div><div class="menu-list">
         ${item('help', 'How to play', 'Controls and a good first year')}
         ${item('settings', 'Settings', 'Sound, graphics, gameplay')}
-        ${item('feedback', 'Contact', newsletterAvailable() ? 'Send feedback or get updates by email' : 'Send feedback, or email info@secondgrowth.earth')}
+        ${item('feedback', 'Feedback & contact', newsletterAvailable() ? 'Send feedback or get updates by email' : 'Send feedback, or email info@secondgrowth.earth')}
         <details class="menu-more"><summary>More</summary><div class="menu-list">
           ${item('intro', 'Watch the intro film')}
         </div></details>
@@ -1379,6 +1406,7 @@ export class UI {
     m.querySelector('[data-a=intro]').addEventListener('click', () => this.watchIntro('menu'));
     m.querySelector('[data-a=overlay]').addEventListener('click', () => this.openOverlayPicker());
     m.querySelector('[data-a=settings]').addEventListener('click', () => this.openSettings());
+    m.querySelector('[data-a=guide]').addEventListener('click', () => this.openGuide());
     m.querySelector('[data-a=journal]').addEventListener('click', () => this.openJournal());
     m.querySelector('[data-a=trees]').addEventListener('click', () => { this.toggleTrees(); this.closeModal(); });
     m.querySelector('[data-a=feedback]').addEventListener('click', () => this.openFeedback());
@@ -1433,6 +1461,23 @@ export class UI {
 
   openSaveRecovery() { return this.saving.openRecovery(); }
 
+  syncCinematic() {
+    const panel = document.querySelector('[data-cinematic]');
+    if (!panel) return;
+    panel.hidden = settings.quality !== 'cinematic';
+    const state = this.renderer.cinematicStatus;
+    const text = {
+      loading: 'Loading Cinematic effects…',
+      full: 'Cinematic reduces effects if the game slows down.',
+      reduced: 'Some effects are off to keep the game smooth.',
+      off: 'Using Sharp for smoother play.',
+      failed: 'Cinematic effects could not load. Using Sharp.',
+      lost: 'Using Sharp after a graphics interruption.',
+    }[state];
+    panel.querySelector('[role=status]').textContent = text ? tr(text) : '';
+    panel.querySelector('button').hidden = !['reduced', 'off', 'failed', 'lost'].includes(state);
+  }
+
   openSettings(tab = this.settingsTab || 'audio') {
     this.settingsTab = tab;
     const g = this.game;
@@ -1467,11 +1512,18 @@ export class UI {
         ${more('game', `${toggle('moments', 'Keystone moments', 'The camera flies to big natural events with a title card. Off: you get a notification instead, and can click it to look.')}
         ${toggle('invasives', 'Invasive species', 'Invasive plants seed in from the neighbours and spread. Off: no new ones take root; any already on the land stay until you clear them.')}`)}`],
       graphics: ['Graphics', `
-        ${choice('quality', 'Detail', TOUCH ? 'Fast suits most phones. On a touch screen the resolution also adjusts itself to keep things smooth.' : 'Lower it if the game feels slow. Fast also uses simpler plants until you zoom in.', [['high', 'Sharp'], ['balanced', 'Balanced'], ['fast', 'Fast']])}
+        ${choice('quality', 'Detail', 'Choose Cinematic for extra detail on powerful computers or Light for smoother play on slower ones.', [['cinematic', 'Cinematic'], ['high', 'Sharp'], ['balanced', 'Balanced'], ['fast', 'Fast'], ['light', lang === 'es' ? 'Ligera' : 'Light']])}
+        <div data-cinematic hidden>
+          <p class="small" role="status"></p>
+          <button class="btn secondary" type="button" hidden>Retry Cinematic</button>
+          ${toggle('cinematicAtmosphere', 'Soft shadows and ground detail', 'Softer edges and shade under animals, plants and rocks.')}
+          ${toggle('cinematicPlants', 'Wetland plants', 'Cattails and irises sway on their stems.')}
+          ${toggle('cinematicCamera', 'Scenic views in Watch', 'Pause over shorelines and clearings when Shuffle is on.')}
+        </div>
         ${toggle('shadows', 'Shadows', 'Trees and buildings cast soft shadows.')}
         ${toggle('weather', 'Rain and snow', 'Falling rain and snow over the view.')}
         ${toggle('dayCycle', 'Time of day', 'The light drifts from midday through golden hour and dusk to dawn every few minutes.')}
-        ${more('graphics', `${choice('fps', 'Frame rate', 'Auto runs at 30 frames a second on phones and on battery power, which keeps devices cool, and 60 otherwise.', [['auto', 'Auto'], ['60', 'Smooth (60)'], ['30', 'Battery saver (30)']])}
+        ${more('graphics', `${choice('fps', 'Frame rate', 'Auto runs at 30 frames a second on phones, on battery or with Light detail, and 60 otherwise.', [['auto', 'Auto'], ['60', 'Smooth (60)'], ['30', 'Battery saver (30)']])}
         ${toggle('wind', 'Wind in the plants', 'Grass, shrubs and treetops sway.')}
         ${toggle('decay', 'Carcass decay', 'A kill is eaten and rots down to bones, which scatter and disappear over a few weeks. Off: it lies whole, then fades away.')}`)}`],
       controls: ['Controls', `
@@ -1481,7 +1533,7 @@ export class UI {
         ${toggle('brushPreview', 'Show brush preview', 'Before you plant, the ground under the brush shows green where the seed will take and red where it won’t.')}
         <div class="small" style="margin-top:10px">Brush sizes are remembered for each tool group.</div>`],
       privacy: ['Privacy', `
-        ${toggle('analytics', 'Share anonymous play data', 'Which tools get used, progress, and game performance. No session recordings or cookies. Turn off to stop sharing play data.')}
+        ${toggle('analytics', 'Share anonymous play data', 'Which tools get used, progress, and game performance, and on some first visits a short recording of the page (never the 3D view or anything typed). No cookies. Turn off to stop sharing play data.')}
         <p class="small"><a href="https://secondgrowth.earth/privacy/" target="_blank" rel="noopener">${tr('What we collect and how to ask for deletion')}</a></p>`],
     };
     const nav = Object.entries(TABS).map(([k, [name]]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${name}</button>`).join('');
@@ -1489,6 +1541,15 @@ export class UI {
       { foot: '<button class="btn secondary" data-a="reset">Restore defaults</button><button class="btn" data-a="done">Done</button>',
         onClose: () => { const back = this.afterSettings; this.afterSettings = null; back?.(); } }); // (opened from the start menu: back to it)
     m.classList.add('settings-modal');
+    const syncLight = () => {
+      for (const input of m.querySelectorAll('[data-s="shadows"], [data-s="wind"]')) {
+        input.disabled = settings.quality === 'light';
+        input.checked = !input.disabled && settings[input.dataset.s];
+      }
+    };
+    syncLight();
+    this.syncCinematic();
+    m.querySelector('[data-cinematic] button')?.addEventListener('click', () => this.renderer.applySettings(settings, true));
     m.querySelectorAll('.set-more').forEach(d => d.addEventListener('toggle', () => { (this.settingsMore ||= {})[d.dataset.more] = d.open; }));
     m.querySelectorAll('.settings-nav [data-tab]').forEach(b => b.addEventListener('click', () => this.openSettings(b.dataset.tab)));
     m.querySelector('.np-skip')?.addEventListener('click', () => { music.start(); if (music.nowPlaying) music.skip(); else music.syncPlayback(); });
@@ -1500,10 +1561,10 @@ export class UI {
         if (inp.type === 'range') inp.nextElementSibling.textContent = inp.dataset.fmt === 'pct' ? pctFmt(settings[key]) : settings[key].toFixed(1) + '×';
         if (key === 'analytics') { setAnalyticsEnabled(settings.analytics); if (settings.analytics) this.analyticsContext(); }
         else if (inp.type !== 'range') track('setting_changed', { setting: key, value: settings[key] });
-        if (key === 'quality') settings.qualityChosen = true; // (the player's choice: never lowered for them)
+        if (key === 'quality') { settings.qualityChosen = true; syncLight(); this.syncCinematic(); } // (the player's choice: never lowered for them)
         // back up from Fast on a computer that already struggled: say what to expect
-        if (key === 'quality' && settings.quality !== 'fast' && settings.slowFps) {
-          g.notify(`This computer ran at about ${settings.slowFps} frames a second before Detail went to Fast, so expect some lag. If it gets slow, the game lowers the resolution and turns shadows off on its own; Fast is smoothest.`, 'warn');
+        if (key === 'quality' && settings.quality !== 'fast' && settings.quality !== 'light' && settings.slowFps) {
+          g.notify(`This computer ran at about ${settings.slowFps} frames a second before Detail went to Fast, so expect some lag. If it gets slow, the game lowers the resolution and turns shadows off on its own.`, 'warn');
         }
         saveSettings();
         this.applySettings();
@@ -1868,7 +1929,10 @@ export class UI {
   // it's showing.
   renderGoalTracker(q, force, now) {
     const g = this.game, goals = g.catalog.goals, done = k => !!g.goalsDone[k];
-    if (g.mode !== 'free' || g.visiting || !goals.length || !done(goals[0].key) || this.opening?.running || this.timelapse?.busy) return false;
+    if (g.mode !== 'free' || g.visiting || !goals.length || this.opening?.running || this.timelapse?.busy) return false;
+    const creek = this.opening?.creek;
+    const showGoals = done(goals[0].key);
+    if (!showGoals && !creek) return false;
     const chain = g.catalog.definition.goalChain, steps = chain?.steps.map(k => goals.find(x => x.key === k)).filter(Boolean) || [];
     const next = steps.find(x => !done(x.key)), near = goals.find(x => !done(x.key) && !x.chain);
     const head = next || near;
@@ -1886,11 +1950,30 @@ export class UI {
     if (spot) this.goalSpotKey = head.key;
     const label = next ? chain.title : 'Next goal';
     const count = next ? `${steps.filter(x => done(x.key)).length}/${steps.length}` : `${goals.filter(x => done(x.key)).length}/${goals.length}`;
-    const html = `<button class="q-head" title="${this.questOpen ? 'Hide goal' : 'Show goal'}"><span class="q-ch">${label}</span><b>${head.name}</b><span class="q-n">${count}</span><span class="q-caret">${this.questOpen ? '▴' : '▾'}</span></button>` +
-      (this.questOpen ? `<div class="q-body">${body}<button class="q-more">All goals</button></div>`
+    // Let the spotlight finish. After a look (or half a minute), keep
+    // the shortcut inside the folded tracker for another visit.
+    let check = '';
+    if (creek && !spot) {
+      creek.until ??= now + 30000;
+      if (this.questOpen || now < creek.until) check = '<button class="btn" data-creek>Check fish passage</button>';
+    }
+    if (!showGoals && !check) return false;
+    const goalHTML = !showGoals ? '' : `<button class="q-head" title="${this.questOpen ? 'Hide goal' : 'Show goal'}"><span class="q-ch">${label}</span><b>${head.name}</b><span class="q-n">${count}</span><span class="q-caret">${this.questOpen ? '▴' : '▾'}</span></button>` +
+      (this.questOpen ? `<div class="q-body">${check}${body}<button class="q-more">All goals</button></div>`
         : spot ? `<div class="q-body q-spot"><span class="q-desc">${head.desc}</span><small>${head.prog(g)}</small></div>` : '');
+    const html = goalHTML + (check && !(showGoals && this.questOpen) ? `<div class="q-body">${check}</div>` : '');
     if (!setHTML(q, html)) return true;
-    q.querySelector('.q-head').addEventListener('click', () => {
+    q.querySelector('[data-creek]')?.addEventListener('click', () => {
+      creek.until = 0;
+      this.questOpen = false;
+      this.renderQuest(true);
+      this.openCategory('inspect');
+      this.infoMin = false;
+      this.inspectTile(creek.site);
+      $('#infopanel').scrollTop = 0;
+      this.renderer.flyTo(creek.site % g.world.w + 0.5, Math.floor(creek.site / g.world.w) + 0.5, 1.6, 1.2);
+    });
+    q.querySelector('.q-head')?.addEventListener('click', () => {
       this.questOpen = !this.questOpen;
       if (this.questOpen) track('goal_tracker_opened', { map: g.map, next: head.key });
       this.renderQuest(true);
@@ -2041,9 +2124,9 @@ export class UI {
       <ul>${this.game.catalog.definition.rules.map(r => `<li>${r}</li>`).join('')}</ul>
       <h3>Controls</h3>
       <ul>
-        ${TOUCH ? `<li>Move the map with the <b>thumbstick</b> at the bottom left or with <b>two fingers</b>, and <b>pinch</b> to zoom. The arrows at the bottom right rotate the view.</li>
+        ${TOUCH ? `<li>Move the map with the <b>thumbstick</b> at the bottom left or with <b>two fingers</b>, and <b>pinch</b> to zoom. Tap View for rotation and Watch.</li>
         <li>Pick a tool on the left, then <b>drag one finger</b> to brush it across the land, or tap to place things or inspect a tile or animal. With Inspect, one finger moves the map too.</li>
-        <li>Touching the map folds the tool panel away; tap its tool group again to open it. The ☰ menu has the journal and see-through trees.</li>
+        <li>Touch the map to fold the list. Tap Tools to reopen it or Done to inspect again.</li>
         <li>For the most room, use full screen (the corner button at the top) or add the game to your home screen.</li>` : ''}
         <li${TOUCH ? ' hidden' : ''}>Pick a tool on the left, then <b>click and drag</b> to brush it across the land. <kbd>[</kbd> <kbd>]</kbd> change brush size.</li>
         <li${TOUCH ? ' hidden' : ''}><b>Move:</b> right-drag or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. <b>Zoom:</b> scroll. <b>Rotate:</b> <kbd>Q</kbd> <kbd>E</kbd> (hold <kbd>Shift</kbd> for a big turn).</li>

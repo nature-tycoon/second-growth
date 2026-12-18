@@ -9,5 +9,22 @@ try{
  console.log(JSON.stringify(result));
  const directory=process.env.TRAIL_SCREENSHOT_DIR;if(directory){await mkdir(directory,{recursive:true});const shot=await browser.send('Page.captureScreenshot',{format:'png'});await writeFile(directory+'/game-trails.png',Buffer.from(shot.data,'base64'));}
  for(const row of result){assert.equal(row.error,0);assert.ok(row.changedPixels>100,'visible ground tracks in '+row.quality);}
+ const changes = await browser.evaluate(`(() => {
+   const {g, gl, camera, terrain, pixels} = window.trailReview;
+   terrain.setFast(true, true);
+   const render = () => { gl.render(terrain.scene, camera); return pixels(); };
+   const before = render(), season = g.season;
+   while (g.season === season) g.day++;
+   return terrain.dayBands(g).map(band => {
+     terrain.updateSurface(g, band);
+     const next = render();
+     let changed = 0;
+     for (let i = 0; i < next.length; i++) if (next[i] !== before[i]) changed++;
+     return changed;
+   });
+ })()`);
+ console.log('Season change, changed colour channels per frame', changes);
+ assert.deepEqual(changes.slice(0, -1), [0, 0, 0]);
+ assert.ok(changes.at(-1) > 100, 'Light displays the whole new season on the final frame');
  await browser.evaluate('window.trailReview.setSnow(1)');browser.assertHealthy();console.log('PASS visible game trails, groundcover openings, Fast/High shaders and snow in an isolated browser');
 }finally{await browser.close();}

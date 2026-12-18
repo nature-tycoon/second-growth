@@ -475,7 +475,7 @@ export class Game {
       const data = this.saveData();
       data.speed = speed;
       Game.prepareSaves();
-      await saves.write(map, data);
+      await saves.write(map, data, { fresh: true }); // (saveData is already a copy of its own)
       if (this.map === map && this.saveEpoch === epoch && this.saveRequest === request) {
         this.saveStatus = { state: 'saved', savedAt: Date.now(), day: data.day };
         this.emit('save', this.saveStatus);

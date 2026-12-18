@@ -172,6 +172,7 @@ export class Flora {
     this.chunkSize = chunkSize; this.incremental = incremental;
     this.changes = new FloraChanges(chunkSize);
     this.editRegions = new Set();
+    this.wetTufts = new Map();
     this.wind = { value: 0 };
     Object.assign(this, createPlantMaterials(this.wind));
     this.impostors = impostors ? new TreeImpostors(this.wind, impostors) : null;
@@ -180,6 +181,7 @@ export class Flora {
     this.geos = new Map();
     this.view = [0, true, true, 0];
     this.far = true; // (far models with the valley in view, see setZoom; false reverts to the distant ones, for comparing)
+    this.grassBelow = 0.5; // hide individual blades below this zoom, keeping the coloured ground
     this.farBelow = 0.5; // (on Fast, the zoom under which the far models show: see setFarBelow)
   }
 
@@ -289,7 +291,7 @@ export class Flora {
     // how small they are. Eye level passes its own fixed zoom: always the close models.)
     const far = this.far;
     const v = this.light
-      ? [far && zoom < this.farBelow ? 3 : zoom < 1.4 ? 1 : zoom < 2.2 ? 2 : 0, zoom > 0.5, false, zoom < 1.8 ? 1 : 0]
+      ? [far && zoom < this.farBelow ? 3 : zoom < 1.4 ? 1 : zoom < 2.2 ? 2 : 0, zoom > this.grassBelow, false, zoom < 1.8 ? 1 : 0]
       : [far && zoom < 0.36 ? 3 : zoom < 0.5 ? 1 : zoom < 1.35 ? 2 : 0, zoom > 0.34, zoom > 0.7, zoom < 1.1 ? 1 : 0];
     if (!force && this.view && v.every((x, k) => x === this.view[k])) return;
     this.view = v;
@@ -298,8 +300,9 @@ export class Flora {
 
   // The zoom under which Fast shows the far models: a phone draws one pixel a point, so its crowns
   // are as few pixels across at its opening zoom as a 1.5x laptop's are at 0.5.
-  setFarBelow(zoom) {
-    if (zoom === this.farBelow) return;
+  setFarBelow(zoom, grassBelow = 0.5) {
+    if (zoom === this.farBelow && grassBelow === this.grassBelow) return;
+    this.grassBelow = grassBelow;
     this.farBelow = zoom;
     this.setZoom(this.zoom ?? 1, true);
   }
@@ -326,6 +329,18 @@ export class Flora {
 
   // a tree climbers can use, remembered with the tile's plants
   site(i, s) { this.treeSites.set(i, s); if (this.rec) this.rec.site = s; }
+
+  // Reuse the existing region queue on a detail switch. Replaying one of
+  // these tiles unchanged would bring back its separate flower dots.
+  setWetStems(on) {
+    if (!!this.wetStems === on) return false;
+    this.wetStems = on;
+    for (const [tile, region] of this.wetTufts) {
+      this.stale[tile] = 1;
+      (this.waitingRegions ||= new Set()).add(region);
+    }
+    return this.wetTufts.size > 0;
+  }
 
   // returns true when the plants need rebuilding to match
   setLight(on) {
@@ -448,7 +463,7 @@ export class Flora {
     for (const k of this.editRegions) if (!this.waitingRegions?.has(k)) this.editRegions.delete(k);
     this.lastRebuild = { full: !dirty, tiles: 0, worked: 0, regions: dirty?.size ?? null };
     if (dirty && !dirty.size) return false;
-    if (!dirty) this.treeSites.clear();
+    if (!dirty) { this.treeSites.clear(); this.wetTufts.clear(); }
     for (const p of this.pools.values()) p.begin(dirty);
     const dots = this.pool('dot', () => G.blob(0xffffff), this.small, { shadow: false });
     const x0 = -BORDER, y0 = -BORDER, x1 = w.w + BORDER, y1 = w.h + BORDER;
@@ -480,7 +495,10 @@ export class Flora {
       }
       this.lastRebuild.worked++; stale[tk] = 0;
       const rec = this.rec = this.incremental ? (cache[tk] ||= { n: 0, pools: [], vals: [], site: null }) : null;
-      if (rec) { rec.n = 0; rec.site = null; }
+      if (rec) {
+        rec.n = 0; rec.site = null;
+        if (rec.wet) { this.wetTufts.delete(tk); rec.wet = false; }
+      }
       const v = (inside ? w.variant[i] : (x * 7 + y * 13)) & 1;
       let tid = inside ? w.tree[i] : B.tree[bi];
       let sid = inside ? w.shrub[i] : B.shrub[bi];
@@ -539,7 +557,12 @@ export class Flora {
         // (flower forms whose leaves and stems are drawn alike share one leaf model and its pools, so a
         // daisy beside a buttercup costs no extra draw calls: botanical.js wildflowerParts)
         const leafForm = form && STAR_LEAVES.has(form) ? 'star' : form;
-        const tseed = 100 + v * 17 + (leafForm || drawType).length;
+        // Spend the two tuft variants on plain and flowering plants. Both
+        // use the grass material, so wind and distance fade share one origin.
+        const wet = type === 'cattail' && this.wetStems;
+        if (type === 'cattail' && rec) { rec.wet = true; this.wetTufts.set(tk, this.activeChunk); }
+        const variant = wet ? 0 : v;
+        const tseed = 100 + variant * 17 + (leafForm || drawType).length;
         const bloomT = titan && phase === 'bloom' ? 'titanbloom' : type; // (in its rare flowering, the corpse flower is a spathe instead of a leaf)
         let botanical;
         if (form) {
@@ -556,7 +579,11 @@ export class Flora {
         const pool = titan ? this.pool(`tuft:${bloomT}:${v}`, () => G.tuft(bloomT, tseed), this.shrubs, { kind: 'shrub' }, () => G.tuft(bloomT, tseed, true))
           : flowerLeaves ? this.pool(`tuft:flower:${leafForm}:${v}`, () => botanical.foliage, mat, { shadow: false, kind: 'grass' }, () => botanical.lo.foliage)
           : form ? this.pool(`tuft:flower:${type}:${leafForm}:${v}`, () => G.merge([G.tuft(drawType,tseed),botanical.foliage]), mat, { shadow: false, kind: 'grass' }, () => G.merge([G.tuft(drawType,tseed,true),botanical.lo.foliage]))
-          : this.pool(`tuft:${drawType}:${v}`, () => G.tuft(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => G.tuft(drawType, tseed, true));
+          : this.pool(`tuft:${drawType}:${variant}`, () => G.tuft(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => G.tuft(drawType, tseed, true));
+        const spike = wet && phase !== 'spring' && !stub
+          ? this.pool(`tuft:wet:${p.look.flowerHead || 'spike'}:${p.look.head}:${p.look.leaf}`,
+            () => G.tuft(drawType, tseed + 17, false, p.look), mat, { shadow: false, kind: 'grass' },
+            () => G.tuft(drawType, tseed + 17, true, p.look)) : null;
         const blossoms = form && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
         const seedHeads = flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
         const grassHeads = tall && g > 0.55 ? this.pool(`grasshead:${drawType}:${v}`, () => Botanical.grassHeads(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => Botanical.grassHeads(drawType, tseed, true)) : null;
@@ -582,7 +609,7 @@ export class Flora {
           if (bankTile && !aquaticT && !grassyWet(type) && underWater(w, px, pz)) continue; // (dry-land groundcover doesn't grow in the creek)
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
           const turn = hash2(x, y, 80 + k) * 6.28;
-          pool.add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
+          (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
           if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary([dim, dim, dim], x, y, k, 0.035));
           if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
@@ -603,7 +630,7 @@ export class Flora {
             if (plume) dots.add(px, py + 0.2 * sc, pz, 1.1, 2.2, 1.1, 0, c);
             else dots.add(px, py + 0.16 * sc, pz, 1.2, 1.2, 1.2, 0, c);
           }
-          if (type === 'cattail' && phase !== 'spring' && k % 2 === 0) dots.add(px, py + 0.5 * sc, pz, 0.9, 2.8, 0.9, 0, rgb(p.look.head));
+          if (!wet && type === 'cattail' && phase !== 'spring' && k % 2 === 0) dots.add(px, py + 0.5 * sc, pz, 0.9, 2.8, 0.9, 0, rgb(p.look.head));
         }
       }
 

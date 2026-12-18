@@ -10,8 +10,8 @@
 // every stand on the farm); then the player's own strokes, the mix in hand and the ground to plant
 // glowing (ui.state.guide, drawn by render3d/guide.js), with a count toward done: trees along a
 // stretch of the creek, then a meadow patch beside them. After 20 s without a stroke a finger shows
-// the drag. Each can be skipped with its ×. A few seconds after the last, the time-lapse
-// plays on its own (ui/timelapse.js). Both buttons run Demolish
+// the drag. Each can be skipped with its ×. A few seconds after the last, the player can choose
+// to watch a time-lapse (ui/timelapse.js). Both buttons run Demolish
 // through the same path as a stroke (cost, undo, goals, tool_used). Nothing here is scripted
 // wildlife: the deer come because the fence is gone, through the rules every arrival follows.
 //
@@ -22,6 +22,7 @@
 // farm_opened { how: 'fence'|'culvert', seconds, prompted } goes once per farm and kind, for a hand
 // Demolish of the boundary fence or the culvert too (onTool).
 
+import { creekQuestion, observeCoho } from './creek-question.js';
 import { F, money } from '../config.js';
 import { STEPS, stepPlan } from './opening-plan.js';
 import { AUTO_AFTER_MS } from './timelapse.js';
@@ -79,8 +80,9 @@ export class Opening {
     this.ui = ui; this.game = ui.game;
     this.t0 = performance.now(); // (farm_opened's seconds: since this farm was started or loaded)
     this.game.on('tool', stroke => { this.onTool(stroke); this.onStepTool(stroke); });
+    this.game.on('day', () => { if (this.creek) observeCoho(this.game, this.creek); });
     // (a farm loaded in the middle of its opening carries on: the stage is saved with it)
-    this.game.on('reset', () => { this.t0 = performance.now(); this.prompt?.remove(); this.prompt = null; this.followToast?.remove(); this.followToast = null; this.openedDay = null; this.opened = null; this.clearGuide(); this.culvertShown = false; this.pullAt = null; setTimeout(() => this.resume(), 1200); });
+    this.game.on('reset', () => { this.creek = null; this.t0 = performance.now(); this.prompt?.remove(); this.prompt = null; this.followToast?.remove(); this.followToast = null; this.openedDay = null; this.opened = null; this.clearGuide(); this.culvertShown = false; this.pullAt = null; setTimeout(() => this.resume(), 1200); });
   }
 
   get stage() { return this.game.flags.opening?.stage; }
@@ -91,6 +93,7 @@ export class Opening {
   start() {
     const g = this.game;
     this.t0 = performance.now();
+    this.creek = creekQuestion(g);
     this.def = openingSpecies(g);
     const x = this.def ? gateColumn(g, this.def) : -1;
     if (this.def && x >= 0) {
@@ -162,7 +165,8 @@ export class Opening {
     const t = g.catalog.definition.text || {};
     this.followToast?.remove();
     this.prompt = this.ui.toast({
-      text: `${this.opened && !g.flags.opening.followOffered ? 'They\'re in. ' : ''}Next, the road culvert: it keeps ${t.culvertBlocks || 'fish'} out of the creek.`,
+      text: this.creek ? 'Water gets through this culvert. Fish can’t. Could salmon reach the creek above the road without it?'
+        : `${this.opened && !g.flags.opening.followOffered ? 'They\'re in. ' : ''}Next, the road culvert: it keeps ${t.culvertBlocks || 'fish'} out of the creek.`,
       kind: 'tip', date: g.dateString(), life: 10 * 60e3, sticky: true,
       action: { label: `Pull it out (${money(costOf(g, [i]))})`, run: () => this.pullCulvert() },
       onClose: () => { this.skipped('culvert'); this.finish(); },

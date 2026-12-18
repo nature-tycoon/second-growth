@@ -245,7 +245,7 @@ function confirmKeep(ui, card) {
 
 function openReport(ui, id) {
   const m = ui.modal('Report this farm', `<div class="feedback"><p class="info-desc" style="margin-top:0">${tr('Is something in this farm rude or hurtful? Tell us and we\'ll take a look.')}</p>
-    <input type="text" maxlength="200" class="report-reason" placeholder="${tr('What\'s wrong (optional)')}" aria-label="${tr('What\'s wrong')}">
+    <input type="text" maxlength="200" class="report-reason ph-mask" placeholder="${tr('What\'s wrong (optional)')}" aria-label="${tr('What\'s wrong')}">
     <div class="small share-status" role="status"></div></div>`, { narrow: true,
     foot: `<button class="btn secondary" data-a="cancel">${tr('Cancel')}</button><button class="btn" data-a="send">${tr('Report')}</button>` });
   const status = m.querySelector('.share-status');

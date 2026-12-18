@@ -5,6 +5,8 @@ description: Reshape or add detail to an animal's 3D model so it looks as much l
 
 # Animal model: fit it to the real animal, one step at a time
 
+**Codex runs this skill, not Claude Code** (Cole, 2026-12-14; AGENTS.md). Claude Code never changes or commits an animal's shape, face, coat or builder code: tell Cole the work is for Codex and stop.
+
 Built from the cougar (aesthetics batch s6, 2026-11-26; record `docs/ideas/2026-11-26-aesthetics/s6.md`).
 Two attempts there failed before this process worked: one shaped by eye ("super fake and weird"), one
 fitted to numbers off a head-low photo ("so much worse": drooping neck, tiny face). Read 0018's rules

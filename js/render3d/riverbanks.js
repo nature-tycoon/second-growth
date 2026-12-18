@@ -94,6 +94,7 @@ export function cellDetails(world, border, x, z, waterAt, terrainAt, month, out)
   }
 }
 
+const cellKey = (x, z) => (z + 1024) * 4096 + x + 1024;
 // (a float's bits, for the per-cell fingerprints: Riverbanks.refresh)
 const F64 = new Float64Array(1), U32 = new Uint32Array(F64.buffer);
 
@@ -123,11 +124,12 @@ export class Riverbanks {
     this.waterAt = waterAt; this.terrainAt = terrainAt; this.underwater = underwater;
     this.redo = redo || (() => true); this.key = null; this.refresh(); this.redo = null;
   }
+  stonesAt(x, z) { return this.memo?.get(cellKey(x, z))?.d.stones; }
   // Each cell's details, kept from the last scatter where neither its water nor what it reads changed.
   scatter(month) {
     const out = { stones: [], grasses: [], wood: [] }, memo = new Map(), was = this.memo;
     if (!this.underwater) for (let c = 0; c < this.cells.length; c++) {
-      const [x, z] = this.cells[c], id = (z + 1024) * 4096 + x + 1024, h = this.cellH[c];
+      const [x, z] = this.cells[c], id = cellKey(x, z), h = this.cellH[c];
       let m = was?.get(id);
       if (!m || m.h !== h || this.redo?.(x, z)) {
         m = { h, d: { stones: [], grasses: [], wood: [] } };
@@ -148,27 +150,41 @@ export class Riverbanks {
     // (checked on every ground repaint, so it allocates nothing per tile)
     // Each cell's own fingerprint takes the same values unrounded (cellH): a cell is scattered again only
     // where what it reads changed (scatter), so it's what scattering every cell would give.
-    let key = 2166136261 ^ month, h = 0;
-    const mix = n => { key = Math.imul(key ^ n, 16777619) >>> 0; h = Math.imul(h ^ n, 16777619) >>> 0; };
-    const mixH = n => { h = Math.imul(h ^ n, 16777619) >>> 0; };
-    const mixR = (v, k) => { key = Math.imul(key ^ Math.round(v * 16), 16777619) >>> 0; F64[0] = v; mixH(U32[0]); mixH(U32[1]); };
+    // (FNV-style: key over every cell, h per cell. `mix` puts n into both, `mixR` a float: its value to
+    // a sixteenth into key, its exact bits into h. Written out in place rather than as closures over
+    // key and h: this runs on every bank cell's nine neighbours at every repaint, and the same steps in
+    // the same order give the same keys: checked against the closures on every map, 2026-12-15)
+    const P = 16777619;
+    let key = 2166136261 ^ month, h = 0, n = 0;
     const cells = this.cells || [];
     if (!this.cellH || this.cellH.length < cells.length) this.cellH = new Uint32Array(cells.length + 256);
-    const H = this.cellH, world = this.world, border = this.border;
+    const H = this.cellH, world = this.world, border = this.border, terrainAt = this.terrainAt;
     for (let c = 0; c < cells.length; c++) {
-      const [x, z] = cells[c];
+      const cell = cells[c], x = cell[0], z = cell[1];
       h = 2166136261 ^ month;
       const inside = world.inb(x, z), i = inside ? world.idx(x, z) : border.bi(x, z);
       const source = inside ? world : border;
       if (i < 0) { H[c] = 0; continue; }
-      mix(this.terrainAt(x, z)); mix(inside ? world.feature[i] : 0); mix(inside ? world.struct[i] : -1);
-      mix(source.ground[i]); if (inside) mixR(world.groundG[i]); else mix(16);
+      n = terrainAt(x, z); key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
+      n = inside ? world.feature[i] : 0; key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
+      n = inside ? world.struct[i] : -1; key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
+      n = source.ground[i]; key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
+      if (inside) {
+        const v = world.groundG[i];
+        key = Math.imul(key ^ Math.round(v * 16), P) >>> 0;
+        F64[0] = v; h = Math.imul(h ^ U32[0], P) >>> 0; h = Math.imul(h ^ U32[1], P) >>> 0;
+      } else { key = Math.imul(key ^ 16, P) >>> 0; h = Math.imul(h ^ 16, P) >>> 0; }
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx, zz = z + dz, within = world.inb(xx, zz);
         const j = within ? world.idx(xx, zz) : border.bi(xx, zz), s = within ? world : border;
         if (j >= 0) {
-          mix(s.tree[j]); mixR(s.treeG[j]); mix(this.terrainAt(xx, zz));
-          mix(within ? world.feature[j] : 0); mix(within ? world.struct[j] : -1);
+          n = s.tree[j]; key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
+          const v = s.treeG[j];
+          key = Math.imul(key ^ Math.round(v * 16), P) >>> 0;
+          F64[0] = v; h = Math.imul(h ^ U32[0], P) >>> 0; h = Math.imul(h ^ U32[1], P) >>> 0;
+          n = terrainAt(xx, zz); key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
+          n = within ? world.feature[j] : 0; key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
+          n = within ? world.struct[j] : -1; key = Math.imul(key ^ n, P) >>> 0; h = Math.imul(h ^ n, P) >>> 0;
         }
       }
       H[c] = h;

@@ -491,6 +491,8 @@ export default {
   windSeeds: ['meranti', 'keruing', 'mikania', 'chromolaena', 'alang'],
   berrySeeds: ['fig', 'macaranga', 'terap', 'melastoma', 'clidemia', 'oilpalm', 'ixora', 'rattan', 'nibung', 'durian', 'rambutan', 'cempedak'],
   floodSeeds: ['nibung', 'pandan', 'purun', 'jelutong', 'macaranga', 'kelakai'],
+  // the soil's seed bank in a big storm gap or where elephants push trees over (plants.js gapSeed, backlog s9)
+  gapSeeds: ['macaranga', 'macaranga', 'melastoma', 'banana'],
   burnSeeds: ['alang', 'alang', 'resam', 'mikania', 'chromolaena', 'macaranga', 'acacia'],
 
   text: {

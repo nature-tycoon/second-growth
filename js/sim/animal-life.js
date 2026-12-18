@@ -3,7 +3,7 @@
 // neighbours greet or spar. All of it draws simRandom() (the wildlife stream), never game.rng, and the catch roll still
 // happens once, on contact. Shared carcass meals also satisfy hunger, using the same food-stress rules.
 
-import { clamp, isWater, DAYS_PER_YEAR, lifeAge, F } from '../config.js';
+import { clamp, isWater, DAYS_PER_YEAR, lifeAge, F, T } from '../config.js';
 import { preyFor, isMale, isMaleVariant } from '../data/animals.js';
 import { hardAntlers } from '../data/antler-year.js';
 import { facePoint, animalRadius } from './animal-positioning.js';
@@ -76,6 +76,7 @@ function pounceFor(wl, def, S, b) {
 
 export function canHuntPrey(wl, a, def, prey) {
   if (a.state === 'dormant' || prey.state === 'dormant' || prey.leaving || (def.move !== 'fly' || huntStyle(def).grounded) && (prey.flying || prey.alt > 0.2)) return false;
+  if (tooBigToKill(def, wl.game.catalog.animals[prey.sp], prey)) return false;
   if (!huntStyle(def).grounded) return true;
   const w = wl.game.world, x = Math.floor(prey.x), y = Math.floor(prey.y);
   if (!w.inb(x, y) || a.flying || a.alt > 0.2) return false;
@@ -84,6 +85,14 @@ export function canHuntPrey(wl, a, def, prey) {
     if (w.inb(x + dx, y + dy) && canLand(w, w.idx(x + dx, y + dy), def)) return true;
   return false;
 }
+
+// A bird of prey kills only the young of prey more than BIG_KILL times its own weight (both by
+// adult `kg`): a crested serpent eagle (1.5 kg) takes small snakes and young lizards, never a grown
+// reticulated python or water monitor. Before 2026-12-12 serpent eagles killed 8-15 adult pythons
+// and 13-27 adult monitors in 15 years on Sumatra, so pythons, which breed only in pairs, rarely held
+// on. Prey without a kg (most small prey) is never too big.
+const BIG_KILL = 3;
+const tooBigToKill = (def, preyDef, prey) => def.move === 'fly' && def.kg > 0 && preyDef?.kg > BIG_KILL * def.kg && !young(prey, preyDef);
 
 // Pack hunters bring their companions along on a hunt, and share the kill.
 const PACK = new Set(['lion', 'hyena', 'coyote', 'giantotter']);
@@ -102,10 +111,14 @@ function predatorsOf(wl, sp) {
   if (!wl.preds || wl.preds.eco !== eco || wl.preds.n !== wl.game.catalog.animals.length) {
     const sets = wl.game.catalog.animals.map(() => null);
     for (const d of wl.game.catalog.animals) for (const k of preyFor(d, wl.game) || []) if (wl.game.catalog.animal[k]) (sets[wl.game.catalog.animal[k].index] ||= new Set()).add(d.index);
-    wl.preds = { eco, n: wl.game.catalog.animals.length, sets };
+    // (and each as a flag per species, for watch's scan of every animal: a typed lookup, not a set's)
+    const masks = sets.map(set => { if (!set) return null; const m = new Uint8Array(sets.length); for (const k of set) m[k] = 1; return m; });
+    wl.preds = { eco, n: wl.game.catalog.animals.length, sets, masks };
   }
   return wl.preds.sets[sp];
 }
+// predatorsOf as flags by species index (null where nothing hunts it)
+function predatorMask(wl, sp) { predatorsOf(wl, sp); return wl.preds.masks[sp]; }
 
 // ---------------------------------------------------------------- hunting
 // Immediate danger and an ongoing meal take priority over starting another hunt.
@@ -486,6 +499,12 @@ export function missed(wl, prey, pred) {
 }
 
 // ---------------------------------------------------------------- fleeing
+// On or beside a creek tile.
+function byCreek(w, x, y) {
+  const cx = Math.floor(x), cy = Math.floor(y);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (w.inb(cx + dx, cy + dy) && w.terrain[w.idx(cx + dx, cy + dy)] === T.CREEK) return true;
+  return false;
+}
 export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   const def = wl.game.catalog.animals[a.sp], w = wl.game.world;
   if (a.leaving) return;
@@ -512,7 +531,10 @@ export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
     // Take off immediately, then prefer a safe landing farther from the threat.
     // If enclosed by unsuitable landing terrain, remain airborne and try again later.
     let best = null, score = -Infinity;
-    const creekFlyer = trait(def, 'fastWater');
+    // (a creek bird keeps to the water only on its creek: one caught elsewhere, say just arrived on the
+    // river bank, flees as any bird. Held to the water there, with a hunter resting in view it ducked
+    // every 0.2 s and never moved: a dipper 160 days on one tile, PR 161's CI run)
+    const creekFlyer = trait(def, 'fastWater') && byCreek(w, a.x, a.y);
     for (let k = 0; k < 12; k++) {
       const ang = Math.atan2(fy, fx) + (simRandom() - 0.5) * 1.4, r = range + simRandom() * range;
       const x = clamp(a.x + Math.cos(ang) * r, 0.5, w.w - 0.5), y = clamp(a.y + Math.sin(ang) * r, 0.5, w.h - 0.5);
@@ -726,14 +748,18 @@ const hiddenBy = (wl, o) => o.hunt ? o.hunt.hide || 0 : o.state === 'idle' ? hun
 // aquatic prey use the same diet rules, then escape with their own movement policy.
 export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
   if (a.leaving || a.fromFire || a.state === 'dormant' || a.state === 'flee' && !a.play) return false;
-  const preds = predatorsOf(wl, a.sp);
+  const preds = predatorMask(wl, a.sp);
   if (!preds) return false;
   let p = null, best = Infinity, bd = 0;
   // (the cheap tests first, distance before the cover and footing checks: every animal runs this
   // against every hunter several times a day)
   for (const o of candidates) {
-    if (!preds.has(o.sp) || o.leaving || o.state === 'feed') continue;
-    const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2, hide = hiddenBy(wl, o);
+    if (preds[o.sp] !== 1 || o.leaving || o.state === 'feed') continue;
+    const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
+    // (hide is never below 0 or above 0.7, so one 8.4 tiles off or more is out of sight whatever its
+    // cover: skipped before working the cover out. The same answer, for most of the map's hunters)
+    if (d2 >= 70.6) continue;
+    const hide = hiddenBy(wl, o);
     // (a stalker in cover, or frozen, is only seen closer: decision 0026; a hunter out in the open
     // is seen from further, up to 8.4 tiles rather than 6: decision 0037)
     if (d2 >= 70.6 * (1 - hide) ** 2) continue;

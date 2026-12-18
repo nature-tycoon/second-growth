@@ -24,23 +24,65 @@ async function open(label, { width = 960, height = 600, autosave = false, block 
   const b = await openBrowser({ label, width, height });
   await b.send('Page.enable');
   await b.send('Network.enable');
-  await b.send('Network.setBlockedURLs', { urls: ['*posthog.com*', ...(block ? [block] : [])] });
+  await b.send('Network.setBlockedURLs', { urls: ['*posthog.com*', '*t.secondgrowth.earth*', ...(block ? [block] : [])] });
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: settings(autosave) });
   return b;
 }
 const key = (b, k, code) => b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: 27 }).then(() => b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: 27 }));
 
+// Exercise normal eligibility without a URL override. Pin the two bytes either side of 50%.
+async function assign(b, byte) {
+  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    Object.defineProperty(navigator,'webdriver',{value:false});
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = a => a instanceof Uint8Array && a.length === 1 ? a.fill(${byte}) : random(a);
+    performance.setResourceTimingBufferSize(5000);
+  ` });
+}
+
+async function milestones(b, group) {
+  for (const minutes of [3, 10]) {
+    await b.evaluate(`secondGrowth.ui.session.active = ${minutes * 60 - 1}`);
+    await b.waitFor(`${ev('play_milestone')}.some(e=>e.minutes===${minutes} && e.intro_group==='${group}')`, 'active play milestone');
+  }
+}
+
+{
+  const b = await open('intro-direct');
+  try {
+    await assign(b, 128);
+    await b.navigate('/?ph');
+    await b.waitFor(booted, 'direct farm');
+    await b.waitFor(fencePrompt, 'direct fence prompt');
+    assert.deepEqual(await b.evaluate(ev('intro_assigned')), [{ experiment: 'intro_v1', group: 'direct', map: 'pnw' }]);
+    assert.ok(await b.evaluate(`events.findIndex(e=>e.event==='intro_assigned') < events.findIndex(e=>e.event==='game_start')`));
+    assert.ok(await b.evaluate(`!document.querySelector('#intro') && secondGrowth.game.speed > 0`));
+    assert.deepEqual(await b.evaluate(`performance.getEntriesByType('resource').filter(e=>e.name.includes('/assets/intro/')).map(e=>e.name)`), []);
+    await milestones(b, 'direct');
+    await b.navigate('/?ph');
+    await b.waitFor(booted, 'direct reload without autosave');
+    assert.deepEqual(await b.evaluate(ev('intro_assigned')), []);
+    assert.equal((await b.evaluate(ev('intro_not_offered')))[0]?.reason, 'seen');
+    b.assertHealthy();
+  } finally { await b.close(); }
+}
+
 // 1. A first visit: the film plays, the farm waits paused under it, then the farm at the film's camera
 {
   const b = await open('intro-first', { autosave: true });
   try {
-    await b.navigate('/?ph&intro=1');
+    await assign(b, 127);
+    await b.navigate('/?ph');
     await b.waitFor(`!!document.querySelector('#intro.playing')`, 'the film starts playing', 60000);
     const started = await b.evaluate(ev('intro_started'));
     assert.equal(started.length, 1, 'intro_started once'); assert.equal(started[0].first, true);
     assert.deepEqual([started[0].size, started[0].played], [720, 720], 'a 960×600 window gets the 720p');
     assert.equal(await b.evaluate(`localStorage.getItem('second-growth-intro-seen')`), '1', 'the film is marked seen on this device');
     await b.waitFor(booted, 'the game loads under the film');
+    assert.deepEqual(await b.evaluate(ev('intro_assigned')), [{ experiment: 'intro_v1', group: 'film', map: 'pnw' }]);
+    assert.ok(await b.evaluate(`events.findIndex(e=>e.event==='intro_assigned') < events.findIndex(e=>e.event==='intro_started')`));
+    await pause(1200);
+    assert.equal(await b.evaluate('secondGrowth.ui.session.active'), 0, 'film time is not play');
     const under = await b.evaluate(`(()=>{const {game:g}=window.secondGrowth; return {speed:g.speed, stage:g.flags.opening?.stage??null, film:!!document.querySelector('#intro.playing'), toasts:[...document.querySelectorAll('#toasts .toast-act')].length};})()`);
     assert.equal(under.film, true, 'the film is still up once the game has loaded (the game waits for it)');
     assert.equal(under.speed, 0, 'the farm is paused under the film');
@@ -60,6 +102,7 @@ const key = (b, k, code) => b.send('Input.dispatchKeyEvent', { type: 'keyDown', 
     await b.waitFor(fencePrompt, 'then the fence prompt', 30000);
     assert.ok(await b.evaluate('window.secondGrowth.game.speed > 0'), 'the farm is running');
     assert.equal(await b.evaluate(`window.secondGrowth.game.flags.opening?.stage`), 'fence', 'the opening runs as usual');
+    await milestones(b, 'film');
     await b.evaluate('window.secondGrowth.game.save()');
     await pause(500);
     b.assertHealthy();
@@ -68,6 +111,7 @@ const key = (b, k, code) => b.send('Input.dispatchKeyEvent', { type: 'keyDown', 
     await b.navigate('/?ph&intro=1');
     await b.waitFor(`${booted} && !!document.querySelector('.start-menu')`, 'second visit: the start menu', 120000);
     assert.equal(await b.evaluate(`!!document.getElementById('intro')`), false, 'a second visit does not play the film');
+    assert.deepEqual(await b.evaluate(ev('intro_assigned')), [], 'returning saves are excluded');
     const menu = await b.evaluate(`[...document.querySelectorAll('.start-menu button')].map(x=>x.dataset.a)`);
     assert.deepEqual(menu, ['resume', 'new', 'intro', 'settings'], 'the start menu: Continue, New farm, Watch intro, Settings');
     await b.evaluate(`document.querySelector('.start-menu [data-a=intro]').click()`);
@@ -89,12 +133,18 @@ const key = (b, k, code) => b.send('Input.dispatchKeyEvent', { type: 'keyDown', 
   } finally { await b.close(); }
 }
 
+if (process.argv.includes('--assignment-only')) {
+  console.log('PASS both intro assignments, timing, milestones, no direct downloads, reload, saved farm and menu replay');
+  process.exit(0);
+}
+
 // 3. Skip with a tap: lands in the farm (the line, then the fence prompt); then the menu's Watch intro
 {
   const b = await open('intro-skip');
   try {
     await b.navigate('/?ph&intro=1');
     await b.waitFor(`!!document.querySelector('#intro.playing')`, 'the film starts playing', 60000);
+    assert.deepEqual(await b.evaluate(ev('intro_assigned')), [], 'forced previews are excluded');
     await pause(800);
     // (a stray tap only pulses Skip: a skip must be meant)
     await b.evaluate(`document.getElementById('intro').click()`);

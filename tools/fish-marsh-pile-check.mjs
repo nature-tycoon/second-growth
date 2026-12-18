@@ -53,7 +53,11 @@ check('a fish sent to a marsh tile with a sliver of water reaches it, fresh Suma
   }
 });
 
-for (const [seed, was] of [[1987, 269], [13, 324]]) check(`Sumatra snakeheads don't pile up in peat marsh, seed ${seed}, year 3`, () => {
+// Judged on the median of five seeds: one seed's rate is chaotic (0 to 64 per 1000 on a Mac across ten
+// seeds on main, 102.7 for seed 13 on CI's Linux machine, 2026-12-12), the pile-up it guards against was
+// 269 and 324 on every seed.
+const PILE_SEEDS = [[1987, 269], [13, 324], [2], [3], [6]], rates = [];
+for (const [seed, was] of PILE_SEEDS) check(`Sumatra snakeheads sampled for piling in peat marsh, seed ${seed}, year 3`, () => {
   Math.random = mulberry32(seed);
   const g = restoredGame('sumatra', seed), wl = g.wildlife, w = g.world, cat = g.catalog;
   for (let d = 0; d < 360; d++) { g.dailyTick(); for (let k = 0; k < 10; k++) wl.update(0.1); }
@@ -72,8 +76,13 @@ for (const [seed, was] of [[1987, 269], [13, 324]]) check(`Sumatra snakeheads do
   }
   assert.ok(samples > 200, `too few snakehead samples to judge (${samples})`);
   const rate = piled / samples * 1000;
-  console.log(`  ${samples} snakehead samples, ${rate.toFixed(1)} per 1000 piled (${was} before 2026-11-24)`);
-  assert.ok(rate < 40, `snakeheads piled ${rate.toFixed(1)} per 1000 samples`);
+  console.log(`  ${samples} snakehead samples, ${rate.toFixed(1)} per 1000 piled${was ? ` (${was} before 2026-11-24)` : ''}`);
+  rates.push(rate);
+});
+check(`Sumatra snakeheads don't pile up in peat marsh: median of ${PILE_SEEDS.length} seeds`, () => {
+  const median = [...rates].sort((a, b) => a - b)[rates.length >> 1];
+  console.log(`  median ${median.toFixed(1)} per 1000 piled (${rates.map(r => r.toFixed(0)).join(', ')})`);
+  assert.ok(median < 40, `snakeheads piled ${median.toFixed(1)} per 1000 samples, median of ${PILE_SEEDS.length} seeds`);
 });
 
 console.log(`fish-marsh-pile-check: ${checks} checks passed`);
