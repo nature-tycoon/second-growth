@@ -19,8 +19,8 @@ try {
     document.querySelector("canvas").toDataURL()`)
   const packet='tools/release-output/wildlife/pnw/bear/'
   if(existsSync(packet+'bear-close-side-original.jpg')){
-    if(existsSync(root+'pre-fit/Face.png')) {
-      await capture('FaceFit', `(async()=>{
+    if(existsSync(root+'pre-full/Face.png')) {
+      await capture('Fullness', `(async()=>{
         const canvas=document.createElement('canvas')
         canvas.width=1200;canvas.height=800
         const ctx=canvas.getContext('2d')
@@ -31,7 +31,7 @@ try {
           ctx.fillStyle='#fff';ctx.fillText(label,400*i+16,26)
           for(const [j,view] of ['Face','Portrait'].entries()){
             const img=new Image()
-            img.src=i===0?'../wildlife/pnw/bear/'+(j?'quarter':'front')+'.png':(i===1?'pre-fit/':'')+view+'.png'
+            img.src=i===0?'../wildlife/pnw/bear/'+(j?'quarter':'front')+'.png':(i===1?'pre-full/':'')+view+'.png'
             await img.decode()
             const crop=i===0?(j?[948,44,400,380]:[570,37,400,380]):
               [j?195:164, -5,472,448.4]

@@ -35,4 +35,4 @@ matched performance profiles before integration. Do not ship the preview hook.
 The face bake requires the original 1536 × 1024 front.png in
 tools/release-output/wildlife/pnw/bear/. The portrait supplies pigment on
 forward surfaces. The crease on the side follows the sculpt. The wider
-review board uses the cached quarter.png and pre-fit captures when present.
+review board uses the cached quarter.png and pre-full captures when present.

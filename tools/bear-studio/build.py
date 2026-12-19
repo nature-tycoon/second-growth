@@ -60,10 +60,12 @@ def field(x,y,z):
             foot = join(foot,bulb(px+24-1.4*n*n,282,pz+n*8,10,8,5),2)
         body = join(body,foot,8)
     # The cheek continues beneath the tapering bridge and lower lip.
-    head = loft(x,y,z,[
-        (350,73,77,0,4),(366,47,109,0,35),(392,38,116,0,45),
-        (407,42,116,0,43),(418,51,115,0,36),(425,62,115,0,25),
-        (431,74,115,0,18),(438,81,116,0,16),(448,88,111,0,14),
+    # Carry cheek volume below the sockets, fading into the whisker pads.
+    fullness = smooth((y-63)/45)*smooth((x-358)/40)*smooth((453-x)/29)
+    head = loft(x,y,z/(1+.135*fullness),[
+        (350,73,77,0,4),(366,47,109,0,35),(392,38,119,0,46),
+        (407,42,120,0,44),(418,51,119,0,36),(425,62,118,0,25),
+        (431,74,117,0,20),(438,81,117,0,18),(448,88,112,0,15),
         (453,92,106,0,10),(456,96,101,0,3)])
     ear = bulb(370+.12*(y-40),40,34-.20*(y-40),16,21,16)
     ear = -join(-ear,bulb(383,39,39,11,16,13),5)
@@ -71,9 +73,9 @@ def field(x,y,z):
     # Blend the lids into the cheeks, leaving the bridge between the eyes.
     head = -join(-head,bulb(431,74,16.5,4.6,5.5,7),3.8)
     head = join(head,bulb(426,74,16.5,3.1,3.4,5.1),2.8)
-    head = join(head,bulb(444,103,8,10,8.7,9.4),3.6)
-    head = join(head,bulb(445,112,0,6.5,5,11),2.8)
-    head += .75*smooth(1-abs(y-mouth(x,z))/2.6)*smooth((x-427)/11)
+    head = join(head,bulb(443,102,8.7,11.3,10,11.4),5)
+    head = join(head,bulb(444,112,0,7.6,5.6,13),3.8)
+    head += .5*smooth((20-z)/4)*smooth(1-abs(y-mouth(x,z))/2.6)*smooth((x-427)/11)
     head = join(head,bulb(451.8,98,0,6.8,8,8.8),1.3)
     head = -join(-head,bulb(457.5,99.5,3.5,2.6,2.2,2),1.1)
     return np.maximum(join(body,head,12),y-289)
@@ -126,21 +128,23 @@ def coat(points):
     # Keep the portrait on the forward surface. Continue the tan coat
     # along the sides where projecting the front would stretch the nostrils.
     muzzle = smooth((x-422)/17)*smooth((y-77)/16)*smooth((118-y)/10)
-    blend([171,129,95],muzzle)
+    # Keep the coat marking inside the broader pads as they turn into cheek.
+    tan = smooth((x-427-5*smooth((97-y)/12))/9)
+    blend([171,129,95],muzzle*tan)
     # Carry the lip crease around the turning cheek instead of stretching
     # the frontal mouth into disconnected patches along the side.
     side = smooth((z-9)/5)*smooth((y-92)/10)
-    blend([181,139,104],side*smooth((x-428)/12)*smooth((115-y)/8))
+    blend([181,139,104],side*tan*smooth((115-y)/8))
     front = smooth((x-396)/22)*smooth((42-z)/10)*smooth((y-40)/15)
     front *= smooth((118-y)/4)
     # Suppress duplicate nose and eye marks on the back of the cheek.
     front *= smooth((x-408-26*smooth((y-78)/14))/12)
-    front *= 1-side
+    front *= 1-smooth((z-9)/5)*smooth((y-83)/11)
     keep = front>0
     pigment = portrait_colour(x[keep],y[keep],z[keep]).astype(float)
     rgb[keep] += (pigment-rgb[keep])*front[keep,None]
     crease = smooth(.94-abs(y-mouth(x,z)))*smooth((x-427)/9)
-    blend([70,47,37],crease*smooth((z-8)/5))
+    blend([70,47,37],crease*smooth((z-8)/5)*smooth((x-430)/10))
     for px,pz in [(85,54),(284,40)]:
         toe = np.round((z-pz)/8).clip(-2,2)
         tip = np.hypot((z-pz-toe*8)*1.6,y-284)
@@ -201,7 +205,7 @@ def export(master,limit,size,name):
     source = np.array(master.vertices)
     source[:,0] += 2*np.maximum(0,source[:,0]-390)
     vertices,faces = fast_simplification.simplify(source,
-        np.asarray(master.faces),target_count=limit-30,agg=8)
+        np.asarray(master.faces),target_count=limit-30,agg=7 if limit==2452 else 8)
     vertices[:,0] -= (2/3)*np.maximum(0,vertices[:,0]-390)
     reduced = trimesh.Trimesh(vertices,faces)
     assert reduced.is_volume and reduced.body_count==1
