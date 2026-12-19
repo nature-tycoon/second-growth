@@ -1,0 +1,138 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cougar · Sculpture study</title>
+<style>
+body{margin:0;background:#989495;font:14px system-ui;color:white}canvas{display:block;touch-action:none;cursor:grab}
+nav{position:fixed;bottom:3%;left:50%;transform:translateX(-50%);display:flex;padding:5px;background:#242321de;border-radius:24px}
+button{border:0;color:inherit;background:none;border-radius:22px;padding:9px 13px;cursor:pointer}
+button:hover,button.active{background:#fff2}
+aside{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;background:#242321de;border-radius:28px;padding:5px;white-space:nowrap}
+input{width:100px;accent-color:#efb673}
+@media(max-width:780px){button{padding:6px 7px;font-size:12px}input{width:65px}}
+</style>
+<nav></nav>
+<script type=module>
+const moduleURL = code => URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+const core = moduleURL(atob('CORE_DATA'))
+const T = await import(moduleURL(atob('THREE_DATA').replaceAll('./three.core.js',core)))
+const file = Uint8Array.from(atob('MODEL_DATA'),c=>c.charCodeAt(0)).buffer
+const scene = new T.Scene(), camera = new T.OrthographicCamera(-1,1,1,-1,.01,20)
+const renderer = new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
+document.body.append(renderer.domElement)
+RIG_SOURCE
+const {skin,rig,paint,whisker,clay,mixer,clips}=await loadCougar(T,file,scene)
+let current, active, frameId, previous, paused=false
+scene.add(rig)
+const sky=new T.HemisphereLight(0xfffafa,0xfff3e8,skin?2.08:2.65), key=new T.DirectionalLight(0xfff8ed,skin?1.8:1.12)
+key.position.set(3,6,2)
+scene.add(sky,key)
+if(skin){const rim=new T.DirectionalLight(0xffe3c1,1.28);rim.position.set(-2,3,-4);scene.add(rim)}
+let angle, elevation, size, center, last
+function draw(){
+  const aspect=innerWidth/innerHeight
+  const h=size*Math.max(1,(size < .6 ? 1 : 1.55)/aspect)/2
+  Object.assign(camera,{left:-aspect*h,right:aspect*h,top:h,bottom:-h})
+  camera.position.setFromSphericalCoords(4,Math.PI/2-elevation,angle).add(center)
+  if(skin && size<.6){
+    const target=rig.getObjectByName('Skull').getWorldPosition(new T.Vector3())
+    camera.position.add(target).sub(center)
+    camera.lookAt(target)
+  }else camera.lookAt(center)
+  camera.updateProjectionMatrix()
+  renderer.render(scene,camera)
+}
+function resize(){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+  renderer.setSize(innerWidth,innerHeight)
+}
+resize()
+onresize=()=>{resize();draw()}
+const views={Profile:[0,0],Quarter:[skin?52:23,.04],Front:[90,.04],Rear:[skin?-59:-42,.07],Face:[skin?90:46,0],Detail:[0,0]}
+function select(name){
+  const [degrees,tilt]=views[name]
+  angle=degrees*Math.PI/180
+  elevation=tilt
+  const close=name==='Face'||name==='Detail'
+  size=close?0.41:skin?1.45:1.10
+  center=close?new T.Vector3(.544,.675,0):new T.Vector3(0,skin?.49:.404,0)
+  for(const button of document.querySelectorAll('button')) button.classList.toggle('active',button.textContent===name)
+  draw()
+}
+for(const name of [...Object.keys(views),'Clay']){
+  const button=document.createElement('button')
+  button.textContent=name
+  button.onclick=()=>{
+    if(name!=='Clay')return select(name)
+    const plain=scene.children[0].material===paint
+    for(const obj of scene.children)if(obj.isMesh)obj.material=plain?clay:(obj.geometry.hasAttribute("uv")?paint:whisker)
+    sky.intensity=plain?1.15:skin?2.08:2.65
+    key.intensity=plain?2.8:skin?1.8:1.12
+    button.textContent=plain?'Coat':'Clay'
+    draw()
+  }
+  document.querySelector('nav').append(button)
+}
+const canvas=renderer.domElement
+canvas.onpointerdown=e=>{last=e;canvas.setPointerCapture(e.pointerId)}
+canvas.onlostpointercapture=()=>last=null
+canvas.onpointermove=e=>{
+  if(!last)return
+  const dx=e.clientX-last.clientX,dy=e.clientY-last.clientY
+  if(e.shiftKey){
+    center.addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrix,0),-dx*size/innerHeight)
+    center.y+=dy*size/innerHeight
+  }else{
+    angle-=dx*.008
+    elevation=Math.max(-1.52,Math.min(1.52,elevation+dy*.008))
+  }
+  last=e
+  draw()
+}
+canvas.onwheel=e=>{size=Math.max(.1,Math.min(4,size*Math.exp(e.deltaY*.001)));draw()}
+if(skin){
+  const panel=document.createElement('aside')
+  document.body.append(panel)
+  const slider=document.createElement('input')
+  slider.type='range';slider.min=0;slider.max=1000;slider.value=0
+  slider.ariaLabel='Cycle position'
+  const play=document.createElement('button')
+  function change(name,position=0,freeze=false){
+    cancelAnimationFrame(frameId)
+    mixer.stopAllAction()
+    current=clips.find(c=>c.name===name)
+    active=current?mixer.clipAction(current).play():null
+    paused=freeze||!current
+    previous=performance.now()
+    if(active)active.time=position*current.duration
+    for(const b of panel.querySelectorAll('button'))b.classList.toggle('active',b.textContent===name)
+    play.disabled=slider.disabled=!current
+    tick(previous)
+  }
+  function tick(now){
+    mixer.update(paused?0:Math.min(.08,(now-previous)/1000))
+    previous=now
+    slider.value=active?1000*active.time/current.duration:0
+    play.textContent=paused?'Play':'Pause'
+    draw()
+    if(!paused)frameId=requestAnimationFrame(tick)
+  }
+  for(const name of ['Stand',...clips.map(c=>c.name)]){
+    const b=document.createElement('button')
+    b.textContent=name;b.onclick=()=>change(name)
+    panel.append(b)
+  }
+  play.onclick=()=>{paused=!paused;cancelAnimationFrame(frameId);tick(performance.now())}
+  slider.oninput=()=>{paused=true;cancelAnimationFrame(frameId);active.time=slider.value/1000*current.duration;tick(performance.now())}
+  const speed=document.createElement('button')
+  speed.textContent='1×'
+  speed.title='Change playback speed'
+  speed.onclick=()=>{
+    mixer.timeScale=mixer.timeScale===1?.5:mixer.timeScale===.5?.25:1
+    speed.textContent=mixer.timeScale+'×'
+  }
+  panel.append(speed,play,slider)
+  window.poseCougar=(name,t)=>change(name,t,true)
+  select('Profile')
+  change('Walk')
+}else select('Quarter')
+window.showCougar=select
+</script>
