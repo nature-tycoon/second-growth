@@ -22,7 +22,7 @@ Vanilla JS, no build step, three.js vendored in `vendor/three`. Serve with `pyth
 
 Read the record for an area before changing it. Each record in [docs/decisions/](docs/decisions/) opens with `## Rules` (what an edit must keep, the gotchas, the functions to go through, the checks to run); `## History` below it is background, read only when you need the why.
 
-Search [the decision index](DECISIONS.md) by topic when needed. Always run `node tools/motion-sweep-check.mjs` before and after movement, facing or turning changes. For animal models follow 0069 and the animal-model checklist. Only Codex edits animal models (Cole, 2026-12-14): Claude Code never changes or commits an animal's shape, face, coat or builder code, even work left uncommitted in the checkout; leave it for Codex and tell Cole.
+Search [the decision index](DECISIONS.md) by topic when needed. Always run `node tools/motion-sweep-check.mjs` before and after movement, facing or turning changes. For animal models follow 0069 and [the wildlife workflow](docs/wildlife-workflow.md). Only Codex edits animal models (Cole, 2026-12-14): Claude Code never changes or commits an animal's shape, face, coat or builder code, even work left uncommitted in the checkout; leave it for Codex and tell Cole.
 
 Ask a trait, never a species name: behaviour and drawing ask `trait(def, name)` (`js/data/animal-kinds.js`: defaults by `sprite.kind`, a species overrides with a field of the same name), so a fix reaches every animal with the trait. A name check stays only where a species is truly unique, with a one-line comment saying why. `node tools/species-name-count.mjs` (headless suite) fails if name checks rise; `--update` after they fall.
 
@@ -95,12 +95,11 @@ Cole works on the same machine while agents test, and the 3D game is heavy. Befo
 
 ## Checklists
 
-Step-by-step checklists live in `.claude/skills/` (Claude Code runs them as `/balance`, `/perf`, `/ship`, `/testing`, `/ideas`, `/outside-ideas`; `/animal-model` is for Codex only; other agents can read them as plain files):
+Step-by-step checklists live in `.claude/skills/` (Claude Code runs them as `/balance`, `/perf`, `/ship`, `/testing`, `/ideas`, `/outside-ideas`):
 
 - [balance](.claude/skills/balance/SKILL.md): seeded before/after `balance-sim` for ecology changes. `balance-sim` is unseeded, so seed `Math.random` through `node --import` to compare.
 - [perf](.claude/skills/perf/SKILL.md): check the machine first (Low Power Mode, battery, load average), which profiler answers which question, and the per-part budget.
 - [ship](.claude/skills/ship/SKILL.md): checks, committing only your own hunks, the preview for Cole, and the push/merge steps.
 - [testing](.claude/skills/testing/SKILL.md): sharing Cole's Mac while testing, and the gotchas of browser and seeded checks.
 - [ideas](.claude/skills/ideas/SKILL.md): turn a list of Cole's rough game ideas into a chain of right-sized sessions on one batch branch, then collect their open questions (`docs/ideas/`). It was once committed only on a side branch and vanished on a branch switch: skills must live on main.
-- [animal-model](.claude/skills/animal-model/SKILL.md) (Codex only, see above): reshape an animal so it looks like the real one, use references and check each correction internally before one combined review; his taste rules from the cougar (as realistic as the budget allows, nothing stuck on, eyes under a brow, soft markings); `tools/animal-shots.mjs` for before/after pictures.
 - [outside-ideas](.claude/skills/outside-ideas/SKILL.md): vet other people's ideas and bug reports (playtesters, emails, the feedback form) against the code, the map region's real ecology and the budgets, then bring Cole a decision list; records in `docs/ideas/outside/`. Nothing is built until Cole decides.

@@ -1,4 +1,4 @@
-# Cougar study
+# Cougar studio
 
 This is an isolated sculpt. Nothing in the game imports it. The four supplied
 views disagree on pose. Use the long landscape view for the outline and the
@@ -135,8 +135,8 @@ earlier, shorten both their stance time and travel proportionally. After
 animate.py run check_walk.py with the same Python environment. If the
 previous export is saved under pre-walk/, it checks the change in rear reach
 and verifies the other five clips and geometry are unchanged.
-With the old viewer saved there too, run
-`nice -n 15 node tools/cougar-studio/walk-review.mjs` for matched frames.
+Keep a previous Walk.png in pre-walk/ for comparison, then run
+`nice -n 15 node tools/cougar-studio/walk-review.mjs` for matched frames. Without the still it renders only the current walk.
 
 ## Galloping tail
 

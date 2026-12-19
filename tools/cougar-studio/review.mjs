@@ -3,7 +3,7 @@ import { openBrowser } from '../browser-session.mjs'
 import { existsSync, writeFileSync } from 'node:fs'
 
 const root = 'tools/release-output/cougar-studio/'
-const browser = await openBrowser({width:800,height:500,label:'cougar-study'})
+const browser = await openBrowser({width:800,height:500,label:'cougar-studio'})
 async function capture(name, script) {
   const data = await browser.evaluate(script)
   writeFileSync(root+name+'.png', Buffer.from(data.split(',')[1],'base64'))
