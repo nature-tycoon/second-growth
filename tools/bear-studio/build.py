@@ -30,6 +30,11 @@ def loft(t,a,b,rows):
                       (np.hypot((a-lo-r)/r,(b-mid)/w)-1)*np.minimum(r,w))
 
 
+def mouth(x,z):
+    # Shared crease for the paired pads and the lip pigment.
+    return 105.1+.68*smooth(z/8)-2.6*smooth((z-7)/10)-2.3*smooth((445-x)/12)
+
+
 def field(x,y,z):
     z = abs(z)
     def bulb(cx,cy,cz,a,b,c):
@@ -66,9 +71,12 @@ def field(x,y,z):
     # Keep the cornea nearly flush with the socket and blend it into the lids.
     head = -join(-head,bulb(430,74,17,4.6,5.5,7),3.8)
     head = join(head,bulb(425,74,17,3.1,3.4,5.1),2.8)
-    head = join(head,bulb(448,99,7,6,7,8),4)
-    head = join(head,bulb(453,94,0,6,7.5,9),1.2)
-    head = -join(-head,bulb(458,95,4,2.4,2.1,2),1)
+    # Round the sides of the muzzle, with a shallow crease above the chin.
+    head = join(head,bulb(445,98,8,9.5,8.4,8.3),3.1)
+    head = join(head,bulb(445,107,0,6,4.5,10),2.6)
+    head += .65*smooth(1-abs(y-mouth(x,z))/2.6)*smooth((x-427)/11)
+    head = join(head,bulb(452.7,94,0,6.2,7.4,8.8),1.4)
+    head = -join(-head,bulb(457.7,95,3.8,2.6,2.1,1.9),1.1)
     return np.maximum(join(body,head,12),y-289)
 
 
@@ -101,39 +109,40 @@ def coat(points):
     blend([27,24,26],(y-153)/164)
     blend([25,21,22],(18-np.hypot(x-379,y-40))/12*smooth((z-26)/9))
     # Taper the tan bridge between the eyes, flaring at the whisker pads.
-    edge = 7+11*smooth((y-73)/27)-5*smooth((y-102)/9)
-    mask = smooth((edge-z+4)/8)*smooth((y-70)/10)*smooth((x-416)/15)
-    blend([166,120,83],mask)
-    blend([205,159,116],mask*smooth((x-424)/18)*smooth((110-y)/19))
-    lip = 105.5+1.1*smooth(z/8)-3.4*smooth((z-9)/9)-2*smooth((445-x)/12)
-    blend([46,31,26],(1.24-abs(y-lip))*smooth((x-424)/12)*smooth((20-z)/6))
-    blend([57,39,32],(1-z)*smooth((x-445)/5)*(y<106)*(y>97))
-    # Follow the nose dome around the sides and tuck its centre into the lip.
-    nose = np.sqrt(((x-453)/7.4)**2+((y-94+.032*z*z)/8.1)**2+(z/9.8)**2)
-    leather = smooth((1.18-nose)*7)
-    blend([45,36,35],leather)
-    blend([88,71,68],leather*smooth((96-y)/9))
-    blend([16,12,12],(2.65-np.hypot(y-95+.25*(z-4),z-4))*smooth((x-453)/3))
+    edge = 6+11.8*smooth((y-73)/26)-6*smooth((y-101)/10)
+    mask = smooth((edge-z+4)/8)*smooth((y-69)/11)*smooth((x-417)/16)
+    blend([156,114,81],mask)
+    blend([198,156,119],mask*smooth((x-425)/19)*smooth((109-y)/17))
+    blend([54,36,29],(1.04-abs(y-mouth(x,z)))*smooth((x-428)/9)*smooth((19-z)/4))
+    blend([64,42,33],(.88-z)*smooth((x-446)/5)*(y<106)*(y>97))
+    # Round upper edge and curled nostril wings, with a softer underside.
+    nose = np.sqrt(((x-452.7)/7.5)**2+((y-94+.014*z*z)/8.8)**2+(z/9.6)**2)
+    leather = smooth((1.14-nose)*7)
+    blend([46,37,37],leather)
+    blend([85,69,67],leather*smooth((96-y)/9))
+    wing = 95+1.5*smooth((z-4)/2)-1.6*smooth((z-6)/2)
+    blend([19,15,15],(.88-abs(y-wing))*smooth((z-3)/2)*leather*smooth((x-452.7)/2))
+    blend([14,11,11],(2.7-np.hypot(y-95-.22*(z-4),z-3.8))*smooth((x-452.7)/3))
     blend([29,21,21],(1-z)*leather*smooth((y-94)/5))
     # Soft warm brow accents and dark irises under relaxed upper lids.
     u = (z-17)*.95-(x-429)*.32
     v = y-74
     face = smooth((x-412)/10)*smooth((z-8)/5)
-    blend([104,79,61],(4.5-np.hypot(u+5,v+6))/4*face)
+    blend([91,72,57],(4.5-np.hypot(u+4,v+6.5))/4*face)
     # The lids overlap the iris. Fade their creases into the surrounding fur.
     arch = 1-(u/4.9)**2
-    top = -.06*u-2.1*arch
-    bottom = -.06*u+2.7*arch
+    top = -.025*u-3.05*arch
+    bottom = -.025*u+2.4*arch
     taper = smooth((7-abs(u))/4)*face
-    blend([32,25,24],smooth((7-np.hypot(u*.83,v))/5)*face)
-    blend([78,63,55],smooth((1.6-abs(v-bottom-.6))/1.5)*taper)
+    blend([39,32,31],smooth((6-np.hypot(u*.83,v))/4)*face)
+    blend([59,48,44],smooth((1.4-abs(v-bottom-.6))/1.3)*taper)
     blend([25,20,19],smooth((1.9-abs(v-top+.35))/1.7)*taper)
     opening = smooth((np.minimum(v-top,bottom-v)+.5)/1.05)*face
     blend([23,18,17],opening)
-    iris = np.hypot(u,v+.12)
+    iris = np.hypot(u,v+.36)
     blend([74,49,33],smooth((3.75-iris)/1.25)*opening*smooth((v+2.6)/3.4))
     blend([17,14,14],smooth((2.55-iris)/.95)*opening)
-    blend([122,117,111],smooth(1.2-np.hypot((u+.95)*.77,v+.85))*opening)
+    blend([151,145,138],smooth(1.2-np.hypot((u+.95)*.77,v+1.35))*opening)
     for px,pz in [(85,54),(284,40)]:
         toe = np.round((z-pz)/8).clip(-2,2)
         tip = np.hypot((z-pz-toe*8)*1.6,y-284)
@@ -191,7 +200,7 @@ def rig(p):
 
 def export(master,limit,size,name):
     vertices,faces = fast_simplification.simplify(np.asarray(master.vertices),
-        np.asarray(master.faces),target_count=limit-30,agg=8 if limit>3000 else 7)
+        np.asarray(master.faces),target_count=limit-30,agg=8)
     reduced = trimesh.Trimesh(vertices,faces)
     assert reduced.is_volume and reduced.body_count==1
     p = np.asarray(reduced.vertices).copy()
