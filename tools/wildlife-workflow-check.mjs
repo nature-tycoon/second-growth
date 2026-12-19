@@ -4,6 +4,7 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.module.js';
+import {checkpoint,difference,summary} from './animal-cost.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
 import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags} from './wildlife-workflow.mjs';
@@ -41,6 +42,16 @@ try {
   bindSession(root,'first','cougar');
   assert.throws(()=>bindSession(root,'first','bobcat'),/fresh session/);
   bindSession(root,'second','bobcat');
+  const ledger={};
+  const usage=n=>({calls:n,input:10*n,output:5*n,cacheRead:100*n,total:115*n});
+  assert.deepEqual(difference(usage(4),usage(1)),usage(3));
+  assert.throws(()=>difference(usage(1),usage(4)),/reset/);
+  checkpoint(ledger,'a','prep',usage(1));
+  checkpoint(ledger,'a','studio',usage(4));
+  checkpoint(ledger,'a','studio',usage(5));
+  assert.deepEqual(checkpoint(ledger,'b','prep',usage(2)),usage(7));
+  assert.match(summary(usage(1300)),/trim optional/);
+  assert.match(summary(usage(2000)),/over target/);
   const looks=[{triangles:[100,500,900]},{triangles:[90,600,800]}];
   const budget={caps:[100,600,900],scenes:{
     normal:{visible:[1,1,0],limit:700},dense:{visible:[3,2,1],limit:2400},watch:{visible:[0,0,1],limit:900}
@@ -55,6 +66,23 @@ try {
     const dir=join(root,key);
     const before=await prepare(key,dir);
     variants+=before.variants.length;
+    assert.equal(new Set(before.variants.map(v=>v.key)).size,before.variants.length);
+    if(key==='elk'){
+      const cow=before.variants.find(v=>v.key==='elk'),bull=before.variants.find(v=>v.key==='elk:male');
+      assert.deepEqual(cow.triangles,[2770,3970,10570]);
+      assert.deepEqual(bull.triangles,[3960,5270,13970]);
+      const row={visible:[2,0,0],mix:{elk:[1,0,0]},limit:6730};
+      const mixed={caps:cow.triangles,lookCaps:{[bull.key]:bull.triangles},scenes:{normal:row,dense:row,watch:row}};
+      const totals={};
+      assert.deepEqual(budgetFlags(mixed,[cow,bull],totals),[]);
+      assert.deepEqual(totals.dense,{total:6730,limit:6730});
+      row.limit--;
+      assert.ok(budgetFlags(mixed,[cow,bull]).includes('dense over budget 6730 > 6729'));
+      row.mix.elk[0]=3;
+      assert.ok(budgetFlags(mixed,[cow,bull]).includes('watch mix exceeds visibility'));
+      row.mix={absent:[1,0,0]};
+      assert.ok(budgetFlags(mixed,[cow,bull]).includes('normal invalid mix for absent'));
+    }
     assert.ok(before.variants.length && before.variants.every(v=>v.triangles.every(n=>Number.isInteger(n)&&n>0)),key);
     for(const view in views){
       const prompt=readFileSync(join(dir,view+'.md'),'utf8');
@@ -69,6 +97,10 @@ try {
       writeFileSync(separate,JSON.stringify({revision:'other',next:'inspect portrait'}));
       assert.match(status(key,dir,separate),/Different revisions/);
       assert.match(status(key,dir),/0\/4 views/);
+      writeFileSync(join(dir,'cost-history.json'),JSON.stringify(ledger));
+      writeFileSync(join(dir,'measurement.json'),JSON.stringify({flags:['over']}));
+      assert.match(status(key,dir),/105 fresh \/ 805 total/);
+      assert.match(status(key,dir),/1 budget flag ·/);
       for(const test of ['newSculpt','faceViews','neckMotion','expression','walk','creep','rush','leap','feed'])assert.ok(test in review.checks);
       delete review.checks.walk;
       delete review.checks.neckMotion;

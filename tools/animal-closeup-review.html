@@ -92,9 +92,22 @@ function draw(){
   e.anim.setXYZW(0,phase,u!=null?.1:pose==='run'?1.35:pose==='creep'?.82:pose==='walk'||pose==='grazewalk'?1:0,lieFly!=null?lieFly:drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):flyQ!=null?+flyQ:pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:e.motion.dip&&head>0&&pose!=='stalk'&&pose!=='creep'?DIP_SLOT+reachFor(e.motion.dip,-lieY+(pose==='drink'?drop:0),liePitch,pose==='kneelgraze')*dipRamp(head):pose==='lie'||pose==='kneel'||pose==='rise'?-.32:pose==='doze'?DIP_SLOT+reachFor(e.motion.dip,0,0)*dipRamp(.3):pose==='roar'?-2:head);e.anim.needsUpdate=true; // (roar: a howler at the height of its dawn roar, head back and mouth open: howler-roar.js)
   e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationX(lieRoll).premultiply(new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:pitchQ+liePitch)).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,(lieY-drop)*e.scale,lieZ*e.scale)));e.mesh.instanceMatrix.needsUpdate=true;
   let box=(controls.framing.value==='head'&&e.headBox||pose==='fly'&&e.flyBox||e.geo.boundingBox).clone();
-  if(controls.framing.value==='head'&&e.headBox&&e.motion.dip&&head>0){ // (a grazer's head dipped: frame it where the dip puts it, neck-dip.js)
-    const d=e.motion.dip,r=reachFor(d,0,0)*dipRamp(head),c=e.headBox.getCenter(new THREE.Vector3()),o=dipPoint(d,c.x,c.y,r,[0,0],false,true);box.translate(new THREE.Vector3(o[0]-c.x,o[1]-c.y,0));}if(controls.framing.value==='head'&&e.headBox&&pose==='roar'&&e.motion.eyePivot){ // (a howler's roar: the head back about the neck, howler-roar.js ROAR_TILT)
-    const c=e.headBox.getCenter(new THREE.Vector3()),[px,py]=e.motion.eyePivot,a=.75,dx=c.x-px,dy=c.y-py;box.translate(new THREE.Vector3(px+dx*Math.cos(a)-dy*Math.sin(a)-c.x,py+dx*Math.sin(a)+dy*Math.cos(a)-c.y,0));}box.min.multiplyScalar(e.scale);box.max.multiplyScalar(e.scale);
+  if(controls.framing.value==='head'&&e.headBox){
+    // Follow the drawn jaw and the instance's drop and pitch. A standing
+    // head box otherwise shows empty sky during a lying or rising pose.
+    const c=box.getCenter(new THREE.Vector3()),slot=e.anim.getW(0);
+    if(d&&slot>DIP_SLOT){
+      const [x,y]=dipPoint(d,c.x,c.y,slot-DIP_SLOT,[0,0],false,true);
+      box.translate(new THREE.Vector3(x-c.x,y-c.y,0));
+    }else if(e.motion.eyePivot&&(pose==='roar'||(d&&slot<0))){
+      const [px,py]=e.motion.eyePivot,a=pose==='roar'?.75:-slot*(e.motion.head??.9);
+      const dx=c.x-px,dy=c.y-py;
+      box.translate(new THREE.Vector3(px+dx*Math.cos(a)-dy*Math.sin(a)-c.x,py+dx*Math.sin(a)+dy*Math.cos(a)-c.y,0));
+    }
+    const transform=new THREE.Matrix4();
+    e.mesh.getMatrixAt(0,transform);
+    box.applyMatrix4(transform);
+  }else{box.min.multiplyScalar(e.scale);box.max.multiplyScalar(e.scale);}
   const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
   const az={side:0,front:Math.PI/2,quarter:AZ,rear:-0.8}[controls.view.value]??AZ,el=controls.view.value==='game'?EL:controls.view.value==='below'?THREE.MathUtils.degToRad(-55):controls.view.value==='above'?THREE.MathUtils.degToRad(62):THREE.MathUtils.degToRad(8);
   const dir=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));

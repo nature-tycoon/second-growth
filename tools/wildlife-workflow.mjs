@@ -1,4 +1,5 @@
 // Local planning and evidence only. Never modify a species or approve a candidate.
+import {measure,ledgerTotal,summary} from './animal-cost.mjs';
 import {createHash} from 'node:crypto';
 import {register} from 'node:module';
 import {existsSync, mkdirSync, readFileSync, writeFileSync, statSync, openSync, closeSync} from 'node:fs';
@@ -62,20 +63,25 @@ let renderer;
 async function inventory(d){
   if(!renderer){
     register('./three-loader.mjs',import.meta.url);
-    renderer={...await import('../js/render3d/fauna.js'),...await import('../js/render3d/animals/animal-lod.js')};
+    renderer={Scene:(await import('three')).Scene,...await import('../js/render3d/fauna.js'),...await import('../js/render3d/animals/animal-lod.js')};
   }
-  const {buildSpecies,simplifyAnimal,triangleCount}=renderer;
+  const {Fauna,Scene,triangleCount}=renderer;
   const looks=new Set(drawLooks(d));
   if(d.sprite.male?.antlers||d.sprite.winterCoat)
     for(let day=0;day<DAYS_PER_YEAR;day+=10)for(const look of drawLooks(d,day))looks.add(look);
   const variants=[];
   for(const look of looks){
-    const {geo,motion}=buildSpecies(look);
-    const close=buildSpecies(look,{close:true}).geo,far=simplifyAnimal(geo,motion.len);
-    variants.push({triangles:[far,geo,close].map(triangleCount),
+    // Ask the same pool as the game. Some looks ship a fitted distant mesh.
+    const pool=new Fauna(new Scene()).pool(look);
+    const levels=[pool.distant(),pool,pool.closeUp()];
+    const {geo,motion}=pool;
+    variants.push({key:look.key,triangles:levels.map(p=>triangleCount(p.geo)),
       channels:Object.keys(motion).filter(k=>motion[k]).sort(),
-      attributes:Object.keys(geo.attributes).sort(),parts:[...new Set(geo.attributes.aPart.array)].sort((a,b)=>a-b)});
-    for(const g of new Set([far,geo,close]))g.dispose();
+      attributes:Object.keys(geo.attributes).filter(k=>!geo.attributes[k].isInstancedBufferAttribute).sort(),
+      parts:[...new Set(geo.attributes.aPart.array)].sort((a,b)=>a-b)});
+    for(const p of levels)p.mesh.dispose();
+    for(const mat of new Set(levels.map(p=>p.mat)))mat.dispose();
+    for(const g of new Set(levels.map(p=>p.geo)))g.dispose();
   }
   return JSON.parse(json({...metadata(d),variants}));
 }
@@ -111,24 +117,53 @@ export function bindSession(root,thread,key){
   if(read(file)!==key)throw Error('This session belongs to '+read(file)+'. Start a fresh session for '+key+'.');
 }
 
+function recordCost(key,dir,phase){
+  const thread=process.env.CODEX_THREAD_ID;
+  if(!thread)return;
+  const file=join(base,'.sessions',createHash('sha256').update(thread).digest('hex'));
+  if(!existsSync(file)||read(file)!==key||!existsSync(dir))return;
+  // A delayed usage log must not hide the outcome of a geometry check.
+  try{measure(thread,'read','auto',dir,phase);}
+  catch(e){console.warn('Cost unavailable · '+e.message.split('\n')[0]);}
+}
+
 const scenarios=['normal','dense','watch'];
 const peak=looks=>[0,1,2].map(j=>Math.max(...looks.map(v=>v.triangles[j])));
-export function budgetFlags(budget,looks){
+export function budgetFlags(budget,looks,totals={}){
   const flags=[],worst=peak(looks);
   const valid=(a,min)=>Array.isArray(a)&&a.length===3&&a.every(n=>Number.isSafeInteger(n)&&n>=min);
   if(!valid(budget.caps,1))flags.push('set far/usual/close caps');
-  else worst.forEach((n,j)=>{if(n>budget.caps[j])flags.push(['far','usual','close'][j]+' exceeds triangle cap');});
+  else for(const look of looks){
+    const caps=Object.hasOwn(budget.lookCaps||{},look.key)?budget.lookCaps[look.key]:budget.caps;
+    if(!valid(caps,1)){flags.push('invalid caps for '+look.key);continue;}
+    look.triangles.forEach((n,j)=>{
+      if(n>caps[j])flags.push((look.key?look.key+' ':'')+['far','usual','close'][j]+' exceeds triangle cap');
+    });
+  }
+  const byKey=new Map(looks.map(v=>[v.key,v.triangles]));
+  for(const key of Object.keys(budget.lookCaps||{}))if(!byKey.has(key))flags.push('unknown look '+key);
   const rows=budget.scenes||{};
   for(const name of new Set([...scenarios,...Object.keys(rows)])){
-    const {visible,limit}=rows[name]||{};
+    const {visible,limit,mix}=rows[name]||{};
     if(!valid(visible,0)||!visible.some(Boolean)||!Number.isSafeInteger(limit)||limit<=0){
       flags.push('measure '+name+' visibility and budget');
       continue;
     }
-    const total=visible.reduce((sum,n,j)=>sum+n*worst[j],0);
+    if(mix!=null&&(typeof mix!=='object'||Array.isArray(mix))){flags.push(name+' invalid mix');continue;}
+    const remaining=visible.slice();
+    let total=0,invalid=false;
+    for(const [key,counts] of Object.entries(mix||{})){
+      if(!byKey.has(key)||!valid(counts,0)){flags.push(name+' invalid mix for '+key);invalid=true;continue;}
+      counts.forEach((n,j)=>{remaining[j]-=n;total+=n*byKey.get(key)[j];});
+    }
+    if(invalid)continue;
+    if(remaining.some(n=>n<0)){flags.push(name+' mix exceeds visibility');continue;}
+    // Unknown individuals still cost the most expensive look at each level.
+    total+=remaining.reduce((sum,n,j)=>sum+n*worst[j],0);
+    totals[name]={total,limit};
     if(total>limit)flags.push(name+' over budget '+total+' > '+limit);
   }
-  return flags;
+  return [...new Set(flags)];
 }
 
 export async function prepare(key,dir){
@@ -152,7 +187,8 @@ export async function gaps(key,dir){
   for(const field of Object.keys(before))if(field!=='variants'&&!isDeepStrictEqual(before[field],now[field]))missing.push('inspect '+field+' change');
   if(before.variants.length!==now.variants.length)missing.push('look count changed');
   before.variants.forEach((v,i)=>{
-    const next=now.variants[i];if(!next)return;
+    const next=v.key?now.variants.find(look=>look.key===v.key):now.variants[i];
+    if(!next){missing.push('missing look '+(v.key||i));return;}
     for(const k of ['attributes','channels','parts'])for(const id of v[k])if(!next[k].includes(id))missing.push('look '+i+' lost '+k+' '+id);
     if(next.triangles.some((n,j)=>n>v.triangles[j]))missing.push('look '+i+' increased triangles, profile');
   });
@@ -185,6 +221,7 @@ export function status(key,dir,studioFile){
   const handoff=load('handoff.json',{}), before=load('before.json',null);
   if(!before)return key+' · run prep';
   const review=load('review.json',{}), budget=load('budget.json',{});
+  const history=load('cost-history.json',null), last=load('measurement.json',null);
   const missing=required(before).filter(k=>!review.checks?.[k]&&!review.extra?.[k]);
   const refs=Object.keys(views).filter(v=>existsSync(join(dir,v+'.png')));
   const short=value=>String(value||'').replace(/\s+/g,' ').slice(0,180);
@@ -194,6 +231,8 @@ export function status(key,dir,studioFile){
     ...(separate?['Separate studio · '+short(studio.revision).slice(0,12)+' · '+short(studio.next),
       'Different revisions. Keep evidence separate. Packet below:']:[]),
     key+' · '+short(handoff.stage)+' · '+short(handoff.revision).slice(0,12)+' · '+refs.length+'/4 views · caps '+(budget.caps||[]).map(v=>v??'?').join('/'),
+    ...(history?['Last cost · '+summary(ledgerTotal(history))]:[]),
+    ...(last?['Last measurement · '+last.flags.length+' budget flag'+(last.flags.length===1?'':'s')+' · rerun measure after changes']:[]),
     'Unlinked evidence '+missing.length+(missing.length?' · '+missing.slice(0,6).join(', '):' · run check to validate'),
     'Open · '+short(handoff.open?.join(' / ')||'none recorded'),
     'Next · '+short(handoff.next||'read handoff.json')
@@ -245,17 +284,32 @@ async function main(){
     }
     console.log(roster.size+' species. Local stages from handoff.json.');return;
   }
-  if(!roster.has(key)||!['prep','status','studio','check'].includes(cmd))throw Error('Use list | guide 1–6 | prep <key> | status <key> | studio <key> | check <key>');
+  if(!roster.has(key)||!['prep','status','measure','studio','check'].includes(cmd))throw Error('Use list | guide 1–6 | prep <key> | status <key> | measure <key> | studio <key> | check <key>');
   const dir=join(base,key);
   if(cmd==='status')return console.log(status(key,dir,join('tools/release-output',key+'-studio','handoff.json')));
-  if(cmd==='studio')return studio(key);
+  if(cmd==='studio'){studio(key);recordCost(key,dir,'studio');return;}
+  if(cmd==='measure'){
+    const {variants}=await inventory(roster.get(key));
+    recordCost(key,dir,'measure');
+    console.log('far/usual/close · '+variants.map(v=>v.key+' '+v.triangles.join('/')).join(' · '));
+    const file=join(dir,'budget.json');
+    if(!existsSync(file)){process.exitCode=1;return console.log('No budget yet · run prep');}
+    const totals={},flags=budgetFlags(JSON.parse(read(file)),variants,totals);
+    console.log(Object.entries(totals).map(([name,{total,limit}])=>name+' '+total+'/'+limit).join(' · '));
+    writeFileSync(join(dir,'measurement.json'),json({variants,totals,flags}));
+    console.log(flags.length+' budget flags',flags.slice(0,5).join(' · '));
+    if(flags.length)process.exitCode=1;
+    return;
+  }
   if(cmd==='prep'){
     bindSession(base,process.env.CODEX_THREAD_ID,key);
     const b=await prepare(key,dir);
+    recordCost(key,dir,'prep');
     console.log(dir,b.species,b.move,b.variants.length+' looks','base far/usual/close',b.variants[0].triangles.join('/'));
   }else{
     const missing=await gaps(key,dir);
     writeFileSync(join(dir,'gaps.json'),json(missing));
+    recordCost(key,dir,'check');
     console.log(missing.length+' flags',missing.slice(0,6).join(', '),missing.length?'see gaps.json':'inspect evidence before review');
     if(missing.length)process.exitCode=1;
   }

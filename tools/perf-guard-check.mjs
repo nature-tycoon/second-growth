@@ -35,6 +35,8 @@ const { simplifyAnimal } = await import(root + 'js/render3d/animals/animal-lod.j
 const CONFIG = await import(root + 'js/config.js'), { LEVEL } = CONFIG;
 
 const args = process.argv.slice(2), update = args.includes('--update');
+// Optional readout from the same frames as the guard, outside the baseline.
+const wildlife = args.find(a=>a.startsWith('--wildlife='))?.slice(11);
 const MAPS = (args.find(a => !a.startsWith('--')) || 'pnw,amazon,serengeti,sumatra,atlanta,chinandega,reef,weald').split(',');
 const BASELINE = process.env.GUARD_BASELINE ? resolve(process.env.GUARD_BASELINE) : fileURLToPath(new URL('./perf-guard-baseline.json', import.meta.url));
 const RISE = 0.10, TIME_WARN = 2.5;
@@ -132,6 +134,7 @@ let drawRandom;
 function measure(map) {
   Math.random = mulberry32(1987); drawRandom = mulberry32(7);
   const fixture = performanceFixture(map, 'high'), game = fixture.game;
+  if (wildlife && !game.catalog.animal[wildlife]) throw Error('Unknown '+map+' wildlife key '+wildlife);
   addHerds(game, fixture.center);
   const scene = new THREE.Scene(), flora = drawing(() => new Flora(scene, { catalog: game.catalog })), actors = drawing(() => new Actors(scene, flora));
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -300, 300), sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -169,11 +172,20 @@ function measure(map) {
         [`${view}.shadowDraws`]: shadow.draws, [`${view}.shadowTriangles`]: shadow.triangles });
       // animals drawn in this view, by pool: detailed, distant (far) and close-up models
       let drawn = 0;
+      const sample = wildlife && { view, visible:[0,0,0], mix:{}, triangles:0, pools:0, sceneTriangles:main.triangles };
       for (const [key, p] of actors.fauna.species) for (const [part, q] of [['', p], ['.far', p.far], ['.close', p.close]]) {
         if (!q?.count) continue;
         drawn += q.count;
+        if (sample && (p.def.key === wildlife || p.def.key.startsWith(wildlife+':'))) {
+          const j = part === '.far' ? 0 : part === '.close' ? 2 : 1;
+          sample.visible[j] += q.count;
+          (sample.mix[p.def.key] ??= [0,0,0])[j] += q.count;
+          sample.triangles += q.count * (q.geo.index?.count ?? q.geo.attributes.position.count) / 3;
+          sample.pools++;
+        }
         if (name === 'play' && !months) out.counts[`instances.play.animals.${key}${part}`] = q.count;
       }
+      if (sample) console.log('wildlife '+JSON.stringify(sample));
       out.counts[`${view}.animals`] = drawn;
     }
   }

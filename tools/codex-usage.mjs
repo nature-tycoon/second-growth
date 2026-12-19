@@ -54,9 +54,12 @@ export async function reportCodex(args, since, days, top, files) {
   const dir = args.dir || path.join(home, 'sessions');
   const sessions = new Map();
   for (const file of files(dir)) {
+    // Standard rollout names end with the session UUID. Skip unrelated
+    // files before opening them for frequent single-animal checkpoints.
+    if (args.thread && !path.basename(file).endsWith(args.thread + '.jsonl')) continue;
     if (fs.statSync(file).mtimeMs < since) continue;
     const s = await readSession(file, since, home);
-    if (s && s.total > (sessions.get(s.id)?.total ?? 0)) sessions.set(s.id, s);
+    if (s && (!args.thread || s.id === args.thread) && s.total > (sessions.get(s.id)?.total ?? 0)) sessions.set(s.id, s);
   }
   const list = [...sessions.values()].sort((a, b) => b.total - a.total);
   if (args.json) return console.log(JSON.stringify(list, null, 1));

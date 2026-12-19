@@ -27,6 +27,8 @@ try {
   }
   const list = run('--codex');
   assert.equal(list.length, 3);
+  assert.deepEqual(run('--codex','--thread=main'),list.filter(s=>s.id==='main'));
+  assert.deepEqual(run('--codex','--thread=unrelated'),[]);
   for (const s of list) {
     assert.equal(s.kind, s.id);
     assert.deepEqual([s.calls, s.input, s.cacheRead, s.output, s.total], [2, 20, 20, 4, 44]);
