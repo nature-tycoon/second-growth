@@ -1,6 +1,7 @@
 // Species instance buffers, uploads and active draw counts.
 import * as THREE from 'three';
 import { withClouds } from '../atmosphere.js';
+import { distantElk, elkReady } from './elk.js';
 import { buildSpecies } from './animal-model.js';
 import { faunaMaterial } from './animal-material.js';
 import { withLookShift } from '../look-through.js';
@@ -20,7 +21,7 @@ function endPool(p) {
   }
 }
 class SpeciesMesh {
-  constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion)))) {
+  constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion, geo)))) {
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
     this.mat = mat; // (the field-guide portraits use faunaMaterial bare)
     this.cap = 0; this.count = 0; this.mesh = null; this.far = null; this.close = null;
@@ -29,12 +30,14 @@ class SpeciesMesh {
   // The distant model, built the first time an animal of this kind is small on screen. It has
   // its own instance buffers but shares the material, motion and detailed source geometry.
   distant() {
+    if (this.motion.elk && !elkReady(this.geo, 'Far')) return null;
+    if (this.motion.elk) return this.far ||= new SpeciesMesh(this.scene, null, { geo: distantElk(this.geo, this.motion.elk), motion:this.motion });
     return this.far ||= new SpeciesMesh(this.scene, null, { geo: simplifyAnimal(this.geo, this.motion.len), motion: this.motion }, this.mat);
   }
   // The close-up model, built in idle time once an animal of this kind is large on screen (see
   // Fauna.closeUp); like the distant model, it shares the material and motion.
   closeUp() {
-    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.mat);
+    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.motion.elk ? undefined : this.mat);
   }
   grow(cap) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); }
@@ -155,6 +158,7 @@ export class Fauna {
   closeUp(near) {
     near.closeFrame = this.frame;
     if (near.close || !near.def) return near.close;
+    if (near.motion.elk && !elkReady(near.geo,'Elk')) return null;
     this.closeWanted.add(near);
     this.buildLater();
     return null;
@@ -166,6 +170,7 @@ export class Fauna {
   distant(near) {
     if (near.far) return near.far;
     if (typeof window === 'undefined') return near.distant();
+    if (near.motion.elk && !elkReady(near.geo,'Far')) return near;
     near.farFrame = this.frame;
     this.farWanted.add(near);
     this.buildLater();

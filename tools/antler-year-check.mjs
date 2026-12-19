@@ -80,7 +80,15 @@ check('stage models: bare pedicles, velvet racks smaller than hard, matte, same 
     assert.ok(Math.abs(V[2].top - H.top) < H.top * 0.03, `${map}:${def.key}: full velvet about the hard rack's size`);
     for (const v of [B, ...V]) assert.equal(glossy(v.geo), 0, `${map}:${def.key}: velvet doesn't shine`);
     assert.ok(glossy(H.geo) > 0, 'the hard rack shines');
-    for (const v of V) assert.equal(v.geo.attributes.position.count, H.geo.attributes.position.count, 'velvet keeps the parts');
+    for (const v of V) {
+      if (def.sprite.elkSculpt) {
+        // Each growth stage is independently tessellated (including UV seam
+        // copies). Compare the actual body parts and require a rigid rack.
+        assert.deepEqual(new Set(v.geo.attributes.aPart.array), new Set(H.geo.attributes.aPart.array));
+        assert.ok(v.geo.userData.hard.length && v.geo.attributes.aSkin);
+        assert.equal(v.geo.index.count, H.geo.index.count);
+      } else assert.equal(v.geo.attributes.position.count, H.geo.attributes.position.count, 'velvet keeps the parts');
+    }
   }
 });
 

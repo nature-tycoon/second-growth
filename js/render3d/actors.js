@@ -382,8 +382,12 @@ export class Actors {
         setTimeout(() => idle(step), 3000);
         return;
       }
-      if (F.species.has(F.modelKey(def))) F.pool(def).distant();
-      else {
+      if (F.species.has(F.modelKey(def))) {
+        // A streamed model can still be loading. Let the visible pool
+        // finish it on demand without blocking the other seasonal looks.
+        F.pool(def).distant();
+        waiting.shift();
+      } else {
         const p = F.pool(def);
         if (gl?.compileAsync) gl.compileAsync(p.mesh, camera, scene).catch(() => {});
       }

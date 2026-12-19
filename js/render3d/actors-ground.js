@@ -39,8 +39,15 @@ export function gait(c) {
   const stride = stepping ? strideFollowsGround(st, def, travel, clock, k) : null;
   // (head down grazing on the move the drawn stride is shorter, so the steps quicken to cover the same ground: last frame's dip, reachPose runs later)
   const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;
-  st.gait += ((moving ? Math.min(1.35, 0.55 + 0.45 * (a.run || 1)) * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
-  if (walker) {
+  const elk = walker && mo.elk;
+  const amplitude = elk ? (a.run > 1 ? 1.35 : 1) : Math.min(1.35, 0.55 + 0.45 * (a.run || 1));
+  st.gait += ((moving ? amplitude * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
+  if (elk) {
+    // Match the shader's blended stride, including short steps in a crowd.
+    const run = Math.max(0, Math.min(1, (st.gait - 1) / .35));
+    const distance = c.sc * elk.unit * (.96 + (2.60 - .96) * run) * Math.max(.3, Math.min(1, st.gait));
+    st.legPhase = (st.legPhase ?? a.phase * Math.PI) + (returning ? 0 : travel * 2 * Math.PI / distance);
+  } else if (walker) {
     const tick = Math.max(0, Math.min(3, clock)) * Math.PI;
     // The planted foot travels back one stride per cycle. Follow actual travel, including
     // a shortened grazing step. Limit catch-up on tiny young, spacing shoves and starts.

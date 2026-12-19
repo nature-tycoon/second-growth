@@ -264,16 +264,16 @@
   "brisket": 0.0122
  },
  "pnw:elk close": {
-  "len": 0.9017,
-  "overhang": 0.1489,
-  "thigh": 0.1684,
-  "brisket": 0.0108
+  "len": 1.0468,
+  "overhang": 0.0776,
+  "thigh": 0.1942,
+  "brisket": 0.0151
  },
  "pnw:elk usual": {
-  "len": 0.9017,
-  "overhang": 0.1488,
-  "thigh": 0.1696,
-  "brisket": 0.0136
+  "len": 1.0215,
+  "overhang": 0.0589,
+  "thigh": 0.2076,
+  "brisket": 0.0036
  },
  "pnw:raccoon close": {
   "len": 0.9096,

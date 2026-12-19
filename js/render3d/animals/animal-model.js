@@ -1,4 +1,5 @@
 // Species-to-model dispatch, movement metadata and model-space poses.
+import { elkModel } from './elk.js';
 import * as THREE from 'three';
 import { Model, P, EAR_FLAG, quadruped, smooth } from './model-core.js';
 import { bear, rabbit, squirrel, vole } from './small-mammals.js';
@@ -26,6 +27,7 @@ const PRIMATE = { walk: 1, clamber: 2, swing: 3 };
 export function buildSpecies(def, { close = false } = {}) {
   const s = { ...def.sprite, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
   const mo = { leg: 0.55, bob: 0, tail: 0.25, flap: 1.6, wave: 0, waveK: 0, waveHead: 0, waveLen: 1, sink: 0, len: s.len || s.size };
+  if (s.elkSculpt) return elkModel(def, close, mo);
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
     case 'squirrel': squirrel(m, s); mo.leg = 0.45; mo.bob = 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)

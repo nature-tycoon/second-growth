@@ -53,11 +53,15 @@ for(const [map,keys]of byMap){
   if(sex==='young'||sex==='fading'){const until=(found.sprite.young?.until??0.3)*DAYS_PER_YEAR;def=drawDef(found,{id:1,age:sex==='young'?1:until*0.8});} // (map:key:young, map:key:fading: a youngster's coat, data/animals.js youngLook)
   if(query.get('mood')&&def.sprite.colorChange){const m=query.get('mood'),cc=def.sprite.colorChange;let id=1;while(!isMale(found,{id}))id++;def=moodLook(def,{id,age:1e9,state:m==='scared'?'flee':'idle'},m==='display'?cc.display[0]:m==='brown'||m==='scared'?cc.cold[0]:cc.display[0],0,(cc.every-(id*3.7)%cc.every)%cc.every+0.5);} // (?mood=brown|display|scared: a colour-changing lizard's looks, render3d/lizard-mood.js)
   if(query.get('day')!=null){let id=1;while(isMale(found,{id})!==(sex==='male'))id++;def=drawDef(found,{id,age:1e9},null,+query.get('day'));} // (?day=: the look on that day of the game year, 0 = 1 March: antlers in velvet, a winter coat)
+  if(close && def.sprite.elkSculpt){
+   const {loadElkLevel,elkStage}=await import('../js/render3d/animals/elk.js');
+   await loadElkLevel(elkStage(def.sprite),'Elk');
+  }
   const {geo,motion}=buildSpecies(def,{close});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
   const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();
   // (?ears=alert|run|flat|graze|fight|hunt|rest|calm: the ears in that mood, render3d/animals/ear-mood.js; &swivel= one ear turned back, + the right)
   const ep=EAR_POSES[query.get('ears')],amp=trait(def,'earMood')??1;if(motion.ears&&(ep||query.get('swivel')))geo.setAttribute('aEar',new THREE.InstancedBufferAttribute(new Float32Array([(ep?.[0]??0)*amp,(ep?.[1]??0)*amp,+(query.get('swivel')??0)*amp]),3));
-  const mesh=new THREE.InstancedMesh(geo,faunaMaterial(motion),1);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
+  const mesh=new THREE.InstancedMesh(geo,faunaMaterial(motion,geo),1);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
   const article=document.createElement('article'),h=document.createElement('h2'),canvas=document.createElement('canvas');canvas.width=W*DPR;canvas.height=H*DPR;
   h.textContent=`${def.name}${sex?` (${sex})`:''}${query.get('day')!=null?` · day ${query.get('day')}`:''} · ${(geo.index.count/3/1000).toFixed(1)}k triangles`;article.append(h,canvas);document.querySelector('main').append(article);
   // (head framing: the head's own vertices, the part round the eyes out to the nose's reach)
@@ -107,6 +111,7 @@ function draw(){
  document.getElementById('status').textContent=`${entries.length} animals`;
  document.body.dataset.ready='1';
 }
+if(entries.some(e=>e.motion.elk))await (await import('../js/render3d/animals/elk.js')).loadedCoats();
 for(const c of Object.values(controls))c.addEventListener('change',draw);draw();
 // ?bench=1: draw each animal filling a 1440x900 frame at 2x (a Retina laptop) and time it, for the cost of its shading
 if(query.get('bench')){

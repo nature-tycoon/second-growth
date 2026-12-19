@@ -1,6 +1,6 @@
 # Roosevelt elk · mature bull
 
-Local review only. The female study was approved at 127b6131. The bull uses
+Approved source for the production bull. The female study was approved at 127b6131. The bull uses
 its own profile, depth, limbs, head, mane, coat, antlers, jaw and joint fit.
 The female studio exports both via the same two-link gait solver, texture
 baker and GLB writer. No game source imports the studies.
@@ -28,7 +28,7 @@ motion on all 15 exports. Neck compression still needs visual inspection.
 
 The study substitutes one close bull in the autumn Watch fixture. Production
 still owns the herd, calendar, movement, selection, and unsupported states.
-The study has no population-scale mixer or new production render path.
+See ../elk-studio/README.md for the game export and checks.
 The generic wildlife checker reads the existing production looks and the cow
 packet. Bull review material is under tools/release-output/wildlife/pnw/elk/bull.
 

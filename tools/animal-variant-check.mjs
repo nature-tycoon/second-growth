@@ -122,10 +122,13 @@ for (const [map, keys] of Object.entries(targets)) {
     } else {
       assert(maleBody.x > baseBody.x && maleBody.z > baseBody.z, `${map}/${key}: males are visibly larger`);
       // Compare against the same male body without its antlers, isolating the rack from size changes.
-      const bare = buildSpecies({ ...male, sprite: { ...male.sprite, antlers: false } });
+      const bare = buildSpecies({ ...male, sprite: { ...male.sprite, ...(male.sprite.elkSculpt ? { antlerGrow: 0 } : { antlers: false }) } });
       assert(maleHead.max.y > bounds(bare, 8).max.y + male.sprite.h * 0.35, `${map}/${key}: rack rises above the ears`);
       // Low-poly cylinders have slightly different extrema after mirrored rotations.
-      assert(Math.abs(maleHead.min.z + maleHead.max.z) < male.sprite.h * 0.002, `${map}/${key}: both antlers form a symmetric rack`);
+      // The sculpt is reduced independently on each side. Allow 2 mm
+      // between its outermost tips, with the same bilateral reach check.
+      const tolerance = maleModel.motion.elk ? maleModel.motion.elk.unit * .002 : male.sprite.h * .002;
+      assert(Math.abs(maleHead.min.z + maleHead.max.z) < tolerance, `${map}/${key}: both antlers form a symmetric rack`);
       assert(maleHead.min.z < bounds(bare, 8).min.z && maleHead.max.z > bounds(bare, 8).max.z, `${map}/${key}: antlers extend on both sides of the head`);
       bare.geo.dispose();
     }
