@@ -3,11 +3,25 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {prepare,queue,views,gaps} from './wildlife-workflow.mjs';
+import {prepare,queue,views,gaps,bindSession,budgetFlags} from './wildlife-workflow.mjs';
 
 const root=mkdtempSync(join(tmpdir(),'wildlife-workflow-'));
 let variants=0;
 try {
+  bindSession(root,'first','cougar');
+  bindSession(root,'first','cougar');
+  assert.throws(()=>bindSession(root,'first','bobcat'),/fresh session/);
+  bindSession(root,'second','bobcat');
+  const looks=[{triangles:[100,500,900]},{triangles:[90,600,800]}];
+  const budget={caps:[100,600,900],scenes:{
+    normal:{visible:[1,1,0],limit:700},dense:{visible:[3,2,1],limit:2400},watch:{visible:[0,0,1],limit:900}
+  }};
+  assert.deepEqual(budgetFlags(budget,looks),[]);
+  budget.scenes.dense.visible[1]++;
+  budget.caps[2]=899;
+  delete budget.scenes.normal;
+  assert.deepEqual(budgetFlags(budget,looks),['close exceeds triangle cap','measure normal visibility and budget','dense over budget 3000 > 2400']);
+
   for(const {key} of queue){
     const dir=join(root,key);
     const before=await prepare(key,dir);
@@ -27,6 +41,7 @@ try {
       writeFileSync(file,JSON.stringify(review));
       await prepare(key,dir);
       const missing=await gaps(key,dir);
+      assert.ok(missing.includes('set far/usual/close caps'));
       assert.ok(missing.includes('walk')&&!missing.includes('turn')&&missing.includes('side.png'));
       assert.deepEqual(JSON.parse(readFileSync(file)),review);
     }

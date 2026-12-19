@@ -1,6 +1,6 @@
 # Second Growth wildlife rebuild • Codex runbook
 
-**Start a fresh thread with** “Run the PNW wildlife workflow for bobcat through local review. Use the approved cougar. No push.” Substitute any key from `node tools/wildlife-workflow.mjs list`. For a batch, prepare the first family member first, then work one species per short thread. Stop at review unless Cole has approved that version. Never infer approval from silence.
+**Start a fresh thread with** “Run the PNW wildlife workflow for bobcat through local review. Use the approved cougar. No push.” Substitute any key from `node tools/wildlife-workflow.mjs list`. **One species per dedicated session, always.** This includes family derivatives, even a recolour or a rig reuse. Finish the handoff and start a fresh session before preparing the next species. Resume only the same species in that thread. Carry forward approved files and short handoffs. Testing shared effects or presenting completed comparisons together is fine. The local CLI binds prep to one species per Codex thread when CODEX_THREAD_ID is available. Follow the same rule manually elsewhere. Stop at review unless Cole has approved that version. Never infer approval from silence.
 
 ## 1. Prepare once
 
@@ -39,6 +39,15 @@ nice -n 15 node tools/animal-pilot.mjs "pnw:$key" original
 
 Trace reachable states from js/sim through actors-common, actors-ground, actors-fly and the applicable pose helpers to animal-model, animal-material and the pools. For each, record trigger, variant, transition in/out, timing, contact or attachment and current visual result in states.md. Include rare and interrupted actions. Add discoveries to review.json extra. The inventory is a starting point. A data default, an attribute or a part name alone cannot establish reachability. Document inapplicable leads with code evidence. Look for juvenile scaling, plumage, racks, seasonal coats, resting, carrying, kills, spawning, entry/exit, picking, shadows and camera targets. Separate optional additions from required parity.
 
+### Set the performance budget before modeling
+
+Fill the packet’s budget.json from baseline measurements. All arrays use **far, usual, close** order. Record evidence in the packet and link it under performance in review.json.
+
+1. Measure the busiest representative frames for normal play, a dense encounter and Watch. Hold seed, quality, viewport, camera and simulation speed fixed. Sum the species’ visible instances across all looks in the renderer pools (far.count, count, close.count). Use counts from the same frame. Map population and the play-profile animals field are not visible counts. For a solitary animal test its realistic peak. Add rows for mixed groups or other costly views.
+2. Set each row’s visible counts and total species triangle allowance (limit) from the existing drawn cost and remaining scene budget after other wildlife, plants, terrain and effects. Default to no increase. Reserve headroom for other species and avoid allocating the same spare capacity twice. Use the tightest affected map for shared assets.
+3. Set caps per model at each detail level. Start from the recorded baseline, lower for dense groups and small silhouettes, and spend extra only for rare, large-on-screen animals with proven headroom. The approved cougar mesh stays below 20,000 triangles. This is specific to that asset. For example, a hypothetical 60,000-triangle allowance for 20 usual instances leaves 3,000 each. For mixed levels subtract the other levels’ costs first. Keep these limits fixed through review.
+4. The checker multiplies each visible count by the most expensive sampled look at that level, sums the three costs and checks each row and model cap. Verify actual runtime geometry separately for external rigs and any change in LOD selection. Profile dense scenes and the cumulative rebuilt roster against the same original baseline. Require the project’s frame-time, draw-call, shader, memory and geometry budgets too. The perf guard’s 10% tolerance is not spare budget. Missing evidence or a failed budget blocks approval and integration. Simplify and retest. Never raise a cap or refresh a baseline just to pass.
+
 ## 4. Build by anatomy
 
 First prove the approved cougar can keep its look, six actions and all existing game states in the production path. Its studio preview swaps one instance, bypasses pooling and LODs and falls back for resting and swimming. Use that as visual guidance only. Never copy those overrides into gameplay. Keep current game movement as the source of position, facing, speed and behaviour. Prefer the existing instanced builders, shared materials, pivots and GPU motion. If they cannot express the rig, design and benchmark one shared solution first. Preserve baked normal lengths, coat tags, eye placement, attachments, bounds, close-up and far variants. Avoid per-animal mixers, materials and shader variants at population scale.
@@ -66,7 +75,7 @@ Sample full cycles and transitions at identical speeds, terrain, scale and camer
 - Birds and bats • launch, flap/glide, wing folding, landing, feet and bill or prey contact. Check species-specific perching, hovering, climbing, diving and water poses.
 - Water and other forms • waterline, dive depth, continuous wave or paddle, bank crossings, landings and grip. Test spawning, dormancy or other special states where reachable.
 
-Run the candidate on a restored PNW map, both normal gameplay and Watch. Exercise close, usual and distant transitions and a dense group. Use the same seed and camera before/after. Check cold startup, draw calls, frame time, memory, shadows and selection. Keep the cougar below 20,000 triangles for the approved mesh. Set other budgets from measured baseline by LOD, screen size and concurrent population. Keep herd and flock costs near current levels. Never multiply the cougar budget by the roster.
+Run the candidate on a restored PNW map, both normal gameplay and Watch. Exercise close, usual and distant transitions and a dense group. Use the same seed and camera before/after. Check cold startup, draw calls, frame time, memory, shadows and selection. Repeat the budget measurements above and record the worst case.
 
 ## 6. Verify once and hand off
 

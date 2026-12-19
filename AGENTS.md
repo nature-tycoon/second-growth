@@ -60,10 +60,10 @@ For Codex wildlife rebuilds in the approved cougar style, follow [the PNW wildli
 
 Aim for **under 500,000 total tokens including cache reads** and **under 25,000 fresh input plus output tokens** per animal. If either target is at risk, trim context and optional captures, keep every required check and explain any overrun.
 
-1. Prefer a fresh thread for each animal. In Codex, run `node tools/animal-cost.mjs start <unique-tag>` before research. Use `node tools/animal-cost.mjs read <same-tag>` in that thread and report both totals after baseline, implementation and final verification. Add `input` and `output` for the fresh budget.
+1. Always start each species in its own fresh Codex session, including derivatives. Never create a second species in that session. Shared regression checks and combined reviews are fine. In Codex, run `node tools/animal-cost.mjs start <unique-tag>` before research. Use `node tools/animal-cost.mjs read <same-tag>` in that thread and report both totals after baseline, implementation and final verification. Add `input` and `output` for the fresh budget.
 2. Check for concurrent edits and avoid working on the same animation files at once. Use `impact.mjs` to focus reading on applicable Rules and relevant functions. Batch related tool calls and filter output.
 3. Capture a baseline. For walking quadrupeds use [animal-pilot](docs/animal-pilot.md). Reuse existing motion code, including the cougar walk where the anatomy fits.
-4. Measure first, then show one compact comparison covering required views, versions and affected species under 0069. Batch regression checks, save verbose logs locally and report failures and totals.
+4. Set per-LOD triangle limits before modeling from measured simultaneous visibility and remaining frame budget. Reduce per-animal cost for groups. Rare animals may spend more only with measured headroom. Block over-budget candidates. Measure first, then show one compact comparison covering required views, versions and affected species under 0069. Batch regression checks, save verbose logs locally and report failures and totals.
 
 ## Working alongside other agents
 

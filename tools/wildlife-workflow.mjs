@@ -99,6 +99,37 @@ function required(b){
   if(b.move==='swim')tests.add('depth');
   return [...tests];
 }
+// The thread binding is local, separate from the species handoff so a new
+// thread may resume the same animal without bringing the old context along.
+export function bindSession(root,thread,key){
+  if(!thread)return;
+  const dir=join(root,'.sessions');
+  mkdirSync(dir,{recursive:true});
+  const file=join(dir,createHash('sha256').update(thread).digest('hex'));
+  if(!existsSync(file))writeFileSync(file,key,{flag:'wx'});
+  if(read(file)!==key)throw Error('This session belongs to '+read(file)+'. Start a fresh session for '+key+'.');
+}
+
+const scenarios=['normal','dense','watch'];
+const peak=looks=>[0,1,2].map(j=>Math.max(...looks.map(v=>v.triangles[j])));
+export function budgetFlags(budget,looks){
+  const flags=[],worst=peak(looks);
+  const valid=(a,min)=>Array.isArray(a)&&a.length===3&&a.every(n=>Number.isSafeInteger(n)&&n>=min);
+  if(!valid(budget.caps,1))flags.push('set far/usual/close caps');
+  else worst.forEach((n,j)=>{if(n>budget.caps[j])flags.push(['far','usual','close'][j]+' exceeds triangle cap');});
+  const rows=budget.scenes||{};
+  for(const name of new Set([...scenarios,...Object.keys(rows)])){
+    const {visible,limit}=rows[name]||{};
+    if(!valid(visible,0)||!visible.some(Boolean)||!Number.isSafeInteger(limit)||limit<=0){
+      flags.push('measure '+name+' visibility and budget');
+      continue;
+    }
+    const total=visible.reduce((sum,n,j)=>sum+n*worst[j],0);
+    if(total>limit)flags.push(name+' over budget '+total+' > '+limit);
+  }
+  return flags;
+}
+
 export async function prepare(key,dir){
   const d=roster.get(key);
   if(!d)throw Error('Unknown PNW key. Use list.');
@@ -108,6 +139,8 @@ export async function prepare(key,dir){
   const file=join(dir,'before.json');
   if(!existsSync(file))put('before.json',json({commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),...await inventory(d)}));
   const before=JSON.parse(read(file));
+  put('budget.json',json({baselinePeak:peak(before.variants),caps:[null,null,null],
+    scenes:Object.fromEntries(scenarios.map(name=>[name,{visible:[null,null,null],limit:null}]))}));
   put('review.json',json({checks:Object.fromEntries(required(before).map(k=>[k,''])),extra:{}}));
   put('handoff.json',json({stage:stages[0],revision:before.commit,reuse:[],open:[],next:'Check identity and reference images',cost:{}}));
   return before;
@@ -122,6 +155,9 @@ export async function gaps(key,dir){
     for(const k of ['attributes','channels','parts'])for(const id of v[k])if(!next[k].includes(id))missing.push('look '+i+' lost '+k+' '+id);
     if(next.triangles.some((n,j)=>n>v.triangles[j]))missing.push('look '+i+' increased triangles, profile');
   });
+  const budget=join(dir,'budget.json');
+  if(!existsSync(budget))missing.push('rerun prep for budget.json');
+  else missing.push(...budgetFlags(JSON.parse(read(budget)),now.variants));
   const report=JSON.parse(read(join(dir,'review.json')));
   const refs=new Set();
   for(const v in views){
@@ -158,6 +194,7 @@ async function main(){
   if(!roster.has(key)||!['prep','check'].includes(cmd))throw Error('Use list | prep <key> | check <key>');
   const dir=join(base,key);
   if(cmd==='prep'){
+    bindSession(base,process.env.CODEX_THREAD_ID,key);
     const b=await prepare(key,dir);
     console.log(dir,b.species,b.move,b.variants.length+' looks','base far/usual/close',b.variants[0].triangles.join('/'));
   }else{
