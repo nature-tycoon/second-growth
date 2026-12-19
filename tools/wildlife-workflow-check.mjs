@@ -9,7 +9,7 @@ import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.
 import {checkpoint,difference,summary,runway} from './animal-cost.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
-import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch} from './wildlife-workflow.mjs';
+import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,sculptFlags} from './wildlife-workflow.mjs';
 
 const root=mkdtempSync(join(tmpdir(),'wildlife-workflow-'));
 let variants=0;
@@ -56,6 +56,7 @@ try {
   assert.match(summary(usage(2000)),/over target/);
   const lab=join(root,'tools/release-output/wildlife/pnw/beaver/lab');
   assert.equal(costRoot(lab,'beaver'),root);
+  assert.equal(costRoot(join(lab,'../sculpt'),'beaver'),root);
   assert.equal(costRoot(lab,'elk'),lab);
   assert.equal(costRoot(root,'beaver'),root);
   // Simulate an isolated lab without touching the actual session or packet.
@@ -108,6 +109,28 @@ try {
   assert.equal(ran.at(-1),'tools/check-release.mjs');
   assert.equal(readFileSync(join(root,'shots-after.log'),'utf8'),'long local report');
   const looks=[{triangles:[100,500,900]},{triangles:[90,600,800]}];
+  const proofDir=join(root,'proof');
+  mkdirSync(proofDir);
+  const reviewViews={faceViews:'face.png'};
+  assert.match(sculptFlags(proofDir,reviewViews,looks)[0],/missing sculpt/);
+  const proof={master:'master.ply',atlas:'coat.png',eyes:'iris and lids',muzzle:'inset nostrils',reduction:'close kept the rim',triangles:[100,600,900]};
+  const saveProof=()=>writeFileSync(join(proofDir,'sculpt.json'),JSON.stringify(proof));
+  saveProof();
+  assert.equal(sculptFlags(proofDir,reviewViews,looks).length,3);
+  writeFileSync(join(proofDir,'master.ply'),'ply\nformat ascii 1.0\nelement face 10000\nend_header\n');
+  const png=Buffer.alloc(40);
+  png.writeUInt32BE(0x89504e47);
+  writeFileSync(join(proofDir,'coat.png'),png);
+  writeFileSync(join(proofDir,'face.png'),png);
+  assert.match(sculptFlags(proofDir,reviewViews,looks)[0],/compare/);
+  png[32]=1;
+  writeFileSync(join(proofDir,'face.png'),png);
+  assert.deepEqual(sculptFlags(proofDir,reviewViews,looks),[]);
+  writeFileSync(join(proofDir,'side.png'),png);
+  proof.triangles[0]=99;
+  proof.eyes='';
+  saveProof();
+  assert.equal(sculptFlags(proofDir,reviewViews,looks).length,3);
   const budget={caps:[100,600,900],scenes:{
     normal:{visible:[1,1,0],limit:700},dense:{visible:[3,2,1],limit:2400},watch:{visible:[0,0,1],limit:900}
   }};

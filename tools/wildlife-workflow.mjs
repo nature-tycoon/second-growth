@@ -121,7 +121,7 @@ export function bindSession(root,thread,key){
 // its usage log belong to the checkout that prepared the references.
 export function costRoot(cwd,key){
   const root=resolve(cwd,...join(base,key,'lab').split(sep).map(()=>'..'));
-  return resolve(cwd)===join(root,base,key,'lab') ? root : resolve(cwd);
+  return ['lab','sculpt'].some(folder=>resolve(cwd)===join(root,base,key,folder)) ? root : resolve(cwd);
 }
 
 function recordCost(key,phase){
@@ -216,9 +216,45 @@ export async function prepare(key,dir){
   put('budget.json',json({baselinePeak:peak(before.variants),caps:[null,null,null],
     scenes:Object.fromEntries(scenarios.map(name=>[name,{visible:[null,null,null],limit:null}]))}));
   put('review.json',json({checks:Object.fromEntries(required(before).map(k=>[k,''])),extra:{}}));
+  put('sculpt.json',json({master:'',atlas:'',eyes:'',muzzle:'',reduction:'',triangles:[]}));
   put('handoff.json',json({stage:stages[0],revision:before.commit,reuse:[],open:[],next:'Check identity and reference images',cost:{}}));
   return before;
 }
+// Presence checks cannot judge likeness. Require the source and the close
+// render as independent evidence, then leave the visual decision to Cole.
+export function sculptFlags(dir,checks,looks){
+  const file=join(dir,'sculpt.json');
+  if(!existsSync(file))return ['missing sculpt.json · guide 4'];
+  let proof;
+  try{proof=JSON.parse(read(file));}catch{return ['invalid sculpt.json'];}
+  const flags=[];
+  const artifact=name=>{
+    if(typeof name!=='string'||!name)return null;
+    const path=resolve(dir,name);
+    if(relative(resolve(dir),path).startsWith('..')||!existsSync(path)||!statSync(path).isFile())return null;
+    return readFileSync(path);
+  };
+  const image=data=>data?.length>32&&(data.readUInt32BE(0)===0x89504e47||data.readUInt16BE(0)===0xffd8);
+  const master=artifact(proof?.master);
+  const header=master?.subarray(0,4096).toString('ascii');
+  const faces=Number(header?.match(/^element face (\d+)/m)?.[1]);
+  const peakClose=Math.max(...looks.map(l=>l.triangles[2]));
+  if(!header?.startsWith('ply')||!header.includes('end_header')||!(faces>peakClose))
+    flags.push('provide the high-resolution master PLY before reduction');
+  const atlas=artifact(proof?.atlas), board=artifact(checks.faceViews);
+  if(!image(atlas))flags.push('missing baked close coat atlas');
+  if(!image(board)||board.equals(atlas||Buffer.alloc(0)))flags.push('compare reference, clay and baked face renders');
+  for(const view of Object.keys(views)){
+    const source=artifact(view+'.png');
+    if(source&&(atlas?.equals(source)||board?.equals(source)))flags.push('raw reference used as coat or face board');
+  }
+  for(const item of ['eyes','muzzle','reduction']){
+    if(typeof proof?.[item]!=='string'||!proof[item].trim())flags.push('record '+item+' findings in sculpt.json');
+  }
+  if(!isDeepStrictEqual(proof?.triangles,peak(looks)))flags.push('verify sculpt LOD counts against current pools');
+  return flags;
+}
+
 export async function gaps(key,dir){
   const {commit,...before}=JSON.parse(read(join(dir,'before.json')));
   const now=await inventory(roster.get(key)),missing=[];
@@ -246,6 +282,7 @@ export async function gaps(key,dir){
     }
   }
   const checks={...report.extra,...report.checks};
+  missing.push(...sculptFlags(dir,checks,now.variants));
   for(const test of new Set([...required(before),...Object.keys(checks)])){
     const path=checks[test];
     const file=typeof path==='string'&&resolve(dir,path);
