@@ -1,0 +1,33 @@
+# American black bear study
+
+This is a local review asset. Nothing in production imports the model. Run from
+the repository root using Python 3.9 with tools/cougar-studio/requirements.txt.
+
+```sh
+python tools/bear-studio/build.py
+node tools/bear-studio/check.mjs
+nice -n 15 node tools/bear-studio/review.mjs
+nice -n 15 node tools/release-output/bear-studio/game-review.mjs
+python3 tools/serve.py 8367
+```
+
+Open /tools/release-output/bear-studio/Bear.html or game.html on localhost
+at that fresh port. The game study uses the cougar studio's preview template.
+Keep the preview on its own origin for save isolation. Review uses the earlier
+local wildlife packet for stills if available. Use --cached only for coat or
+motion edits that leave master.ply unchanged.
+
+The four cached ChatGPT views in tools/release-output/wildlife/pnw/bear/
+define one summer adult. See that packet's states.md for field credits and
+budget.json for simultaneous visibility. Coordinates come from the 480 by 320
+profile with width from the front and obliques. The sculpt joins mirrored
+limbs, trunk, ears, tail and head before reduction. Eyes, nose markings and
+claws use the coat atlas. The studio loader ignores inverse bind matrices
+and calculates its own from the rest pose. Keep both in sync.
+
+The level check samples 80 poses per action on each export. It checks vertical
+extrema, not planted-foot slip or terrain. The preview substitutes one tracked
+animal with the close rig, and falls back to the game model for swimming and
+rest. The separate lower-detail exports are not selected by that preview.
+Production needs a pooled animation path, full state and terrain checks and
+matched performance profiles before integration. Do not ship the preview hook.
