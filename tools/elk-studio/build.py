@@ -165,7 +165,7 @@ def coat(points):
     paint([24,17,14],smooth((1-oval(z-16,y-193+.44*(z-16),6,5))/.3)*smooth((x-1398)/6))
     return rgb
 
-def bake(p,f,size):
+def bake(p,f,size,paint=coat):
     atlas = xatlas.Atlas()
     atlas.add_mesh(p.astype('f'),f.astype('u4'))
     pack = xatlas.PackOptions()
@@ -176,7 +176,7 @@ def bake(p,f,size):
     rng = np.random.default_rng(1)
     for xy,i,w in texels(uv[faces]*size-.5):
         xyz = np.einsum('nij,ni->nj',p[ids[faces[i]]],w)
-        img[xy[:,1],xy[:,0]] = (coat(xyz)+rng.normal(0,2,(len(xy),1))).clip(1,255)
+        img[xy[:,1],xy[:,0]] = (paint(xyz)+rng.normal(0,2,(len(xy),1))).clip(1,255)
     nearest = distance_transform_edt(img[:,:,0]==0,return_distances=False,return_indices=True)
     return ids,faces,uv,Image.fromarray(img[tuple(nearest)])
 
@@ -202,6 +202,11 @@ def export(master,limit,size,name):
     p = p[ids]
     n = master.vertex_normals[cKDTree(master.vertices).query(p)[1]]*[1,-1,1]
     joints,legs,indices,w = rig(p)
+    write_asset(p,n,f,uv,texture,joints,legs,indices,w,limit,name,out,world)
+
+
+def write_asset(p,n,f,uv,texture,joints,legs,indices,w,limit,name,out,world,
+                dip_travel=.330,view_height=2.08,poses=()):
     data = bytearray()
     g = dict(asset={'version':'2.0'},scene=0,scenes=[dict(nodes=[0,len(joints)])],
              nodes=[],accessors=[],bufferViews=[],animations=[])
@@ -241,7 +246,7 @@ def export(master,limit,size,name):
             g['nodes'][parent].setdefault('children',[]).append(i)
         g['nodes'].append(dict(name=label,translation=local.tolist()))
     g['nodes'].append(dict(mesh=0,skin=0))
-    for action,period in [('Walk',1.12),('Run',.56),('Drink',4.2),('Forage',3.3)]:
+    for action,period in [('Walk',1.12),('Run',.56),('Drink',4.2),('Forage',3.3),*((label,length) for label,length,_ in poses)]:
         clip = dict(name=action,channels=[],samplers=[])
         g['animations'].append(clip)
         t = np.linspace(0,1,81)
@@ -252,6 +257,10 @@ def export(master,limit,size,name):
             clip['channels'].append(dict(sampler=len(clip['samplers']),target=dict(node=j,path=path)))
             clip['samplers'].append(dict(input=times,output=attr(a,'VEC4' if path=='rotation' else 'VEC3'),
                                          interpolation='LINEAR'))
+        pose=next((fn for label,_,fn in poses if label==action),None)
+        if pose:
+            pose(t,track)
+            continue
         phase = t*2*np.pi
         run = action=='Run'
         feed = action in ('Drink','Forage')
@@ -265,7 +274,7 @@ def export(master,limit,size,name):
         nod = -.135-.048*np.sin(phase-.3) if run else -.036+.022*np.sin(phase*2-1)
         track(1,-dip*(1.52+.001*np.sin(phase*4)) if feed else nod)
         if feed:
-            track(1,pos[1]-pos[0]+np.column_stack((dip*.038,-dip*.330,t*0)),'translation')
+            track(1,pos[1]-pos[0]+np.column_stack((dip*.038,-dip*dip_travel,t*0)),'translation')
         track(2,dip*(.31 if action=='Drink' else .325+.01*np.sin(phase*5)) if feed else -.62*(nod+pitch))
         for k,front,side in legs:
             offset = (.375*front+.1375*(side>0)) if run else (.25*front+.5*(side>0))
@@ -320,7 +329,7 @@ def export(master,limit,size,name):
     if name=="Elk":
         html = (studio/'view.html').read_text().replace('RIG_SOURCE',(studio/'rig.js').read_text())
         html = html.replace('Face:[skin?', 'Portrait:[36,.025],Face:[skin?').replace("close=name==='Face'","close=name==='Portrait'||name==='Face'")
-        html = html.replace('Cougar','Elk').replace('1.45:1.10','2.08:1.10').replace('?.49','?.895').replace('0.41:skin','0.59:skin')
+        html = html.replace('Cougar','Elk').replace('1.45:1.10',f'{view_height}:1.10').replace('?.49','?.895' if view_height==2.08 else '?.980').replace('0.41:skin','0.59:skin')
         html = html.replace("change('Walk')","change('Stand')").replace('paused=true;cancel','if(!active)return;paused=true;cancel')
         html=html.replace("52:23","36:23").replace("camera.position.add(target)", "target.x+=.10;target.y+=.046;camera.position.add(target)")
         three = here.parents[1]/'vendor/three'
@@ -329,16 +338,7 @@ def export(master,limit,size,name):
         (out/'Elk.html').write_text(html)
 
 
-if __name__=='__main__':
-    if '--cached' in sys.argv:
-        master = trimesh.load(out/'master.ply')
-    else:
-        master = sculpt()
-        master.export(out/'master.ply')
-    export(master,10600,2048,'Elk')
-    if '--close' not in sys.argv:
-        export(master,4000,1024,'Usual')
-        export(master,2800,512,'Far')
+def game_preview(out,bull=False):
     # Keep the local game's save isolation and fallback behaviour from the studio.
     for filename in ['game.html','game.js','game-review.mjs']:
         source = (studio/filename).read_text()
@@ -354,4 +354,25 @@ if __name__=='__main__':
             source=source.replace('age:600','age:1600').replace('  const a=wl.spawn','  while(isMale(def,{id:wl.nextId}))wl.nextId++\n  const a=wl.spawn')
             source=source.replace('species===def','species.key===def.key')
             source = source[:source.index("    if(name==='Leap'")]+source[source.index('    mixer.update(g.speed'):]
-        (out/filename).write_text(source.replace('19704','10570'))
+        if bull:
+            source=source.replace('/elk-studio','/elk-bull-studio').replace('while(isMale','while(!isMale')
+            source=source.replace('habitat.day=24','habitat.day=68').replace('scale/1.60','scale/1.38')
+            source=source.replace('species.key===def.key', "species.key.split(':')[0]===def.key")
+            source=source.replace('35/Math.min','34/Math.min')
+            source=source.replace("const name=a.drinkT", "const name=a.bugleT>0&&distance<.0001?'Bugle':a.drinkT")
+            source=source.replace('const deadline=', 'actions.Bugle.setLoop(T.LoopOnce,1);actions.Bugle.clampWhenFinished=true\n  const deadline=')
+        (out/filename).write_text(source.replace('19704','13970' if bull else '10570'))
+
+
+
+if __name__=='__main__':
+    if '--cached' in sys.argv:
+        master = trimesh.load(out/'master.ply')
+    else:
+        master = sculpt()
+        master.export(out/'master.ply')
+    export(master,10600,2048,'Elk')
+    if '--close' not in sys.argv:
+        export(master,4000,1024,'Usual')
+        export(master,2800,512,'Far')
+    game_preview(out)
