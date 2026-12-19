@@ -27,11 +27,20 @@ export function runway(usage, last) {
   return {fraction, calls, trim: fraction >= .75 || (calls !== null && calls <= 3)};
 }
 
+// Species spending controls optional work. Only this thread can trigger a
+// context switch. A new tag in an already large chat cannot make it cheap.
+export function sessionPlan(total, delta, last) {
+  const animal = runway(total, delta.calls ? last : null);
+  const thread = runway(delta, last);
+  const rotate = (delta.calls > 0 && thread.trim) || last?.total >= limits.total / 4;
+  return {...animal, rotate, exitCode: rotate ? 3 : animal.trim ? 2 : 0};
+}
+
 export function summary(delta, last) {
   const fresh = delta.input + delta.output;
   const {fraction, calls, trim} = runway(delta, last);
   const hint = (calls === null ? '' : ' · ~'+calls+' calls left at last rate') +
-    (fraction >= 1 ? ' · over target' : '') + (trim ? ' · trim optional context and save handoff' : '');
+    (fraction >= 1 ? ' · over target' : '') + (trim ? ' · trim optional work' : '');
   return fresh+' fresh / '+delta.total+' total · '+delta.cacheRead+' cached · '+delta.calls+' calls'+hint;
 }
 
@@ -73,8 +82,10 @@ export function measure(thread, mode, tag, packet, phase, root = '.') {
     const ledger = existsSync(file) ? read(file) : {};
     const total = checkpoint(ledger,thread,phase,delta);
     writeFileSync(file,JSON.stringify(ledger,null,2)+'\n');
-    console.log('Cost · '+phase+' · '+summary(total,current.lastCall));
-    return runway(total,current.lastCall);
+    console.log('Cost · '+phase+' · '+summary(total,delta.calls ? current.lastCall : null));
+    const plan = sessionPlan(total,delta,current.lastCall);
+    if (plan.rotate) console.log('HANDOFF · save handoff.json now. If required work remains, start a fresh Codex thread per AGENTS.md and stop here.');
+    return plan;
   } else {
     console.log('Thread · '+summary(delta,current.lastCall));
     if (tag !== 'auto' && mode === 'read' && starts.length > 1)

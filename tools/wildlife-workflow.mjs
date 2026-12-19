@@ -364,7 +364,7 @@ async function main(){
   if(cmd==='budget'){
     const result=recordCost(key,'budget');
     if(!process.env.CODEX_THREAD_ID)console.warn('Cost unavailable · no Codex thread');
-    if(!result||result.trim)process.exitCode=2;
+    process.exitCode=result?.exitCode ?? 2;
     return;
   }
   if(cmd==='baseline'||cmd==='verify'){

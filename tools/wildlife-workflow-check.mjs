@@ -6,7 +6,7 @@ import {realpathSync,mkdirSync,copyFileSync,mkdtempSync,readFileSync,writeFileSy
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.module.js';
-import {checkpoint,difference,summary,runway} from './animal-cost.mjs';
+import {checkpoint,difference,summary,runway,sessionPlan} from './animal-cost.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
 import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,sculptFlags} from './wildlife-workflow.mjs';
@@ -83,11 +83,19 @@ try {
   const firstSample=sample(20000,19000);
   assert.equal(firstSample.status,0,firstSample.stderr);
   const warning=sample(410000,400000);
-  assert.equal(warning.status,2);
+  assert.equal(warning.status,3);
+  assert.match(warning.stdout,/HANDOFF/);
   assert.match(warning.stdout,/trim optional/);
   assert.equal(JSON.parse(readFileSync(join(packets,'beaver/cost-history.json'))).fixture.budget.total,410100);
+  // A fresh thread resumes mandatory work even with the old animal over budget.
+  const spent=usage(120000);
+  assert.equal(sessionPlan(spent,usage(0),{total:24000,fresh:12000}).exitCode,2);
+  assert.equal(sessionPlan(spent,usage(3),{total:28000,fresh:1000}).exitCode,2);
+  assert.equal(sessionPlan(spent,usage(0),{total:168677,fresh:1173}).exitCode,3);
+  assert.equal(sessionPlan(usage(0),usage(0),{total:24000,fresh:12000}).exitCode,0);
   // The beaver had already spent 16,981 fresh and 293,836 total by call 10.
   const early={input:15000,output:1981,total:293836};
+  assert.equal(sessionPlan(early,{...early,calls:10},{total:39000,fresh:3000}).exitCode,3);
   assert.equal(runway(early,{total:39000,fresh:3000}).calls,2);
   assert.equal(runway(early,{total:39000,fresh:3000}).trim,true);
   assert.equal(runway(usage(1),{total:23500,fresh:1000}).trim,false);
