@@ -32,7 +32,7 @@ def loft(t,a,b,rows):
 
 def mouth(x,z):
     # Shared crease for the paired pads and the lip pigment.
-    return 110.1+1.3*smooth(z/9)-4.5*smooth((z-9)/8)-2*smooth((445-x)/12)
+    return 110.1+1.2*smooth(z/9)-1.0*smooth((z-10)/10)-3.2*smooth((449-x)/15)
 
 
 def field(x,y,z):
@@ -143,8 +143,8 @@ def coat(points):
     keep = front>0
     pigment = portrait_colour(x[keep],y[keep],z[keep]).astype(float)
     rgb[keep] += (pigment-rgb[keep])*front[keep,None]
-    crease = smooth(.94-abs(y-mouth(x,z)))*smooth((x-427)/9)
-    blend([70,47,37],crease*smooth((z-8)/5)*smooth((x-430)/10))
+    crease = smooth(.87-abs(y-mouth(x,z)))*smooth((x-434)/11)
+    blend([71,48,38],crease*smooth((z-8)/5))
     for px,pz in [(85,54),(284,40)]:
         toe = np.round((z-pz)/8).clip(-2,2)
         tip = np.hypot((z-pz-toe*8)*1.6,y-284)
@@ -210,6 +210,9 @@ def export(master,limit,size,name):
     reduced = trimesh.Trimesh(vertices,faces)
     assert reduced.is_volume and reduced.body_count==1
     p = np.asarray(reduced.vertices).copy()
+    # Reduction can push the nose beyond the sculpt and through the waterline.
+    nose = p[:,0] > 455
+    p[nose,0] -= np.maximum(0,field(*p[nose].T))
     p[:,1] = np.minimum(p[:,1],289)
     ids,f,uv,texture = bake(p,reduced.faces,size)
     p = p[ids]
