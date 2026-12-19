@@ -5,8 +5,7 @@ the repository root using Python 3.9 with tools/cougar-studio/requirements.txt.
 
 ```sh
 python tools/bear-studio/build.py
-node tools/bear-studio/check.mjs
-nice -n 15 node tools/bear-studio/review.mjs
+nice -n 15 node tools/wildlife-workflow.mjs studio bear
 nice -n 15 node tools/release-output/bear-studio/game-review.mjs
 python3 tools/serve.py 8367
 ```
@@ -25,7 +24,7 @@ limbs, trunk, ears, tail and head before reduction. Eyes, nose markings and
 claws use the coat atlas. The studio loader ignores inverse bind matrices
 and calculates its own from the rest pose. Keep both in sync.
 
-The level check samples 80 poses per action on each export. It checks vertical
+The command above writes FaceReview.png, NeckReview.png and neck.json. It checks closed neck edges and agreement of split vertices and renders the most distorted close-up pose in clay and coat. Inspect apparent compression visually. The level check samples 80 poses per action on each export. It checks vertical
 extrema, not planted-foot slip or terrain. The preview substitutes one tracked
 animal with the close rig, and falls back to the game model for swimming and
 rest. The separate lower-detail exports are not selected by that preview.
@@ -34,5 +33,4 @@ matched performance profiles before integration. Do not ship the preview hook.
 
 The face bake requires the original 1536 × 1024 front.png in
 tools/release-output/wildlife/pnw/bear/. The portrait supplies pigment on
-forward surfaces. The crease on the side follows the sculpt. The wider
-review board uses the cached quarter.png and pre-ears captures when present.
+forward surfaces. The crease on the side follows the sculpt. The face board also uses quarter.png and side.png and adds a previous column when pre-ears captures exist.

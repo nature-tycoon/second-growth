@@ -1,10 +1,10 @@
 // Local planning and evidence only. Never modify a species or approve a candidate.
 import {createHash} from 'node:crypto';
 import {register} from 'node:module';
-import {existsSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync, statSync, openSync, closeSync} from 'node:fs';
 import {join, resolve, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {isDeepStrictEqual} from 'node:util';
 import {createAnimals, drawLooks} from '../js/data/animals.js';
 import pnw from '../js/data/animals-pnw.js';
@@ -24,7 +24,8 @@ export const queue = Object.entries(batches).flatMap(([batch,keys])=>keys.split(
 if(!isDeepStrictEqual(new Set(queue.map(x=>x.key)),new Set(roster.keys()))||queue.length!==roster.size)
   throw Error('PNW roster changed. Assign each current species once in batches.');
 const focus = {
-  cougar:'Use the approved model. Preserve long tail, cream muzzle and chin, soft brow and rounded paws.',
+  cougar:'Preserve long tail, cream muzzle and chin, soft brow and rounded paws.',
+  bear:'Round ear rims and full cheeks, a pale muzzle with a relaxed mouth and softly shaded eyes.',
   bobcat:'Short bobbed tail, cheek ruff, dark ear tips, high rump and distinctive spotting.',
   deer:'Check black tail, ear length and coat. Lock the reference sex and seasonal antler stage.',
   elk:'Keep heavy neck, pale rump, long legs and the correct rack for sex and season.',
@@ -80,7 +81,7 @@ async function inventory(d){
 }
 const base='tools/release-output/wildlife/pnw';
 const stages=['references','baseline','shape','motion','game','review','approved'];
-const evidence=['identity','silhouette','faceAndSeams','variants','transitions','contact','game','performance','regression'];
+const evidence=['identity','silhouette','faceAndSeams','newSculpt','faceViews','expression','neckMotion','variants','transitions','contact','game','performance','regression'];
 // A lead for the state audit, not an assertion that every possible state is reachable.
 function required(b){
   const modes={ground:'walk,run',tree:'ground,climb',semi:'land,swim,entry-exit',swim:'swim,turn',fly:'flight,turn'};
@@ -178,8 +179,61 @@ export async function gaps(key,dir){
   }
   return missing;
 }
+// Read the small packet headers only. No renderer, roster builds or full transcripts.
+export function status(key,dir,studioFile){
+  const load=(name,fallback)=>existsSync(join(dir,name))?JSON.parse(read(join(dir,name))):fallback;
+  const handoff=load('handoff.json',{}), before=load('before.json',null);
+  if(!before)return key+' · run prep';
+  const review=load('review.json',{}), budget=load('budget.json',{});
+  const missing=required(before).filter(k=>!review.checks?.[k]&&!review.extra?.[k]);
+  const refs=Object.keys(views).filter(v=>existsSync(join(dir,v+'.png')));
+  const short=value=>String(value||'').replace(/\s+/g,' ').slice(0,180);
+  const studio=studioFile&&existsSync(studioFile)?JSON.parse(read(studioFile)):null;
+  const separate=studio&&studio.revision!==handoff.revision;
+  return [
+    ...(separate?['Separate studio · '+short(studio.revision).slice(0,12)+' · '+short(studio.next),
+      'Different revisions. Keep evidence separate. Packet below:']:[]),
+    key+' · '+short(handoff.stage)+' · '+short(handoff.revision).slice(0,12)+' · '+refs.length+'/4 views · caps '+(budget.caps||[]).map(v=>v??'?').join('/'),
+    'Unlinked evidence '+missing.length+(missing.length?' · '+missing.slice(0,6).join(', '):' · run check to validate'),
+    'Open · '+short(handoff.open?.join(' / ')||'none recorded'),
+    'Next · '+short(handoff.next||'read handoff.json')
+  ].join('\n');
+}
+// Run the species' own checks and renders. Never build or install a model here.
+function studio(key){
+  const tools=join('tools',key+'-studio'), out=join('tools/release-output',key+'-studio');
+  const scripts=['check.mjs','review.mjs'].map(name=>join(tools,name));
+  for(const file of scripts)if(!existsSync(file))throw Error('Implement '+file+' for this studio first');
+  mkdirSync(out,{recursive:true});
+  for(const [i,script] of scripts.entries()){
+    const log=join(out,i?'studio-render.log':'studio-check.log');
+    const start=Date.now();
+    const fd=openSync(log,'w');
+    try{
+      const result=spawnSync(process.execPath,[script],{stdio:['ignore',fd,fd]});
+      if(result.error||result.status!==0)throw Error('Failed '+script+' · see '+log);
+    }finally{closeSync(fd);}
+    const files=i?['FaceReview.png','NeckReview.png']:['neck.json'];
+    for(const file of files){
+      const path=join(out,file);
+      if(!existsSync(path)||!statSync(path).size||statSync(path).mtimeMs<start)
+        throw Error('Missing studio output '+path);
+    }
+  }
+  console.log(out+' · inspect FaceReview.png and NeckReview.png');
+  for(const [lod,n] of Object.entries(JSON.parse(read(join(out,'neck.json'))))){
+    console.log(lod,n.clip,'frame',n.frame,'edge scale',n.scale.toFixed(3));
+  }
+}
+// Read just the relevant numbered runbook section, without a second summary to maintain.
+export function guide(step){
+  const sections=read(new URL('../docs/wildlife-workflow.md',import.meta.url)).split(/(?=^## [0-9]+\. )/m);
+  if(!/^[1-6]$/.test(step)||!sections[step]?.startsWith('## '+step+'. '))throw Error('Use guide 1–6');
+  return sections[step].trim();
+}
 async function main(){
   const [cmd,key]=process.argv.slice(2);
+  if(cmd==='guide')return console.log(guide(key));
   if(!cmd||cmd==='list'){
     for(const [group,keys] of Object.entries(batches)){
       console.log(group,keys.split(' ').map(k=>{
@@ -191,8 +245,10 @@ async function main(){
     }
     console.log(roster.size+' species. Local stages from handoff.json.');return;
   }
-  if(!roster.has(key)||!['prep','check'].includes(cmd))throw Error('Use list | prep <key> | check <key>');
+  if(!roster.has(key)||!['prep','status','studio','check'].includes(cmd))throw Error('Use list | guide 1–6 | prep <key> | status <key> | studio <key> | check <key>');
   const dir=join(base,key);
+  if(cmd==='status')return console.log(status(key,dir,join('tools/release-output',key+'-studio','handoff.json')));
+  if(cmd==='studio')return studio(key);
   if(cmd==='prep'){
     bindSession(base,process.env.CODEX_THREAD_ID,key);
     const b=await prepare(key,dir);

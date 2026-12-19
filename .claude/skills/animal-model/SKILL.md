@@ -1,6 +1,6 @@
 ---
 name: animal-model
-description: Reshape or add detail to an animal's 3D model so it looks as much like the real animal as the frame budget allows, step by step against real photos with Cole judging each step. Use when Cole says an animal looks off, fake or wrong, asks for a close-up detail pass on a species, or a new species needs a model. Not for colours of whole maps, lighting or animation timing.
+description: Reshape or add detail to an animal's 3D model so it looks as much like the real animal as the frame budget allows, checking each step against references before one combined review. Use when Cole says an animal looks off, fake or wrong, asks for a close-up detail pass on a species, or a new species needs a model. Not for colours of whole maps, lighting or animation timing.
 ---
 
 # Animal model: fit it to the real animal, one step at a time
@@ -12,6 +12,12 @@ Two attempts there failed before this process worked: one shaped by eye ("super 
 fitted to numbers off a head-low photo ("so much worse": drooping neck, tiny face). Read 0018's rules
 first (`docs/decisions/0018-animal-close-up-shading.md`): normals carry baked shading, ears are `pinna`,
 eyes sit on the head surface, no new shader program.
+
+## Rebuilds
+
+Follow [the wildlife workflow](../../../docs/wildlife-workflow.md) for new builds. Always start with a blank sculpt. Do not adapt any old animal model. The shared helpers below describe implementation options for the game. Use the reference individual for shape, coat, rig and weights. Keep steps internal until the finished review under 0069.
+
+From the bear review, align the actual facial reference early. Inspect the exported face head-on, oblique and in profile. Check lid coverage and catchlights, cheek-to-jaw fullness, mouth curvature, ear rims and their neighbours together. Compare the neck at rest and in motion in clay and coat. Match the species, including exceptions such as naturally narrow faces. See the workflow table for diagnosis.
 
 ## The loop
 
@@ -33,8 +39,7 @@ eyes sit on the head surface, no new shader program.
 4. **Change one thing.** The smallest change that fixes that one item. Then look at it yourself in the
    overlay and in `tools/animal-closeup-review.html` (side, three-quarter, head on; close-up and usual
    model). If it doesn't look right to you against the photo, don't show it yet.
-5. **Show Cole and wait.** One short message: what changed, the URL, the question "does X look right?".
-   No commit until he says yes to the whole.
+5. **Batch the review.** Inspect and correct routine misses yourself. Show Cole the finished comparison and motion with any unresolved issues. Keep the twice-flagged and genuine visual decision exceptions in 0069. Wait for explicit approval before integration.
 6. **When Cole says it's worse, revert first,** to the last state he approved, then change only what he
    named. Don't defend it and don't pile a fix on top of a rejected step.
 7. **When Cole says "less prominent", "thicker" or similar, ask yourself what he's looking at** and

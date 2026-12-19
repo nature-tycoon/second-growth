@@ -23,4 +23,7 @@ for (const name of ['calls', 'input', 'cacheRead', 'output', 'total']) {
   delta[name] = current[name] - base[name];
   if (delta[name] < 0) throw Error('Usage counters reset or expired');
 }
-console.log(tag, delta);
+const fresh = delta.input + delta.output;
+const fraction = Math.max(fresh / 25000, delta.total / 500000);
+const hint = fraction >= 1 ? 'over target' : fraction >= .75 ? 'save handoff, trim optional context' : '';
+console.log(tag, delta, 'fresh', fresh, hint);

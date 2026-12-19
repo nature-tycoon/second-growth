@@ -1,6 +1,7 @@
 // Capture the actual exported model and compare with the archived production and previous study.
 import { openBrowser } from '../browser-session.mjs'
-import { existsSync, writeFileSync } from 'node:fs'
+import {board} from '../wildlife-board.mjs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 const root = 'tools/release-output/bear-studio/'
 const browser = await openBrowser({width:800,height:500,label:'bear-study'})
@@ -18,29 +19,18 @@ try {
     document.querySelector("nav button:last-child").click()
     document.querySelector("canvas").toDataURL()`)
   const packet='tools/release-output/wildlife/pnw/bear/'
+  const faceViews=[['front','Face',[570,37,400,380],[164,-5,472,448]],
+                   ['quarter','Portrait',[948,44,400,380],[195,-5,472,448]],
+                   ['side','Detail',[1080,32,440,418],[242,-5,520,494]]]
+  const columns=[{label:'Reference',images:faceViews.map(([view,,crop])=>({
+    src:'../wildlife/pnw/bear/'+view+'.png',crop
+  }))}]
+  for(const [label,folder] of [['Previous sculpt','pre-ears/'],['Candidate','']]){
+    if(folder&&!existsSync(root+folder+'Face.png'))continue
+    columns.push({label,images:faceViews.map(([,view,,crop])=>({src:folder+view+'.png',crop}))})
+  }
+  await capture('FaceReview',board(columns))
   if(existsSync(packet+'bear-close-side-original.jpg')){
-    if(existsSync(root+'pre-ears/Face.png')) {
-      await capture('Ears', `(async()=>{
-        const canvas=document.createElement('canvas')
-        canvas.width=1200;canvas.height=800
-        const ctx=canvas.getContext('2d')
-        ctx.fillStyle='#898183';ctx.fillRect(0,0,1200,800)
-        ctx.font='500 18px system-ui'
-        for(const [i,label] of ['Reference','Previous sculpt','New sculpt'].entries()){
-          ctx.fillStyle='#302b2c';ctx.fillRect(400*i,0,400,40)
-          ctx.fillStyle='#fff';ctx.fillText(label,400*i+16,26)
-          for(const [j,view] of ['Face','Portrait'].entries()){
-            const img=new Image()
-            img.src=i===0?'../wildlife/pnw/bear/'+(j?'quarter':'front')+'.png':(i===1?'pre-ears/':'')+view+'.png'
-            await img.decode()
-            const crop=i===0?(j?[948,44,400,380]:[570,37,400,380]):
-              [j?195:164, -5,472,448.4]
-            ctx.drawImage(img,...crop,i*400,40+j*380,400,380)
-          }
-        }
-        return canvas.toDataURL()
-      })()`)
-    }
     await capture('Comparison', `(async()=>{
       const c=document.createElement('canvas')
       c.width=1440;c.height=900
@@ -66,6 +56,22 @@ try {
   for(const action of ["Walk","Run","Drink","Forage"]) {
     await capture(action,`showBear("Profile");poseBear("${action}",.43);document.querySelector("canvas").toDataURL()`)
   }
+  // Review the actual worst frame, even when it falls between the stock poses.
+  const {Bear:{clip,phase}}=JSON.parse(readFileSync(root+'neck.json','utf8'))
+  const poses=[['Rest','Stand',0],['Bend',clip,phase]]
+  const neckColumns=[]
+  for(const [label,action,t] of poses){
+    const images=[]
+    for(const material of ['Coat','Clay']){
+      const file='Neck'+label+material
+      await capture(file,`showBear("Quarter");poseBear(${JSON.stringify(action)},${t})
+        document.querySelector("canvas").toDataURL()`)
+      images.push({src:file+'.png'})
+      await browser.evaluate('document.querySelector("nav button:last-child").click()')
+    }
+    neckColumns.push({label:label==='Rest'?'Rest':clip+' · '+Math.round(t*100)+'%',images})
+  }
+  await capture('NeckReview',board(neckColumns,480,300))
   browser.assertHealthy()
 } finally {
   await browser.close()

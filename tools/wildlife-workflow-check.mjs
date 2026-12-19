@@ -3,11 +3,40 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {prepare,queue,views,gaps,bindSession,budgetFlags} from './wildlife-workflow.mjs';
+import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.module.js';
+import {neckProbe} from './wildlife-neck.mjs';
+import {board} from './wildlife-board.mjs';
+import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags} from './wildlife-workflow.mjs';
 
 const root=mkdtempSync(join(tmpdir(),'wildlife-workflow-'));
 let variants=0;
 try {
+  // A tetrahedron with one duplicated UV vertex and a simulated bad weight.
+  const geometry=new BufferGeometry();
+  geometry.setAttribute('position',new Float32BufferAttribute([0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],3));
+  geometry.setIndex([4,2,1,0,1,3,0,3,2,1,2,3]);
+  const mesh=new Mesh(geometry);
+  const probe=neckProbe(mesh,()=>true);
+  assert.equal(probe.copies,1);
+  assert.equal(probe.edges,6);
+  probe.sample('rest',0);
+  geometry.attributes.position.setX(1,2);
+  probe.sample('bend',1);
+  assert.equal(probe.worst.clip,'bend');
+  assert.equal(probe.worst.ratio,2);
+  geometry.attributes.position.setY(4,.001);
+  assert.throws(()=>probe.sample('bend',2),/Split neck/);
+  assert.throws(()=>neckProbe(mesh,()=>false),/Empty neck/);
+  geometry.setIndex([0,1,2]);
+  assert.throws(()=>neckProbe(mesh,()=>true),/Open or mismatched/);
+  assert.throws(()=>board([{images:[{src:'a',crop:[0,0,-1,2]}]}]),/Invalid/);
+  assert.throws(()=>board([{images:[{src:'a'}]},{images:[]}]),/matching/);
+  assert.match(status('cougar',root),/run prep/);
+  for(let step=1;step<=6;step++){
+    const section=guide(String(step));
+    assert.ok(section.startsWith('## '+step+'. ')&&!section.includes('\n## '));
+  }
+  assert.throws(()=>guide('7'),/guide/);
   bindSession(root,'first','cougar');
   bindSession(root,'first','cougar');
   assert.throws(()=>bindSession(root,'first','bobcat'),/fresh session/);
@@ -29,19 +58,27 @@ try {
     assert.ok(before.variants.length && before.variants.every(v=>v.triangles.every(n=>Number.isInteger(n)&&n>0)),key);
     for(const view in views){
       const prompt=readFileSync(join(dir,view+'.md'),'utf8');
+      assert.match(prompt,/from scratch/);
+      assert.doesNotMatch(prompt,/Use the approved model/);
       assert.ok(prompt.includes(before.scientific)&&prompt.includes(views[view])&&!prompt.includes('[VIEW]'),key);
     }
     if(key==='cougar'){
       const file=join(dir,'review.json');
       const review=JSON.parse(readFileSync(file));
-      for(const test of ['walk','creep','rush','leap','feed'])assert.ok(test in review.checks);
+      const separate=join(root,'separate.json');
+      writeFileSync(separate,JSON.stringify({revision:'other',next:'inspect portrait'}));
+      assert.match(status(key,dir,separate),/Different revisions/);
+      assert.match(status(key,dir),/0\/4 views/);
+      for(const test of ['newSculpt','faceViews','neckMotion','expression','walk','creep','rush','leap','feed'])assert.ok(test in review.checks);
       delete review.checks.walk;
+      delete review.checks.neckMotion;
       review.checks.turn='evidence.txt';
       writeFileSync(join(dir,'evidence.txt'),'observations');
       writeFileSync(file,JSON.stringify(review));
       await prepare(key,dir);
       const missing=await gaps(key,dir);
       assert.ok(missing.includes('set far/usual/close caps'));
+      assert.ok(missing.includes('neckMotion'));
       assert.ok(missing.includes('walk')&&!missing.includes('turn')&&missing.includes('side.png'));
       assert.deepEqual(JSON.parse(readFileSync(file)),review);
     }
