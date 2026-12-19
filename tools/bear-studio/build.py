@@ -57,16 +57,18 @@ def field(x,y,z):
     # The cheek continues beneath the tapering bridge and lower lip.
     head = loft(x,y,z,[
         (350,73,77,0,4),(366,50,108,0,34),(392,41,113,0,45),
-        (407,46,112,0,41),(419,55,111,0,32),(426,64,110,0,23),
-        (438,77,111,0,17),(448,83,107,0,14),(454,90,101,0,10),
-        (457,94,97,0,3)])
-    ear = bulb(367+.16*(y-40),42,35-.32*(y-40),14,20,14)
-    ear = -join(-ear,bulb(377,41,42,10,15,10),3)
-    head = join(head,ear,6)
-    head = -join(-head,bulb(421,73,26,5,4,6),2)
-    head = join(head,bulb(415,66,26,6,3,8),4)
-    head = join(head,bulb(452,93,0,7,7,9),1.5)
-    head = -join(-head,bulb(458,92,5,2.6,2,2),1)
+        (407,46,113,0,42),(419,55,112,0,34),(425,64,111,0,24),
+        (430,72,111,0,18),(438,78,111,0,16),(448,84,108,0,14),
+        (453,88,103,0,10),(456,93,98,0,3)])
+    ear = bulb(368+.12*(y-40),41,34-.26*(y-40),15,21,16)
+    ear = -join(-ear,bulb(381,40,39,11,16,12),5)
+    head = join(head,ear,7)
+    # Rounded orbital rim, with a shallow socket and a visible cornea in profile.
+    head = -join(-head,bulb(430,74,17,5,5,6),3)
+    head = join(head,bulb(426,74,17,3.7,3.6,3.9),1.2)
+    head = join(head,bulb(448,99,7,6,7,8),4)
+    head = join(head,bulb(453,94,0,6,7.5,9),1.2)
+    head = -join(-head,bulb(458,95,4,2.4,2.1,2),1)
     return np.maximum(join(body,head,12),y-289)
 
 
@@ -97,18 +99,33 @@ def coat(points):
     rgb = np.tile([44.,38.,38.],(len(x),1))
     blend([66,56,54],(120-y)/110)
     blend([27,24,26],(y-153)/164)
-    blend([23,19,20],(14-np.hypot(x-375,y-40))/8*(z>32))
-    blend([173,126,86], np.minimum((x-410-.22*abs(y-99))/13,
-                                     (18-z+.18*(y-95))/6))
-    blend([216,169,119],smooth((x-417)/28)*smooth((106-y)/21))
-    blend([36,28,27],(1.1-abs(y-104-1.6*np.sin((x-427)/10)))*smooth((x-420)/10))
-    blend([40,33,33], np.minimum((x-446)/3,(101-y)/2))
-    blend([10,8,9],(3-np.hypot(y-92,z-5))*(x>454))
-    eye = np.hypot((x-416)*.32-(z-25)*.92,(y-73)*1.12)
-    blend([13,10,10],(6-eye)/4*(x>402))
-    blend([115,80,46],(3-eye)*2*(x>402))
-    blend([6,5,6],(1.9-eye)*3*(x>402))
-    blend([246,238,212],(1-np.hypot(y-72,z-24))*2*(x>408)*(x<422))
+    blend([25,21,22],(18-np.hypot(x-379,y-40))/12*smooth((z-26)/9))
+    # Taper the tan bridge between the eyes, flaring at the whisker pads.
+    edge = 7+11*smooth((y-73)/27)-5*smooth((y-102)/9)
+    mask = smooth((edge-z+4)/8)*smooth((y-70)/10)*smooth((x-416)/15)
+    blend([166,120,83],mask)
+    blend([205,159,116],mask*smooth((x-424)/18)*smooth((110-y)/19))
+    lip = 105.5+1.1*smooth(z/8)-3.4*smooth((z-9)/9)-2*smooth((445-x)/12)
+    blend([46,31,26],(1.24-abs(y-lip))*smooth((x-424)/12)*smooth((20-z)/6))
+    blend([57,39,32],(1-z)*smooth((x-445)/5)*(y<106)*(y>97))
+    # Follow the nose dome around the sides and tuck its centre into the lip.
+    nose = np.sqrt(((x-453)/7.4)**2+((y-94+.032*z*z)/8.1)**2+(z/9.8)**2)
+    leather = smooth((1.18-nose)*7)
+    blend([45,36,35],leather)
+    blend([88,71,68],leather*smooth((96-y)/9))
+    blend([16,12,12],(2.65-np.hypot(y-95+.25*(z-4),z-4))*smooth((x-453)/3))
+    blend([29,21,21],(1-z)*leather*smooth((y-94)/5))
+    # Soft warm brow accents and dark irises under relaxed upper lids.
+    u = (z-17)*.95-(x-429)*.32
+    v = y-74
+    face = smooth((x-412)/10)*smooth((z-8)/5)
+    blend([104,79,61],(4.5-np.hypot(u+5,v+6))/4*face)
+    opening = smooth((3.5-np.hypot(u*.81,v+0.055*u*u))*1.45)*face
+    blend([21,16,16],opening)
+    iris = np.hypot(u,v)
+    blend([79,54,37],(3.05-iris)*2*opening)
+    blend([14,11,11],(2.35-iris)*2.5*opening)
+    blend([166,157,147],(1.0-np.hypot(u+.8,v+1.15))*1.3*opening)
     for px,pz in [(85,54),(284,40)]:
         toe = np.round((z-pz)/8).clip(-2,2)
         tip = np.hypot((z-pz-toe*8)*1.6,y-284)
@@ -267,6 +284,7 @@ def export(master,limit,size,name):
     print(name,len(check.faces),len(blob),flush=True)
     if name=='Bear':
         html = (studio/'view.html').read_text().replace('RIG_SOURCE',(studio/'rig.js').read_text())
+        html = html.replace('Face:[skin?', 'Portrait:[51,.025],Face:[skin?').replace("close=name==='Face'","close=name==='Portrait'||name==='Face'")
         html = html.replace('Cougar','Bear').replace('1.45:1.10','1.40:1.10').replace('?.49','?.53').replace('0.41:skin','0.53:skin')
         html = html.replace("change('Walk')","change('Stand')").replace('paused=true;cancel','if(!active)return;paused=true;cancel')
         three = here.parents[1]/'vendor/three'

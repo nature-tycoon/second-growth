@@ -11,7 +11,7 @@ async function capture(name, script) {
 try {
   await browser.navigate('/'+root+'Bear.html')
   await browser.waitFor('!!window.showBear','model',20000)
-  for (const name of ['Profile','Quarter','Face','Rear','Front','Detail']) {
+  for (const name of ['Profile','Quarter','Face','Rear','Front','Detail','Portrait']) {
     await capture(name, `showBear("${name}");document.querySelector("canvas").toDataURL()`)
   }
   await capture('Clay', `showBear("Face")
