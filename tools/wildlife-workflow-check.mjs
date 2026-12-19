@@ -66,19 +66,19 @@ try {
   mkdirSync(join(home,'sessions'),{recursive:true});
   for(const tool of ['agent-usage.mjs','codex-usage.mjs'])
     copyFileSync(new URL(tool,import.meta.url),join(root,'tools',tool));
-  const probeBudget=()=>spawnSync(process.execPath,[fileURLToPath(new URL('wildlife-workflow.mjs',import.meta.url)),'budget','beaver'],
-    {cwd:lab,env:{...process.env,CODEX_HOME:home,CODEX_THREAD_ID:'fixture'},encoding:'utf8'});
+  const probeBudget=(thread='fixture')=>spawnSync(process.execPath,[fileURLToPath(new URL('wildlife-workflow.mjs',import.meta.url)),'budget','beaver'],
+    {cwd:lab,env:{...process.env,CODEX_HOME:home,CODEX_THREAD_ID:thread},encoding:'utf8'});
   assert.equal(probeBudget().status,2);
   bindSession(packets,'fixture','beaver');
   assert.match(probeBudget().stderr,/start <tag>/);
   const costs=join(root,'tools/release-output/animals/cost');
   writeFileSync(join(costs,'fixture-start.json'),JSON.stringify(usage(0)));
-  const sample=(n,cached)=>{
-    const rows=[{type:'session_meta',payload:{id:'fixture',cwd:realpathSync(root)}},
+  const sample=(n,cached,thread='fixture')=>{
+    const rows=[{type:'session_meta',payload:{id:thread,cwd:realpathSync(root)}},
       {timestamp:new Date().toISOString(),type:'event_msg',payload:{type:'token_count',
         info:{total_token_usage:{input_tokens:n,cached_input_tokens:cached,output_tokens:100}}}}];
-    writeFileSync(join(home,'sessions/fixture.jsonl'),rows.map(row=>JSON.stringify(row)).join('\n'));
-    return probeBudget();
+    writeFileSync(join(home,'sessions/'+thread+'.jsonl'),rows.map(row=>JSON.stringify(row)).join('\n'));
+    return probeBudget(thread);
   };
   const firstSample=sample(20000,19000);
   assert.equal(firstSample.status,0,firstSample.stderr);
@@ -87,6 +87,12 @@ try {
   assert.match(warning.stdout,/HANDOFF/);
   assert.match(warning.stdout,/trim optional/);
   assert.equal(JSON.parse(readFileSync(join(packets,'beaver/cost-history.json'))).fixture.budget.total,410100);
+  bindSession(packets,'receiver','beaver');
+  writeFileSync(join(costs,'receiver-start.json'),JSON.stringify(usage(0)));
+  const resumed=sample(20000,19000,'receiver');
+  assert.equal(resumed.status,2,resumed.stderr);
+  assert.match(resumed.stdout,/430200 total/);
+  assert.doesNotMatch(resumed.stdout,/HANDOFF/);
   // A fresh thread resumes mandatory work even with the old animal over budget.
   const spent=usage(120000);
   assert.equal(sessionPlan(spent,usage(0),{total:24000,fresh:12000}).exitCode,2);
