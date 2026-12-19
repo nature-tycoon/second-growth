@@ -63,9 +63,9 @@ def field(x,y,z):
     ear = bulb(368+.12*(y-40),41,34-.26*(y-40),15,21,16)
     ear = -join(-ear,bulb(381,40,39,11,16,12),5)
     head = join(head,ear,7)
-    # Rounded orbital rim, with a shallow socket and a visible cornea in profile.
-    head = -join(-head,bulb(430,74,17,5,5,6),3)
-    head = join(head,bulb(426,74,17,3.7,3.6,3.9),1.2)
+    # Keep the cornea nearly flush with the socket and blend it into the lids.
+    head = -join(-head,bulb(430,74,17,4.6,5.5,7),3.8)
+    head = join(head,bulb(425,74,17,3.1,3.4,5.1),2.8)
     head = join(head,bulb(448,99,7,6,7,8),4)
     head = join(head,bulb(453,94,0,6,7.5,9),1.2)
     head = -join(-head,bulb(458,95,4,2.4,2.1,2),1)
@@ -120,12 +120,20 @@ def coat(points):
     v = y-74
     face = smooth((x-412)/10)*smooth((z-8)/5)
     blend([104,79,61],(4.5-np.hypot(u+5,v+6))/4*face)
-    opening = smooth((3.5-np.hypot(u*.81,v+0.055*u*u))*1.45)*face
-    blend([21,16,16],opening)
-    iris = np.hypot(u,v)
-    blend([79,54,37],(3.05-iris)*2*opening)
-    blend([14,11,11],(2.35-iris)*2.5*opening)
-    blend([166,157,147],(1.0-np.hypot(u+.8,v+1.15))*1.3*opening)
+    # The lids overlap the iris. Fade their creases into the surrounding fur.
+    arch = 1-(u/4.9)**2
+    top = -.06*u-2.1*arch
+    bottom = -.06*u+2.7*arch
+    taper = smooth((7-abs(u))/4)*face
+    blend([32,25,24],smooth((7-np.hypot(u*.83,v))/5)*face)
+    blend([78,63,55],smooth((1.6-abs(v-bottom-.6))/1.5)*taper)
+    blend([25,20,19],smooth((1.9-abs(v-top+.35))/1.7)*taper)
+    opening = smooth((np.minimum(v-top,bottom-v)+.5)/1.05)*face
+    blend([23,18,17],opening)
+    iris = np.hypot(u,v+.12)
+    blend([74,49,33],smooth((3.75-iris)/1.25)*opening*smooth((v+2.6)/3.4))
+    blend([17,14,14],smooth((2.55-iris)/.95)*opening)
+    blend([122,117,111],smooth(1.2-np.hypot((u+.95)*.77,v+.85))*opening)
     for px,pz in [(85,54),(284,40)]:
         toe = np.round((z-pz)/8).clip(-2,2)
         tip = np.hypot((z-pz-toe*8)*1.6,y-284)
