@@ -41,6 +41,7 @@ async function readSession(file, since, home) {
     if (!(Date.parse(row.timestamp) >= since) || input < 0 || output < 0 || !(input + output)) continue;
     session.first ??= row.timestamp;
     session.calls++;
+    session.lastCall = { total: input + output, fresh: input - cached + output };
     session.input += input - cached;
     session.cacheRead += cached;
     session.output += output;

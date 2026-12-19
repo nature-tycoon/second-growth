@@ -15,10 +15,23 @@ export function difference(current, base) {
   return delta;
 }
 
-export function summary(delta) {
+// A forecast, never a reservation. The next request may include large tool results.
+const limits = {fresh:25000, total:500000};
+export function runway(usage, last) {
+  const fresh = usage.input + usage.output;
+  const fraction = Math.max(fresh / limits.fresh, usage.total / limits.total);
+  const calls = last?.total > 0 ? Math.max(0, Math.floor(Math.min(
+    (limits.total - usage.total) / last.total,
+    (limits.fresh - fresh) / Math.max(1, last.fresh)
+  ))) : null;
+  return {fraction, calls, trim: fraction >= .75 || (calls !== null && calls <= 3)};
+}
+
+export function summary(delta, last) {
   const fresh = delta.input + delta.output;
-  const fraction = Math.max(fresh / 25000, delta.total / 500000);
-  const hint = fraction >= 1 ? ' · over target' : fraction >= .75 ? ' · trim optional context and save handoff' : '';
+  const {fraction, calls, trim} = runway(delta, last);
+  const hint = (calls === null ? '' : ' · ~'+calls+' calls left at last rate') +
+    (fraction >= 1 ? ' · over target' : '') + (trim ? ' · trim optional context and save handoff' : '');
   return fresh+' fresh / '+delta.total+' total · '+delta.cacheRead+' cached · '+delta.calls+' calls'+hint;
 }
 
@@ -38,17 +51,17 @@ export function ledgerTotal(ledger) {
   return total;
 }
 
-const dir = 'tools/release-output/animals/cost';
-export function measure(thread, mode, tag, packet, phase) {
+export function measure(thread, mode, tag, packet, phase, root = '.') {
+  const dir = join(root,'tools/release-output/animals/cost');
   if (!thread || !['start','read'].includes(mode) || !/^[\w-]+$/.test(tag || ''))
     throw Error('From Codex use node tools/animal-cost.mjs start|read tag');
   const path = join(dir,thread+'-'+tag+'.json');
   mkdirSync(dir, { recursive: true });
   const starts = readdirSync(dir).filter(f => f.startsWith(thread+'-') && f.endsWith('.json'));
-  if (tag === 'auto' && !starts.length) return;
+  if (tag === 'auto' && !starts.length) throw Error('Run animal-cost.mjs start <tag> in the main checkout first');
   if (mode === 'read' && tag !== 'auto' && !existsSync(path)) throw Error('Unknown cost tag '+tag);
   const rows = JSON.parse(execFileSync(process.execPath, [
-    fileURLToPath(new URL('./agent-usage.mjs', import.meta.url)), '--codex', '--json', '--thread='+thread, '--days=36500'
+    resolve(root,'tools/agent-usage.mjs'), '--codex', '--json', '--thread='+thread, '--days=36500'
   ], { encoding: 'utf8' }));
   const current = rows.find(r => r.id === thread);
   if (!current) throw Error('No recorded usage for this Codex thread yet');
@@ -60,12 +73,13 @@ export function measure(thread, mode, tag, packet, phase) {
     const ledger = existsSync(file) ? read(file) : {};
     const total = checkpoint(ledger,thread,phase,delta);
     writeFileSync(file,JSON.stringify(ledger,null,2)+'\n');
-    console.log('Cost · '+phase+' · '+summary(total));
+    console.log('Cost · '+phase+' · '+summary(total,current.lastCall));
+    return runway(total,current.lastCall);
   } else {
-    console.log('Thread · '+summary(delta));
+    console.log('Thread · '+summary(delta,current.lastCall));
     if (tag !== 'auto' && mode === 'read' && starts.length > 1)
       console.log('Since '+tag+' · '+summary(difference(current,read(path))));
   }
 }
-if (resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
   measure(process.env.CODEX_THREAD_ID, ...process.argv.slice(2,4));

@@ -1,13 +1,15 @@
 // Exercise the planning tool in isolation, including seasonal and shared looks.
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {realpathSync,mkdirSync,copyFileSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.module.js';
-import {checkpoint,difference,summary} from './animal-cost.mjs';
+import {checkpoint,difference,summary,runway} from './animal-cost.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
-import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags} from './wildlife-workflow.mjs';
+import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch} from './wildlife-workflow.mjs';
 
 const root=mkdtempSync(join(tmpdir(),'wildlife-workflow-'));
 let variants=0;
@@ -52,6 +54,59 @@ try {
   assert.deepEqual(checkpoint(ledger,'b','prep',usage(2)),usage(7));
   assert.match(summary(usage(1300)),/trim optional/);
   assert.match(summary(usage(2000)),/over target/);
+  const lab=join(root,'tools/release-output/wildlife/pnw/beaver/lab');
+  assert.equal(costRoot(lab,'beaver'),root);
+  assert.equal(costRoot(lab,'elk'),lab);
+  assert.equal(costRoot(root,'beaver'),root);
+  // Simulate an isolated lab without touching the actual session or packet.
+  const packets=join(root,'tools/release-output/wildlife/pnw');
+  const home=join(root,'fake-codex');
+  mkdirSync(lab,{recursive:true});
+  mkdirSync(join(home,'sessions'),{recursive:true});
+  for(const tool of ['agent-usage.mjs','codex-usage.mjs'])
+    copyFileSync(new URL(tool,import.meta.url),join(root,'tools',tool));
+  const probeBudget=()=>spawnSync(process.execPath,[fileURLToPath(new URL('wildlife-workflow.mjs',import.meta.url)),'budget','beaver'],
+    {cwd:lab,env:{...process.env,CODEX_HOME:home,CODEX_THREAD_ID:'fixture'},encoding:'utf8'});
+  assert.equal(probeBudget().status,2);
+  bindSession(packets,'fixture','beaver');
+  assert.match(probeBudget().stderr,/start <tag>/);
+  const costs=join(root,'tools/release-output/animals/cost');
+  writeFileSync(join(costs,'fixture-start.json'),JSON.stringify(usage(0)));
+  const sample=(n,cached)=>{
+    const rows=[{type:'session_meta',payload:{id:'fixture',cwd:realpathSync(root)}},
+      {timestamp:new Date().toISOString(),type:'event_msg',payload:{type:'token_count',
+        info:{total_token_usage:{input_tokens:n,cached_input_tokens:cached,output_tokens:100}}}}];
+    writeFileSync(join(home,'sessions/fixture.jsonl'),rows.map(row=>JSON.stringify(row)).join('\n'));
+    return probeBudget();
+  };
+  const firstSample=sample(20000,19000);
+  assert.equal(firstSample.status,0,firstSample.stderr);
+  const warning=sample(410000,400000);
+  assert.equal(warning.status,2);
+  assert.match(warning.stdout,/trim optional/);
+  assert.equal(JSON.parse(readFileSync(join(packets,'beaver/cost-history.json'))).fixture.budget.total,410100);
+  // The beaver had already spent 16,981 fresh and 293,836 total by call 10.
+  const early={input:15000,output:1981,total:293836};
+  assert.equal(runway(early,{total:39000,fresh:3000}).calls,2);
+  assert.equal(runway(early,{total:39000,fresh:3000}).trim,true);
+  assert.equal(runway(usage(1),{total:23500,fresh:1000}).trim,false);
+  assert.equal(runway({input:0,output:0,total:375000}).trim,true);
+  assert.equal(runway({input:18000,output:750,total:20000}).trim,true);
+  assert.equal(runway({input:0,output:0,total:180000},{total:100000,fresh:1}).trim,true);
+  assert.equal(runway(usage(2000),{total:1000,fresh:1}).calls,0);
+  const plan=batchPlan('beaver','baseline',root,'original');
+  assert.deepEqual(plan.map(row=>row[0]),['pools','motion','shots','pilot']);
+  assert.deepEqual(batchPlan('beaver','verify',root,'approved').at(-2).slice(2),['pnw:beaver','candidate','original','approved']);
+  const checks=batchPlan('coho','verify',root);
+  assert.deepEqual(checks.map(row=>row[0]),['pools','shots','headless']);
+  const ran=[];
+  assert.deepEqual(runBatch(checks,root,'verify',(_,args,{stdio})=>{
+    ran.push(args[0]);
+    writeFileSync(stdio[1],'long local report');
+    return {status:ran.length===2?1:0};
+  }),['shots-after.log']);
+  assert.equal(ran.at(-1),'tools/check-release.mjs');
+  assert.equal(readFileSync(join(root,'shots-after.log'),'utf8'),'long local report');
   const looks=[{triangles:[100,500,900]},{triangles:[90,600,800]}];
   const budget={caps:[100,600,900],scenes:{
     normal:{visible:[1,1,0],limit:700},dense:{visible:[3,2,1],limit:2400},watch:{visible:[0,0,1],limit:900}

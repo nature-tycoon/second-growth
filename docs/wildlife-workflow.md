@@ -22,7 +22,13 @@ node tools/wildlife-workflow.mjs prep "$key"
 
 The packet stays local. Prep saves four ready-to-send prompts, the current game definition, effective traits, behaviour, look samples, motion channels, parts and far/usual/close triangle counts in before.json, and a review.json checklist. Rerunning fills absent files only. Check the baseline commit and working diff before reuse. Keep an immutable capture of dirty work. Archive an old packet before starting a different baseline. Update handoff.json at each boundary. List shows the current stage in brackets (references, baseline, shape, motion, game, review, approved). Mark approved only with Cole’s explicit approval and record the revision. On resume read the handoff first, then only the relevant step.
 
-Use the [testing checklist](../.claude/skills/testing/SKILL.md), 0018, 0069 and `node tools/impact.mjs <affected files>`. Read only relevant rules and functions. Report `node tools/animal-cost.mjs read "$tag"` after baseline, implementation and verification. Target under 25k fresh and 500k total per animal. Prep, studio, measure and check save cumulative counters in cost-history.json when bound. At 75% cut optional views and save a short handoff. Retain mandatory checks and report overruns. Save logs to the packet. Read failures and totals, never paste complete rosters, meshes, base64 or old conversations.
+Use the [testing checklist](../.claude/skills/testing/SKILL.md), 0018, 0069 and `node tools/impact.mjs <affected files>`. Limit long Rules sections to the relevant paragraphs. In particular, 0018 contains many unrelated species notes. Use line ranges and cap tool output. Keep full logs and full-resolution references on disk. Inspect the required views and use small boards for follow-up comparisons.
+
+### Keep the session small
+
+- Target under 25k fresh and 500k total per animal. Each model call can reread the entire growing context. Include `node tools/wildlife-workflow.mjs budget "$key"` in the same tool call after the side, after the three rotations and before optional captures, investigations or refinements. Avoid spending a separate call to poll it. The estimate uses the latest recorded call for both limits. Large new results can exhaust a budget faster.
+- Exit 2 means a missing counter, 75% of either target used or at most three similar calls left. Resolve missing counters in the original checkout. Otherwise skip optional work immediately, write the handoff and reserve remaining calls for required work. Batch independent checks, wait once for completion, inspect failures only. If a fresh thread is needed, keep the same packet and run prep with the new thread’s tag. Keep all checks and explain overruns. This command cannot interrupt a model call.
+- Start and prep in the original checkout. Run lab builds in `$dir/lab` so their budget, measure, studio and check commands use the original session ledger. Each build still writes its own geometry evidence. Other checkout layouts need explicit budget checks from the original checkout. Report `node tools/animal-cost.mjs read "$tag"` there after baseline, implementation and verification. Check packet status for cumulative usage across threads.
 
 ## 2. First creative step • generate in ChatGPT
 
@@ -38,12 +44,11 @@ Use ChatGPT image generation for every new design. Cache the four matching views
 Before touching live builders or animation, capture the original and identify the last approved version. Use [animal-pilot](animal-pilot.md) for walking quadrupeds and animal-shots for all families. Reuse identical captures when original equals approved. Run motion-sweep before movement, facing or turning changes.
 
 ```sh
-nice -n 15 node tools/perf-guard-check.mjs pnw --wildlife="$key" > "$dir/pools-before.log" 2>&1
-node tools/motion-sweep-check.mjs > "$dir/motion-before.log" 2>&1
-nice -n 15 node tools/animal-shots.mjs "pnw:$key" "$dir" original
-# Applicable walking quadrupeds only
-nice -n 15 node tools/animal-pilot.mjs "pnw:$key" original
+# Walking quadrupeds. Omit --pilot=original for other families.
+nice -n 15 node tools/wildlife-workflow.mjs baseline "$key" --pilot=original
 ```
+
+This runs the PNW wildlife perf guard, motion sweep, animal shots and optional walking pilot sequentially. The packet contains pools-before.log, motion-before.log, shots-before.log and, for walkers, pilot-before.log. The pilot keeps immutable captures under tools/release-output/animals/pnw-<key>. Reuse compatible captures. Run only a missing or failed component when resuming.
 
 Trace reachable states from js/sim through actors-common, actors-ground, actors-fly and the applicable pose helpers to animal-model, animal-material and the pools. For each, record trigger, variant, transition in/out, timing, contact or attachment and current visual result in states.md. Include rare and interrupted actions. Add discoveries to review.json extra. The inventory is a starting point. A data default, an attribute or a part name alone cannot establish reachability. Document inapplicable leads with code evidence. Look for juvenile scaling, plumage, racks, seasonal coats, resting, carrying, kills, spawning, entry/exit, picking, shadows and camera targets. Separate optional additions from required parity.
 
@@ -112,7 +117,9 @@ Studio previews may replace a single instance or fall back for unsupported actio
 
 ## 6. Verify once and hand off
 
-Repeat the original commands with candidate tags. For the pilot use `candidate original approved` or `candidate original original` when identical. Run focused failures first, then the headless suite once on the final candidate. Count unchanged impact checks covered by that run once. Rerun affected checks after fixes and record the exact revision tested. Include animal-contact for walkers and species-name-count for production edits. Check cattle-neck for cattle and carcass-decay for horn or antler attachments. Include motion-sweep after motion edits, animal-model, variant, LOD, culling, eyes, body, behaviour, species-specific checks and perf-guard. Run first-frame-profile and matched play-profile for production changes. Keep the 10% perf guard and existing baselines. Never update to hide a regression.
+After measure, studio and focused fixes, run `nice -n 15 node tools/wildlife-workflow.mjs verify "$key" --pilot=original` once on the candidate. Omit the pilot for non-walkers. Substitute the last approved pilot tag if different. In a lab, first copy before.json and the measured budget.json into its packet and the pilot reference JSON files into its corresponding pilot directory.
+
+This batch saves the PNW guard, candidate shots, requested pilot and full headless suite in *-after.log. The suite includes the motion sweep. Read failures and totals once. Count unchanged impact checks once. Rerun affected checks after fixes and record the exact revision tested. Confirm animal-contact for walkers, species-name-count for production edits, cattle-neck for cattle and carcass-decay for horn or antler attachments. Include animal-model, variant, LOD, culling, eyes, body, browser behaviour, species-specific motion and game captures, first-frame-profile and matched play-profile. Keep the 10% perf guard and existing baselines. Never update to hide a regression.
 
 **Keep the evidence small.** One cost tag per animal per thread, including fixes. Keep baseline, build and final totals in the handoff and report them together. The counter uses the earliest thread tag. Packet checkpoints count only the furthest sample from each thread. Never sum overlapping deltas. A long thread can exceed the fresh budget just by reloading context. At 75% save a short handoff with revision, candidate path, open issues, evidence and next command. Resume in a fresh same-species thread if needed. Keep the token totals from prior threads. Cache immutable inputs and baseline captures, and invalidate downstream evidence after changing geometry, coat, rig or camera. Read the compact boards before individual frames. Keep full logs on disk.
 

@@ -3,7 +3,7 @@ import {measure,ledgerTotal,summary} from './animal-cost.mjs';
 import {createHash} from 'node:crypto';
 import {register} from 'node:module';
 import {existsSync, mkdirSync, readFileSync, writeFileSync, statSync, openSync, closeSync} from 'node:fs';
-import {join, resolve, relative} from 'node:path';
+import {join, resolve, relative, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {isDeepStrictEqual} from 'node:util';
@@ -117,14 +117,52 @@ export function bindSession(root,thread,key){
   if(read(file)!==key)throw Error('This session belongs to '+read(file)+'. Start a fresh session for '+key+'.');
 }
 
-function recordCost(key,dir,phase){
+// A packet-local lab has a copy of the code, but the Codex session and
+// its usage log belong to the checkout that prepared the references.
+export function costRoot(cwd,key){
+  const root=resolve(cwd,...join(base,key,'lab').split(sep).map(()=>'..'));
+  return resolve(cwd)===join(root,base,key,'lab') ? root : resolve(cwd);
+}
+
+function recordCost(key,phase){
   const thread=process.env.CODEX_THREAD_ID;
   if(!thread)return;
-  const file=join(base,'.sessions',createHash('sha256').update(thread).digest('hex'));
-  if(!existsSync(file)||read(file)!==key||!existsSync(dir))return;
-  // A delayed usage log must not hide the outcome of a geometry check.
-  try{measure(thread,'read','auto',dir,phase);}
-  catch(e){console.warn('Cost unavailable · '+e.message.split('\n')[0]);}
+  const root=costRoot(process.cwd(),key), packets=join(root,base);
+  const file=join(packets,'.sessions',createHash('sha256').update(thread).digest('hex'));
+  // A delayed usage log must not hide the outcome of a required check.
+  try{
+    if(!existsSync(file)||read(file)!==key)throw Error('Run prep '+key+' from the original checkout for this session');
+    return measure(thread,'read','auto',join(packets,key),phase,root);
+  }catch(e){console.warn('Cost unavailable · '+e.message.split('\n')[0]);}
+}
+
+// Run the repeated part of guides 3 and 6 without sending logs through chat.
+// Callers select the pilot explicitly because movement alone cannot identify a quadruped.
+export function batchPlan(key,stage,dir,pilot){
+  if(!['baseline','verify'].includes(stage))throw Error('Use baseline or verify');
+  const before=stage==='baseline', tag=before?'original':'candidate';
+  const plan=[
+    ['pools','perf-guard-check','pnw','--wildlife='+key],
+    // The verification suite already includes motion-sweep.
+    ...(before?[['motion','motion-sweep-check']]:[]),
+    ['shots','animal-shots','pnw:'+key,dir,tag],
+  ];
+  if(pilot)plan.push(['pilot','animal-pilot','pnw:'+key,tag,...(before?[]:['original',pilot])]);
+  if(!before)plan.push(['headless','check-release','--headless']);
+  return plan;
+}
+
+export function runBatch(plan,dir,stage,run=spawnSync){
+  const failed=[];
+  for(const [name,tool,...args] of plan){
+    const log=name+'-'+(stage==='baseline'?'before':'after')+'.log';
+    const fd=openSync(join(dir,log),'w');
+    try{
+      const result=run(process.execPath,['tools/'+tool+'.mjs',...args],{stdio:['ignore',fd,fd]});
+      if(result.error||result.status!==0)failed.push(log);
+    }finally{closeSync(fd);}
+  }
+  return failed;
 }
 
 const scenarios=['normal','dense','watch'];
@@ -284,13 +322,43 @@ async function main(){
     }
     console.log(roster.size+' species. Local stages from handoff.json.');return;
   }
-  if(!roster.has(key)||!['prep','status','measure','studio','check'].includes(cmd))throw Error('Use list | guide 1–6 | prep <key> | status <key> | measure <key> | studio <key> | check <key>');
+  if(!roster.has(key)||!['prep','status','measure','studio','check','budget','baseline','verify'].includes(cmd))throw Error('Use list | guide 1–6 | prep <key> | budget <key> | baseline|verify <key> [--pilot=original] | status <key> | measure <key> | studio <key> | check <key>');
   const dir=join(base,key);
+  if(cmd==='budget'){
+    const result=recordCost(key,'budget');
+    if(!process.env.CODEX_THREAD_ID)console.warn('Cost unavailable · no Codex thread');
+    if(!result||result.trim)process.exitCode=2;
+    return;
+  }
+  if(cmd==='baseline'||cmd==='verify'){
+    const option=process.argv[4];
+    if(process.argv.length>5||(option&&!/^--pilot=[\w-]+$/.test(option)))throw Error('Optional --pilot=<approved tag>');
+    if(!existsSync(join(dir,'before.json')))throw Error('Missing baseline packet in '+dir);
+    const pilot=option?.slice(8);
+    if(cmd==='verify'){
+      const {variants}=await inventory(roster.get(key));
+      const flags=budgetFlags(JSON.parse(read(join(dir,'budget.json'))),variants);
+      if(flags.length)throw Error('Run measure and resolve triangle budgets first');
+    }
+    const plan=batchPlan(key,cmd,dir,pilot);
+    if(pilot){
+      const captures='tools/release-output/animals/pnw-'+key;
+      const tag=cmd==='baseline'?'original':'candidate';
+      if(existsSync(join(captures,tag+'.json')))throw Error('Reuse existing '+tag+' pilot or archive it first');
+      if(cmd==='verify')for(const ref of ['original',pilot])
+        if(!existsSync(join(captures,ref+'.json')))throw Error('Copy '+ref+'.json into '+captures+' first');
+    }
+    const failed=runBatch(plan,dir,cmd);
+    recordCost(key,cmd);
+    console.log(cmd+' · '+(plan.length-failed.length)+'/'+plan.length+' passed · '+dir,failed.join(' '));
+    if(failed.length)process.exitCode=1;
+    return;
+  }
   if(cmd==='status')return console.log(status(key,dir,join('tools/release-output',key+'-studio','handoff.json')));
-  if(cmd==='studio'){studio(key);recordCost(key,dir,'studio');return;}
+  if(cmd==='studio'){studio(key);recordCost(key,'studio');return;}
   if(cmd==='measure'){
     const {variants}=await inventory(roster.get(key));
-    recordCost(key,dir,'measure');
+    recordCost(key,'measure');
     console.log('far/usual/close · '+variants.map(v=>v.key+' '+v.triangles.join('/')).join(' · '));
     const file=join(dir,'budget.json');
     if(!existsSync(file)){process.exitCode=1;return console.log('No budget yet · run prep');}
@@ -304,14 +372,14 @@ async function main(){
   if(cmd==='prep'){
     bindSession(base,process.env.CODEX_THREAD_ID,key);
     const b=await prepare(key,dir);
-    recordCost(key,dir,'prep');
+    recordCost(key,'prep');
     console.log(dir,b.species,b.move,b.variants.length+' looks','base far/usual/close',b.variants[0].triangles.join('/'));
   }else{
     const missing=await gaps(key,dir);
     writeFileSync(join(dir,'gaps.json'),json(missing));
-    recordCost(key,dir,'check');
+    recordCost(key,'check');
     console.log(missing.length+' flags',missing.slice(0,6).join(', '),missing.length?'see gaps.json':'inspect evidence before review');
     if(missing.length)process.exitCode=1;
   }
 }
-if(resolve(process.argv[1])===fileURLToPath(import.meta.url))await main();
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await main();

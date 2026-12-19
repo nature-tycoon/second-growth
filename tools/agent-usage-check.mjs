@@ -31,6 +31,7 @@ try {
   assert.deepEqual(run('--codex','--thread=unrelated'),[]);
   for (const s of list) {
     assert.equal(s.kind, s.id);
+    assert.deepEqual(s.lastCall, {total:22, fresh:12});
     assert.deepEqual([s.calls, s.input, s.cacheRead, s.output, s.total], [2, 20, 20, 4, 44]);
   }
   const project = join(dir, 'Second-Growth');
