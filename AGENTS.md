@@ -56,6 +56,8 @@ How to spend tokens (model routing, subagents, short outputs, measure before scr
 
 ## Per-animal workflow and token budget
 
+For Codex wildlife rebuilds in the approved cougar style, follow [the PNW wildlife workflow](docs/wildlife-workflow.md). Run `node tools/wildlife-workflow.mjs list` for the queue. Start with ChatGPT references, preserve existing behaviours and batch visual review under 0069.
+
 Aim for **under 500,000 total tokens including cache reads** and **under 25,000 fresh input plus output tokens** per animal. If either target is at risk, trim context and optional captures, keep every required check and explain any overrun.
 
 1. Prefer a fresh thread for each animal. In Codex, run `node tools/animal-cost.mjs start <unique-tag>` before research. Use `node tools/animal-cost.mjs read <same-tag>` in that thread and report both totals after baseline, implementation and final verification. Add `input` and `output` for the fresh budget.

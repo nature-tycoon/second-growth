@@ -1,0 +1,13 @@
+# Second Growth wildlife reference • [SPECIES]
+
+Create a polished 3D game model reference of [SPECIES], an adult in its normal local appearance. [IDENTITY] Use the supplied approved Second Growth cougar only for art direction. Match its degree of rounding, simplification, restrained facial detail, palette intensity and soft matte finish. Each species has its own anatomy, posture, colours and expression.
+
+Stylized ecological naturalism, roughly 70% stylization and 30% realism. Lean toward a polished low-poly wildlife simulation with the appeal of an animated nature film. This is wild native wildlife. Personality comes from natural behaviour and weight distribution. Keep accurate skeletal landmarks, proportions, joint directions and distinctive species features. A predator carries quiet strength, a grazer weight, a small animal alertness. Keep a readable silhouette and balanced natural neutral pose. Stand quadrupeds squarely, head forward, limbs legible. For other animals choose a typical neutral posture showing the entire anatomy, including folded wings or fins as appropriate.
+
+Use broad organic volumes, smooth normals, rounded transitions and a few gently defined planes. Shape the brow and eye socket naturally, simplify toes, ears, claws, feathers, fins and antlers. Preserve critical markings as clear colour regions, soft transitions and restrained tonal variation. Earthy natural colours with accurate species accents. Details must read at game scale. Economical topology, detail at joints and identity features, suitable for efficient deformation and multiple detail levels. Prefer vertex colour or shared atlas treatments, few materials, opaque surfaces.
+
+Avoid pet expressions, anthropomorphism, chibi proportions, oversized heads or eyes, angry brows, generic faceted triangles, exaggerated muscles, photorealistic strands, feather layers, noisy scales, wrinkles, wet plastic gloss, excessive saturation and tiny ornamental details.
+
+Produce ONE separate full-resolution image for the requested view only. Match the same individual across the rear three-quarter, true side, front three-quarter and true front renders. Rotate only the camera around a stationary animal. Preserve exact posture, anatomy, scale, markings, materials, lighting, elevation and feature placement. Use a level orthographic camera, identical canvas and world scale, full silhouette with comfortable margins including extremities. Neutral grey studio, soft diffuse lighting and subtle contact shadow where appropriate. No scenery, props, text, borders, grid, collage, blur or dramatic shadows.
+
+[VIEW]
