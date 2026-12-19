@@ -3,7 +3,7 @@ import sys, base64, json, struct, io
 from pathlib import Path
 import numpy as np
 from scipy.interpolate import PchipInterpolator
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, map_coordinates
 from skimage.measure import marching_cubes
 import trimesh
 from PIL import Image
@@ -32,7 +32,7 @@ def loft(t,a,b,rows):
 
 def mouth(x,z):
     # Shared crease for the paired pads and the lip pigment.
-    return 105.1+.68*smooth(z/8)-2.6*smooth((z-7)/10)-2.3*smooth((445-x)/12)
+    return 110.1+1.3*smooth(z/9)-4.5*smooth((z-9)/8)-2*smooth((445-x)/12)
 
 
 def field(x,y,z):
@@ -61,22 +61,21 @@ def field(x,y,z):
         body = join(body,foot,8)
     # The cheek continues beneath the tapering bridge and lower lip.
     head = loft(x,y,z,[
-        (350,73,77,0,4),(366,50,108,0,34),(392,41,113,0,45),
-        (407,46,113,0,42),(419,55,112,0,34),(425,64,111,0,24),
-        (430,72,111,0,18),(438,78,111,0,16),(448,84,108,0,14),
-        (453,88,103,0,10),(456,93,98,0,3)])
-    ear = bulb(368+.12*(y-40),41,34-.26*(y-40),15,21,16)
-    ear = -join(-ear,bulb(381,40,39,11,16,12),5)
-    head = join(head,ear,7)
-    # Keep the cornea nearly flush with the socket and blend it into the lids.
-    head = -join(-head,bulb(430,74,17,4.6,5.5,7),3.8)
-    head = join(head,bulb(425,74,17,3.1,3.4,5.1),2.8)
-    # Round the sides of the muzzle, with a shallow crease above the chin.
-    head = join(head,bulb(445,98,8,9.5,8.4,8.3),3.1)
-    head = join(head,bulb(445,107,0,6,4.5,10),2.6)
-    head += .65*smooth(1-abs(y-mouth(x,z))/2.6)*smooth((x-427)/11)
-    head = join(head,bulb(452.7,94,0,6.2,7.4,8.8),1.4)
-    head = -join(-head,bulb(457.7,95,3.8,2.6,2.1,1.9),1.1)
+        (350,73,77,0,4),(366,47,109,0,35),(392,38,116,0,45),
+        (407,42,116,0,43),(418,51,115,0,36),(425,62,115,0,25),
+        (431,74,115,0,18),(438,81,116,0,16),(448,88,111,0,14),
+        (453,92,106,0,10),(456,96,101,0,3)])
+    ear = bulb(370+.12*(y-40),40,34-.20*(y-40),16,21,16)
+    ear = -join(-ear,bulb(383,39,39,11,16,13),5)
+    head = join(head,ear,6)
+    # Blend the lids into the cheeks, leaving the bridge between the eyes.
+    head = -join(-head,bulb(431,74,16.5,4.6,5.5,7),3.8)
+    head = join(head,bulb(426,74,16.5,3.1,3.4,5.1),2.8)
+    head = join(head,bulb(444,103,8,10,8.7,9.4),3.6)
+    head = join(head,bulb(445,112,0,6.5,5,11),2.8)
+    head += .75*smooth(1-abs(y-mouth(x,z))/2.6)*smooth((x-427)/11)
+    head = join(head,bulb(451.8,98,0,6.8,8,8.8),1.3)
+    head = -join(-head,bulb(457.5,99.5,3.5,2.6,2.2,2),1.1)
     return np.maximum(join(body,head,12),y-289)
 
 
@@ -98,6 +97,22 @@ def smooth(t):
     return t*t*(3-2*t)
 
 
+# Frontal design from the same cached four-view packet used for the sculpt.
+# Sample at bake time only. The exported rig carries the finished atlas.
+portrait = np.asarray(Image.open(out.parent/'wildlife/pnw/bear/front.png').convert('RGB'))
+assert portrait.shape[:2] == (1024,1536)
+
+
+def portrait_colour(x,y,z):
+    # Front image eye line at row 223, nose centre at 301. Use the near
+    # half of the portrait on each side, following its slight centreline shift.
+    centre = 770+2*smooth((y-74)/22)
+    row = 223+(y-74)*3.2
+    col = centre-z*3.2
+    return np.column_stack([map_coordinates(channel,[row,col],order=1,mode='nearest')
+                            for channel in portrait.transpose(2,0,1)])
+
+
 def coat(points):
     x,y,z = points.T
     z = abs(z)
@@ -108,41 +123,24 @@ def coat(points):
     blend([66,56,54],(120-y)/110)
     blend([27,24,26],(y-153)/164)
     blend([25,21,22],(18-np.hypot(x-379,y-40))/12*smooth((z-26)/9))
-    # Taper the tan bridge between the eyes, flaring at the whisker pads.
-    edge = 6+11.8*smooth((y-73)/26)-6*smooth((y-101)/10)
-    mask = smooth((edge-z+4)/8)*smooth((y-69)/11)*smooth((x-417)/16)
-    blend([156,114,81],mask)
-    blend([198,156,119],mask*smooth((x-425)/19)*smooth((109-y)/17))
-    blend([54,36,29],(1.04-abs(y-mouth(x,z)))*smooth((x-428)/9)*smooth((19-z)/4))
-    blend([64,42,33],(.88-z)*smooth((x-446)/5)*(y<106)*(y>97))
-    # Round upper edge and curled nostril wings, with a softer underside.
-    nose = np.sqrt(((x-452.7)/7.5)**2+((y-94+.014*z*z)/8.8)**2+(z/9.6)**2)
-    leather = smooth((1.14-nose)*7)
-    blend([46,37,37],leather)
-    blend([85,69,67],leather*smooth((96-y)/9))
-    wing = 95+1.5*smooth((z-4)/2)-1.6*smooth((z-6)/2)
-    blend([19,15,15],(.88-abs(y-wing))*smooth((z-3)/2)*leather*smooth((x-452.7)/2))
-    blend([14,11,11],(2.7-np.hypot(y-95-.22*(z-4),z-3.8))*smooth((x-452.7)/3))
-    blend([29,21,21],(1-z)*leather*smooth((y-94)/5))
-    # Soft warm brow accents and dark irises under relaxed upper lids.
-    u = (z-17)*.95-(x-429)*.32
-    v = y-74
-    face = smooth((x-412)/10)*smooth((z-8)/5)
-    blend([91,72,57],(4.5-np.hypot(u+4,v+6.5))/4*face)
-    # The lids overlap the iris. Fade their creases into the surrounding fur.
-    arch = 1-(u/4.9)**2
-    top = -.025*u-3.05*arch
-    bottom = -.025*u+2.4*arch
-    taper = smooth((7-abs(u))/4)*face
-    blend([39,32,31],smooth((6-np.hypot(u*.83,v))/4)*face)
-    blend([59,48,44],smooth((1.4-abs(v-bottom-.6))/1.3)*taper)
-    blend([25,20,19],smooth((1.9-abs(v-top+.35))/1.7)*taper)
-    opening = smooth((np.minimum(v-top,bottom-v)+.5)/1.05)*face
-    blend([23,18,17],opening)
-    iris = np.hypot(u,v+.36)
-    blend([74,49,33],smooth((3.75-iris)/1.25)*opening*smooth((v+2.6)/3.4))
-    blend([17,14,14],smooth((2.55-iris)/.95)*opening)
-    blend([151,145,138],smooth(1.2-np.hypot((u+.95)*.77,v+1.35))*opening)
+    # Keep the portrait on the forward surface. Continue the tan coat
+    # along the sides where projecting the front would stretch the nostrils.
+    muzzle = smooth((x-422)/17)*smooth((y-77)/16)*smooth((118-y)/10)
+    blend([171,129,95],muzzle)
+    # Carry the lip crease around the turning cheek instead of stretching
+    # the frontal mouth into disconnected patches along the side.
+    side = smooth((z-9)/5)*smooth((y-92)/10)
+    blend([181,139,104],side*smooth((x-428)/12)*smooth((115-y)/8))
+    front = smooth((x-396)/22)*smooth((42-z)/10)*smooth((y-40)/15)
+    front *= smooth((118-y)/4)
+    # Suppress duplicate nose and eye marks on the back of the cheek.
+    front *= smooth((x-408-26*smooth((y-78)/14))/12)
+    front *= 1-side
+    keep = front>0
+    pigment = portrait_colour(x[keep],y[keep],z[keep]).astype(float)
+    rgb[keep] += (pigment-rgb[keep])*front[keep,None]
+    crease = smooth(.94-abs(y-mouth(x,z)))*smooth((x-427)/9)
+    blend([70,47,37],crease*smooth((z-8)/5))
     for px,pz in [(85,54),(284,40)]:
         toe = np.round((z-pz)/8).clip(-2,2)
         tip = np.hypot((z-pz-toe*8)*1.6,y-284)
@@ -199,8 +197,12 @@ def rig(p):
 
 
 def export(master,limit,size,name):
-    vertices,faces = fast_simplification.simplify(np.asarray(master.vertices),
+    # Allocate more of the fixed triangle budget to the portrait.
+    source = np.array(master.vertices)
+    source[:,0] += 2*np.maximum(0,source[:,0]-390)
+    vertices,faces = fast_simplification.simplify(source,
         np.asarray(master.faces),target_count=limit-30,agg=8)
+    vertices[:,0] -= (2/3)*np.maximum(0,vertices[:,0]-390)
     reduced = trimesh.Trimesh(vertices,faces)
     assert reduced.is_volume and reduced.body_count==1
     p = np.asarray(reduced.vertices).copy()

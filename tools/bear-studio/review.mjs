@@ -19,6 +19,28 @@ try {
     document.querySelector("canvas").toDataURL()`)
   const packet='tools/release-output/wildlife/pnw/bear/'
   if(existsSync(packet+'bear-close-side-original.jpg')){
+    if(existsSync(root+'pre-fit/Face.png')) {
+      await capture('FaceFit', `(async()=>{
+        const canvas=document.createElement('canvas')
+        canvas.width=1200;canvas.height=800
+        const ctx=canvas.getContext('2d')
+        ctx.fillStyle='#898183';ctx.fillRect(0,0,1200,800)
+        ctx.font='500 18px system-ui'
+        for(const [i,label] of ['Reference','Previous sculpt','New sculpt'].entries()){
+          ctx.fillStyle='#302b2c';ctx.fillRect(400*i,0,400,40)
+          ctx.fillStyle='#fff';ctx.fillText(label,400*i+16,26)
+          for(const [j,view] of ['Face','Portrait'].entries()){
+            const img=new Image()
+            img.src=i===0?'../wildlife/pnw/bear/'+(j?'quarter':'front')+'.png':(i===1?'pre-fit/':'')+view+'.png'
+            await img.decode()
+            const crop=i===0?(j?[948,44,400,380]:[570,37,400,380]):
+              [j?195:164, -5,472,448.4]
+            ctx.drawImage(img,...crop,i*400,40+j*380,400,380)
+          }
+        }
+        return canvas.toDataURL()
+      })()`)
+    }
     await capture('Comparison', `(async()=>{
       const c=document.createElement('canvas')
       c.width=1440;c.height=900

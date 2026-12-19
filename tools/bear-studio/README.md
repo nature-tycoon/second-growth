@@ -31,3 +31,8 @@ animal with the close rig, and falls back to the game model for swimming and
 rest. The separate lower-detail exports are not selected by that preview.
 Production needs a pooled animation path, full state and terrain checks and
 matched performance profiles before integration. Do not ship the preview hook.
+
+The face bake requires the original 1536 × 1024 front.png in
+tools/release-output/wildlife/pnw/bear/. The portrait supplies pigment on
+forward surfaces. The crease on the side follows the sculpt. The wider
+review board uses the cached quarter.png and pre-fit captures when present.
