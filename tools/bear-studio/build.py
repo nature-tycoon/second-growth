@@ -67,9 +67,9 @@ def field(x,y,z):
         (407,42,120,0,44),(418,51,119,0,36),(425,62,118,0,25),
         (431,74,117,0,20),(438,81,117,0,18),(448,88,112,0,15),
         (453,92,106,0,10),(456,96,101,0,3)])
-    ear = bulb(370+.12*(y-40),40,34-.20*(y-40),16,21,16)
-    ear = -join(-ear,bulb(383,39,39,11,16,13),5)
-    head = join(head,ear,6)
+    ear = bulb(370+.10*(y-40),40,33.4-.16*(y-40),16,20.5,17.2)
+    ear = -join(-ear,bulb(383,42,38,11.5,15.8,13.8),5.5)
+    head = join(head,ear,7.5)
     # Blend the lids into the cheeks, leaving the bridge between the eyes.
     head = -join(-head,bulb(431,74,16.5,4.6,5.5,7),3.8)
     head = join(head,bulb(426,74,16.5,3.1,3.4,5.1),2.8)
@@ -124,7 +124,7 @@ def coat(points):
     rgb = np.tile([44.,38.,38.],(len(x),1))
     blend([66,56,54],(120-y)/110)
     blend([27,24,26],(y-153)/164)
-    blend([25,21,22],(18-np.hypot(x-379,y-40))/12*smooth((z-26)/9))
+    blend([25,21,22],(19-np.hypot(x-379,y-42))/12*smooth((z-26)/9))
     # Keep the portrait on the forward surface. Continue the tan coat
     # along the sides where projecting the front would stretch the nostrils.
     muzzle = smooth((x-422)/17)*smooth((y-77)/16)*smooth((118-y)/10)
@@ -204,9 +204,12 @@ def export(master,limit,size,name):
     # Allocate more of the fixed triangle budget to the portrait.
     source = np.array(master.vertices)
     source[:,0] += 2*np.maximum(0,source[:,0]-390)
+    # Preserve the rounded ear rims above the crown during reduction.
+    source[:,1] -= 3*np.maximum(0,46-source[:,1])
     vertices,faces = fast_simplification.simplify(source,
         np.asarray(master.faces),target_count=limit-30,agg=7 if limit==2452 else 8)
     vertices[:,0] -= (2/3)*np.maximum(0,vertices[:,0]-390)
+    vertices[:,1] += .75*np.maximum(0,46-vertices[:,1])
     reduced = trimesh.Trimesh(vertices,faces)
     assert reduced.is_volume and reduced.body_count==1
     p = np.asarray(reduced.vertices).copy()
