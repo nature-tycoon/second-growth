@@ -70,6 +70,20 @@ Fill the packet’s budget.json from baseline measurements. All arrays use **far
 
 ## 4. Build by anatomy
 
+### Blender for new rebuilds
+
+After references and caps, use Blender Lab MCP for shape, facial detail and joint corrections. From the repo root run `tools/wildlife-blender.sh live` in a separate process for a fresh scene, or append the absolute path of this candidate’s saved .blend to resume. Clear startup props only in a verified fresh session. The Codex server is named `blender`. If missing, check `codex mcp get blender` and reload Codex if needed. The [Blender Lab extension and server](https://projects.blender.org/lab/blender_mcp/wiki/Setup) require a compatible Blender (tested with 5.2.6 LTS). Set BLENDER_PATH for a different executable.
+
+Use one live session at a time. The extension accepts Python from local clients on localhost:9876. Keep autostart off. Check bpy.data.filepath and the scene before edits, stop on a different project or busy port, and close only your own window after saving. Batch related edits with execute_blender_code. Return small measurements and one targeted view per question. Save versioned .blend files in the ignored packet and record revision, axes, units, pose and replay command in handoff.json. Keep the source editable.
+
+For a neutral, visible mesh named Master, replay the saved revision offline:
+
+```sh
+tools/wildlife-blender.sh batch "$dir/v01.blend" tools/wildlife-master.py Master "$dir/v01.ply"
+```
+
+This exports the evaluated mesh in Blender world coordinates (Z up). Check scale, orientation and face count before reduction. Point sculpt.json at the matching PLY. Use the same batch command with a species Python script for repeatable reduction, UVs, baking and boards, reusing existing external Python tools where appropriate. Pass script arguments after the script name. Preserve the game coordinate conversion, rig data and shaded normals in the game exporter. Check the actual game views and budgets under steps 5–6. Blender previews alone cannot approve a model.
+
 ### Required sculpting method
 
 Use the [cougar](../tools/cougar-studio/build.py) and [bear](../tools/bear-studio/build.py) process. Fit an original high-resolution surface to the locked references. Fuse anatomical volumes and cut recesses before extracting the master. Sculpt the sockets and wrapping lids, muzzle pads, nose leather and nostril openings where anatomically present. Check the clay silhouette and depth before baking. A generic gloss pass or separate oval eyes, nose and nostril dots cannot stand in for this work. Preserve species-specific anatomy for bills, scales and other faces.
@@ -112,7 +126,7 @@ Use the species' own `tools/<key>-studio/check.mjs` and `review.mjs`. The [bear 
 
 ## 5. Transfer and test motion
 
-Keep the game state controller and movement semantics. Apply compatible timing and contact algorithms to the new joint chains. Derive ranges, phase offsets and stride lengths from this species. Retime by distance travelled per stride. Keep root translation in the game once. Align the head with travel unless an existing action aims elsewhere. For the cougar use Walk, Run, Stalk, Drink, Eat and Leap as approved references. Audit any uncovered state before adding new behaviour.
+Inspect extreme poses and adjust weights in the live Blender session, then replay the saved revision offline and verify the exported motion in game. Keep the game state controller and movement semantics. Apply compatible timing and contact algorithms to the new joint chains. Derive ranges, phase offsets and stride lengths from this species. Retime by distance travelled per stride. Keep root translation in the game once. Align the head with travel unless an existing action aims elsewhere. For the cougar use Walk, Run, Stalk, Drink, Eat and Leap as approved references. Audit any uncovered state before adding new behaviour.
 
 Sample full cycles and transitions at identical speeds, terrain, scale and camera before and after. Check both sides, stops, turns, pause/resume and interrupted actions. Measure relative to the baseline and inspect worst frames in a short loop.
 
