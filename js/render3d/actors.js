@@ -39,7 +39,7 @@ export { escapeSkip } from './actors-reef.js';
 // per antler type, as a share of the two heads' full reach. Measured (2026-12-05, s4.md): at the
 // 0.8 default fallow, red and roe stood face into face; at these their racks interlock (fallow palms
 // about half their points within reach of the other's) with the faces a clear gap apart.
-export const SPAR_FIT = { elk: 0.97, sambar: 0.86, palmate: 0.9, red: 0.85, roe: 0.95 };
+export const SPAR_FIT = { elk: 1.29, sambar: 0.86, palmate: 0.9, red: 0.85, roe: 0.95 };
 
 // Where an animal is drawn up and down, by mode: the first that applies (actors-*.js).
 function drawnHeight(A, c) {
@@ -427,12 +427,16 @@ export class Actors {
     // stand so the lowered antlers (or horns) of the two just interlock, wherever the
     // simulation put them: each steps back or in by half the difference
     const F = this.fauna, oDef = drawDef(game.catalog.animals[o.sp], o), oSt = this.pose.get(o.id);
-    const reach = F.headReach(drawDef(game.catalog.animals[a.sp], a)) * (st.sc || 0) + F.headReach(oDef) * (oSt?.sc || st.sc || 0);
+    const def = drawDef(game.catalog.animals[a.sp], a);
+    const reach = F.headReach(def) * (st.sc || 0) + F.headReach(oDef) * (oSt?.sc || st.sc || 0);
     // (how far the racks interlock: a small whitetail or mule deer rack meets close in; an elk's
     // long, sweeping beams would reach right past the other bull's face, so elk stand further off)
-    const span = reach * (SPAR_FIT[drawDef(game.catalog.animals[a.sp], a).sprite.antlers] ?? 0.8);
+    const span = reach * (SPAR_FIT[def.sprite.antlers] ?? 0.8);
     const fit = (d - span) / 2;
-    const back = (apart * 0.16 - crash * 0.04) * span - fit;
+    // The sculpted bull nods from the neck base, extending the beams beyond
+    // headReach's pivot estimate. Leave room for the extra lean at impact.
+    const lunge = def.sprite.elkSculpt ? 0.012 : 0.04;
+    const back = (apart * 0.16 - crash * lunge) * span - fit;
     // each steps back along its own facing (away from the rival) while the pair shoves together
     const bx = -(o.x - a.x) / d * back, bz = -(o.y - a.y) / d * back;
     return {
