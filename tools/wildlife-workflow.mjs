@@ -1,5 +1,5 @@
 // Local planning and evidence only. Never modify a species or approve a candidate.
-import {measure,ledgerTotal,summary} from './animal-cost.mjs';
+import {measure,animalUsage,reportUsage} from './animal-cost.mjs';
 import {createHash} from 'node:crypto';
 import {register} from 'node:module';
 import {existsSync, mkdirSync, readFileSync, writeFileSync, statSync, openSync, closeSync} from 'node:fs';
@@ -306,7 +306,7 @@ export function status(key,dir,studioFile){
     ...(separate?['Separate studio · '+short(studio.revision).slice(0,12)+' · '+short(studio.next),
       'Different revisions. Keep evidence separate. Packet below:']:[]),
     key+' · '+short(handoff.stage)+' · '+short(handoff.revision).slice(0,12)+' · '+refs.length+'/4 views · caps '+(budget.caps||[]).map(v=>v??'?').join('/'),
-    ...(history?['Last cost · '+summary(ledgerTotal(history))]:[]),
+    ...(history?['Refresh usage · node tools/wildlife-workflow.mjs usage '+key]:[]),
     ...(last?['Last measurement · '+last.flags.length+' budget flag'+(last.flags.length===1?'':'s')+' · rerun measure after changes']:[]),
     'Unlinked evidence '+missing.length+(missing.length?' · '+missing.slice(0,6).join(', '):' · run check to validate'),
     'Open · '+short(handoff.open?.join(' / ')||'none recorded'),
@@ -359,8 +359,35 @@ async function main(){
     }
     console.log(roster.size+' species. Local stages from handoff.json.');return;
   }
-  if(!roster.has(key)||!['prep','status','measure','studio','check','budget','baseline','verify'].includes(cmd))throw Error('Use list | guide 1–6 | prep <key> | budget <key> | baseline|verify <key> [--pilot=original] | status <key> | measure <key> | studio <key> | check <key>');
+  if(!roster.has(key)||!['usage','include','reserve','prep','status','measure','studio','check','budget','baseline','verify'].includes(cmd))throw Error('Use list | guide 1–6 | usage <key> | include <key> delegated|shared <id> | reserve <key> <reason> | prep <key> | budget <key> | baseline|verify <key> [--pilot=original] | status <key> | measure <key> | studio <key> | check <key>');
   const dir=join(base,key);
+  if(['usage','include','reserve'].includes(cmd)){
+    const root=costRoot(process.cwd(),key), packet=join(root,dir);
+    if(cmd==='usage'){
+      process.exitCode=reportUsage(root,packet);
+      return;
+    }
+    const thread=process.env.CODEX_THREAD_ID;
+    const binding=join(root,base,'.sessions',createHash('sha256').update(thread||'').digest('hex'));
+    if(!thread||!existsSync(binding)||read(binding)!==key)throw Error('Run prep first in the primary session');
+    if(cmd==='include'){
+      const [role,id]=process.argv.slice(4);
+      if(!['delegated','shared'].includes(role)||!id||!/^[a-f0-9-]{36}$/i.test(id)||thread===id)
+        throw Error('Use include <key> delegated|shared <other thread UUID>');
+      bindSession(join(root,base),id,key);
+      animalUsage(root,packet,id,role);
+      process.exitCode=reportUsage(root,packet);
+      return;
+    }
+    const reason=process.argv[4]?.trim();
+    if(!reason)throw Error('Describe the observed context problem');
+    const {groups}=animalUsage(root,packet);
+    const primary=Object.keys(groups.current).filter(id=>!groups.current[id].delegated);
+    if(primary.length!==1||primary[0]!==thread)throw Error('No further automatic handoff. Ask Cole.');
+    writeFileSync(join(packet,'handoff-reserved.json'),json({thread,reason}),{flag:'wx'});
+    console.log('Reserved the only automatic handoff. Never retry an uncertain launch.');
+    return;
+  }
   if(cmd==='budget'){
     const result=recordCost(key,'budget');
     if(!process.env.CODEX_THREAD_ID)console.warn('Cost unavailable · no Codex thread');

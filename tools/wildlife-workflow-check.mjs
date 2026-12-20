@@ -6,7 +6,7 @@ import {realpathSync,mkdirSync,copyFileSync,mkdtempSync,readFileSync,writeFileSy
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.module.js';
-import {checkpoint,difference,summary,runway,sessionPlan} from './animal-cost.mjs';
+import {ledgerTotal,summary,runway} from './animal-cost.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
 import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,sculptFlags} from './wildlife-workflow.mjs';
@@ -46,12 +46,9 @@ try {
   bindSession(root,'second','bobcat');
   const ledger={};
   const usage=n=>({calls:n,input:10*n,output:5*n,cacheRead:100*n,total:115*n});
-  assert.deepEqual(difference(usage(4),usage(1)),usage(3));
-  assert.throws(()=>difference(usage(1),usage(4)),/reset/);
-  checkpoint(ledger,'a','prep',usage(1));
-  checkpoint(ledger,'a','studio',usage(4));
-  checkpoint(ledger,'a','studio',usage(5));
-  assert.deepEqual(checkpoint(ledger,'b','prep',usage(2)),usage(7));
+  ledger.a={prep:usage(1),studio:usage(5)};
+  ledger.b={prep:usage(2)};
+  assert.deepEqual(ledgerTotal(ledger),usage(7));
   assert.match(summary(usage(1300)),/trim optional/);
   assert.match(summary(usage(2000)),/over target/);
   const lab=join(root,'tools/release-output/wildlife/pnw/beaver/lab');
@@ -66,15 +63,15 @@ try {
   mkdirSync(join(home,'sessions'),{recursive:true});
   for(const tool of ['agent-usage.mjs','codex-usage.mjs'])
     copyFileSync(new URL(tool,import.meta.url),join(root,'tools',tool));
-  const probeBudget=(thread='fixture')=>spawnSync(process.execPath,[fileURLToPath(new URL('wildlife-workflow.mjs',import.meta.url)),'budget','beaver'],
+  const probeBudget=(thread='fixture',cmd='budget',...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('wildlife-workflow.mjs',import.meta.url)),cmd,'beaver',...args],
     {cwd:lab,env:{...process.env,CODEX_HOME:home,CODEX_THREAD_ID:thread},encoding:'utf8'});
   assert.equal(probeBudget().status,2);
   bindSession(packets,'fixture','beaver');
   assert.match(probeBudget().stderr,/start <tag>/);
   const costs=join(root,'tools/release-output/animals/cost');
-  writeFileSync(join(costs,'fixture-start.json'),JSON.stringify(usage(0)));
-  const sample=(n,cached,thread='fixture')=>{
-    const rows=[{type:'session_meta',payload:{id:thread,cwd:realpathSync(root)}},
+  writeFileSync(join(costs,'fixture-start.json'),JSON.stringify(usage(1)));
+  const sample=(n,cached,thread='fixture',parent)=>{
+    const rows=[{type:'session_meta',payload:{id:thread,cwd:realpathSync(root),source:parent?{subagent:{thread_spawn:{parent_thread_id:parent}}}:null}},
       {timestamp:new Date().toISOString(),type:'event_msg',payload:{type:'token_count',
         info:{total_token_usage:{input_tokens:n,cached_input_tokens:cached,output_tokens:100}}}}];
     writeFileSync(join(home,'sessions/'+thread+'.jsonl'),rows.map(row=>JSON.stringify(row)).join('\n'));
@@ -82,26 +79,48 @@ try {
   };
   const firstSample=sample(20000,19000);
   assert.equal(firstSample.status,0,firstSample.stderr);
+  assert.match(firstSample.stdout,/1100 fresh \/ 20100 total/);
   const warning=sample(410000,400000);
-  assert.equal(warning.status,3);
-  assert.match(warning.stdout,/HANDOFF/);
+  assert.equal(warning.status,2);
+  assert.doesNotMatch(warning.stdout,/HANDOFF/);
   assert.match(warning.stdout,/trim optional/);
   assert.equal(JSON.parse(readFileSync(join(packets,'beaver/cost-history.json'))).fixture.budget.total,410100);
+  const reserve=()=>probeBudget('fixture','reserve','context exhausted');
+  assert.equal(reserve().status,0);
+  assert.equal(reserve().status,1);
+  // A late final response must appear even from an unbound audit session.
+  const fixtureLog=join(home,'sessions/fixture.jsonl');
+  writeFileSync(fixtureLog,readFileSync(fixtureLog,'utf8').replace('410000','420000'));
+  assert.match(probeBudget('audit','usage').stdout,/20100 fresh \/ 420100 total/);
   bindSession(packets,'receiver','beaver');
-  writeFileSync(join(costs,'receiver-start.json'),JSON.stringify(usage(0)));
+  writeFileSync(join(costs,'receiver-start.json'),JSON.stringify(usage(1)));
   const resumed=sample(20000,19000,'receiver');
   assert.equal(resumed.status,2,resumed.stderr);
-  assert.match(resumed.stdout,/430200 total/);
+  assert.match(resumed.stdout,/440200 total/);
   assert.doesNotMatch(resumed.stdout,/HANDOFF/);
-  // A fresh thread resumes mandatory work even with the old animal over budget.
-  const spent=usage(120000);
-  assert.equal(sessionPlan(spent,usage(0),{total:24000,fresh:12000}).exitCode,2);
-  assert.equal(sessionPlan(spent,usage(3),{total:28000,fresh:1000}).exitCode,2);
-  assert.equal(sessionPlan(spent,usage(0),{total:168677,fresh:1173}).exitCode,3);
-  assert.equal(sessionPlan(usage(0),usage(0),{total:24000,fresh:12000}).exitCode,0);
-  // The beaver had already spent 16,981 fresh and 293,836 total by call 10.
+  const child='12345678-1111-2222-3333-123456789abc', shared=child.replace('1111','4444');
+  sample(3000,2000,child,'receiver');
+  sample(7000,2000,'other','unrelated');
+  assert.match(probeBudget('audit','usage').stdout,/current · 3 sessions · 22300 fresh \/ 443300 total/);
+  sample(5000,4000,shared);
+  for(const id of [child,child,shared]){
+    const result=probeBudget('fixture','include',id===child?'delegated':'shared',id);
+    assert.equal(result.status,0,result.stderr);
+    assert.match(result.stdout,/current · 3 sessions · 22300 fresh \/ 443300 total/);
+  }
+  const archive=join(packets,'beaver-legacy-01');
+  mkdirSync(archive);
+  writeFileSync(join(archive,'cost-history.json'),JSON.stringify({fixture:{prep:usage(1)}}));
+  const report=probeBudget('audit','usage');
+  assert.match(report.stdout,/current · 2 sessions · 2200 fresh \/ 23200 total/);
+  assert.match(report.stdout,/archived · 1 session · 20100 fresh \/ 420100 total/);
+  assert.match(report.stdout,/shared · 1 session · 1100 fresh \/ 5100 total/);
+  assert.match(report.stdout,/23400 fresh \/ 448400 total/);
+  rmSync(fixtureLog);
+  const incomplete=probeBudget('audit','usage');
+  assert.equal(incomplete.status,2);
+  assert.match(incomplete.stderr,/Incomplete/);
   const early={input:15000,output:1981,total:293836};
-  assert.equal(sessionPlan(early,{...early,calls:10},{total:39000,fresh:3000}).exitCode,3);
   assert.equal(runway(early,{total:39000,fresh:3000}).calls,2);
   assert.equal(runway(early,{total:39000,fresh:3000}).trim,true);
   assert.equal(runway(usage(1),{total:23500,fresh:1000}).trim,false);
@@ -191,7 +210,7 @@ try {
       assert.match(status(key,dir),/0\/4 views/);
       writeFileSync(join(dir,'cost-history.json'),JSON.stringify(ledger));
       writeFileSync(join(dir,'measurement.json'),JSON.stringify({flags:['over']}));
-      assert.match(status(key,dir),/105 fresh \/ 805 total/);
+      assert.match(status(key,dir),/Refresh usage/);
       assert.match(status(key,dir),/1 budget flag ·/);
       for(const test of ['newSculpt','faceViews','neckMotion','expression','walk','creep','rush','leap','feed'])assert.ok(test in review.checks);
       delete review.checks.walk;

@@ -1,20 +1,11 @@
-// Local counters only. Keep one cumulative baseline across variants and integration.
+// Local counters only. One complete rollout per thread across variants and integration.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { resolve, join } from 'node:path';
+import { resolve, join, basename, dirname } from 'node:path';
 
 const fields = ['calls', 'input', 'cacheRead', 'output', 'total'];
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
-export function difference(current, base) {
-  const delta = {};
-  for (const name of fields) {
-    delta[name] = current[name] - base[name];
-    if (!Number.isSafeInteger(delta[name]) || delta[name] < 0) throw Error('Usage counters reset or expired');
-  }
-  return delta;
-}
-
 // A forecast, never a reservation. The next request may include large tool results.
 const limits = {fresh:25000, total:500000};
 export function runway(usage, last) {
@@ -27,37 +18,112 @@ export function runway(usage, last) {
   return {fraction, calls, trim: fraction >= .75 || (calls !== null && calls <= 3)};
 }
 
-// Species spending controls optional work. Only this thread can trigger a
-// context switch. A new tag in an already large chat cannot make it cheap.
-export function sessionPlan(total, delta, last) {
-  const animal = runway(total, delta.calls ? last : null);
-  const thread = runway(delta, last);
-  const rotate = (delta.calls > 0 && thread.trim) || last?.total >= limits.total / 4;
-  return {...animal, rotate, exitCode: rotate ? 3 : animal.trim ? 2 : 0};
-}
-
-export function summary(delta, last) {
+export function summary(delta, last, showBudget=true) {
   const fresh = delta.input + delta.output;
   const {fraction, calls, trim} = runway(delta, last);
   const hint = (calls === null ? '' : ' · ~'+calls+' calls left at last rate') +
     (fraction >= 1 ? ' · over target' : '') + (trim ? ' · trim optional work' : '');
-  return fresh+' fresh / '+delta.total+' total · '+delta.cacheRead+' cached · '+delta.calls+' calls'+hint;
+  return fresh+' fresh / '+delta.total+' total · '+delta.cacheRead+' cached · '+delta.output+' output · '+delta.calls+' calls'+(showBudget ? hint : '');
 }
 
-export function checkpoint(ledger, thread, phase, current) {
-  const phases = ledger[thread] ??= {};
-  phases[phase] = current;
-  return ledgerTotal(ledger);
+function latestSample(entries) {
+  return Object.values(entries).reduce((a,b) => !a || b.total > a.total ? b : a, null);
 }
 
 export function ledgerTotal(ledger) {
   // Only the furthest cumulative checkpoint per thread contributes.
   const total = Object.fromEntries(fields.map(k => [k, 0]));
   for (const entries of Object.values(ledger)) {
-    const latest = Object.values(entries).reduce((a,b) => a.total > b.total ? a : b);
+    const latest = latestSample(entries);
     for (const k of fields) total[k] += latest[k];
   }
   return total;
+}
+
+function sessions(root, ids, children=false) {
+  if (!ids.length) return [];
+  return JSON.parse(execFileSync(process.execPath, [
+    resolve(root,'tools/agent-usage.mjs'), '--codex', '--json', '--thread='+ids.join(','), '--days=36500', ...(children ? ['--children'] : [])
+  ], { encoding: 'utf8' }));
+}
+
+function counters(row) {
+  return Object.fromEntries(fields.map(k => [k,row[k]]));
+}
+
+// Old packets may contain the previous attempt's ledger. Archive membership
+// wins over a copied entry. Never modify archived evidence.
+export function animalUsage(root, packet, thread, phase) {
+  const file = join(packet,'cost-history.json');
+  const active = existsSync(file) ? read(file) : {};
+  const archived = {};
+  for (const name of readdirSync(dirname(packet))) {
+    if (!name.startsWith(basename(packet)+'-')) continue;
+    const past = join(dirname(packet),name,'cost-history.json');
+    if (!existsSync(past)) continue;
+    for (const [id, entries] of Object.entries(read(past))) {
+      const previous = archived[id]?.saved;
+      const saved = latestSample(entries);
+      if (!previous || saved.total > previous.total) archived[id] = {saved};
+      if (entries.shared) archived[id].shared = entries.shared;
+    }
+  }
+  if (thread) {
+    if (archived[thread]) throw Error('Start a fresh thread for a new attempt');
+    const entries = active[thread] ??= {};
+    if (phase === 'shared' && Object.keys(entries).length && !entries.shared && !entries.delegated)
+      throw Error('Only a dedicated thread can be shared work');
+    if (phase === 'delegated' && Object.keys(entries).length && !entries.delegated)
+      throw Error('Cannot reclassify a primary thread as delegated');
+    if (entries.shared && phase !== 'shared') throw Error('Shared work already recorded separately');
+  }
+  const ids = new Set([...Object.keys(active),...Object.keys(archived)]);
+  if (!ids.size) throw Error('No recorded sessions for this animal');
+  const rows = new Map(sessions(root,[...ids],true).map(row => [row.id,row]));
+  // Discover direct delegates even if the parent stopped before recording them.
+  for (const row of rows.values()) {
+    if (!row.parent || archived[row.id] || (active[row.id] && !archived[row.parent])) continue;
+    const ledger = archived[row.parent] ? archived : active;
+    ledger[row.id] = ledger[row.parent]?.shared ? {shared:counters(row)} : {delegated:counters(row)};
+    ids.add(row.id);
+  }
+  const groups = {current:{}, archived:{}, shared:{}};
+  const missing = [];
+  for (const id of ids) {
+    const entries = archived[id] ?? active[id];
+    if (archived[id] && active[id]) entries.copied = latestSample(active[id]);
+    const row = rows.get(id);
+    const saved = latestSample(entries);
+    if (!row || row.total < (saved?.total ?? 0)) {
+      if (!saved) throw Error('No recorded usage for '+id);
+      missing.push(id);
+    } else {
+      entries.full = counters(row);
+      if (thread === id) entries[phase] = counters(row);
+    }
+    const group = entries.shared ? 'shared' : archived[id] ? 'archived' : 'current';
+    groups[group][id] = entries;
+  }
+  if (thread) {
+    const temp = file+'.'+process.pid+'.tmp';
+    writeFileSync(temp, JSON.stringify(active,null,2)+'\n');
+    renameSync(temp,file);
+  }
+  const total = ledgerTotal(groups.current);
+  const all = ledgerTotal({...groups.current,...groups.archived,...groups.shared});
+  return {groups,total,all,missing,last:rows.get(thread)?.lastCall};
+}
+
+export function reportUsage(root,packet) {
+  const {groups,all,missing} = animalUsage(root,packet);
+  for (const [name,entries] of Object.entries(groups)) {
+    const count = Object.keys(entries).length;
+    if (count || name === 'current')
+      console.log(name+' · '+count+(count===1?' session':' sessions')+' · '+summary(ledgerTotal(entries),null,false));
+  }
+  console.log('All attempts including shared · '+summary(all,null,false));
+  if (missing.length) console.warn('Incomplete · using saved checkpoints for '+missing.join(', '));
+  return missing.length ? 2 : 0;
 }
 
 export function measure(thread, mode, tag, packet, phase, root = '.') {
@@ -69,28 +135,16 @@ export function measure(thread, mode, tag, packet, phase, root = '.') {
   const starts = readdirSync(dir).filter(f => f.startsWith(thread+'-') && f.endsWith('.json'));
   if (tag === 'auto' && !starts.length) throw Error('Run animal-cost.mjs start <tag> in the main checkout first');
   if (mode === 'read' && tag !== 'auto' && !existsSync(path)) throw Error('Unknown cost tag '+tag);
-  const rows = JSON.parse(execFileSync(process.execPath, [
-    resolve(root,'tools/agent-usage.mjs'), '--codex', '--json', '--thread='+thread, '--days=36500'
-  ], { encoding: 'utf8' }));
-  const current = rows.find(r => r.id === thread);
+  if (packet && phase) {
+    const {total,missing,last} = animalUsage(root,packet,thread,phase);
+    console.log('Current attempt · '+phase+' · '+summary(total,last));
+    if (missing.length) console.warn('Incomplete · using saved checkpoints for '+missing.join(', '));
+    return {exitCode:missing.length || runway(total,last).trim ? 2 : 0};
+  }
+  const [current] = sessions(root,[thread]);
   if (!current) throw Error('No recorded usage for this Codex thread yet');
   if (mode === 'start') writeFileSync(path, JSON.stringify(current), { flag: 'wx' });
-  const base = starts.length ? starts.map(f => read(join(dir,f))).reduce((a,b) => a.total < b.total ? a : b) : current;
-  const delta = difference(current,base);
-  if (packet && phase) {
-    const file = join(packet,'cost-history.json');
-    const ledger = existsSync(file) ? read(file) : {};
-    const total = checkpoint(ledger,thread,phase,delta);
-    writeFileSync(file,JSON.stringify(ledger,null,2)+'\n');
-    console.log('Cost · '+phase+' · '+summary(total,delta.calls ? current.lastCall : null));
-    const plan = sessionPlan(total,delta,current.lastCall);
-    if (plan.rotate) console.log('HANDOFF · save handoff.json now. If required work remains, start a fresh Codex thread per AGENTS.md and stop here.');
-    return plan;
-  } else {
-    console.log('Thread · '+summary(delta,current.lastCall));
-    if (tag !== 'auto' && mode === 'read' && starts.length > 1)
-      console.log('Since '+tag+' · '+summary(difference(current,read(path))));
-  }
+  console.log('Full thread · '+summary(current,current.lastCall));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
   measure(process.env.CODEX_THREAD_ID, ...process.argv.slice(2,4));

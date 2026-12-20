@@ -11,7 +11,7 @@ const inside = (root, cwd) => {
   return rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
 };
 
-async function readSession(file, since, home) {
+async function readSession(file, since, home, ids) {
   const inputStream = fs.createReadStream(file);
   const lines = createInterface({ input: inputStream, crlfDelay: Infinity });
   lines.once('close', () => inputStream.destroy());
@@ -27,8 +27,10 @@ async function readSession(file, since, home) {
       const checkout = path.relative(worktrees, p.cwd).split(path.sep);
       if (!inside(repo, p.cwd) && !(inside(worktrees, p.cwd) && checkout[1] === path.basename(repo))) return;
       const sub = p.source?.subagent;
+      const parent = sub?.thread_spawn?.parent_thread_id;
+      if (ids && !ids.has(p.id) && !ids.has(parent)) return;
       const kind = sub?.other === 'guardian' ? 'guardian' : sub?.thread_spawn ? 'delegated' : sub ? 'other' : 'main';
-      session = { id: p.id, kind, first: null, calls: 0, input: 0, cacheRead: 0, output: 0, total: 0 };
+      session = { id: p.id, kind, ...(parent ? {parent} : {}), first: null, calls: 0, input: 0, cacheRead: 0, output: 0, total: 0 };
     }
     if (!session || row.type !== 'event_msg' || p?.type !== 'token_count') continue;
     const u = p.info?.total_token_usage;
@@ -54,13 +56,15 @@ export async function reportCodex(args, since, days, top, files) {
   const home = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
   const dir = args.dir || path.join(home, 'sessions');
   const sessions = new Map();
+  const ids = args.thread ? new Set(args.thread.split(',')) : null;
   for (const file of files(dir)) {
+    // With --children, inspect session metadata for parent IDs before reading counters.
     // Standard rollout names end with the session UUID. Skip unrelated
     // files before opening them for frequent single-animal checkpoints.
-    if (args.thread && !path.basename(file).endsWith(args.thread + '.jsonl')) continue;
+    if (ids && !args.children && ![...ids].some(id => path.basename(file).endsWith(id + '.jsonl'))) continue;
     if (fs.statSync(file).mtimeMs < since) continue;
-    const s = await readSession(file, since, home);
-    if (s && (!args.thread || s.id === args.thread) && s.total > (sessions.get(s.id)?.total ?? 0)) sessions.set(s.id, s);
+    const s = await readSession(file, since, home, ids);
+    if (s && (!ids || ids.has(s.id) || (args.children && ids.has(s.parent))) && s.total > (sessions.get(s.id)?.total ?? 0)) sessions.set(s.id, s);
   }
   const list = [...sessions.values()].sort((a, b) => b.total - a.total);
   if (args.json) return console.log(JSON.stringify(list, null, 1));
