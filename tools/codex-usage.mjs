@@ -11,13 +11,13 @@ const inside = (root, cwd) => {
   return rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
 };
 
-async function readSession(file, since, home, ids) {
+async function readSession(file, since, home, ids, turns) {
   const inputStream = fs.createReadStream(file);
   const lines = createInterface({ input: inputStream, crlfDelay: Infinity });
   lines.once('close', () => inputStream.destroy());
-  let session, previous = {};
+  let session, turn, previous = {};
   for await (const line of lines) {
-    if (!line.includes('"session_meta"') && !line.includes('"token_count"')) continue;
+    if (!line.includes('"session_meta"') && !line.includes('"token_count"') && !(turns && line.includes('"task_started"'))) continue;
     let row;
     try { row = JSON.parse(line); } catch { continue; } // A live log may end mid-write.
     const p = row?.payload;
@@ -32,6 +32,7 @@ async function readSession(file, since, home, ids) {
       const kind = sub?.other === 'guardian' ? 'guardian' : sub?.thread_spawn ? 'delegated' : sub ? 'other' : 'main';
       session = { id: p.id, kind, ...(parent ? {parent} : {}), first: null, calls: 0, input: 0, cacheRead: 0, output: 0, total: 0 };
     }
+    if (turns && row.type === 'event_msg' && p?.type === 'task_started') turn = undefined;
     if (!session || row.type !== 'event_msg' || p?.type !== 'token_count') continue;
     const u = p.info?.total_token_usage;
     if (!Number.isFinite(u?.input_tokens) || !Number.isFinite(u.output_tokens)) continue;
@@ -42,6 +43,18 @@ async function readSession(file, since, home, ids) {
     previous = u;
     if (!(Date.parse(row.timestamp) >= since) || input < 0 || output < 0 || !(input + output)) continue;
     session.first ??= row.timestamp;
+    if (turns) {
+      if (!turn) {
+        turn = { first: row.timestamp, calls: 0, input: 0, cacheRead: 0, output: 0, total: 0, firstCall: input + output };
+        (session.turns ??= []).push(turn);
+      }
+      turn.calls++;
+      turn.input += input - cached;
+      turn.cacheRead += cached;
+      turn.output += output;
+      turn.total += input + output;
+      turn.lastCall = input + output;
+    }
     session.calls++;
     session.lastCall = { total: input + output, fresh: input - cached + output };
     session.input += input - cached;
@@ -63,7 +76,7 @@ export async function reportCodex(args, since, days, top, files) {
     // files before opening them for frequent single-animal checkpoints.
     if (ids && !args.children && ![...ids].some(id => path.basename(file).endsWith(id + '.jsonl'))) continue;
     if (fs.statSync(file).mtimeMs < since) continue;
-    const s = await readSession(file, since, home, ids);
+    const s = await readSession(file, since, home, ids, args.turns);
     if (s && (!ids || ids.has(s.id) || (args.children && ids.has(s.parent))) && s.total > (sessions.get(s.id)?.total ?? 0)) sessions.set(s.id, s);
   }
   const list = [...sessions.values()].sort((a, b) => b.total - a.total);

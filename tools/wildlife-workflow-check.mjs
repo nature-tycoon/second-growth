@@ -9,7 +9,7 @@ import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.
 import {ledgerTotal,summary,runway} from './animal-cost.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
-import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,sculptFlags} from './wildlife-workflow.mjs';
+import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,batchSummary,sculptFlags} from './wildlife-workflow.mjs';
 
 const root=mkdtempSync(join(tmpdir(),'wildlife-workflow-'));
 let variants=0;
@@ -77,6 +77,22 @@ try {
     writeFileSync(join(home,'sessions/'+thread+'.jsonl'),rows.map(row=>JSON.stringify(row)).join('\n'));
     return probeBudget(thread);
   };
+  const cost=mode=>spawnSync(process.execPath,[fileURLToPath(new URL('animal-cost.mjs',import.meta.url)),mode,'first'],
+    {cwd:root,env:{...process.env,CODEX_HOME:home,CODEX_THREAD_ID:'delayed'},encoding:'utf8'});
+  assert.match(cost('start').stderr,/counters pending/);
+  assert.notEqual(cost('read').status,0);
+  const task={type:'event_msg',payload:{type:'task_started'}};
+  const counter=(input_tokens,cached_input_tokens,output_tokens)=>({timestamp:new Date().toISOString(),type:'event_msg',
+    payload:{type:'token_count',info:{total_token_usage:{input_tokens,cached_input_tokens,output_tokens}}}});
+  writeFileSync(join(home,'sessions/delayed.jsonl'),[
+    {type:'session_meta',payload:{id:'delayed',cwd:realpathSync(root)}},task,counter(100,0,10),counter(100,0,10),
+    task,counter(100,0,10),counter(230,100,20),counter(380,230,25)
+  ].map(row=>JSON.stringify(row)).join('\n'));
+  const turns=cost('turns');
+  assert.equal(turns.status,0,turns.stderr);
+  assert.match(turns.stdout,/Request 1 · 110 fresh \/ 110 total .*1 calls.*110\/110/);
+  assert.match(turns.stdout,/Request 2 · 65 fresh \/ 295 total .*2 calls.*140\/155/);
+  assert.match(cost('read').stdout,/Full thread · 175 fresh \/ 405 total/);
   const firstSample=sample(20000,19000);
   assert.equal(firstSample.status,0,firstSample.stderr);
   assert.match(firstSample.stdout,/1100 fresh \/ 20100 total/);
@@ -141,6 +157,16 @@ try {
   }),['shots-after.log']);
   assert.equal(ran.at(-1),'tools/check-release.mjs');
   assert.equal(readFileSync(join(root,'shots-after.log'),'utf8'),'long local report');
+  assert.equal(batchPlan('beaver','verify',root,'original')[2][1],'ground-stride-browser-check');
+  const pilotFile=join(root,'sample.json');
+  writeFileSync(pilotFile,JSON.stringify({models:{close:{feet:[{leg:'FL',contacts:0,slip:null}]},
+    detail:{feet:[{leg:'FR',contacts:115,slip:.01},{leg:'BR',contacts:121,slip:.03}]}}}));
+  writeFileSync(join(root,'headless-after.log'),'PASS good-check.mjs (1s)\nFAIL animal-body-check.mjs\nFAIL body detail\n');
+  const details=batchSummary(root,'verify',['headless-after.log'],pilotFile);
+  assert.match(details,/NO CONTACT FL/);
+  assert.match(details,/min contacts 115 · max slip 0.03%/);
+  assert.match(details,/1 passed · 1 named failures animal-body-check.mjs/);
+  assert.doesNotMatch(batchSummary(root,'verify',['pilot-after.log'],pilotFile),/contacts/);
   const looks=[{triangles:[100,500,900]},{triangles:[90,600,800]}];
   const proofDir=join(root,'proof');
   mkdirSync(proofDir);

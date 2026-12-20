@@ -147,6 +147,7 @@ export function batchPlan(key,stage,dir,pilot){
     ...(before?[['motion','motion-sweep-check']]:[]),
     ['shots','animal-shots','pnw:'+key,dir,tag],
   ];
+  if(pilot && !before)plan.push(['stride','ground-stride-browser-check']);
   if(pilot)plan.push(['pilot','animal-pilot','pnw:'+key,tag,...(before?[]:['original',pilot])]);
   if(!before)plan.push(['headless','check-release','--headless']);
   return plan;
@@ -163,6 +164,30 @@ export function runBatch(plan,dir,stage,run=spawnSync){
     }finally{closeSync(fd);}
   }
   return failed;
+}
+
+// Keep diagnostic output bounded even when the release suite is noisy.
+export function batchSummary(dir,stage,failed,pilotFile){
+  const lines=[];
+  if(pilotFile && !failed.some(name=>name.startsWith('pilot-'))){
+    const {models}=JSON.parse(read(pilotFile));
+    for(const name of ['close','detail']){
+      const feet=models[name].feet;
+      const slip=feet.map(f=>f.slip).filter(Number.isFinite);
+      const missing=feet.filter(f=>!f.contacts).map(f=>f.leg);
+      lines.push(name+' · min contacts '+Math.min(...feet.map(f=>f.contacts))+
+        ' · max slip '+(slip.length?Math.max(...slip)+'%':'unknown')+
+        (missing.length?' · NO CONTACT '+missing.join('/'):''));
+    }
+  }
+  if(stage==='verify'){
+    const file=join(dir,'headless-after.log');
+    const log=read(file);
+    const names=[...log.matchAll(/^FAIL ([-\w.]+\.mjs)\b/gm)].map(m=>m[1]);
+    const passed=log.match(/^PASS [-\w.]+\.mjs\b/gm)?.length||0;
+    lines.push('Headless · '+passed+' passed · '+names.length+' named failures '+names.slice(0,6).join(', '));
+  }
+  return lines.join('\n');
 }
 
 const scenarios=['normal','dense','watch'];
@@ -405,16 +430,20 @@ async function main(){
       if(flags.length)throw Error('Run measure and resolve triangle budgets first');
     }
     const plan=batchPlan(key,cmd,dir,pilot);
+    let pilotFile;
     if(pilot){
       const captures='tools/release-output/animals/pnw-'+key;
       const tag=cmd==='baseline'?'original':'candidate';
-      if(existsSync(join(captures,tag+'.json')))throw Error('Reuse existing '+tag+' pilot or archive it first');
+      pilotFile=join(captures,tag+'.json');
+      if(existsSync(pilotFile))throw Error('Reuse existing '+tag+' pilot or archive it first');
       if(cmd==='verify')for(const ref of ['original',pilot])
         if(!existsSync(join(captures,ref+'.json')))throw Error('Copy '+ref+'.json into '+captures+' first');
     }
     const failed=runBatch(plan,dir,cmd);
     recordCost(key,cmd);
     console.log(cmd+' · '+(plan.length-failed.length)+'/'+plan.length+' passed · '+dir,failed.join(' '));
+    const details=batchSummary(dir,cmd,failed,pilotFile);
+    if(details)console.log(details);
     if(failed.length)process.exitCode=1;
     return;
   }

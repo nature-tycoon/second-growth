@@ -40,10 +40,10 @@ export function ledgerTotal(ledger) {
   return total;
 }
 
-function sessions(root, ids, children=false) {
+function sessions(root, ids, children=false, turns=false) {
   if (!ids.length) return [];
   return JSON.parse(execFileSync(process.execPath, [
-    resolve(root,'tools/agent-usage.mjs'), '--codex', '--json', '--thread='+ids.join(','), '--days=36500', ...(children ? ['--children'] : [])
+    resolve(root,'tools/agent-usage.mjs'), '--codex', '--json', '--thread='+ids.join(','), '--days=36500', ...(children ? ['--children'] : []), ...(turns ? ['--turns'] : [])
   ], { encoding: 'utf8' }));
 }
 
@@ -128,21 +128,33 @@ export function reportUsage(root,packet) {
 
 export function measure(thread, mode, tag, packet, phase, root = '.') {
   const dir = join(root,'tools/release-output/animals/cost');
-  if (!thread || !['start','read'].includes(mode) || !/^[\w-]+$/.test(tag || ''))
-    throw Error('From Codex use node tools/animal-cost.mjs start|read tag');
+  if (!thread || !['start','read','turns'].includes(mode) || !/^[\w-]+$/.test(tag || ''))
+    throw Error('From Codex use node tools/animal-cost.mjs start|read|turns tag');
   const path = join(dir,thread+'-'+tag+'.json');
   mkdirSync(dir, { recursive: true });
   const starts = readdirSync(dir).filter(f => f.startsWith(thread+'-') && f.endsWith('.json'));
   if (tag === 'auto' && !starts.length) throw Error('Run animal-cost.mjs start <tag> in the main checkout first');
   if (mode === 'read' && tag !== 'auto' && !existsSync(path)) throw Error('Unknown cost tag '+tag);
+  if (mode === 'turns' && !existsSync(path)) throw Error('Unknown cost tag '+tag);
   if (packet && phase) {
     const {total,missing,last} = animalUsage(root,packet,thread,phase);
     console.log('Current attempt · '+phase+' · '+summary(total,last));
     if (missing.length) console.warn('Incomplete · using saved checkpoints for '+missing.join(', '));
     return {exitCode:missing.length || runway(total,last).trim ? 2 : 0};
   }
-  const [current] = sessions(root,[thread]);
+  const [current] = sessions(root,[thread],false,mode==='turns');
+  // The first tool call can precede the first rollout counter. A tag is a
+  // marker, never a subtraction from full usage or a zero-cost observation.
+  if (!current && mode === 'start') {
+    writeFileSync(path, JSON.stringify({id:thread,pending:true}), {flag:'wx'});
+    console.warn('Tag saved · counters pending · next read includes startup');
+    return;
+  }
   if (!current) throw Error('No recorded usage for this Codex thread yet');
+  if (mode === 'turns') {
+    for (const [i,t] of current.turns.entries())
+      console.log('Request '+(i+1)+' · '+summary(t,null,false)+' · first/last call '+t.firstCall+'/'+t.lastCall);
+  }
   if (mode === 'start') writeFileSync(path, JSON.stringify(current), { flag: 'wx' });
   console.log('Full thread · '+summary(current,current.lastCall));
 }
