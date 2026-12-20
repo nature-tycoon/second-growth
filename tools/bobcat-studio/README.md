@@ -30,14 +30,19 @@ frames reported by check.mjs separately from the normal drinking pose.
 ## Drinking and face revision
 
 The local bobcat.patch already includes this revision. For a studio still
-on the prior candidate, apply drink.patch from the isolated game's root
+on the initial portrait candidate (before the face revisions), apply drink.patch from the isolated game's root
 once, then rebuild and copy the assets as above. This patch depends on the
-bobcat skin in the lab. Keep the nape offsets in dipPoint and dipBend in
-sync. The crest follows the bend and falls to zero at both ends. A low
-worst edge ratio can hide a stretched skull, so check.mjs also tests the
-eye-to-nose span through the dip and level water contact.
+bobcat skin in the lab. The old forward offset stretched a strip of skin between
+shoulder and skull. Use the shared bendAt and neckBend arc with matching
+rest-space shoulder and jaw weights. Keep the skull rigid. The edge probe
+must move the foreleg roots with the chest. It measures a dip without the
+extra crouch. A separate test checks muzzle height at the actual crouch
+on every LOD. Inspect the rendered crouch for paw clearance and pinching.
 
-For Revision.jpg, retain the incoming NeckReview.png under pre-drink/ in
+Project the pupil in the forward gaze plane, fading into the angled socket
+frame at the lid. Using the socket normal for both made the gaze diverge.
+
+For Revision.jpg, retain the incoming NeckReview.png under pre-rig/ in
 the packet, and capture the approved bobcat in the original checkout with
 `node tools/animal-shots.mjs pnw:bobcat tools/release-output/bobcat-studio approved --models=close --sheet=rest,drink --views=side,quarter --no-bench`
 at low priority before running the studio.

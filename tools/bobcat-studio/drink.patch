@@ -1,30 +1,105 @@
 --- a/js/render3d/animals/neck-dip.js
 +++ b/js/render3d/animals/neck-dip.js
-@@ -64,7 +64,9 @@
+@@ -58,20 +58,18 @@
+ // point on the skull (SKULL_Z), carried rigidly. Every point then turns with the forehand.
+ export function dipPoint(d, x, y, r, out = [0, 0], body = false, skull = false) {
+-  // A continuous skin carries the skull gradually beyond the foreleg.
+-  if (d.skinBlend || skull) { // (rigid: carried by the poll and turned with the head as one)
++  // The continuous coat crosses the shoulder and jaw. Fit the weights
++  // to the skin in rest space, then use the shared arc and rigid skull.
++  if (skull) {
+     const o = bendAt(d, d.poll[0], d.poll[1], r, 1, out), a = (d.tuck - d.turn) * r, c = Math.cos(a), sn = Math.sin(a);
+     const dx = x - d.poll[0], dy = y - d.poll[1], ox = o[0], oy = o[1];
      out[0] = ox + dx * c - dy * sn; out[1] = oy + dx * sn + dy * c;
-     if (d.skinBlend) {
+-    if (d.skinBlend) {
 -      const w = ss(d.base[0] + .28*d.len, d.base[0] + .73*d.len, x + .32*d.len*ss(-.30,.55,(y-d.base[1])/d.len));
 -      out[0] = x + w * (out[0] - x + .45*d.len*r);
 -      out[1] = y + w * (out[1] - y);
-+      const w = ss(d.base[0] + .28*d.len, d.base[0] + .69*d.len, x + .32*d.len*ss(-.12,.58,(y-d.base[1])/d.len));
-+      // Carry the nape over the shoulder without pulling the skull forward.
-+      const crest = 1.6 * w * w * (1-w) * d.len * r * ss(.06,.50,(y-d.base[1])/d.len);
-+      out[0] = x + w * (out[0] - x + .27*d.len*r) + .85*crest;
-+      out[1] = y + w * (out[1] - y) + .40*crest;
-     }
+-    }
      return forehand(d, r, out);
+   }
+   const [bx, by] = d.base;
+-  const h = body ? 0 : ss(HEAD_IN[0], HEAD_IN[1], ((x - d.poll[0]) * d.split[0] + (y - d.poll[1]) * d.split[1]) / d.len);
++  // Ease into the rigid ear roots behind the forehead.
++  const h = d.arc ? Math.max(ss(.18,.67,(x-bx)/d.len),
++    ss(.22,.47,(x-bx)/d.len)*ss(.40,.65,(y-by)/d.len)) : body ? 0 : ss(HEAD_IN[0], HEAD_IN[1], ((x - d.poll[0]) * d.split[0] + (y - d.poll[1]) * d.split[1]) / d.len);
+   // (how much of the bend: from the withers forward; a body point by its height too, the chest below the base staying)
+-  const w = body ? ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y) : ss(bx - d.band, bx + d.band * 0.2, x);
++  const w = d.arc ? ss(.24,.65,(x-bx)/d.len+.28*ss(.04,.68,(y-by)/d.len)) : body ? ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y) : ss(bx - d.band, bx + d.band * 0.2, x);
+   if (w <= 0) { out[0] = x; out[1] = y; return forehand(d, r, out); }
+   bendAt(d, x, y, r, h, out);
+@@ -98,5 +96,5 @@
+   let s = (x - bx) * ux + (y - by) * uy; const v = (x - bx) * nx + (y - by) * ny;
+   if (s > 0) s += d.stretch * d.len * r * Math.max(h, Math.min(1, s / d.len));
+-  const lb = BEND * d.len, A = d.turn * r, k = A / lb, sb = Math.min(Math.max(s, 0), lb), q = k * sb;
++  const lb = (d.arc ?? BEND) * d.len, A = d.turn * r, k = A / lb, sb = Math.min(Math.max(s, 0), lb), q = k * sb;
+   const along = Math.abs(k) > 1e-6 ? Math.sin(q) / k : sb, down = Math.abs(k) > 1e-6 ? (1 - Math.cos(q)) / k : 0;
+   const tx = ux * Math.cos(q) - nx * Math.sin(q), ty = uy * Math.cos(q) - ny * Math.sin(q); // (the line's direction there)
+@@ -156,5 +154,6 @@
+   const hip = hind ?? [-len * 0.4, base[1]];
+   const d = { base, poll, top, len: L, axis, split: [sx / sl, sy / sl], band: len * 0.12, turn: 0, tuck: 0, stretch: 0, pitch: 0, hip, fore: fore ?? [base[0], base[1]], ground };
+-  if (geo.userData.bobcatLevel) d.skinBlend = true;
++  // Spread the bend across the full nape of the continuous skin.
++  if (geo.userData.bobcatLevel) d.arc = .72;
+   const set = (turn, pitch, stretch) => { d.turn = turn; d.pitch = pitch; d.tuck = Math.max(0, FACE - face0 + turn + pitch); d.stretch = stretch; };
+   const reach = (turn, pitch, stretch) => { set(turn, pitch, stretch); return lowest(d, head, 1)[1] - ground; };
 --- a/js/render3d/animals/animal-material.js
 +++ b/js/render3d/animals/animal-material.js
-@@ -699,7 +699,9 @@
-           float a = (uDipB.y - uDipB.x) * g, c = cos(a), sn = sin(a); vec2 dq = p.xy - uDipA.zw;
-           p.xy = o + vec2(dq.x * c - dq.y * sn, dq.x * sn + dq.y * c);
+@@ -684,5 +684,5 @@
+         float s = dot(q - B, u), v = dot(q - B, nn);
+         if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len));
+-        float lb = ${NECK_BEND.toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb;
++        float lb = ${(motion.dip?.arc ?? NECK_BEND).toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb;
+         float along = abs(k) > 1e-6 ? sin(a) / k : sb, down = abs(k) > 1e-6 ? (1.0 - cos(a)) / k : 0.0;
+         vec2 t = u * cos(a) - nn * sin(a), m = nn * cos(a) + u * sin(a);
+@@ -694,15 +694,4 @@
+       void dipBend(inout vec3 p, inout vec3 n, float g, bool body) {
+         vec2 B = uDipA.xy, u = uDipA.zw - B; float len = length(u);
+-        ${motion.bobcatSkin ? `{
+-          vec2 rest = p.xy;
+-          vec2 o = uDipA.zw; neckBend(o, g, 1.0);
+-          float a = (uDipB.y - uDipB.x) * g, c = cos(a), sn = sin(a); vec2 dq = p.xy - uDipA.zw;
+-          p.xy = o + vec2(dq.x * c - dq.y * sn, dq.x * sn + dq.y * c);
 -          p.x += .45 * len * g;
 -          float weight = smoothstep(B.x + .28 * len, B.x + .73 * len, rest.x + .32 * len * smoothstep(-.30, .55, (rest.y-B.y)/len));
 -          p.xy = mix(rest, p.xy, weight);
-+          p.x += .27 * len * g;
-+          float weight = smoothstep(B.x + .28 * len, B.x + .69 * len, rest.x + .32 * len * smoothstep(-.12, .58, (rest.y-B.y)/len));
-+          // Match dipPoint's nape support through the bend.
-+          float crest = 1.6 * weight * weight * (1.0 - weight) * len * g * smoothstep(.06, .50, (rest.y-B.y)/len);
-+          p.xy = mix(rest, p.xy, weight) + vec2(.85, .40) * crest;
-           n = rotZ(n, vec3(0.0), a * weight);
+-          n = rotZ(n, vec3(0.0), a * weight);
+-          return;
+-        }` : ''}
+         if (!body && aPivot.z > 0.5) {
+           vec2 o = uDipA.zw; neckBend(o, g, 1.0);
+@@ -711,7 +700,12 @@
            return;
+         }
++        ${motion.bobcatSkin ? `
++        // Rest-space shoulder and jaw weights match dipPoint.
++        float h = max(smoothstep(.18, .67, (p.x-B.x)/len),
++          smoothstep(.22, .47, (p.x-B.x)/len)*smoothstep(.40, .65, (p.y-B.y)/len));
++        float w = smoothstep(.24, .65, (p.x-B.x)/len+.28*smoothstep(.04,.68,(p.y-B.y)/len));` : `
+         float h = body ? 0.0 : smoothstep(${HEAD_IN[0].toFixed(3)}, ${HEAD_IN[1].toFixed(3)}, dot(p.xy - uDipA.zw, uDipC.xy) / len);
+         float w = body ? smoothstep(B.x - uDipB.w * 0.3, B.x + uDipB.w * 0.5, p.x) * smoothstep(B.y, B.y + (uDipC.z - B.y) * 0.6, p.y)
+-          : smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x);
++          : smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x);`}
+         if (w <= 0.0) return;
+         vec2 q = p.xy; float a = neckBend(q, g, h);
+--- a/js/render3d/animals/bobcat-sculpt.js
++++ b/js/render3d/animals/bobcat-sculpt.js
+@@ -57,5 +57,5 @@
+     }else if(x>230){
+       // Leave a torso cross section at the dip hinge for neckDip.
+-      id=P.HEAD;at=[neck[0],neck[1],x>=306?1:0];
++      id=P.HEAD;at=[neck[0],neck[1],x>=299?1:0];
+     }
+     parts.setX(i,id);
+--- a/tools/muzzle-reach-check.mjs
++++ b/tools/muzzle-reach-check.mjs
+@@ -172,3 +172,3 @@
+     'smoothstep(B.x - uDipB.w * 0.3, B.x + uDipB.w * 0.5, p.x) * smoothstep(B.y, B.y + (uDipC.z - B.y) * 0.6, p.y)', ': smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x)',
+-    'if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len))', 'float lb = ${NECK_BEND.toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb',
++    'if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len))', 'float lb = ${(motion.dip?.arc ?? NECK_BEND).toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb',
+     'q = B + u * along - nn * down + t * (s - sb) + m * v', 'vec2 o = uDipA.zw; neckBend(o, g, 1.0)', 'float tuck = uDipB.y * g * h', 'p.xy = mix(p.xy, q, w)',
+@@ -177,3 +177,3 @@
+   const js = (await import('node:fs')).readFileSync(new URL('../js/render3d/animals/neck-dip.js', import.meta.url), 'utf8');
+-  for (const bit of ['ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y)', ': ss(bx - d.band, bx + d.band * 0.2, x)',
++  for (const bit of ['const lb = (d.arc ?? BEND) * d.len', 'ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y)', ': ss(bx - d.band, bx + d.band * 0.2, x)',
+     'a = (d.tuck - d.turn) * r', 'const a = -d.pitch * r;',

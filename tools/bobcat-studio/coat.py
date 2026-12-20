@@ -40,7 +40,10 @@ def colour(p):
     # inside its outline so the dip cannot spread the grey studio backdrop.
     edge=np.interp(x,[210,220,230,240,250,260,270,276,282],
                      [0,60,59,53,52,46,37,33,0])
-    profile=sample(side,x-5*orbit[:,0],np.maximum(y,edge))
+    # Turn the fur over the crest. Clamping every vertex to the same
+    # source row paints bands that spread across the neck when it bends.
+    nape=(ramp(215,232,x)*ramp(282,271,x)*ramp(19,0,z)*ramp(19,1,y-edge))[:,0]
+    profile=sample(side,x-5*orbit[:,0]-4*nape,np.maximum(y,edge)+10*nape)
     lateral*=1-eye*ramp(16,12,z)
     coat=mix(profile,face,w*(1-lateral))
     # Keep the portrait's philtrum and curved lip seam across both pads.
@@ -58,7 +61,13 @@ def colour(p):
     # circular black border around the iris reads as a second socket.
     mask=ramp(1.34,1.02,radius)*ramp(-.75,1,depth)*ramp(6,4.6,depth)
     inside=mask[:,0]>0
-    iris=sample(front,205.23+3.95*u[inside],45.88+3.12*v[inside])
+    # Keep the portrait pupil upright in the forward gaze plane. Sweeping
+    # its centre with the lid normal pointed the two pupils apart.
+    gaze=(z[inside]-9.75)/4.35
+    vertical=(y[inside]-46.55)/3.8
+    lid=ramp(.43,.97,radius[inside])[:,0]
+    iris=sample(front,205.23+3.95*(gaze+(u[inside]-gaze)*lid),
+                45.88+3.12*(vertical+(v[inside]-vertical)*lid))
     coat[inside]=mix(coat[inside],iris,mask[inside])
     chest=ramp(224,263,x)*ramp(67,85,y)*ramp(24,10,z)
     coat=mix(coat,sample(front,195+z,y),chest)

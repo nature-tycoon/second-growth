@@ -61,7 +61,7 @@ if (d/'Previous.png').exists():
           384,292).save(o/'Eyes.png')
 
 # Keep the incoming drinking pose alongside its face for revision reviews.
-prior_neck=d/'pre-drink/NeckReview.png'
+prior_neck=d/'pre-rig/NeckReview.png'
 if prior_neck.exists() and (d/'Previous.png').exists() and (o/'bobcat-close-sheet-approved.jpg').exists():
     def drinks(im):
         w=im.width//2
