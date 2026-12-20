@@ -15,7 +15,7 @@ def row(level):
 row('Close').save(out/'Face.jpg',quality=96)
 board=Image.new('RGB',(1440,1608),'#223432')
 for i,(label,pic) in enumerate([('Design reference',image('Portrait').resize((1440,540)).crop((0,21,1440,501))),
-                                ('Sculpt',row('Clay')),('Baked coat   /   19,042 triangles',row('Close'))]):
+                                ('Sculpt',row('Clay')),('Baked coat   /   19,010 triangles',row('Close'))]):
     title(board,(24,i*536+13),label)
     board.paste(pic,(0,i*536+56))
 board.save(out/'FaceReview.jpg',quality=95)

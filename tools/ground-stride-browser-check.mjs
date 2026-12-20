@@ -56,6 +56,7 @@ function readFeet({ source, uniforms, samples, frames }) {
 const browser = await openBrowser({ label: 'ground-stride' });
 try {
   for (const [map, key, run, fps, bull] of [['serengeti', 'lion', .6, 30], ['pnw', 'elk', 1, 60], ['pnw', 'elk', 2.7, 60],
+    ['pnw', 'bobcat', .6, 30], ['pnw', 'bobcat', 1, 60], ['pnw', 'bobcat', 1.6, 60],
     ['pnw', 'elk', 1, 60, true], ['pnw', 'elk', 2.7, 60, true], ['serengeti', 'zebra', 2, 60]]) {
     const game = new Game();
     game.newGame(1987, 'free', 'standard', map);

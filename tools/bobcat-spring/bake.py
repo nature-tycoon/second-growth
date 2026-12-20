@@ -53,6 +53,14 @@ counts=[]
 for name,size,cap in zip(('Far','Usual','Close'),(256,512,2048),caps):
     v,f=fs.simplify(master.vertices.copy(),master.faces.copy(),target_count=cap-6,agg=4)
     m=trimesh.Trimesh(v,f,process=False)
+    # Weld extraction slivers before making UV seams. Subpixel triangles
+    # smaller than the game position grid otherwise collapse in the shader.
+    m.merge_vertices(digits_vertex=4)
+    m.update_faces(m.nondegenerate_faces())
+    m.remove_unreferenced_vertices()
+    v,f=m.vertices,m.faces
+    packed=trimesh.Trimesh(np.rint(v*50000),f,process=False)
+    assert packed.is_volume and len(np.unique(packed.vertices,axis=0)) == len(v)
     assert m.is_volume and m.body_count==1 and len(f)<=cap,(name,len(f),m.is_volume,m.body_count)
     img,idx,faces,uv=bake(m,size)
     img.save(out/(name+'.png'))

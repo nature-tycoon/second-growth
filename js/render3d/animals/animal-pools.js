@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { withClouds } from '../atmosphere.js';
 import { distantElk, elkReady } from './elk.js';
+import { bobcatReady } from './bobcat-sculpt.js';
 import { buildSpecies } from './animal-model.js';
 import { faunaMaterial } from './animal-material.js';
 import { withLookShift } from '../look-through.js';
@@ -30,6 +31,10 @@ class SpeciesMesh {
   // The distant model, built the first time an animal of this kind is small on screen. It has
   // its own instance buffers but shares the material, motion and detailed source geometry.
   distant() {
+    if (this.motion.bobcatSkin) {
+      if (!bobcatReady('Far')) return null;
+      return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion });
+    }
     if (this.motion.elk && !elkReady(this.geo, 'Far')) return null;
     if (this.motion.elk) return this.far ||= new SpeciesMesh(this.scene, null, { geo: distantElk(this.geo, this.motion.elk), motion:this.motion });
     return this.far ||= new SpeciesMesh(this.scene, null, { geo: simplifyAnimal(this.geo, this.motion.len), motion: this.motion }, this.mat);
@@ -37,7 +42,7 @@ class SpeciesMesh {
   // The close-up model, built in idle time once an animal of this kind is large on screen (see
   // Fauna.closeUp); like the distant model, it shares the material and motion.
   closeUp() {
-    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.motion.elk ? undefined : this.mat);
+    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.motion.elk || this.motion.bobcatSkin ? undefined : this.mat);
   }
   grow(cap) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); }
@@ -158,6 +163,7 @@ export class Fauna {
   closeUp(near) {
     near.closeFrame = this.frame;
     if (near.close || !near.def) return near.close;
+    if (near.motion.bobcatSkin && !bobcatReady('Close')) return null;
     if (near.motion.elk && !elkReady(near.geo,'Elk')) return null;
     this.closeWanted.add(near);
     this.buildLater();
@@ -170,6 +176,7 @@ export class Fauna {
   distant(near) {
     if (near.far) return near.far;
     if (typeof window === 'undefined') return near.distant();
+    if (near.motion.bobcatSkin && !bobcatReady('Far')) return near;
     if (near.motion.elk && !elkReady(near.geo,'Far')) return near;
     near.farFrame = this.frame;
     this.farWanted.add(near);

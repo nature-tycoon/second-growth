@@ -5,6 +5,7 @@ import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
 import { ROAR_TILT } from '../howler-roar.js';
 import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
 import { LIE, COCK, FOLD_UP, FOLD_BACK } from './lie-pose.js';
+import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
 import { ELK_SKIN, elkUniforms } from './elk.js';
 import { EAR_FLAG } from './model-core.js';
 import { EAR_BACK, EAR_FWD } from './ear-mood.js';
@@ -511,6 +512,7 @@ export const skyRim = { value: 2.4 };
 // ---------------------------------------------------------------- material with the animation shader
 export function faunaMaterial(motion, geo) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (geo?.userData.bobcatLevel) applyBobcatCoat(mat, geo);
   mat.defaultAttributeValues = { aSwing: [0, 0, 0], aSwingN: [0, 1, 0], aEar: [0, 0, 0] }; // (aEar: a pool without ears, or a portrait, holds them still)
   const u = {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
@@ -732,10 +734,18 @@ export function faunaMaterial(motion, geo) {
       // turn nose down about the hind hips, and the forelegs fold so their hooves stay put (dipFold).
       ${motion.felineWalk ? FELINE_WALK : ''}
       ${motion.elk ? ELK_SKIN : ''}
+      ${motion.bobcatSkin ? BOBCAT_DIP : ''}
       void animatePart(inout vec3 p, inout vec3 n) {
+        ${motion.bobcatSkin ? 'if (dipR() > 0.0) { springDip(p, n, dipR()); return; }' : ''}
         ${motion.elk ? `elkUV=uv;
         if (aAnim.z == 0.) { elkMove(p,n); return; }` : ''}
         animateRest(p, n);
+        ${motion.bobcatSkin ? `
+        // Fade joint motion into the continuous shoulder and haunch.
+        if (aPart > 0.5 && aPart < 4.5) {
+          float w = 1.0 - smoothstep(0.52,1.0,position.y/aPivot.y);
+          p = mix(position,p,w); n = normalize(mix(faunaNormal,n,w));
+        }` : ''}
         float r = dipR();
         if (r > 0.0 && uDipC.w > 0.0 && (aPart < 0.5 || (aPart > 4.5 && aPart < 5.5) || (aPart > 7.5 && aPart < 9.5))) {
           float a = -uDipC.w * r; p = rotZ(p, vec3(uDipD.xy, 0.0), a); n = rotZ(n, vec3(0.0), a);
@@ -938,6 +948,7 @@ export function faunaMaterial(motion, geo) {
       .replace('#include <beginnormal_vertex>', `
         float faunaTag = length(normal);
         vShine = floor(faunaTag * 0.5); vLight = faunaTag - 2.0 * vShine;
+        ${motion.bobcatSkin ? 'if (vShine == 2.0) vShine = 1.0;' : ''}
         faunaNormal = normal / faunaTag;
         vec3 objectNormal = faunaNormal;
         vec3 faunaPosition = position;
@@ -994,7 +1005,7 @@ export function faunaMaterial(motion, geo) {
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.24), smoothstep(0.0, 0.008, vUnder) * (0.62 + 0.3 * smoothstep(0.01, 0.2, vUnder)));`);
   };
-  mat.customProgramCacheKey = () => `fauna:${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
+  mat.customProgramCacheKey = () => `fauna:${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
   return mat;
 }
 

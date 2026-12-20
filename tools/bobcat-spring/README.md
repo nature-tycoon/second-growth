@@ -32,5 +32,28 @@ reversed winding. Use float32 points for both pigment samples so the spot
 hash agrees. The three GLBs are static and Z up. gallery.py undoes the
 importer's axis conversion for comparison. dip.py tests an offline transfer
 of the master's motion onto the reduced meshes before splitting UV seams.
-It checks all 61 frames against a flat water plane. Runtime animation,
-other behaviours and performance still need separate game checks.
+It checks all 61 frames against a flat water plane. The runtime checks are listed below.
+
+## Game export
+
+Cole approved Spring-v03 for the PNW bobcat. After baking, run the following
+from the repo root with the external Python environment as the last argument.
+
+```sh
+tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/export.py /path/to/venv/bin/python
+nice -n 15 node tools/bobcat-drink-browser-check.mjs
+nice -n 15 node tools/ground-stride-browser-check.mjs
+```
+
+The game uses indexed arrays and WebP textures in assets/bobcat. The usual
+mesh loads with the builder. The other two load on demand. Vertex pigment
+covers texture loading. The shader reuses aExt and aExtN for half and full
+dip offsets in body lengths, except on ear vertices which carry mood axes.
+The face rotates rigidly about the authored pivot. Keep the shader and
+neck-dip.js reach calculation in sync. The skull mask needs both height and
+forward position because the front toes overlap the neck in profile.
+
+The definition uses the bend trait to let the baked crouch own the body drop.
+The shared feline crouch would lower it a second time. The normal nod still
+handles feeding and stalking. Check the full dip with the Drink depth slider
+in animal-closeup-review.html and the three-level shader readback above.

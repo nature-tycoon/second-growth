@@ -113,7 +113,8 @@ export default function buildPnwAnimals(def) {
       speed: 1.6, hr: 180, max: 3, sources: ['E', 'N'], mig: 0.25, breed: [2], litter: [1, 3], life: 10,
       prey: ['rabbit', 'vole', 'squirrel'], preyPer: 7,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'feline', len: 26, h: 12, leg: 12, color: '#a0825c', belly: '#d8c7a8', dark: '#4d3a28', bobtail: true },
+      // Its baked drink already folds all four legs. Skip the extra feline body drop.
+      drinkPose: 'bend', sprite: { kind: 'feline', len: 26, h: 12, leg: 12, color: '#a0825c', belly: '#d8c7a8', dark: '#4d3a28', bobtail: true, bobcatSculpt: true, beat: 1.35 },
       desc: 'A secretive, spotted wild cat that ambushes rabbits from brushy cover.',
       hint: 'Brushy young forest with lots of rabbits.' });
   }

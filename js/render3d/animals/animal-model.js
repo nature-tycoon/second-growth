@@ -11,21 +11,22 @@ import { BIRDS, bird, birdShape } from './birds.js';
 import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
+import { bobcatSkin } from './bobcat-sculpt.js';
 import { neckDip } from './neck-dip.js';
 import { howlerRig } from '../howler-motion.js';
 import { canopyWalkerBends, isCanopyWalker } from '../canopy-walker-profile.js';
 import { trait, climbStyle } from '../../data/animal-kinds.js';
 
 // Bodies with a builder of their own in place of the shared quadruped: Sumatra's tiger and elephant.
-const OWN_QUADRUPED = { feline: s => s.stripes && tiger, elephant: s => s.asian && sumatranElephant };
+const OWN_QUADRUPED = { feline: s => s.bobcatSculpt ? bobcatSkin : s.stripes && tiger, elephant: s => s.asian && sumatranElephant };
 // Which hand-to-mouth feeding pose and canopy rig a climber has (mo.primate), by how it climbs.
 const PRIMATE = { walk: 1, clamber: 2, swing: 3 };
 
 // Returns static geometry and movement metadata. The caller owns the returned geometry.
 // close: the close-up model, the same shapes in finer segments (drawn for animals large on screen;
 // its motion is not used, the detailed model's is).
-export function buildSpecies(def, { close = false } = {}) {
-  const s = { ...def.sprite, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
+export function buildSpecies(def, { close = false, far = false } = {}) {
+  const s = { ...def.sprite, far, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
   const mo = { leg: 0.55, bob: 0, tail: 0.25, flap: 1.6, wave: 0, waveK: 0, waveHead: 0, waveLen: 1, sink: 0, len: s.len || s.size };
   if (s.elkSculpt) return elkModel(def, close, mo);
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
@@ -83,7 +84,7 @@ export function buildSpecies(def, { close = false } = {}) {
     const hand = climb === 'clamber' ? [.3, .06, .14] : climb === 'swing' ? [.6, 1.02, -.1] : [.32, .03, def.move === 'tree' ? .04 : .12];
     m.ell(hand.map((v, i) => (v + (i === 0 ? .035 : 0)) * s.len), [s.len * .045, s.len * .045, s.len * .045], '#d9a342', { part: P.FRUIT, pivot: hand.map(v => v * s.len), lo: true });
   }
-  const geo = m.build();
+  const geo = m.sculpt || m.build();
   // (how far a swimmer's body reaches above and below its origin, so actors.js keeps it under the surface)
   if (mo.swims) { geo.computeBoundingBox(); mo.top = geo.boundingBox.max.y; mo.bottom = geo.boundingBox.min.y; }
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');

@@ -14,6 +14,7 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}article
 <label>Pose <select id="pose"><option value="rest">Standing</option><option value="walk">Walking</option><option value="run">Running</option><option value="graze">Head down</option><option value="crop">Eating: cropping</option><option value="drink">Drinking</option><option value="grazewalk">Grazing on the move</option><option value="browse">Eating: browsing a tree</option><option value="hand">Eating: hand to mouth</option><option value="snap">Eating: fish nose-down</option><option value="fly">Flying</option><option value="stalk">Stalking (still)</option><option value="creep">Stalking (step)</option><option value="spring">Pounce: springing</option><option value="air">Pounce: mid-air</option><option value="land">Pounce: landing</option><option value="lie">Lying down (cud)</option><option value="kneel">Lying down: on its knees</option><option value="kneelgraze">Grazing on its knees</option><option value="rise">Getting up: hind end up</option><option value="roar">Roaring (howler)</option><option value="doze">Dozing on three legs</option><option value="flat">Lying flat (pig)</option></select></label>
 <label>Model <select id="model"><option value="detail">Detailed</option><option value="close">Close-up</option></select></label>
 <label>Framing <select id="framing"><option value="fit">Fill the frame</option><option value="game">Game's closest zoom</option><option value="normal">Game's usual zoom</option><option value="wide">Zoomed out</option><option value="head">The head</option></select></label>
+<label id="reachLabel" hidden>Drink depth <input id="reach" type="range" min="0" max="1" step=".01" value="1"></label>
 <label>Light <select id="light"><option value="day">Midday</option><option value="golden">Golden hour</option></select></label>
 <p id="status">Loading…</p><main></main>
 <script type="module">
@@ -53,6 +54,7 @@ for(const [map,keys]of byMap){
   if(sex==='young'||sex==='fading'){const until=(found.sprite.young?.until??0.3)*DAYS_PER_YEAR;def=drawDef(found,{id:1,age:sex==='young'?1:until*0.8});} // (map:key:young, map:key:fading: a youngster's coat, data/animals.js youngLook)
   if(query.get('mood')&&def.sprite.colorChange){const m=query.get('mood'),cc=def.sprite.colorChange;let id=1;while(!isMale(found,{id}))id++;def=moodLook(def,{id,age:1e9,state:m==='scared'?'flee':'idle'},m==='display'?cc.display[0]:m==='brown'||m==='scared'?cc.cold[0]:cc.display[0],0,(cc.every-(id*3.7)%cc.every)%cc.every+0.5);} // (?mood=brown|display|scared: a colour-changing lizard's looks, render3d/lizard-mood.js)
   if(query.get('day')!=null){let id=1;while(isMale(found,{id})!==(sex==='male'))id++;def=drawDef(found,{id,age:1e9},null,+query.get('day'));} // (?day=: the look on that day of the game year, 0 = 1 March: antlers in velvet, a winter coat)
+  if(close && def.sprite.bobcatSculpt)await (await import('../js/render3d/animals/bobcat-sculpt.js')).loadBobcatLevel('Close');
   if(close && def.sprite.elkSculpt){
    const {loadElkLevel,elkStage}=await import('../js/render3d/animals/elk.js');
    await loadElkLevel(elkStage(def.sprite),'Elk');
@@ -75,7 +77,10 @@ for(const [map,keys]of byMap){
 const phase=+(query.get('phase')??1.1); // (?phase=: the animation phase, e.g. a wingbeat's top or bottom)
 const flyQ=query.get('fly'),pitchQ=+(query.get('pitch')??0); // (?fly=: the raw fly slot, e.g. 3.15 a bird with wings folded and legs tucked (actors-fly.js AIR); ?pitch=: body pitch, radians, nose up)
 const gulp=+(query.get('gulp')??0); // (?gulp=: a snake's swallowed meal, packed as actors-common.js gulpBulge does: 130.8 is a big one behind the head)
+const reachControl=document.getElementById('reach');
+reachControl.addEventListener('input',draw);
 function draw(){
+ document.getElementById('reachLabel').hidden=controls.pose.value!=='drink';
  const golden=controls.light.value==='golden';
  sun.color.set(golden?0xffb46a:0xfff3dc);sun.intensity=golden?2.5*1.55:2.5;
  hemi.color.set(golden?0xffe8cc:0xe4eeff);
@@ -90,6 +95,7 @@ function draw(){
     if(R){const b=e.geo.boundingBox,girth=(b.max.z-b.min.z)*.4,hc=e.motion.center.y;lieRoll=1.4*R;lieY=(hc-D0)+(girth-(hc-D0))*R-hc*Math.cos(lieRoll);lieZ=-hc*Math.sin(lieRoll);}}
   if(pose==='doze')lieFly=LP.cockSlot(1,1);
   e.anim.setXYZW(0,phase,u!=null?.1:pose==='run'?1.35:pose==='creep'?.82:pose==='walk'||pose==='grazewalk'?1:0,lieFly!=null?lieFly:drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):flyQ!=null?+flyQ:pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:e.motion.dip&&head>0&&pose!=='stalk'&&pose!=='creep'?DIP_SLOT+reachFor(e.motion.dip,-lieY+(pose==='drink'?drop:0),liePitch,pose==='kneelgraze')*dipRamp(head):pose==='lie'||pose==='kneel'||pose==='rise'?-.32:pose==='doze'?DIP_SLOT+reachFor(e.motion.dip,0,0)*dipRamp(.3):pose==='roar'?-2:head);e.anim.needsUpdate=true; // (roar: a howler at the height of its dawn roar, head back and mouth open: howler-roar.js)
+  if(pose==='drink'&&d&&e.anim.getW(0)>DIP_SLOT)e.anim.setW(0,DIP_SLOT+(e.anim.getW(0)-DIP_SLOT)*Number(reachControl.value));
   e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationX(lieRoll).premultiply(new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:pitchQ+liePitch)).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,(lieY-drop)*e.scale,lieZ*e.scale)));e.mesh.instanceMatrix.needsUpdate=true;
   let box=(controls.framing.value==='head'&&e.headBox||pose==='fly'&&e.flyBox||e.geo.boundingBox).clone();
   if(controls.framing.value==='head'&&e.headBox){
@@ -124,6 +130,7 @@ function draw(){
  document.getElementById('status').textContent=`${entries.length} animals`;
  document.body.dataset.ready='1';
 }
+await Promise.all(entries.map(e=>e.mesh.material.userData.coatReady));
 if(entries.some(e=>e.motion.elk))await (await import('../js/render3d/animals/elk.js')).loadedCoats();
 for(const c of Object.values(controls))c.addEventListener('change',draw);draw();
 // ?bench=1: draw each animal filling a 1440x900 frame at 2x (a Retina laptop) and time it, for the cost of its shading

@@ -57,6 +57,14 @@ const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 // ahead of the withers is the neck's root; left standing it was a hump the mane lay over). `skull`: a
 // point on the skull (SKULL_Z), carried rigidly. Every point then turns with the forehand.
 export function dipPoint(d, x, y, r, out = [0, 0], body = false, skull = false) {
+  if (d.foldUnit) {
+    // Rigid face of the authored crouch, shared with springDip in the shader.
+    const u = d.foldUnit, t = Math.min(1,r), angle = -0.75049158*t;
+    const dx = x-28*u, dy = y-40*u;
+    out[0] = 28*u + dx*Math.cos(angle) - dy*Math.sin(angle);
+    out[1] = (40-29.1*t-15*Math.max(0,r-1))*u + dy*Math.cos(angle) + dx*Math.sin(angle);
+    return out;
+  }
   if (skull) { // (rigid: carried by the poll and turned with the head as one)
     const o = bendAt(d, d.poll[0], d.poll[1], r, 1, out), a = (d.tuck - d.turn) * r, c = Math.cos(a), sn = Math.sin(a);
     const dx = x - d.poll[0], dy = y - d.poll[1], ox = o[0], oy = o[1];
@@ -169,7 +177,8 @@ export function neckDip(def, geo, eye, len, headTurn = 0.9) {
   for (let p = 0; p <= PITCH_EASY + 1e-9; p += 0.01) steps.push([p, 0]);
   for (let st = 0.02; st <= MAX_STRETCH + 1e-9; st += 0.02) steps.push([PITCH_EASY, st]);
   for (let p = PITCH_EASY + 0.01; p <= PITCH_MAX + 1e-9; p += 0.01) steps.push([p, MAX_STRETCH]);
-  for (const [p, st] of steps) if ((done = tryAt(p, st))) break;
+  if (geo.userData.bobcatLevel) { d.foldUnit = len/52; done = true; }
+  else for (const [p, st] of steps) if ((done = tryAt(p, st))) break;
   // (no muzzle ahead of the forefeet: the first that reached the ground, a short neck grazing at its
   // hooves; none reached: as far as it goes, and reachFor takes the lowest it gets)
   if (!done) set(...(first ?? [maxTurn, PITCH_MAX, MAX_STRETCH]));
