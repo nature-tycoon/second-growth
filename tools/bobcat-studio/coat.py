@@ -1,0 +1,117 @@
+"""Bake locked portrait and profile onto the reduced bobcat skins."""
+from build import *
+import base64,json,xatlas
+from PIL import Image
+from scipy.ndimage import distance_transform_edt,map_coordinates
+from scipy.spatial import cKDTree
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'cougar-studio'))
+from reduce_mesh import texels
+
+def source(name):
+    im=np.array(Image.open(out/(name+'.png')).convert('RGB'),float)
+    r,g,b=im.transpose(2,0,1)
+    # Extend fur beyond the photographed outline without picking up backdrop.
+    bg=(r-b<23)&(r>86)&(r<180)&(g<155)
+    return im[tuple(distance_transform_edt(bg,return_indices=True,return_distances=False))]
+side,front=map(source,['side','front'])
+def sample(im,x,y):
+    return np.stack([map_coordinates(channel,[y*1672/390,x*1672/390],order=1,mode='nearest') for channel in im.transpose(2,0,1)],1)
+def ramp(a,b,v):
+    t=np.clip((v-a)/(b-a),0,1)
+    return (t*t*(3-2*t))[:,None]
+def mix(a,b,w):
+    return a+(b-a)*w
+def colour(p):
+    x,y,z=p.T
+    z=abs(z)
+    profile=sample(side,x,y)
+    # The cheek fans out behind the eye. Follow its surface to the chin.
+    eye=ramp(36,42,y)*ramp(56,50,y)*ramp(303,313,x)
+    face=sample(front,195+z+eye[:,0]*(319-x)*.21,y)
+    w=ramp(278,305,x)*ramp(83,69,y)
+    w=np.maximum(w,ramp(288,292,x)*ramp(38,31,y))
+    w*=1-ramp(17,29,z)*ramp(316,298,x)
+    # Switch to profile around the cheek, behind the muzzle and inside the ears.
+    lateral=ramp(11,18,z)*ramp(320,308,x)
+    lateral=np.maximum(lateral,ramp(50,56,y)*ramp(4,9,z)*ramp(329,323,x))
+    lateral=np.maximum(lateral,ramp(60,68,y)*ramp(321,314,x))
+    lateral=np.maximum(lateral,ramp(35,29,y)*ramp(292,287,x))
+    orbit=ramp(37,43,y)*ramp(55,50,y)*ramp(300,308,x)*ramp(323,317,x)
+    profile=sample(side,x-5*orbit[:,0],y)
+    lateral*=1-eye*ramp(16,12,z)
+    coat=mix(profile,face,w*(1-lateral))
+    # Project the portrait in the swept socket frame from build.py. The
+    # frontal cheek projection otherwise paints cream fur on the cornea.
+    c,s=np.cos(.53),np.sin(.53)
+    depth=c*(x-315.7)+s*(z-10)
+    across=c*(z-10)-s*(x-315.7)
+    u=(across+.83)/5.05
+    v=(y-46.3+.24*across)/3.48
+    radius=np.hypot(u,v)
+    mask=ramp(1.42,1.08,radius)*ramp(-.6,1.3,depth)*ramp(6,4.6,depth)
+    inside=mask[:,0]>0
+    # Keep the dark canthi and upper lash line outside the amber disc.
+    stretch=1+.35*ramp(.83,.1,radius[inside])[:,0]
+    iris=sample(front,205.45+3.25*u[inside]*stretch,45.74+2.85*v[inside]*stretch)
+    rim=sample(front,np.full(len(iris),202.1),np.full(len(iris),47.1))
+    pigment=mix(iris,rim,ramp(.77,.96,radius[inside]))
+    coat[inside]=mix(coat[inside],pigment,mask[inside])
+    chest=ramp(224,263,x)*ramp(67,85,y)*ramp(24,10,z)
+    coat=mix(coat,sample(front,195+z,y),chest)
+    # Lift the belly and inner thighs, soften the photographed foot shadow.
+    underside=ramp(96,124,y)*ramp(17,5,z)*ramp(185,130,y)
+    coat=mix(coat,[241,210,179],.52*underside)
+    coat=mix(coat,[219,164,116],ramp(194,202,y)*.83)
+    return np.clip(coat,1,255).astype('u1')
+
+def bake(level,size,master,tree):
+    mesh=trimesh.load(out/(level+'.ply'),process=False)
+    assert mesh.is_volume and mesh.body_count==1 and mesh.euler_number==2
+    v=np.array(mesh.vertices)
+    atlas=xatlas.Atlas()
+    atlas.add_mesh(v.astype('f'),mesh.faces.astype('u4'))
+    pack=xatlas.PackOptions()
+    pack.resolution,pack.padding=size,5
+    atlas.generate(pack_options=pack)
+    ids,faces,uv=atlas[0]
+    tex=np.zeros((size,size,3),'u1')
+    for xy,i,w in texels(uv[faces]*size-.5):
+        xyz=np.einsum('nij,ni->nj',v[ids[faces[i]]],w)
+        tex[xy[:,1],xy[:,0]]=colour(xyz)
+    nearest=distance_transform_edt(tex[:,:,0]==0,return_distances=False,return_indices=True)
+    image=Image.fromarray(tex[tuple(nearest)])
+    image.save(out/(level+'.png'))
+    p=v[ids]
+    faces=faces[:,::-1].copy()
+    # Average nearest master normals, then transfer the same normal at every UV split.
+    normal=master.vertex_normals[tree.query(v,k=5)[1]].mean(axis=1)
+    normal/=np.maximum(.00001,np.linalg.norm(normal,axis=1)[:,None])
+    normal=normal[ids]*[1,-1,1]
+    def encode(a):
+        return base64.b64encode(a.tobytes()).decode()
+    # Quantize each source vertex once. Very short edges from reduction
+    # can otherwise collapse and weld unrelated faces in the packed skin.
+    grid=np.rint(v*48).astype(int)
+    used=set(map(tuple,grid))
+    _,first=np.unique(grid,axis=0,return_index=True)
+    offsets=np.indices((3,3,3)).reshape(3,-1).T-1
+    for j in np.setdiff1d(np.arange(len(grid)),first):
+        choices=grid[j]+offsets
+        order=np.argsort(np.linalg.norm(choices-v[j]*48,axis=1))
+        grid[j]=next(choices[k] for k in order if tuple(choices[k]) not in used)
+        used.add(tuple(grid[j]))
+    assert trimesh.Trimesh(grid[ids]*[1,-1,1],faces).is_volume
+    raw=np.column_stack((grid[ids],np.rint(normal*32767),np.rint(uv*32767))).astype('<i2')
+    obj=dict(data=encode(raw),index=encode(faces.astype('<u2')),rgb=encode(colour(p)))
+    (out/(level+'.js')).write_text('export default '+json.dumps(obj)+';\n')
+    glb=trimesh.Trimesh((p-[200,202,0])*[.002,-.002,.002],faces,vertex_normals=normal,
+        visual=trimesh.visual.TextureVisuals(uv=uv*[1,-1]+[0,1],image=image),process=False)
+    glb.export(out/(level+'.glb'))
+    print(level,len(faces),len(p),size,flush=True)
+
+
+if __name__=='__main__':
+    mesh=trimesh.load(out/'master.ply')
+    tree=cKDTree(mesh.vertices)
+    for name,size in [('Close',2048),('Usual',512),('Far',256)]:
+        bake(name,size,mesh,tree)

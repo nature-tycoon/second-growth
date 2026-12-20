@@ -1,0 +1,51 @@
+// Test the exact indexed skins and joint pivots from the isolated game.
+import { register } from 'node:module';
+import { readFileSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { neckProbe } from '../wildlife-neck.mjs';
+register('./three-loader.mjs',new URL('../',import.meta.url));
+const {buildSpecies}=await import('../release-output/wildlife/pnw/bobcat/sculpt/js/render3d/animals/animal-model.js');
+const {createAnimals}=await import('../release-output/wildlife/pnw/bobcat/sculpt/js/data/animals.js');
+const def=createAnimals((await import('../release-output/wildlife/pnw/bobcat/sculpt/js/data/animals-pnw.js')).default,'pnw').animal.bobcat;
+const {caps}=JSON.parse(readFileSync('tools/release-output/wildlife/pnw/bobcat/budget.json'));
+const {dipPoint}=await import('../release-output/wildlife/pnw/bobcat/sculpt/js/render3d/animals/neck-dip.js');
+const dip=buildSpecies(def,{}).motion.dip;
+assert(dip);
+const report={};
+for(const [i,options] of [{far:true},{},{close:true}].entries()){
+  const {geo,motion}=buildSpecies(def,options);
+  const {position:p,aPart:id,aPivot:pivot,uv}=geo.attributes;
+  const name=geo.userData.bobcatLevel;
+  assert(name&&uv&&uv.count===p.count&&geo.index.count/3<=caps[i]);
+  const unit=motion.len/184;
+  let angle=0,r=0;
+  const model={geometry:geo,getVertexPosition(j,point){
+    point.fromBufferAttribute(p,j);
+    const part=id.getX(j);
+    if(r && (part===8||part===0)){
+      const [x,y]=dipPoint(dip,point.x,point.y,r,undefined,part===0,pivot.getZ(j)>.5);
+      point.x=x;point.y=y;return;
+    }
+    if(part!==8)return;
+    const x=point.x-pivot.getX(j),y=point.y-pivot.getY(j);
+    const t=Math.max(0,Math.min(1,x/(52*unit)));
+    const dx=x-29*unit;
+    const a=angle*t*t*(3-2*t);
+    point.x=pivot.getX(j)+29*unit+Math.cos(a)*dx-Math.sin(a)*y;
+    point.y=pivot.getY(j)+Math.sin(a)*dx+Math.cos(a)*y;
+  }};
+  const neck=neckProbe(model,q=>q.x>42*unit&&q.x<105*unit&&q.y>101*unit);
+  for(let j=-10;j<=50;j++){
+    angle=-.9*j/50;
+    neck.sample('nod',j);
+  }
+  const nod={...neck.worst};
+  Object.assign(neck.worst,{ratio:1,clip:null});
+  for(let j=1;j<=50;j++){
+    r=j/40;
+    neck.sample('drink',j);
+  }
+  report[name]={...(nod.ratio>neck.worst.ratio?nod:neck.worst),nod,drink:{...neck.worst},edges:neck.edges,copies:neck.copies,triangles:geo.index.count/3};
+}
+console.log(report);
+writeFileSync('tools/release-output/bobcat-studio/neck.json',JSON.stringify(report,null,2));
