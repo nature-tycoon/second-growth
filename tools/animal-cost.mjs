@@ -99,7 +99,11 @@ export function animalUsage(root, packet, thread, phase) {
       missing.push(id);
     } else {
       entries.full = counters(row);
-      if (thread === id) entries[phase] = counters(row);
+      if (thread === id) {
+        const index = Object.keys(entries).filter(k => k.startsWith('stage/')).length;
+        if (phase.startsWith('stage/')) entries['stage/'+index+'/'+phase.slice(6)] = counters(row);
+        else entries[phase] = counters(row);
+      }
     }
     const group = entries.shared ? 'shared' : archived[id] ? 'archived' : 'current';
     groups[group][id] = entries;
@@ -114,6 +118,29 @@ export function animalUsage(root, packet, thread, phase) {
   return {groups,total,all,missing,last:rows.get(thread)?.lastCall};
 }
 
+// Markers start intervals. Keep the tail through the latest session sample.
+export function stageTotals(ledger) {
+  const totals = new Map();
+  for (const entries of Object.values(ledger)) {
+    let stage = entries.delegated ? 'delegated' : 'unclassified';
+    let previous = {};
+    const marks = Object.entries(entries).filter(([k]) => k.startsWith('stage/'))
+      .sort(([a],[b]) => Number(a.split('/')[1])-Number(b.split('/')[1]));
+    for (const [key,end] of [...marks,['end',latestSample(entries)]]) {
+      const sum = totals.get(stage) ?? {};
+      for (const k of fields) {
+        const delta = end[k] - (previous[k] ?? 0);
+        if (!Number.isFinite(delta) || delta < 0) throw Error('Invalid stage counters '+key);
+        sum[k] = (sum[k] ?? 0) + delta;
+      }
+      totals.set(stage,sum);
+      previous = end;
+      stage = key.split('/')[2];
+    }
+  }
+  return totals;
+}
+
 export function reportUsage(root,packet) {
   const {groups,all,missing} = animalUsage(root,packet);
   for (const [name,entries] of Object.entries(groups)) {
@@ -121,6 +148,9 @@ export function reportUsage(root,packet) {
     if (count || name === 'current')
       console.log(name+' · '+count+(count===1?' session':' sessions')+' · '+summary(ledgerTotal(entries),null,false));
   }
+  const stages = stageTotals(groups.current);
+  for (const [name,usage] of stages)
+    if (usage.total) console.log('  '+name+' · '+summary(usage,null,false));
   console.log('All attempts including shared · '+summary(all,null,false));
   if (missing.length) console.warn('Incomplete · using saved checkpoints for '+missing.join(', '));
   return missing.length ? 2 : 0;

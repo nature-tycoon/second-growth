@@ -402,9 +402,9 @@ async function main(){
     console.log('Verified wildlife snapshot',librarySnapshot(packet,{save:true,requireMaster:false}));
     return;
   }
-  if(!roster.has(key)||!['usage','include','reserve','prep','status','measure','studio','check','budget','baseline','verify'].includes(cmd))throw Error('Use list | guide 1–6 | usage <key> | include <key> delegated|shared <id> | reserve <key> <reason> | prep <key> | budget <key> | baseline|verify <key> [--pilot=original] | status <key> | measure <key> | backup <key-or-packet-folder> | studio <key> | check <key>');
+  if(!roster.has(key)||!['stage','usage','include','reserve','prep','status','measure','studio','check','budget','baseline','verify'].includes(cmd))throw Error('Use list | guide 1–6 | stage <key> <name> | usage <key> | include <key> delegated|shared <id> | reserve <key> <reason> | prep <key> | budget <key> | baseline|verify <key> [--pilot=original] | status <key> | measure <key> | backup <key-or-packet-folder> | studio <key> | check <key>');
   const dir=join(base,key);
-  if(['usage','include','reserve'].includes(cmd)){
+  if(['stage','usage','include','reserve'].includes(cmd)){
     const root=costRoot(process.cwd(),key), packet=join(root,dir);
     if(cmd==='usage'){
       process.exitCode=reportUsage(root,packet);
@@ -413,6 +413,15 @@ async function main(){
     const thread=process.env.CODEX_THREAD_ID;
     const binding=join(root,base,'.sessions',createHash('sha256').update(thread||'').digest('hex'));
     if(!thread||!existsSync(binding)||read(binding)!==key)throw Error('Run prep first in the primary session');
+    if(cmd==='stage'){
+      const stage=process.argv[4];
+      if(!['references','baseline','sculpt','motion','coat','debug','export','verify'].includes(stage))
+        throw Error('Choose references, baseline, sculpt, motion, coat, debug, export or verify');
+      const {missing,total}=animalUsage(root,packet,thread,'stage/'+stage);
+      if(missing.includes(thread))throw Error('Session counters unavailable, stage not recorded');
+      console.log('Starting '+stage+' · '+total.total+' total so far');
+      return;
+    }
     if(cmd==='include'){
       const [role,id]=process.argv.slice(4);
       if(!['delegated','shared'].includes(role)||!id||!/^[a-f0-9-]{36}$/i.test(id)||thread===id)

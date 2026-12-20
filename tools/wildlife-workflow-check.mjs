@@ -6,7 +6,7 @@ import {realpathSync,mkdirSync,copyFileSync,mkdtempSync,readFileSync,writeFileSy
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.module.js';
-import {ledgerTotal,summary,runway} from './animal-cost.mjs';
+import {stageTotals,ledgerTotal,summary,runway} from './animal-cost.mjs';
 import {librarySnapshot} from './wildlife-library.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
@@ -214,6 +214,13 @@ try {
   assert.equal(readFileSync(copy,'utf8'),'BLENDER-v400 first');
   writeFileSync(blend,readFileSync(copy));
   assert.equal(snapshot(),first);
+  const motion=join(proofDir,'clay-drink.npy');
+  writeFileSync(motion,'invalid');
+  assert.throws(()=>snapshot(true),/motion lock/);
+  writeFileSync(motion,Buffer.from('934e554d5059010000000000','hex'));
+  assert.throws(()=>snapshot(),/Missing or damaged/);
+  assert.notEqual(snapshot(true),first);
+  assert.ok(JSON.parse(readFileSync(snapshot()))['clay-drink.npy']);
   writeFileSync(copy,'corrupt');
   assert.throws(()=>snapshot(true),/damaged/);
   proof.master='other.ply';
@@ -283,3 +290,11 @@ try {
   }
   console.log('Wildlife packets OK',queue.length,'species',variants,'looks');
 }finally{rmSync(root,{recursive:true,force:true});}
+
+{
+  const sample=n=>({calls:n,input:2*n,output:n,cacheRead:7*n,total:10*n});
+  const totals=stageTotals({a:{'stage/0/motion':sample(1),'stage/1/debug':sample(3),
+    'stage/2/motion':sample(6),full:sample(7)},b:{delegated:sample(2)}});
+  assert.deepEqual([...totals],[['unclassified',sample(1)],['motion',sample(3)],
+    ['debug',sample(3)],['delegated',sample(2)]]);
+}

@@ -11,6 +11,7 @@ const local=join(homedir(),'Library/Application Support');
 export function librarySnapshot(dir,{save=false,root=process.env.WILDLIFE_LIBRARY,requireMaster=true}={}){
   const files=readdirSync(dir).filter(name=>/\.blend$/i.test(name)).sort();
   if(!files.length)throw Error('Save a Blender master in the packet first');
+  files.push(...readdirSync(dir).filter(name=>name.endsWith('-drink.npy')).sort());
   if(requireMaster){
     const {master}=JSON.parse(readFileSync(join(dir,'sculpt.json')));
     if(!/^[^/]+\.ply$/.test(master)||!files.includes(master.slice(0,-4)+'.blend'))
@@ -36,7 +37,10 @@ export function librarySnapshot(dir,{save=false,root=process.env.WILDLIFE_LIBRAR
     if(!lstatSync(source).isFile())throw Error('Expected a regular file: '+name);
     const data=readFileSync(source);
     // Blender writes raw, gzip or Zstandard scenes. Reopen in Blender for visual QA.
-    if(data.length<12||!(data.toString('ascii',0,7)==='BLENDER'||
+    if(name.endsWith('-drink.npy')){
+      if(data.length<12||data.subarray(0,6).toString('hex')!=='934e554d5059')
+        throw Error('Invalid motion lock: '+name);
+    }else if(data.length<12||!(data.toString('ascii',0,7)==='BLENDER'||
       data.readUInt16BE(0)===0x1f8b||data.readUInt32BE(0)===0x28b52ffd))
       throw Error('Invalid Blender file: '+name);
     const digest=hash(data);

@@ -2,7 +2,7 @@
 
 An isolated Blender study. The four cached design views and performance caps
 came from the previous packet, bobcat-legacy-efb9. The mesh, neutral-space
-pigment and pose keys are authored here. The game still uses its original cat.
+pigment and pose keys are authored here. Spring-v03 is the integrated bobcat.
 
 Run spring.py in a fresh dedicated Blender Lab scene. Set SPRING_PYTHON to
 an external Python with scikit-image and NumPy for surface extraction. Save
@@ -20,7 +20,7 @@ d=tools/release-output/wildlife/pnw/bobcat
 node tools/wildlife-workflow.mjs backup bobcat
 tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/wildlife-master.py Spring "$d/Spring-v03.ply"
 tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/review.py
-python3 -B tools/bobcat-spring/bake.py
+tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/replay.py && python3 -B tools/bobcat-spring/bake.py
 tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/gallery.py
 tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/dip.py
 python3 -B tools/bobcat-spring/board.py
@@ -34,13 +34,19 @@ importer's axis conversion for comparison. dip.py tests an offline transfer
 of the master's motion onto the reduced meshes before splitting UV seams.
 It checks all 61 frames against a flat water plane. The runtime checks are listed below.
 
+The read-only replay compares all six rebuilt shapes to Spring-v03 and checks
+61 evaluated poses against Spring-v03-drink.npy. To initialize a missing lock
+only from the approved master, append `--lock` to the replay command. It refuses
+to overwrite. DrinkDiagnostic.png is a disposable preview. For standalone
+negative tests run `python3 -B tools/wildlife_drink_test.py` with NumPy.
+
 ## Game export
 
 Cole approved Spring-v03 for the PNW bobcat. After baking, run the following
 from the repo root with the external Python environment as the last argument.
 
 ```sh
-tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/export.py /path/to/venv/bin/python
+tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/replay.py && tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/export.py /path/to/venv/bin/python
 nice -n 15 node tools/bobcat-drink-browser-check.mjs
 nice -n 15 node tools/ground-stride-browser-check.mjs
 ```
