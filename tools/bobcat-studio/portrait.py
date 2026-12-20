@@ -54,12 +54,12 @@ def drink(p,t):
     # Interpolate the spine, elbow and wrist independently. Carry the
     # skull through a rigid arc so the jaw doesn't collapse during the dip.
     controls=np.array([
-        [76,65,0,0],[127,50,0,4],[137,110,0,3],[165,80,0,10],
-        [200,59,-10,25],[198,119,-15,19],[235,54,-13,46],
-        [242,86,-14,40],[227,121,-25,20],[230,148,-13,6],
-        [235,175,0,-2],[240,201,0,0],[260,201,0,0],
-        [262,43,4,70],[270,68,-9,77],[266,98,-27,51],
-        [281,75,-17,92],[280,44,8,94]],float)
+        [76,65,0,0],[127,50,0,4],[137,110,0,3],[165,80,-4,17],
+        [200,59,-7,41],[198,119,-18,24],[235,54,-7,65],
+        [242,86,-4,56],[227,121,-31,24],[230,148,-17,14],
+        [235,175,0,0],[240,201,0,0],[260,201,0,0],
+        [262,43,5,84],[270,68,-5,91],[266,98,-16,64],
+        [281,75,-14,99],[280,44,8,103]],float)
     angle=.79*t
     rot=np.array([[np.cos(angle),np.sin(angle)],[-np.sin(angle),np.cos(angle)]])
     def skull(xy):
@@ -69,12 +69,22 @@ def drink(p,t):
                           np.vstack([controls[:,2:]*t,skull(pins)]),smoothing=60)
     xy=p[:,:2]
     x,y=xy.T
-    delta=field(xy)*smooth(144,197,x)[:,None]
+    delta=field(xy)*smooth(131,195,x)[:,None]
     head=smooth(282,302,x)*smooth(115,73,y)
     delta=mix(delta,skull(xy),head[:,None])
     q=p.copy()
     q[:,:2]+=delta*smooth(188,163,y)[:,None]
-    q[:,2]+=np.sign(p[:,2])*smooth(185,217,x)*smooth(105,170,y)*5*t*smooth(188,160,y)
+    # Rotate the forearm cross-section with the bent limb. A simple
+    # shear flattens the radius and ulna into a narrow strip near the wrist.
+    arm=smooth(120,151,y)*smooth(177,151,y)*smooth(201,218,x)
+    offset=11*np.tanh((x-233)/11)*arm*t
+    q[:,0]+=.24*offset
+    q[:,1]-=.36*offset
+    # Ease the load through the rear knees as the sternum descends.
+    rear=smooth(191,125,x)*smooth(163,95,y)*t
+    q[:,1]+=10*rear
+    q[:,0]+=6*rear*smooth(72,110,y)
+    q[:,2]+=np.tanh(p[:,2]/12)*smooth(185,217,x)*smooth(90,130,y)*8*t*smooth(185,135,y)
     return q
 
 
