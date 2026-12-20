@@ -1,4 +1,5 @@
 // Local planning and evidence only. Never modify a species or approve a candidate.
+import {librarySnapshot} from './wildlife-library.mjs';
 import {measure,animalUsage,reportUsage} from './animal-cost.mjs';
 import {createHash} from 'node:crypto';
 import {register} from 'node:module';
@@ -307,6 +308,7 @@ export async function gaps(key,dir){
     }
   }
   const checks={...report.extra,...report.checks};
+  try{librarySnapshot(dir);}catch(error){missing.push(error.message);}
   missing.push(...sculptFlags(dir,checks,now.variants));
   for(const test of new Set([...required(before),...Object.keys(checks)])){
     const path=checks[test];
@@ -395,7 +397,12 @@ async function main(){
     }
     console.log(roster.size+' species. Local stages from handoff.json.');return;
   }
-  if(!roster.has(key)||!['usage','include','reserve','prep','status','measure','studio','check','budget','baseline','verify'].includes(cmd))throw Error('Use list | guide 1–6 | usage <key> | include <key> delegated|shared <id> | reserve <key> <reason> | prep <key> | budget <key> | baseline|verify <key> [--pilot=original] | status <key> | measure <key> | studio <key> | check <key>');
+  if(cmd==='backup'&&key){
+    const packet=roster.has(key)?join(base,key):resolve(key);
+    console.log('Verified wildlife snapshot',librarySnapshot(packet,{save:true,requireMaster:false}));
+    return;
+  }
+  if(!roster.has(key)||!['usage','include','reserve','prep','status','measure','studio','check','budget','baseline','verify'].includes(cmd))throw Error('Use list | guide 1–6 | usage <key> | include <key> delegated|shared <id> | reserve <key> <reason> | prep <key> | budget <key> | baseline|verify <key> [--pilot=original] | status <key> | measure <key> | backup <key-or-packet-folder> | studio <key> | check <key>');
   const dir=join(base,key);
   if(['usage','include','reserve'].includes(cmd)){
     const root=costRoot(process.cwd(),key), packet=join(root,dir);
@@ -430,6 +437,8 @@ async function main(){
     process.exitCode=result?.exitCode ?? 2;
     return;
   }
+  if(cmd==='studio'||cmd==='verify')
+    console.log('Verified wildlife snapshot',librarySnapshot(dir,{save:true}));
   if(cmd==='baseline'||cmd==='verify'){
     const option=process.argv[4];
     if(process.argv.length>5||(option&&!/^--pilot=[\w-]+$/.test(option)))throw Error('Optional --pilot=<approved tag>');

@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.module.js';
 import {ledgerTotal,summary,runway} from './animal-cost.mjs';
+import {librarySnapshot} from './wildlife-library.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
 import {checkNeckReport,guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,batchSummary,sculptFlags} from './wildlife-workflow.mjs';
@@ -195,6 +196,29 @@ try {
   proof.eyes='';
   saveProof();
   assert.equal(sculptFlags(proofDir,reviewViews,looks).length,3);
+  // Never write to the real library during checks.
+  const snapshot=(save=false)=>librarySnapshot(proofDir,{root,save});
+  assert.throws(()=>snapshot(true),/Blender master/);
+  const blend=join(proofDir,'master.blend');
+  writeFileSync(blend,'wrong file format');
+  assert.throws(()=>snapshot(true),/Invalid Blender/);
+  writeFileSync(blend,'BLENDER-v400 first');
+  assert.throws(()=>snapshot(),/Missing or damaged/);
+  assert.throws(()=>librarySnapshot(proofDir,{root:proofDir,save:true}),/outside/);
+  const first=snapshot(true);
+  assert.equal(snapshot(true),first);
+  const copy=join(root,'Second Growth Wildlife','proof',JSON.parse(readFileSync(first))['master.blend'],'master.blend');
+  writeFileSync(blend,'BLENDER-v400 second');
+  assert.throws(()=>snapshot(),/Missing or damaged/);
+  assert.notEqual(snapshot(true),first);
+  assert.equal(readFileSync(copy,'utf8'),'BLENDER-v400 first');
+  writeFileSync(blend,readFileSync(copy));
+  assert.equal(snapshot(),first);
+  writeFileSync(copy,'corrupt');
+  assert.throws(()=>snapshot(true),/damaged/);
+  proof.master='other.ply';
+  saveProof();
+  assert.throws(()=>snapshot(),/same-name/);
   const budget={caps:[100,600,900],scenes:{
     normal:{visible:[1,1,0],limit:700},dense:{visible:[3,2,1],limit:2400},watch:{visible:[0,0,1],limit:900}
   }};

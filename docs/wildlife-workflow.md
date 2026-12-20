@@ -70,7 +70,17 @@ Fill the packet’s budget.json from baseline measurements. All arrays use **far
 
 ## 4. Build by anatomy
 
-### Blender for new rebuilds
+### Blender for every new animal and rebuild
+
+Use Blender for every species, including birds, fish, invertebrates and new models outside the PNW queue. Keep the editable sculpt and any rig in versioned scenes at the packet root. Pack external resources before saving and check for missing files. Keep the neutral master and export together as e.g. v01.blend and v01.ply. Three.js still owns runtime animation and rendering.
+
+**Back up each saved milestone** and repeat before handoff or cleanup. From the checkout run `node tools/wildlife-workflow.mjs backup "$key"`. For a species outside the queue use `node tools/wildlife-workflow.mjs backup "$dir"` with a species-named packet. Record the returned snapshot path and active revision in handoff.json.
+
+The local library lives in `~/Library/Application Support/Second Growth Wildlife/<key>/`. This protects against packet cleanup on this Mac. For a separate disk, set WILDLIFE_LIBRARY to an existing backup directory outside the checkout for all commands. Only top-level .blend files and checksum manifests are copied. Preserve external reference images and build inputs separately. Keep generated binaries out of Git.
+
+Studio and verify automatically save and read back a snapshot before running. Check independently verifies it without writing. All three require a .blend matching the master PLY filename in sculpt.json. A missing or damaged copy blocks review. For a missing copy rerun backup. For damage retain the damaged copy for diagnosis and use a fresh library location. Never overwrite previous revisions.
+
+To recover, find the filename in the recorded snapshot JSON. Copy `<key>/<listed SHA-256>/<filename>` into a fresh packet. Compare `shasum -a 256` with the listed value, open the restored scene offline and replay the export below. Check the active revision and dependencies in Blender. A checksum verifies the copy only.
 
 After references and caps, use Blender Lab MCP for shape, facial detail and joint corrections. From the repo root run `tools/wildlife-blender.sh live` in a separate process for a fresh scene, or append the absolute path of this candidate’s saved .blend to resume. Clear startup props only in a verified fresh session. The Codex server is named `blender`. If missing, check `codex mcp get blender` and reload Codex if needed. The [Blender Lab extension and server](https://projects.blender.org/lab/blender_mcp/wiki/Setup) require a compatible Blender (tested with 5.2.6 LTS). Set BLENDER_PATH for a different executable.
 
