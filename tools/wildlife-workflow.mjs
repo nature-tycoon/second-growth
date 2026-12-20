@@ -338,6 +338,16 @@ export function status(key,dir,studioFile){
     'Next · '+short(handoff.next||'read handoff.json')
   ].join('\n');
 }
+// Stop gross folds before rendering. Individual studios can impose a tighter
+// range after inspecting the fitted motion. A pass still needs a visual review.
+export function checkNeckReport(report){
+  if(!report || !Object.keys(report).length)throw Error('Empty neck report');
+  for(const [lod,n] of Object.entries(report)){
+    if(!Number.isFinite(n?.scale)||n.scale<1/8||n.scale>8)
+      throw Error('Inspect neck deformation at '+lod+' '+n?.clip+' frame '+n?.frame+' (edge scale '+n?.scale+')');
+  }
+}
+
 // Run the species' own checks and renders. Never build or install a model here.
 function studio(key){
   const tools=join('tools',key+'-studio'), out=join('tools/release-output',key+'-studio');
@@ -358,6 +368,7 @@ function studio(key){
       if(!existsSync(path)||!statSync(path).size||statSync(path).mtimeMs<start)
         throw Error('Missing studio output '+path);
     }
+    if(!i)checkNeckReport(JSON.parse(read(join(out,'neck.json'))));
   }
   console.log(out+' · inspect FaceReview.png and NeckReview.png');
   for(const [lod,n] of Object.entries(JSON.parse(read(join(out,'neck.json'))))){

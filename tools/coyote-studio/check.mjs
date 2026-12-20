@@ -8,7 +8,7 @@ const {buildSpecies}=await import('../release-output/wildlife/pnw/coyote/sculpt/
 const {createAnimals}=await import('../release-output/wildlife/pnw/coyote/sculpt/js/data/animals.js');
 const def=createAnimals((await import('../release-output/wildlife/pnw/coyote/sculpt/js/data/animals-pnw.js')).default,'pnw').animal.coyote;
 const {caps}=JSON.parse(readFileSync('tools/release-output/wildlife/pnw/coyote/budget.json'));
-const {dipPoint,DIP_ONE,foreDrop,dipFold,SPLAY,reachFor}=await import('../release-output/wildlife/pnw/coyote/sculpt/js/render3d/animals/neck-dip.js');
+const {dipPoint,DIP_ONE,dipRamp,foreDrop,dipFold,SPLAY,reachFor}=await import('../release-output/wildlife/pnw/coyote/sculpt/js/render3d/animals/neck-dip.js');
 const dip=buildSpecies(def,{}).motion.dip;
 assert(dip);
 assert(Math.abs(dip.table[DIP_ONE][1]-dip.ground)<.001,'Level drink misses the water');
@@ -24,6 +24,21 @@ for(let j=0;j<=50;j++){
 // Test the actual bend at level water as well as the full reach table.
 const drop=0; // Canid bends with planted forepaws.
 const lap=reachFor(dip,drop,0);
+// Exercise the live state selection. The old crop preview forced reach
+// even when a hunter at a carcass actually used a short pivot nod.
+const {headPose}=await import('../release-output/wildlife/pnw/coyote/sculpt/js/render3d/actors-ground.js');
+const mo=buildSpecies(def,{}).motion;
+const st={yaw:0,graze:0};
+const feeding=[];
+for(const [state,mode] of [['hunt','nod'],['feed','reach'],['idle','reach'],['hunt','nod']]){
+  const a={id:1,state,move:'ground',drinkT:state==='idle'?2:0,hunt:{phase:'creep'}};
+  for(let j=0;j<120;j++){
+    headPose({bout:()=>null},{a,def,mo,st,k:.25,sc:1,time:j/30,y:0});
+    if(state==='feed'&&st.dipMode==='reach')feeding.push(lap*dipRamp(st.graze));
+  }
+  assert.equal(st.dipMode,mode,state+' selected the wrong neck motion');
+}
+assert(Math.max(...feeding)>.97&&Math.min(...feeding)<.5,'Missing bite or release');
 const report={};
 for(const [i,options] of [{far:true},{},{close:true}].entries()){
   const {geo,motion}=buildSpecies(def,options);
@@ -85,11 +100,20 @@ for(const [i,options] of [{far:true},{},{close:true}].entries()){
   }
   const nod={...neck.worst};
   Object.assign(neck.worst,{ratio:1,clip:null});
+  angle=0;
+  feeding.forEach((reach,j)=>{ r=reach; neck.sample('feed',j); });
+  const feed={...neck.worst};
+  Object.assign(neck.worst,{ratio:1,clip:null});
   for(let j=1;j<=50;j++){
     r=j/40;
     neck.sample('drink',j);
   }
-  report[name]={muzzleClearance:muzzle/unit,...(nod.ratio>neck.worst.ratio?nod:neck.worst),nod,drink:{...neck.worst},phase:neck.worst.frame/50,edges:neck.edges,copies:neck.copies,triangles:geo.index.count/3};
+  const drink={...neck.worst};
+  const worst=[nod,feed,drink].sort((a,b)=>b.ratio-a.ratio)[0];
+  const phase=worst===nod?(worst.frame+10)/60:worst.frame/(worst===feed?feeding.length-1:50);
+  report[name]={muzzleClearance:muzzle/unit,...worst,nod,feed,drink,phase,
+    edges:neck.edges,copies:neck.copies,triangles:geo.index.count/3};
+  assert(worst.ratio<5,name+' neck fold in '+worst.clip+' frame '+worst.frame);
 }
 console.log(report);
 writeFileSync('tools/release-output/coyote-studio/neck.json',JSON.stringify(report,null,2));

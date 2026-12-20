@@ -9,7 +9,7 @@ import {BufferGeometry,Float32BufferAttribute,Mesh} from '../vendor/three/three.
 import {ledgerTotal,summary,runway} from './animal-cost.mjs';
 import {neckProbe} from './wildlife-neck.mjs';
 import {board} from './wildlife-board.mjs';
-import {guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,batchSummary,sculptFlags} from './wildlife-workflow.mjs';
+import {checkNeckReport,guide,status,prepare,queue,views,gaps,bindSession,budgetFlags,costRoot,batchPlan,runBatch,batchSummary,sculptFlags} from './wildlife-workflow.mjs';
 
 const root=mkdtempSync(join(tmpdir(),'wildlife-workflow-'));
 let variants=0;
@@ -27,6 +27,11 @@ try {
   probe.sample('bend',1);
   assert.equal(probe.worst.clip,'bend');
   assert.equal(probe.worst.ratio,2);
+  checkNeckReport({close:probe.worst});
+  assert.throws(()=>checkNeckReport({}),/Empty neck report/);
+  for(const scale of [1/12,21,NaN,undefined]){
+    assert.throws(()=>checkNeckReport({close:{scale,clip:'drink',frame:47}}),/close drink frame 47/);
+  }
   geometry.attributes.position.setY(4,.001);
   assert.throws(()=>probe.sample('bend',2),/Split neck/);
   assert.throws(()=>neckProbe(mesh,()=>false),/Empty neck/);

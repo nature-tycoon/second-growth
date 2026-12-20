@@ -13,3 +13,9 @@ The v04 lab uses gait.js as js/render3d/animals/coyote-gait.js. Keep the rendere
 Copy poses.mjs and motion.mjs into the isolated game's tools directory. From that game root run both scripts in low-priority Node. The latter uses the lab's coyote-motion.html capture page. The former reads back the real vertex shader in WebGL2 and writes the rest data and 108 samples per detail level to the packet. Run distance.py from that same working directory. It checks vertex clearance on the free brush, four staggered landings, two airborne intervals per gallop and ground support at the slower gaits. It cannot rule out every triangle intersection.
 
 Run loops.py for the equal-speed GIFs. With v04.blend active, run animate.py in Blender Lab to save Coyote-v04.blend. Walk frames are 1–36 and gallop frames 37–72. The timelines are sampled shape keys from the renderer. Keep the master hidden and the separate drink study at zero for playback.
+
+## Neck correction after v04
+
+The lab and its full coyote.patch already contain the correction. To replay only this change on a fresh copy of the **v04 sculpt lab**, run `git apply --directory=tools/release-output/wildlife/pnw/coyote/sculpt tools/coyote-studio/neck.patch` from the repository root. The delta needs the v04 rig. Never apply it to the shared renderer by itself.
+
+The old crop camera forced a reach while a feeding hunter used a pivot nod. Exercise headPose across stalk, bite, drink and recovery in check.mjs before trusting the board. The fitted slide moves the nape forward, leaves the lower shoulder in place and keeps tagged skull points rigid. Keep dipPoint, dipBend and muzzle-reach-check together. The studio rejects a fivefold stretch or compression in any sampled level. Inspect the side and quarter views even after a pass.

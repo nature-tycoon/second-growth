@@ -44,7 +44,7 @@ def crop(tag,pose,level):
     return im.crop((0,240*pose+24,576,(pose+1)*240))
 rows=[]
 for level in ['detail','close']:
-    for i,name in enumerate(['Neutral','Drink','Walk']):
+    for i,name in enumerate(['Neutral','Drink','Bite approach','Feed','Walk']):
         rows.append([level+'   /   '+name,[crop(t,i,level) for t in ['clay','skin' if level=='close' else 'usual']]])
 board('Neck and shoulder',['Clay','Coat'],rows,536,201).save(o/'NeckReview.png')
 board('Distance models',['Profile','Quarter','Front'],

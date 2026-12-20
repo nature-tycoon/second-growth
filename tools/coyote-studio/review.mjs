@@ -7,9 +7,9 @@ const capture=(tag,...args)=>execFileSync(process.execPath,['tools/animal-shots.
 capture('review2','--models=close');
 capture('review2','--models=close','--pose=rest','--views=front');
 for(const tag of ['clay','skin']){
-  capture(tag,'--models=close','--sheet=rest,drink,walk,run','--views=side,quarter,rear,headfront,head,headside','--q='+tag+'=1');
+  capture(tag,'--models=close','--sheet=rest,drink,graze,crop,walk,run','--views=side,quarter,rear,headfront,head,headside','--q='+tag+'=1');
 }
 for(const tag of ['clay','usual','far']){
-  capture(tag,'--models=detail','--sheet=rest,drink,walk','--views=side,quarter,front','--q='+tag+'=1');
+  capture(tag,'--models=detail','--sheet=rest,drink,graze,crop,walk','--views=side,quarter,front','--q='+tag+'=1');
 }
 execFileSync(process.env.SCULPT_PYTHON||'python3',['tools/coyote-studio/boards.py'],{stdio:'inherit'});
