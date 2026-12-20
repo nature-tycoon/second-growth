@@ -46,3 +46,20 @@ For Revision.jpg, retain the incoming NeckReview.png under pre-rig/ in
 the packet, and capture the approved bobcat in the original checkout with
 `node tools/animal-shots.mjs pnw:bobcat tools/release-output/bobcat-studio approved --models=close --sheet=rest,drink --views=side,quarter --no-bench`
 at low priority before running the studio.
+
+### Editable Blender study
+
+Run portrait.py in the coat environment against the original master.ply
+and locked references. In a fresh Blender Lab window set the Python variable
+`packet` to the absolute packet directory and execute blender.py. This imports
+the portrait, original shape, two embedded color attributes and the animated
+Reach and Drink shape keys. Leave Original sculpt at zero for export. At
+frame 1 it can be set to one with the previous color attribute for comparison.
+Use solid shading with vertex color. The ground is Z=0, forward is +X and
+one sheet unit is 3 mm. Frame 13 is the reach, 25–37 the hold and 61 rest.
+
+Save a new packed revision at frame 1, back it up and export Master with
+wildlife-master.py per guide 4. Check the PLY against portrait.npz face
+coordinates before accepting a revision. Run views.py with the batch wrapper
+on the saved file for the three portraits and dip sequence. These are Blender
+shape keys only. The original game reductions and motion remain separate.
