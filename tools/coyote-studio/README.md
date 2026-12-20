@@ -1,0 +1,7 @@
+# PNW coyote studio
+
+The ignored packet at tools/release-output/wildlife/pnw/coyote holds the original four reference images, Blender revisions, game patch and isolated game under sculpt. Keep that packet. This source alone cannot reproduce the exact coat or the lab.
+
+Follow wildlife workflow guide 4. Run master.py in a verified fresh Blender Lab scene, face.py on v01 and refine.py on v02. Execute each with its absolute __file__ set. The profile sheet uses millimetres with its origin at pixel (800,854). Blender is in metres with +X forward and +Z up. Export Master from v03.blend using wildlife-master.py to a fresh v03.ply. Use the external studio Python environment with numpy, fast-simplification, trimesh, xatlas, Pillow and scipy to run build.py then coat.py. Copy the three JS and PNG pairs into the lab assets/coyote together. The packed coordinate scale is 48 steps per third of a sheet unit in the decoder's design space (one packed step is 3/48 mm).
+
+Run the workflow studio command with SCULPT_PYTHON set. check.mjs tests the renderer's level-water bend and writes bend.json for the live inspection shape key. The coyote bends with planted feet. Using a feline foreleg crouch here gives a misleading muzzle clearance. package.py runs offline on the saved Inspection.blend to add the packed close coat. The Blender study has a hidden drink shape key and high-resolution master. The walking rig and mood controls run in the game lab. Capture each revised pilot with a unique tag so earlier measurements remain intact.
