@@ -26,3 +26,18 @@ half a design unit loses contact samples. A slow phase cap can still slide
 planted feet with correct sole height. The candidate fits the existing sprite
 beat to the new stride and keeps travel speed unchanged. Inspect the stress
 frames reported by check.mjs separately from the normal drinking pose.
+
+## Drinking and face revision
+
+The local bobcat.patch already includes this revision. For a studio still
+on the prior candidate, apply drink.patch from the isolated game's root
+once, then rebuild and copy the assets as above. This patch depends on the
+bobcat skin in the lab. Keep the nape offsets in dipPoint and dipBend in
+sync. The crest follows the bend and falls to zero at both ends. A low
+worst edge ratio can hide a stretched skull, so check.mjs also tests the
+eye-to-nose span through the dip and level water contact.
+
+For Revision.jpg, retain the incoming NeckReview.png under pre-drink/ in
+the packet, and capture the approved bobcat in the original checkout with
+`node tools/animal-shots.mjs pnw:bobcat tools/release-output/bobcat-studio approved --models=close --sheet=rest,drink --views=side,quarter --no-bench`
+at low priority before running the studio.

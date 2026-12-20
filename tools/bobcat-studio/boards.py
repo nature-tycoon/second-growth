@@ -56,6 +56,19 @@ board('Distance models',['Profile','Quarter','Front'],
 if (d/'Previous.png').exists():
     previous=Image.open(d/'Previous.png')
     old=[previous.crop((x,765,x+384,1057)) for x in (24,414,804)]
-    board('Bobcat    /    Eye markings',['Front','Front quarter','Profile'],
-          [('Reference',reference),('Before this pass',old),('Revised coat',photos('review2',face))],
+    board('Bobcat    /    Face revision',['Front','Front quarter','Profile'],
+          [('Reference',reference),('Before this pass',old),('Revised sculpt and coat',photos('review2',face))],
           384,292).save(o/'Eyes.png')
+
+# Keep the incoming drinking pose alongside its face for revision reviews.
+prior_neck=d/'pre-drink/NeckReview.png'
+if prior_neck.exists() and (d/'Previous.png').exists() and (o/'bobcat-close-sheet-approved.jpg').exists():
+    def drinks(im):
+        w=im.width//2
+        return [im.crop((x,0,x+w,im.height)) for x in (0,w)]
+    before=Image.open(prior_neck).crop((566,1057,1102,1258))
+    board('Bobcat    /    Face and drinking pose',['Front','Front quarter','Drinking','Drinking  /  quarter'],
+          [('Original   /   last approved',photos('original',face[:2])+drinks(crop('approved',1,'close'))),
+           ('Before this pass',old[:2]+drinks(before)),
+           ('Revised',photos('review2',face[:2])+drinks(crop('skin',1,'close')))],
+          334,250).save(o/'Revision.jpg',quality=96)

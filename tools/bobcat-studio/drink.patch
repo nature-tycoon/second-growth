@@ -1,0 +1,30 @@
+--- a/js/render3d/animals/neck-dip.js
++++ b/js/render3d/animals/neck-dip.js
+@@ -64,7 +64,9 @@
+     out[0] = ox + dx * c - dy * sn; out[1] = oy + dx * sn + dy * c;
+     if (d.skinBlend) {
+-      const w = ss(d.base[0] + .28*d.len, d.base[0] + .73*d.len, x + .32*d.len*ss(-.30,.55,(y-d.base[1])/d.len));
+-      out[0] = x + w * (out[0] - x + .45*d.len*r);
+-      out[1] = y + w * (out[1] - y);
++      const w = ss(d.base[0] + .28*d.len, d.base[0] + .69*d.len, x + .32*d.len*ss(-.12,.58,(y-d.base[1])/d.len));
++      // Carry the nape over the shoulder without pulling the skull forward.
++      const crest = 1.6 * w * w * (1-w) * d.len * r * ss(.06,.50,(y-d.base[1])/d.len);
++      out[0] = x + w * (out[0] - x + .27*d.len*r) + .85*crest;
++      out[1] = y + w * (out[1] - y) + .40*crest;
+     }
+     return forehand(d, r, out);
+--- a/js/render3d/animals/animal-material.js
++++ b/js/render3d/animals/animal-material.js
+@@ -699,7 +699,9 @@
+           float a = (uDipB.y - uDipB.x) * g, c = cos(a), sn = sin(a); vec2 dq = p.xy - uDipA.zw;
+           p.xy = o + vec2(dq.x * c - dq.y * sn, dq.x * sn + dq.y * c);
+-          p.x += .45 * len * g;
+-          float weight = smoothstep(B.x + .28 * len, B.x + .73 * len, rest.x + .32 * len * smoothstep(-.30, .55, (rest.y-B.y)/len));
+-          p.xy = mix(rest, p.xy, weight);
++          p.x += .27 * len * g;
++          float weight = smoothstep(B.x + .28 * len, B.x + .69 * len, rest.x + .32 * len * smoothstep(-.12, .58, (rest.y-B.y)/len));
++          // Match dipPoint's nape support through the bend.
++          float crest = 1.6 * weight * weight * (1.0 - weight) * len * g * smoothstep(.06, .50, (rest.y-B.y)/len);
++          p.xy = mix(rest, p.xy, weight) + vec2(.85, .40) * crest;
+           n = rotZ(n, vec3(0.0), a * weight);
+           return;

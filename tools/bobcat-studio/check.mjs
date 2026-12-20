@@ -8,9 +8,19 @@ const {buildSpecies}=await import('../release-output/wildlife/pnw/bobcat/sculpt/
 const {createAnimals}=await import('../release-output/wildlife/pnw/bobcat/sculpt/js/data/animals.js');
 const def=createAnimals((await import('../release-output/wildlife/pnw/bobcat/sculpt/js/data/animals-pnw.js')).default,'pnw').animal.bobcat;
 const {caps}=JSON.parse(readFileSync('tools/release-output/wildlife/pnw/bobcat/budget.json'));
-const {dipPoint}=await import('../release-output/wildlife/pnw/bobcat/sculpt/js/render3d/animals/neck-dip.js');
+const {dipPoint,DIP_ONE}=await import('../release-output/wildlife/pnw/bobcat/sculpt/js/render3d/animals/neck-dip.js');
 const dip=buildSpecies(def,{}).motion.dip;
 assert(dip);
+assert(Math.abs(dip.table[DIP_ONE][1]-dip.ground)<.001,'Level drink misses the water');
+// A smooth-looking neck can still stretch the face. Check two landmarks
+// in the design sheet against the same dip table used by the renderer.
+const sheetUnit=dip.base[0]/(230-185);
+const face=[[315.7,46.5],[330,59]].map(([x,y])=>[(x-185)*sheetUnit,(202.1-y)*sheetUnit]);
+const span=([a,b])=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+for(let j=0;j<=50;j++){
+  const posed=face.map(([x,y])=>dipPoint(dip,x,y,j/40,undefined,false,true));
+  assert(Math.abs(span(posed)-span(face))<.001,'Eye to nose length changed at '+j);
+}
 const report={};
 for(const [i,options] of [{far:true},{},{close:true}].entries()){
   const {geo,motion}=buildSpecies(def,options);

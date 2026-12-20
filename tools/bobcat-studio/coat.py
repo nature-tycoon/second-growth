@@ -24,7 +24,6 @@ def mix(a,b,w):
 def colour(p):
     x,y,z=p.T
     z=abs(z)
-    profile=sample(side,x,y)
     # The cheek fans out behind the eye. Follow its surface to the chin.
     eye=ramp(36,42,y)*ramp(56,50,y)*ramp(303,313,x)
     face=sample(front,195+z+eye[:,0]*(319-x)*.21,y)
@@ -37,25 +36,30 @@ def colour(p):
     lateral=np.maximum(lateral,ramp(60,68,y)*ramp(321,314,x))
     lateral=np.maximum(lateral,ramp(35,29,y)*ramp(292,287,x))
     orbit=ramp(37,43,y)*ramp(55,50,y)*ramp(300,308,x)*ramp(323,317,x)
-    profile=sample(side,x-5*orbit[:,0],y)
+    # The full nape rises outside the side portrait. Pull fur from just
+    # inside its outline so the dip cannot spread the grey studio backdrop.
+    edge=np.interp(x,[210,220,230,240,250,260,270,276,282],
+                     [0,60,59,53,52,46,37,33,0])
+    profile=sample(side,x-5*orbit[:,0],np.maximum(y,edge))
     lateral*=1-eye*ramp(16,12,z)
     coat=mix(profile,face,w*(1-lateral))
+    # Keep the portrait's philtrum and curved lip seam across both pads.
+    muzzle=ramp(316,324,x)*ramp(55,60,y)*ramp(74,69,y)*ramp(12,8,z)
+    coat=mix(coat,sample(front,195.9+z,y),muzzle)
     # Project the portrait in the swept socket frame from build.py. The
     # frontal cheek projection otherwise paints cream fur on the cornea.
     c,s=np.cos(.53),np.sin(.53)
     depth=c*(x-315.7)+s*(z-10)
     across=c*(z-10)-s*(x-315.7)
     u=(across+.83)/5.05
-    v=(y-46.3+.24*across)/3.48
+    v=(y-46.5+.18*across)/2.98
     radius=np.hypot(u,v)
-    mask=ramp(1.42,1.08,radius)*ramp(-.6,1.3,depth)*ramp(6,4.6,depth)
+    # Retain the portrait's tapered lash line and pale lower lid. A
+    # circular black border around the iris reads as a second socket.
+    mask=ramp(1.34,1.02,radius)*ramp(-.75,1,depth)*ramp(6,4.6,depth)
     inside=mask[:,0]>0
-    # Keep the dark canthi and upper lash line outside the amber disc.
-    stretch=1+.35*ramp(.83,.1,radius[inside])[:,0]
-    iris=sample(front,205.45+3.25*u[inside]*stretch,45.74+2.85*v[inside]*stretch)
-    rim=sample(front,np.full(len(iris),202.1),np.full(len(iris),47.1))
-    pigment=mix(iris,rim,ramp(.77,.96,radius[inside]))
-    coat[inside]=mix(coat[inside],pigment,mask[inside])
+    iris=sample(front,205.23+3.95*u[inside],45.88+3.12*v[inside])
+    coat[inside]=mix(coat[inside],iris,mask[inside])
     chest=ramp(224,263,x)*ramp(67,85,y)*ramp(24,10,z)
     coat=mix(coat,sample(front,195+z,y),chest)
     # Lift the belly and inner thighs, soften the photographed foot shadow.
