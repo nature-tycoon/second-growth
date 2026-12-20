@@ -31,8 +31,9 @@ def loft(rows,vertical=False,side=1):
 def profile(rows):
     loft([(x,(a+b)/2,0,(b-a)/2,w) for x,a,b,w in rows])
 profile([(488,391,408,12),(518,326,448,60),(570,282,478,95),(661,256,471,98),(718,256,476,88),(850,268,525,117),(946,256,536,124),(1010,253,530,111),(1090,219,499,98),(1158,139,417,91),(1205,114,340,85),(1250,120,289,87),(1298,149,288,66),(1324,177,294,53),(1347,211,300,42),(1376,230,296,32),(1397,244,279,20),(1410,255,269,7)])
-# low brush
-loft([(337,733,0,6,4),(360,690,0,36,32),(420,575,0,91,62),(466,466,0,97,69),(514,382,0,77,59),(587,334,0,69,44),(639,310,0,37,28)])
+# The dock leaves the spine above the thigh. Leave air between the
+# brush and the flexing hocks before remeshing or they weld together.
+loft([(245,707,0,5,4),(266,669,0,40,30),(322,557,0,99,65),(395,427,0,96,64),(459,348,0,65,50),(523,319,0,46,43),(620,311,0,34,30)])
 for side in (-1,1):
     def leg(rows):loft(rows,True,side)
     leg([(274,1005,58,10,10),(331,1022,70,76,53),(405,1032,74,83,56),(495,1007,66,60,42),(533,1000,63,49,38),(680,1001,62,30,25),(751,1002,62,28,25),(799,1010,62,25,24),(836,1025,62,30,27),(847,1031,62,16,14)])
@@ -64,4 +65,4 @@ def soften(factor,n):
     bpy.ops.object.modifier_apply(modifier=mod.name)
 soften(.88,32)
 bpy.ops.object.shade_smooth()
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'v01.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'v04-loft.blend'))

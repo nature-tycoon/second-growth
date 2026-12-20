@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np, trimesh, fast_simplification, sys
 out=Path(__file__).resolve().parents[1]/'release-output/wildlife/pnw/coyote'
 if __name__=='__main__':
-    m=trimesh.load(out/'v03.ply')
+    m=trimesh.load(out/'v04.ply')
     print(m.bounds,m.is_volume,m.euler_number,m.body_count,flush=True)
     x,y,z=m.vertices.T*1000
     m=trimesh.Trimesh(np.column_stack((800+x,854-z,-y))/3,m.faces[:,::-1])

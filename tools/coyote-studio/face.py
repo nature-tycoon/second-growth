@@ -2,7 +2,7 @@
 import bpy, numpy as np
 from pathlib import Path
 out=Path(bpy.data.filepath).parent
-assert out.name=='coyote' and bpy.data.filepath.endswith('v01.blend')
+assert out.name=='coyote' and bpy.data.filepath.endswith('v04-loft.blend')
 obj=bpy.data.objects['Master']
 m=obj.data
 v=np.empty(3*len(m.vertices),'f')
@@ -32,4 +32,4 @@ y=np.minimum(y,853.2)
 v.reshape(-1,3)[:]=np.column_stack((x-800,np.sign(b)*z,854-y))*.001
 m.vertices.foreach_set('co',v)
 m.update()
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'v02.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'v04-face.blend'))
