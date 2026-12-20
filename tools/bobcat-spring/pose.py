@@ -11,7 +11,7 @@ def pose(t):
                          cz+dz*t+(z-cz)*np.cos(a)+(x-cx)*np.sin(a)]).T
     def mix(A,B,w):return A+(B-A)*w[:,None]
     torso=rotate(-15,33,0,-9,-14)
-    head=rotate(28,40,0,-29.4,-43)
+    head=rotate(28,40,0,-29.1,-43)
     neck=rotate(15,33,-.7,-17,-57)
     trunk=mix(torso,neck,ramp(10,23,x+.22*(z-33)))
     trunk=mix(trunk,head,ramp(18,24,x-.22*(z-36)))

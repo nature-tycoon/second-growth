@@ -9,9 +9,9 @@ assert not bpy.data.filepath and not bpy.data.is_dirty and set(bpy.data.objects.
 for obj in list(scene.objects):
     obj.hide_set(True); obj.hide_render=True
 # Local signed fields. Limit each operation to the neighbourhood of its surface.
-step=.22
+step=.165
 origin=np.array([-40,-16,-2])
-field=np.full((410,147,269),8,np.float32)
+field=np.full((545,196,360),8,np.float32)
 def oval(center,radii,k=1,angle=0,cut=False,yaw=0):
     c=np.array(center); r=np.array(radii)
     a,b=np.deg2rad([angle,yaw])
@@ -60,30 +60,45 @@ oval((30,0,38.3),(6.7,6.3,5.15),1)
 oval((34.1,0,36.4),(4.3,3.8,2.45),.8,-9)
 oval((36,0,39.4),(4.5,2,1.8),.65,-29)
 for s in [-1,1]:
-    for x,y,z,l in [(28,5.8,39,4.8),(27,6.3,37.6,4.2),(28.4,5.55,36,3.55)]:
-        oval((x,y*s,z),(l,1.92,2.08),.77,36,False,-11*s)
+    # Swept cheek fur falls in tapered locks from the zygomatic arch.
+    for x,y,z,dx,dy,dz,w in [(32,5,41,-5,3.46,-2.55,1.6),
+                             (32,5,40,-5.7,3.14,-4.15,1.87),
+                             (31.5,5,39,-5.1,2.58,-5.7,1.95),
+                             (31,4.6,37.5,-2.8,1,-5.55,1.84)]:
+        for t in np.linspace(0,1,22):
+            radius=w*(1-t**1.85)+.14
+            oval((x+dx*t,s*(y+dy*t+.6*np.sin(t*np.pi)),z+dz*t),
+                 (radius*1.35,radius,radius),.25)
     # tapering pinna with conchal bowl
     for t in np.linspace(0,1,17):
-        oval((27.3-1.25*t,s*(4.6+1.98*t),45+6.5*t),(1.76-1.41*t,2.87-2.53*t,2-1.24*t),.24,0,False,s*24)
-    oval((28.62,s*6.1,48),(1.26,1.89,3.36),.32,14,True,s*22)
+        oval((27.3-1.25*t,s*(4.6+1.98*t),45+6.5*t),(1.85-1.51*t,3.1-2.78*t,2-1.24*t),.24,0,False,s*24)
+    oval((28.62,s*6.1,48),(1.43,2.11,3.45),.32,14,True,s*22)
+    oval((25.9,s*6.74,51.8),(.39,.42,1.57),.21,14,False,s*22)
     # orbit, raised brow and recessed eye surface surrounded by eyelids
-    oval((34.72,s*3.36,41.68),(1.84,2.26,1.65),.38,0,True,s*30)
-    oval((33.04,s*3.29,41.34),(1.14,1.72,1.05),.25,0,False,s*29)
-    oval((33.18,s*3.35,43.36),(1.59,2.72,.84),.46,-11,False,s*29)
-    oval((33.66,s*3.28,40.26),(1.32,2.08,.74),.39,0,False,s*29)
-    oval((36.65,s*1.77,37.28),(2.66,2.11,1.77),.44,-8)
-    oval((37.66,s*1.55,35.88),(1.82,2.3,.22),.12,3,True,s*21)
-oval((39.24,0,38.43),(1,1.7,.95),.27,-22)
+    oval((34.64,s*3.07,41.55),(1.73,1.93,1.37),.38,0,True,s*30)
+    oval((33.81,s*3.08,41.48),(1.5,1.73,1.19),.25,0,False,s*29)
+    oval((33.41,s*3.11,43.18),(1.35,2.48,.79),.46,-11,False,s*29)
+    oval((33.77,s*3.13,40.05),(1.18,2.08,.68),.39,0,False,s*29)
+    oval((36.67,s*1.57,37.13),(2.56,2.21,1.73),.44,-8)
+
+oval((39.19,0,38.24),(1.03,1.52,.87),.27,-22)
 for s in [-1,1]:
-    oval((40,s*.98,38.41),(.52,.46,.34),.12,19,True,s*18)
+    oval((40,s*.91,38.12),(.52,.46,.34),.12,19,True,s*18)
+oval((36,0,35.27),(2.15,2.31,1.52),.54)
+oval((39.44,0,37.81),(.64,.89,.78),.18)
+oval((39.15,0,36.75),(.35,.13,.9),.11,15,True)
 np.save(out/'surface.npy',field)
 subprocess.run([os.environ.get('SPRING_PYTHON','/tmp/puma1218/bin/python'),'-c',
     """from skimage.measure import marching_cubes
 import numpy as np
-v,f,_,_=marching_cubes(np.load('surface.npy'),0,gradient_direction='ascent')
+v,f,_,_=marching_cubes(np.load('surface.npy'),0,gradient_direction='descent')
 np.savez('shell.npz',v=v,f=f)"""],cwd=out,check=True)
 data=np.load(out/'shell.npz')
 V=data['v']*step+origin
+# Lift outer canthi and round the lower edge of the whisker pads.
+x,y,z=V.T
+z+=.23*(abs(y)-3.1)*np.exp(-((z-41.45)/1.95)**2-((x-34)/2.6)**2)
+z+=.44*np.exp(-(y/.8)**2-((z-35.7)/.95)**2-((x-38.1)/1.5)**2)
 V[:,2]=np.maximum(V[:,2],0)
 # Brace the paws before the dip.
 height=np.clip((22-V[:,2])/20,0,1)*(V[:,0]>0)
@@ -112,3 +127,10 @@ scene.display.shading.single_color=(.77,.59,.4)
 scene.display.shading.show_cavity=True
 scene.display.shading.cavity_type='BOTH'
 scene.world.color=(.07,.09,.105)
+exec(compile((root/'tools/bobcat-spring/colors.py').read_text(),str(root/'tools/bobcat-spring/colors.py'),'exec'))
+scene.display.render_aa='8'
+for area in bpy.context.screen.areas if bpy.context.screen else []:
+    if area.type=='VIEW_3D':
+        area.spaces.active.shading.color_type='VERTEX'
+        area.spaces.active.shading.show_specular_highlight=False
+        area.spaces.active.overlay.show_overlays=False

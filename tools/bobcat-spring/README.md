@@ -1,23 +1,36 @@
-# Spring • bobcat drinking study
+# Spring • bobcat face, coat and drinking study
 
-Isolated Blender pose study for review before coat and game work. The prior
-review and cached design views live in the sibling bobcat-legacy-efb9 packet.
-Only the four design PNGs and existing performance limits carry forward.
+An isolated Blender study. The four cached design views and performance caps
+came from the previous packet, bobcat-legacy-efb9. The mesh, neutral-space
+pigment and pose keys are authored here. The game still uses its original cat.
 
-Run spring.py in a dedicated fresh Blender Lab scene with NumPy. Set
-SPRING_PYTHON to an external Python with scikit-image and NumPy for surface
-extraction. Save the scene at frame 1 as Spring-v01.blend in the local bobcat
-packet. The geometry uses metres, +X forward and Z up. Keep the startup
-camera and use Workbench with an orthographic scale of 0.88 m, 520 by 390.
-Back up and replay from the repo root.
+Run spring.py in a fresh dedicated Blender Lab scene. Set SPRING_PYTHON to
+an external Python with scikit-image and NumPy for surface extraction. Save
+the packed scene on frame 1 in the bobcat packet with a fresh revision name.
+The current saved revision is Spring-v03. Geometry uses metres, +X forward
+and Z up. The colour attribute is Autumn. Use solid shading with vertex
+colours. Keep the startup camera for offline replay.
+
+Use a Python environment with NumPy, SciPy, Pillow, scikit-image, trimesh,
+fast-simplification and xatlas. Run from the project root. For a new master,
+adjust the revision in bake.py as well. Export only to an unused PLY name.
 
 ```sh
 d=tools/release-output/wildlife/pnw/bobcat
 node tools/wildlife-workflow.mjs backup bobcat
-tools/wildlife-blender.sh batch "$d/Spring-v01.blend" tools/wildlife-master.py Spring "$d/Spring-v01.ply"
-tools/wildlife-blender.sh batch "$d/Spring-v01.blend" tools/bobcat-spring/review.py
+tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/wildlife-master.py Spring "$d/Spring-v03.ply"
+tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/review.py
+python3 -B tools/bobcat-spring/bake.py
+tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/gallery.py
+tools/wildlife-blender.sh batch "$d/Spring-v03.blend" tools/bobcat-spring/dip.py
+python3 -B tools/bobcat-spring/board.py
 ```
 
-The sole vertices stay anchored throughout the dip. Test both halves of
-the cycle because intermediate interpolation can change head shape even if
-the keyed poses are rigid. The clearance uses a flat water plane at zero.
+The signed field is negative inside. Check outward winding and closed edges
+after export and again at each reduction. Blender solid previews can hide
+reversed winding. Use float32 points for both pigment samples so the spot
+hash agrees. The three GLBs are static and Z up. gallery.py undoes the
+importer's axis conversion for comparison. dip.py tests an offline transfer
+of the master's motion onto the reduced meshes before splitting UV seams.
+It checks all 61 frames against a flat water plane. Runtime animation,
+other behaviours and performance still need separate game checks.
