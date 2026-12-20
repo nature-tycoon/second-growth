@@ -115,6 +115,15 @@ At game distance, look for highlights under the lids, natural gaze and markings 
 
 4. Correct the largest mismatch first, then check its neighbours and the opposite angle. Keep the same cameras. Only widen capture when a specific defect needs diagnosis. Do the full visual check on the reduced export. A flattering front view alone cannot pass.
 
+### Check the whole pose before refining the neck
+
+Use the approved cougar as the quality reference for how the shoulders, neck and skull move together. Fit the anatomy to the new animal’s references. The coyote study is an example of how to diagnose a bend. Keep its rig, weights and angles specific to that sculpt.
+
+1. Compare rest, halfway down and contact in a fixed side view. Trace the back through the nape to the skull behind the ears, then the throat to the chest. Check apparent shoulder-to-skull length and neck depth against the animal’s resting proportions. A muzzle on target and a rigid face can still leave a long, flat neck.
+2. If reaching pulls the head away from the shoulders, check the stance first. For a grounded quadruped, lower the chest and let the elbows flex in their natural direction with paws planted. Use only as much bend as the references support. Check the shoulder seam and paw slide before adding neck length.
+3. If the nape narrows to a strip, carry its volume into the back of the skull. Blend the movement through the shoulder and keep the jaw and ear roots rigid. Check the three-quarter view for hidden flattening or a bulge. Vary neck fullness and leg bend independently. On the coyote, the fuller nape worked best with the straighter forelegs.
+4. When the silhouette is still in question, save the exact pose and show one inexpensive comparison before more tuning or a full render batch. Follow 0069 for repeated feedback. Reuse the chosen camera, change one thing at a time and check the combined pose. Stop sweeping values if a better edge measurement makes the silhouette worse.
+
 ### Reusable local review
 
 Use the species' own `tools/<key>-studio/check.mjs` and `review.mjs`. The [bear check](../tools/bear-studio/check.mjs) and [review](../tools/bear-studio/review.mjs) show the interfaces. For a new species supply its own paths, crop rectangles, rest-space band, poses and cameras. Never copy bear proportions, masks or limits.
@@ -127,6 +136,10 @@ Use the species' own `tools/<key>-studio/check.mjs` and `review.mjs`. The [bear 
 - Once those scripts exist, run `nice -n 15 node tools/wildlife-workflow.mjs studio "$key"` after building. This runs checks before Chrome, saves full logs under `tools/release-output/<key>-studio/` and prints only evidence paths and worst frames. It does not generate anatomy, replace production checks or grant approval.
 
 ## 5. Transfer and test motion
+
+**Drinking and eating.** Carry the chosen posture into both actions where anatomy and target height allow. Preserve each action’s timing, bite rhythm and reach target. See guide 4 for the side-view check. Keep the CPU contact calculation and shader deformation in sync, including elbow direction and where the upper leg blends into the shoulder.
+
+Show a short, labelled side-by-side loop at game speed with a fixed camera and scale. Drive each action through its own game state. Include lowering, contact, repeated bites or a sustained drink, and recovery. Watch for a sudden fold on the way down or back up. Record the selected still, loop, revision and worst frame per detail level in the neckMotion evidence. If a check fails, label the loop as a study, keep the failure open and reproduce that frame before integration. Visual approval of the pose does not clear a failed check.
 
 Inspect extreme poses and adjust weights in the live Blender session, then replay the saved revision offline and verify the exported motion in game. Keep the game state controller and movement semantics. Apply compatible timing and contact algorithms to the new joint chains. Derive ranges, phase offsets and stride lengths from this species. Retime by distance travelled per stride. Keep root translation in the game once. Align the head with travel unless an existing action aims elsewhere. For the cougar use Walk, Run, Stalk, Drink, Eat and Leap as approved references. Audit any uncovered state before adding new behaviour.
 
