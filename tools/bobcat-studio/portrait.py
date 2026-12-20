@@ -55,22 +55,22 @@ def drink(p,t):
     # skull through a rigid arc so the jaw doesn't collapse during the dip.
     controls=np.array([
         [76,65,0,0],[127,50,0,4],[137,110,0,3],[165,80,0,10],
-        [200,59,-6,23],[198,119,-9,19],[235,54,-4,39],
-        [242,86,-8,34],[227,121,-17,18],[230,148,-10,6],
+        [200,59,-10,25],[198,119,-15,19],[235,54,-13,46],
+        [242,86,-14,40],[227,121,-25,20],[230,148,-13,6],
         [235,175,0,-2],[240,201,0,0],[260,201,0,0],
-        [262,43,29,53],[270,68,20,60],[266,98,3,46],
-        [281,75,13,87],[280,44,37,87]],float)
+        [262,43,4,70],[270,68,-9,77],[266,98,-27,51],
+        [281,75,-17,92],[280,44,8,94]],float)
     angle=.79*t
     rot=np.array([[np.cos(angle),np.sin(angle)],[-np.sin(angle),np.cos(angle)]])
     def skull(xy):
-        return np.einsum("ij,jk->ik",xy-[300,49],rot-np.eye(2))+[13*np.sin(t*np.pi)+23*t,122*t]
+        return np.einsum("ij,jk->ik",xy-[300,49],rot-np.eye(2))+[-6*t,122*t]
     pins=np.array([[290,30],[285,60],[300,49],[315,72],[330,58],[292,10]])
     field=RBFInterpolator(np.vstack([controls[:,:2],pins]),
-                          np.vstack([controls[:,2:]*t,skull(pins)]),smoothing=8)
+                          np.vstack([controls[:,2:]*t,skull(pins)]),smoothing=60)
     xy=p[:,:2]
     x,y=xy.T
     delta=field(xy)*smooth(144,197,x)[:,None]
-    head=smooth(274,299,x)*smooth(115,73,y)
+    head=smooth(282,302,x)*smooth(115,73,y)
     delta=mix(delta,skull(xy),head[:,None])
     q=p.copy()
     q[:,:2]+=delta*smooth(188,163,y)[:,None]
