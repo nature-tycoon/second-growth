@@ -354,7 +354,7 @@ export function checkNeckReport(report){
 function studio(key){
   const tools=join('tools',key+'-studio'), out=join('tools/release-output',key+'-studio');
   const scripts=['check.mjs','review.mjs'].map(name=>join(tools,name));
-  for(const file of scripts)if(!existsSync(file))throw Error('Implement '+file+' for this studio first');
+  for(const file of scripts)if(!existsSync(file))throw Error('Missing '+file+'. Check the species build instructions in docs/wildlife-workflow.md before creating studio scripts.');
   mkdirSync(out,{recursive:true});
   for(const [i,script] of scripts.entries()){
     const log=join(out,i?'studio-render.log':'studio-check.log');

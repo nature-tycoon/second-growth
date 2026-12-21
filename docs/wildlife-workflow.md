@@ -1,5 +1,7 @@
 # Second Growth wildlife rebuild • Codex runbook
 
+Use this runbook for new work. Species studio READMEs describe how to reproduce individual builds. For the integrated bobcat use [Spring-v03](../tools/bobcat-spring/README.md) and its Blender replay. The earlier bobcat studio and its drinking patch are retired. For coyote use [v04](../tools/coyote-studio/README.md) and the current game motion.
+
 **Fresh session prompt** “Build bobcat from scratch with the PNW workflow through local review. No push.” Substitute any key from `node tools/wildlife-workflow.mjs list`. One species per thread even for close relatives. A fresh thread can resume that same work from its handoff. On resume run `node tools/wildlife-workflow.mjs status <key>` first. It reads packet metadata only. Verify the revision and candidate path before trusting any evidence.
 
 **Start each rebuild from a blank sculpt.** Never import, copy, rescale, recolour, retopologize or adapt an existing animal, even the same species or a family member. Derive geometry, silhouette stations, facial landmarks, UVs, coat, joint positions and weights from the new individual's references. Old assets are for baseline renders, behaviour, style and cost comparisons only. Share general math, loaders, shading, animation algorithms and checks. Refining the current candidate within this build is fine. No production changes until review. Never infer approval.
@@ -79,6 +81,8 @@ Fill the packet’s budget.json from baseline measurements. All arrays use **far
 ### Blender for every new animal and rebuild
 
 Use Blender for every species, including birds, fish, invertebrates and new models outside the PNW queue. Keep the editable sculpt and any rig in versioned scenes at the packet root. Pack external resources before saving and check for missing files. Keep the neutral master and export together as e.g. v01.blend and v01.ply. Three.js still owns runtime animation and rendering.
+
+When retiring a superseded build, verify its replacement and check for references from active tools and review pages. After backup, move obsolete previews and complete retired packets into the local library under a separate retired directory, preserving their relative paths for recovery. Leave a copy of each cost-history.json in its original packet directory so usage still counts every attempt. Keep active build inputs, approved comparisons and current review evidence available.
 
 **Back up each saved milestone** and repeat before handoff or cleanup. From the checkout run `node tools/wildlife-workflow.mjs backup "$key"`. For a species outside the queue use `node tools/wildlife-workflow.mjs backup "$dir"` with a species-named packet. Record the returned snapshot path and active revision in handoff.json.
 

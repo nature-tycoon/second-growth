@@ -1,7 +1,7 @@
 # Spring • bobcat face, coat and drinking study
 
-An isolated Blender study. The four cached design views and performance caps
-came from the previous packet, bobcat-legacy-efb9. The mesh, neutral-space
+Production source for the PNW bobcat. The four cached design views and performance caps
+are in the active bobcat packet. The mesh, neutral-space
 pigment and pose keys are authored here. Spring-v03 is the integrated bobcat.
 
 Run spring.py in a fresh dedicated Blender Lab scene. Set SPRING_PYTHON to
