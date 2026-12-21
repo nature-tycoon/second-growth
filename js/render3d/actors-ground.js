@@ -1,8 +1,10 @@
+import { gallopScale } from './animals/coyote-gait.js';
 import { LEVEL, BORDER } from '../config.js';
 // Drawing walkers (part of Actors.update, actors.js): a land animal wading or swimming out of its
 // depth, its stride and gait (birds' wings blend here too), where its head is (grazing, drinking,
 // stalking, a bout, a bird's head), and a hunter's crouch, pounce, lunge and stumble.
 import { trait } from '../data/animal-kinds.js';
+import { cougarStep, bankLift, lipReach } from './animals/cougar.js';
 import { strideFollowsGround } from './stride.js';
 import { mealHead, nibbles, fruitHead } from './eating-pose.js';
 import { grazeWalking } from '../sim/graze-walk.js';
@@ -42,7 +44,8 @@ export function gait(c) {
   const elk = walker && mo.elk;
   const amplitude = elk ? (a.run > 1 ? 1.35 : 1) : Math.min(1.35, 0.55 + 0.45 * (a.run || 1));
   st.gait += ((moving ? amplitude * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
-  if (elk) {
+  if (walker && mo.cougarSkin) cougarStep(c, returning ? 0 : travel);
+  else if (elk) {
     // Match the shader's blended stride, including short steps in a crowd.
     const run = Math.max(0, Math.min(1, (st.gait - 1) / .35));
     const distance = c.sc * elk.unit * (.96 + (2.60 - .96) * run) * Math.max(.3, Math.min(1, st.gait));
@@ -53,7 +56,7 @@ export function gait(c) {
     // a shortened grazing step. Limit catch-up on tiny young, spacing shoves and starts.
     // A sprint already accelerates the clock. Never add catch-up on top of it.
     const advance = mo.stride && moving && stride
-      ? Math.min(a.run > 1 ? tick : tick * 1.35, travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait)))
+      ? Math.min(a.run > 1 ? tick : tick * 1.35, travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait) * (mo.coyoteSkin ? gallopScale(st.gait) : 1)))
       : tick * (moving && stride ? stride.rate : 1);
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;
   }
@@ -97,7 +100,16 @@ export function headPose(A, c) {
   const drinkPose = mo.dip && trait(def, 'idleEat') !== 'graze' ? trait(def, 'drinkPose') : null;
   const drinking = !!drinkPose && a.drinkT > 0 && !moving && !walking;
   if (mo.dip) {
-    const want = fight || drinkPose && !drinking ? 'nod' : 'reach';
+    // The continuous ruff must follow the shoulder through a bite too.
+    // Retain the shallow nod for stalking, fighting and looking around.
+    const feeding = mo.coyoteSkin && !moving && !walking && (meal != null || a.cache);
+    const want = fight || drinkPose && !drinking && !feeding ? 'nod' : 'reach';
+    if (mo.dip.crop) {
+      // Retain the current reach through recovery. Change only near neutral.
+      const crop = !(a.drinkT > 0);
+      if (Math.abs(st.graze) < .05 || st.crop == null) st.crop = crop;
+      else if (aim > 0 && st.crop !== crop) aim = 0;
+    }
     st.dipMode ??= want;
     if (st.dipMode !== want) { if (Math.abs(st.graze) < 0.05) st.dipMode = want; else aim = 0; }
   }
@@ -111,7 +123,7 @@ export function headPose(A, c) {
   // (a cat drinking crouches, all four legs folded, as it laps: drinkPose 'crouch')
   const lapping = drinking && drinkPose === 'crouch' && st.dipMode === 'reach' && st.graze > 0.3;
   st.crouch = (st.crouch || 0) + ((swimming ? 0 : stalking ? 1 : frozen ? 0.5 : lapping ? 0.75 : 0) - (st.crouch || 0)) * k;
-  const drop = st.crouch > 0.01 && !mo.slither ? st.crouch * (def.sprite.leg || def.sprite.h || 8) * 0.3 : 0;
+  const drop = st.crouch > 0.01 && !mo.slither && !mo.cougarSkin ? st.crouch * (def.sprite.leg || def.sprite.h || 8) * 0.3 : 0;
   const folds = drop && c.walker && !mo.primate;
   y -= drop * sc; st.fold = folds ? drop * sc : 0; // (how far its paws are drawn up from the body's height: the motion sweep's `sunk`)
   if (folds) c.poseFly = -(2 + drop);
@@ -177,19 +189,27 @@ export function liePose(c) {
 export function reachPose(A, c) {
   const { w, st, mo, sc } = c;
   st.dip = mo.dip; st.dipR = 0; c.headSlot = null;
-  if (!mo.dip || st.dipMode !== 'reach') return;
+  const clip = mo.cougarSkin && c.a.drinkT > 0 && !c.swimming;
+  if (!clip && (!mo.dip || st.dipMode !== 'reach')) return;
   if (st.graze <= 0) { c.headSlot = DIP_SLOT + st.graze; return; }
-  const d = mo.dip, x = d.table[DIP_ONE][0] * sc, mx = c.ax + Math.cos(st.yaw) * x, mz = c.az - Math.sin(st.yaw) * x;
+  const d = st.crop && mo.dip?.crop && !(c.poseFly ?? st.fly) ? mo.dip.crop : mo.dip, x = (clip ? lipReach : d.table[DIP_ONE][0]) * sc, mx = c.ax + Math.cos(st.yaw) * x, mz = c.az - Math.sin(st.yaw) * x;
   const cx = Math.min(w.w + BORDER - 0.001, Math.max(-BORDER, mx)), cz = Math.min(w.h + BORDER - 0.001, Math.max(-BORDER, mz));
   let level = w.heightAt(cx, cz) * LEVEL;
   const drawn = A.terrain?.waterAt?.(mx, mz), sim = waterSurfaceY(w, mx, mz);
   if (Number.isFinite(drawn)) level = Math.max(level, drawn);
   if (sim != null) level = Math.max(level, sim);
   // (eased: the point under the muzzle crossing a water's edge mustn't drop the head in one frame)
-  const want = reachFor(d, (level - c.y) / sc, c.posePitch + (st.pitch || 0), st.kneel > 0); // (on its knees the head may have to come up a little instead: liePose)
+  const height = (level - c.y) / sc, pitch = c.posePitch + (st.pitch || 0);
+  if (clip) {
+    const lift = bankLift(height, pitch);
+    st.bankLift = st.bankLift == null ? lift : st.bankLift + (lift - st.bankLift) * Math.min(1, c.k * 2);
+    return;
+  }
+  const want = reachFor(d, height, pitch, st.kneel > 0); // (on its knees the head may have to come up a little instead: liePose)
   st.dipFull = st.dipFull == null ? want : st.dipFull + (want - st.dipFull) * Math.min(1, c.k * 2);
   st.dipR = st.dipFull * dipRamp(st.graze);
-  c.headSlot = DIP_SLOT + st.dipR;
+  // A second positive range above DIP_MAX selects the short crop in elk.js.
+  c.headSlot = DIP_SLOT + st.dipR + (d === mo.dip.crop && st.dipR > 0 ? 2 : 0);
 }
 
 // A pounce (startLeap in sim/animal-life.js): up on its arc, the body stretched out, forelegs

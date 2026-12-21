@@ -1,18 +1,19 @@
 // Read all four soles and the muzzle from the game's instanced vertex shader.
-// The drinking keys must not fold the toes into the skull, even at full reach.
+// Cover the bobcat's crouch and the coyote's continuous ruff through both
+// lowering and bites. A narrow compressed edge can hide between full poses.
 import { openBrowser } from './browser-session.mjs';
 
-async function test(level) {
+async function test(level, canine) {
   const { buildSpecies, faunaMaterial } = await import('/js/render3d/fauna.js');
   const { createAnimals } = await import('/js/data/animals.js');
   const { DIP_SLOT, reachFor } = await import('/js/render3d/animals/neck-dip.js');
-  const { loadBobcatLevel } = await import('/js/render3d/animals/bobcat-sculpt.js');
-  await loadBobcatLevel(level);
-  const def = createAnimals((await import('/js/data/animals-pnw.js')).default, 'pnw').animals.find(d => d.sprite.bobcatSculpt);
+  if (canine) await (await import('/js/render3d/animals/coyote-sculpt.js')).loadCoyoteLevel(level);
+  else await (await import('/js/render3d/animals/bobcat-sculpt.js')).loadBobcatLevel(level);
+  const def = createAnimals((await import('/js/data/animals-pnw.js')).default, 'pnw').animals.find(d => canine ? d.sprite.prairieSculpt : d.sprite.bobcatSculpt);
   const { geo } = buildSpecies(def, { close:level === 'Close', far:level === 'Far' });
   const { motion } = buildSpecies(def);
   const { neckProbe } = await import('/tools/wildlife-neck.mjs');
-  if (geo.userData.bobcatLevel !== level || !motion.dip?.foldUnit) throw Error('Wrong model or missing dip');
+  if (canine ? geo.userData.coyoteLevel !== level || !motion.dip?.coyoteSkin : geo.userData.bobcatLevel !== level || !motion.dip?.foldUnit) throw Error('Wrong model or missing dip');
   const shader = { uniforms: {}, fragmentShader: '', vertexShader: `void main(){
 #include <beginnormal_vertex>
 #include <begin_vertex>
@@ -69,20 +70,23 @@ gl_Position = vec4(transformed, 1.);
   gl.enable(gl.RASTERIZER_DISCARD);
   let slip = 0, gap = 0;
   const legs = new Set();
-  const metres = 0.52 / motion.len;
+  const metres = (canine ? .888 : .52) / motion.len;
   const surface = {geometry:geo.clone().scale(metres,metres,metres),
     getVertexPosition(i, p) { return p.fromArray(xy,3*i).multiplyScalar(metres); }};
-  const neck = neckProbe(surface,p => p.x > .09 && p.x < .30 && p.y > .25 && p.y < .45);
+  const neck = neckProbe(surface,canine ? p => p.x > .232 && p.x < .620 && p.y > .480 : p => p.x > .09 && p.x < .30 && p.y > .25 && p.y < .45);
+  function sample(depth, clip, frame) {
+    gl.vertexAttrib4f(slot, 0, 0, 0, DIP_SLOT+depth);
+    gl.beginTransformFeedback(gl.POINTS);
+    gl.drawArrays(gl.POINTS, 0, position.count);
+    gl.endTransformFeedback();
+    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, xy);
+    if (gl.getError() || !xy.every(Number.isFinite)) throw Error('Invalid shader feedback');
+    neck.sample(clip,frame);
+  }
   for (const height of [0, .1, -.06]) {
     const target = height * motion.len, reach = reachFor(motion.dip,target,0);
     for (let frame = 0; frame <= 16; frame++) {
-      gl.vertexAttrib4f(slot, 0, 0, 0, DIP_SLOT+reach*frame/16);
-      gl.beginTransformFeedback(gl.POINTS);
-      gl.drawArrays(gl.POINTS, 0, position.count);
-      gl.endTransformFeedback();
-      gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, xy);
-      if (gl.getError() || !xy.every(Number.isFinite)) throw Error('Invalid shader feedback');
-      neck.sample('shore '+height,frame);
+      sample(reach*frame/16, 'shore '+height, frame);
       let low = Infinity;
       for (let i = 0; i < position.count; i++) {
         const part = aPart.getX(i);
@@ -95,17 +99,28 @@ gl_Position = vec4(transformed, 1.);
       if (frame === 16) gap = Math.max(gap,Math.abs(low-target));
     }
   }
-  if (legs.size !== 4 || slip > .001 || gap > .12) throw Error(level+' paw drift '+slip+', muzzle error '+gap);
-  return {level, slip, gap, ...neck.worst, edges:neck.edges, copies:neck.copies};
+  if (canine) {
+    const { headPose } = await import('/js/render3d/actors-ground.js');
+    const { dipRamp } = await import('/js/render3d/animals/neck-dip.js');
+    const reach = reachFor(motion.dip,0,0);
+    const st = { yaw:0, graze:0 }, a = { id:1, state:'feed', move:'ground' };
+    for (let frame=0;frame<120;frame++) {
+      headPose({bout:()=>null},{a,def,mo:motion,st,k:.25,sc:1,time:frame/30,y:0});
+      if (st.dipMode !== 'reach') throw Error('Missing feeding reach');
+      sample(reach*dipRamp(st.graze), 'feed', frame);
+    }
+  }
+  if (legs.size !== 4 || slip > (canine ? .02*motion.len : .001) || gap > (canine ? .012*motion.len : .12)) throw Error(level+' paw drift '+slip+', muzzle error '+gap);
+  return {level, canine, slip, gap, ...neck.worst, edges:neck.edges, copies:neck.copies};
 }
 
 const browser = await openBrowser({label:'bobcat-drink'});
 try {
   await browser.navigate('/tools/animal-closeup-review.html?species=pnw:bobcat');
   const results = {};
-  for (const level of ['Far','Usual','Close'])
-    results[level] = await browser.evaluate('('+test+')('+JSON.stringify(level)+')');
+  for (const canine of [true,false]) for (const level of ['Far','Usual','Close'])
+    results[(canine?"coyote":"bobcat")+level] = await browser.evaluate('('+test+')('+JSON.stringify(level)+','+canine+')');
   console.log(JSON.stringify(results));
   for (const sample of Object.values(results))
-    if (!(sample.ratio <= 8)) throw Error('Inspect '+sample.level+' neck at frame '+sample.frame);
+    if (!(sample.ratio <= (sample.canine ? 5 : 8))) throw Error('Inspect '+sample.level+' neck at frame '+sample.frame);
 } finally { await browser.close(); }

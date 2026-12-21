@@ -1,6 +1,9 @@
 # American black bear study
 
-This is a local review asset. Nothing in production imports the model. Run from
+The PNW bear uses the rounded-ear studio geometry and coat. After building,
+run `python tools/bear-studio/pack.py` to refresh assets/bear. The game uses its
+instanced gait, ear, rest, swimming and neck poses on all three skins. The
+standalone preview below plays the original studio clips. Run from
 the repository root using Python 3.9 with tools/cougar-studio/requirements.txt.
 
 ```sh

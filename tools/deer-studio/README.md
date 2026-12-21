@@ -1,6 +1,6 @@
 # Black-tailed deer study
 
-Only use this studio on the local packet at tools/release-output/wildlife/pnw/deer. The isolated game lives inside its sculpt subdirectory. Keep the approved game unchanged until review. Use the Python packages in cougar-studio plus fast-simplification and xatlas. Preserve the generated reference PNGs and the packet before starting a new revision.
+Only use this studio on the local packet at tools/release-output/wildlife/pnw/deer. The isolated game lives inside its sculpt subdirectory. The game uses the Doe03 and Buck03 exports in assets/elk, with the bt prefix. Keep further revisions isolated until review. Use the Python packages in cougar-studio plus fast-simplification and xatlas. Preserve the generated reference PNGs and the packet before starting a new revision.
 
 Run form.py and call form.rack for bare, v1, v2, v3 and hard. In a fresh dedicated Blender Lab scene run lab.py via runpy with globals name (Doe or Buck) and mode preview. Inspect the 61-frame diagnostic before mode lock. That action writes a new clay file and immutable lock. Run detail.py on the selected clay, then repaint.py on the saved 01 to sync the final vertex palette. Back up and export each revision via wildlife-blender.sh and wildlife-master.py. Buck stages are independently selectable animated meshes in the file. The body PLY intentionally excludes the detachable racks.
 

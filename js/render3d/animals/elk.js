@@ -1,17 +1,43 @@
 // The approved studio coordinates are in metres. Convert once to the model
 // units used for picking, terrain, eye level, support and carcasses.
 import * as THREE from 'three';
-import models from '../../../assets/elk/models.js';
+import elk from '../../../assets/elk/models.js';
 import { bakeSurface } from './animal-surface.js';
 import { neckDip } from './neck-dip.js';
 
 // Usual is synchronous for portraits and spawning. Other levels arrive
 // independently, and a failed request leaves the usual herd visible.
+import blacktail from '../../../assets/elk/blacktail.js';
+import doeFold from '../../../assets/elk/btcow-Usual-fold.js';
+import buckFold from '../../../assets/elk/bthard-Usual-fold.js';
+const models = { ...elk, ...blacktail };
+// Six XYZ offsets per body vertex, shared across all buck racks at a given LOD.
+// Pack six RGBA texels per vertex into rows of 128 vertices for gl_VertexID.
+const folds=new Map([['btcow-Usual',doeFold],['bthard-Usual',buckFold]]);
+const foldKey=(stage,level)=>(stage==='btcow'?'btcow':'bthard')+'-'+level;
+function folded(stage,level,unit){
+  const key=foldKey(stage,level), raw=folds.get(key);
+  if(typeof raw!=='string')return raw;
+  const values=new Int16Array(bytes(raw).buffer), count=values.length/18;
+  const data=new Float32Array(Math.ceil(count/128)*128*24);
+  for(let i=0;i<count;i++)for(let j=0;j<6;j++)for(let k=0;k<3;k++)
+    data[i*24+j*4+k]=values[(j*count+i)*3+k]*unit/32;
+  const texture=new THREE.DataTexture(data,768,data.length/3072,THREE.RGBAFormat,THREE.FloatType);
+  texture.needsUpdate=true;
+  const result={texture,count};
+  folds.set(key,result);
+  return result;
+}
 const requests = new Map();
 export function loadElkLevel(stage, level) {
   const key = stage + '-' + level;
   if (!requests.has(key)) requests.set(key,
-    import('../../../assets/elk/' + key + '.js').then(m => { models[stage][level] = m.default; }));
+    Promise.all([import('../../../assets/elk/' + key + '.js'),
+      stage.startsWith('bt')?import('../../../assets/elk/'+foldKey(stage,level)+'-fold.js'):null])
+      .then(([m,f]) => {
+        if(f&&!folds.has(foldKey(stage,level)))folds.set(foldKey(stage,level),f.default);
+        models[stage][level] = m.default;
+      }));
   return requests.get(key);
 }
 export function elkReady(geo, level) {
@@ -39,9 +65,10 @@ function palette(sex, unit) {
 }
 
 export function elkStage(s) {
-  if (!s.antlers) return 'cow';
-  if (!s.velvet) return s.antlerGrow === 0 ? 'bare' : 'hard';
-  return s.antlerGrow < .5 ? 'v1' : s.antlerGrow < 1 ? 'v2' : 'v3';
+  const prefix = s.blacktail ? 'bt' : '';
+  if (!s.antlers) return prefix + 'cow';
+  if (!s.velvet) return prefix + (s.antlerGrow === 0 ? 'bare' : 'hard');
+  return prefix+(s.antlerGrow < .5 ? 'v1' : s.antlerGrow < 1 ? 'v2' : 'v3');
 }
 
 // Each record carries position, normal, fallback pigment, UV, part, four
@@ -57,7 +84,7 @@ function geometry(stage, level, rig) {
   const pos = attr('position',3), nor = attr('normal',3), color = attr('color',3), uv = attr('uv',2);
   const part = attr('aPart',1), piv = attr('aPivot',3), ext = attr('aExt',3), en = attr('aExtN',3);
   const skin = attr('aSkin',4), { bind, unit } = rig;
-  const male = stage !== 'cow', q = unit * .002;
+  const deer=stage.startsWith('bt'), male=!stage.endsWith('cow'), q=unit*(deer ? .0014 : .002);
   const pigment = new THREE.Color(), axis = new THREE.Vector3();
   const hard = [], gloss = [], ears = [];
   function range(list, i, tag) {
@@ -83,29 +110,30 @@ function geometry(stage, level, rig) {
       piv.setXYZ(i,...bind[1],a>>4===1?0:1);
       if (k===10) {
         range(hard,i);
-        if (stage==='hard') range(gloss,i,1);
+        if (stage.endsWith('hard')) range(gloss,i,1);
       } else if (k===9) {
         range(ears,i);
-        ext.setXYZ(i,(male?280:349)*q,(male?662:779)*q,(male?53:60)*q*side);
+        ext.setXYZ(i,(deer?381:male?280:349)*q,(deer?746:male?662:779)*q,(deer?49:male?53:60)*q*side);
         axis.set(-.38,.8,side*.58).setLength(4);
         en.setXYZ(i,axis.x,axis.y,axis.z);
-      } else if (Math.hypot(x/q- (male?361:430),y/q-(male?641:750))<13 && Math.abs(z)>q*29) range(gloss,i,2);
-    } else if (k===5) piv.setXYZ(i,(male?-440:-454)*q,(male?525:567)*q,0);
+      } else if (Math.hypot(x/q- (deer?474:male?361:430),y/q-(deer?711:male?641:750))<13 && Math.abs(z)>q*29) range(gloss,i,2);
+    } else if (k===5) piv.setXYZ(i,(deer?-280:male?-440:-454)*q,(deer?555:male?525:567)*q,0);
     else if (k) piv.setXYZ(i,...bind[[0,9,12,3,6][k]],side*(male?65:73)*q);
   }
   geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(indices).buffer),1));
   Object.assign(geo.userData,{ hard, gloss, ears, elkStage:stage, level });
+  if(deer)geo.userData.foldUnit=q;
   geo.computeBoundingBox();
   bakeSurface(geo,{gloss});
   return geo;
 }
 
 export function elkModel(def, close, mo) {
-  const stage=elkStage(def.sprite), male=stage!=='cow';
-  const rig=palette(male?'hard':'cow',male?42.58:36.73);
-  const geo=geometry(stage,close && models[stage].Elk?'Elk':'Usual',rig), q=rig.unit*.002;
-  const eye=(male?[361,641,47]:[430,750,54]).map(x=>x*q);
-  const nose=(male?[480,589,0]:[558,692,0]).map(x=>x*q);
+  const deer=def.sprite.blacktail, stage=elkStage(def.sprite), male=!stage.endsWith('cow');
+  const rig=deer?palette(male?'bthard':'btcow',male?40:37):palette(male?'hard':'cow',male?42.58:36.73);
+  const geo=geometry(stage,close && models[stage].Elk?'Elk':'Usual',rig), q=rig.unit*(deer ? .0014 : .002);
+  const eye=(deer?[474,711,male?55:51]:male?[361,641,47]:[430,750,54]).map(x=>x*q);
+  const nose=(deer?[568,662,0]:male?[480,589,0]:[558,692,0]).map(x=>x*q);
   const eyePivot=[...rig.bind[1],0];
   Object.assign(mo,{ elk:rig, eye, eyeSpot:eye, eyePivot, ears:true, fur:1, head:1.15,
     faceMarks:{nose,eye}, sink:rig.bind[9][1], stride:.96*rig.unit, bob:0,
@@ -138,7 +166,9 @@ export function elkUniforms(rig, geo) {
       }).catch(() => {});
     }
   }
-  return { elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
+  const unit=geo?.userData.foldUnit;
+  const fold=unit?folded(elkStage,level,unit):null;
+  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,0)}, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
 }
 
 export function loadedCoats() {
@@ -151,6 +181,12 @@ export const ELK_SKIN = `
   attribute vec4 aSkin;
   uniform highp sampler2D elkFrames;
   uniform vec2 elkPoll;
+  uniform vec4 btParams;
+  uniform highp sampler2D btFold;
+  vec3 foldOffset(int key){
+    if(key==0)return vec3(0.);
+    return texelFetch(btFold,ivec2((gl_VertexID%128)*6+key-1,gl_VertexID/128),0).xyz;
+  }
   varying vec2 elkUV;
   vec4 elkJoint(float code, int frame, float blend) {
     int joint = int(code) / 256;
@@ -192,6 +228,21 @@ export const ELK_SKIN = `
     vec4 w=mod(aSkin,256.)/255.;
     float neck=dot(w,vec4(equal(ids,vec4(1.))));
     float skull=dot(w,vec4(equal(ids,vec4(2.))))+dot(w,vec4(equal(ids,vec4(15.))));
+    if(btParams.x>0. && dipR()>0.){
+      bool crop=g>1.5; if(crop)g-=2.;
+      float u=btParams.x, t=min(1.,g), f=t*6.;
+      int j=min(5,int(f));
+      if(float(gl_VertexID)<btParams.y){
+        p+=mix(foldOffset(j),foldOffset(j+1),f-float(j));
+      }else{
+        p=rotZ(p,vec3(415.,696.,0.)*u,-.8901179*t);
+        p.xy+=u*vec2(90.*t+112.*sin(3.14159265*t),btParams.z*t);
+      }
+      if(crop)p.x-=u*44.*t*t*smoothstep(112.,447.,(rest.x+.57*rest.y)/u-268.);
+      p.y-=u*240.*max(0.,g-1.)*smoothstep(245.,510.,(rest.x+.57*rest.y)/u-268.);
+      n=rotZ(n,vec3(0.),-t*(.175+.715*skull+1.53*neck));
+      return;
+    }
     if (neck+skull>0.) {
       if (dipR()>0.) {
         vec2 o=uDipA.zw;

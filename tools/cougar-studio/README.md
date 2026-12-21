@@ -1,6 +1,17 @@
 # Cougar studio
 
-This is an isolated sculpt. Nothing in the game imports it. The four supplied
+The game uses packed derivatives of the animated Cougar.glb. Rebuild from
+the repository root with the studio environment's Python running
+`tools/cougar-studio/pack.py`, then `node tools/cougar-studio/clips.mjs`.
+Keep the generated assets/cougar files together. Close retains the UV atlas
+and whiskers. Usual and Far weld UV splits before reduction and use sampled
+vertex colour. The game shader reads one shared half-float palette of skin
+matrices. Each positive fly slot selects a fractional row and the gait slot
+blends the pose from rest. The game supplies the leap arc, so the packer
+subtracts the studio lift. The local study below remains a standalone viewer.
+Its original toggle now shows the integrated game renderer.
+
+The four supplied
 views disagree on pose. Use the long landscape view for the outline and the
 square frontal view for facial features. Inspect the other two for depth,
 especially shoulder width, cheek volume and tail clearance.

@@ -1,3 +1,4 @@
+import { coyoteSkin } from './coyote-sculpt.js';
 // Species-to-model dispatch, movement metadata and model-space poses.
 import { elkModel } from './elk.js';
 import * as THREE from 'three';
@@ -11,14 +12,22 @@ import { BIRDS, bird, birdShape } from './birds.js';
 import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
+import { beaverSkin } from './beaver-sculpt.js';
+import { bearSkin, bearReady } from './bear-sculpt.js';
+import { cougarSkin } from './cougar.js';
 import { bobcatSkin } from './bobcat-sculpt.js';
 import { neckDip } from './neck-dip.js';
 import { howlerRig } from '../howler-motion.js';
 import { canopyWalkerBends, isCanopyWalker } from '../canopy-walker-profile.js';
 import { trait, climbStyle } from '../../data/animal-kinds.js';
 
-// Bodies with a builder of their own in place of the shared quadruped: Sumatra's tiger and elephant.
-const OWN_QUADRUPED = { feline: s => s.bobcatSculpt ? bobcatSkin : s.stripes && tiger, elephant: s => s.asian && sumatranElephant };
+// Select fitted meshes by sprite so other maps keep their existing builds.
+const OWN_QUADRUPED = {
+  beaver: s => s.riverSculpt && beaverSkin,
+  canine: s => s.prairieSculpt && coyoteSkin,
+  feline: s => s.cougarSculpt ? cougarSkin : s.bobcatSculpt ? bobcatSkin : s.stripes && tiger,
+  elephant: s => s.asian && sumatranElephant,
+};
 // Which hand-to-mouth feeding pose and canopy rig a climber has (mo.primate), by how it climbs.
 const PRIMATE = { walk: 1, clamber: 2, swing: 3 };
 
@@ -28,14 +37,17 @@ const PRIMATE = { walk: 1, clamber: 2, swing: 3 };
 export function buildSpecies(def, { close = false, far = false } = {}) {
   const s = { ...def.sprite, far, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
   const mo = { leg: 0.55, bob: 0, tail: 0.25, flap: 1.6, wave: 0, waveK: 0, waveHead: 0, waveLen: 1, sink: 0, len: s.len || s.size };
-  if (s.elkSculpt) return elkModel(def, close, mo);
+  if (s.elkSculpt || s.blacktail) return elkModel(def, close, mo);
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
     case 'squirrel': squirrel(m, s); mo.leg = 0.45; mo.bob = 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
     case 'marten': quadrupedModel(m, s, mo, def); mo.leapTail = !!trait(def, 'crownLeap'); break; // (a pine marten: the shared quadruped, its tail streaming in a crown leap)
     case 'rodent': vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
     case 'rabbit': rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
-    case 'bear': bear(m, s); mo.leg = 0.38; mo.bob = 0.6; mo.sink = s.leg + s.h * 0.45; break;
+    case 'bear':
+      if (s.bearSculpt) { bearSkin(m, s); mo.bearReady = bearReady; }
+      else bear(m, s);
+      mo.leg = 0.38; mo.bob = 0.6; mo.sink = s.leg + s.h * 0.45; break;
     case 'capybara': capybara(m, s); mo.leg = 0.45; mo.bob = 0.4; mo.sink = s.len * 0.3; break;
     case 'tapir': tapir(m, s); mo.leg = 0.45; mo.bob = 0.3; mo.sink = s.leg + s.h * 0.4; break;
     case 'armadillo': armadillo(m, s); mo.leg = 0.7; mo.bob = 0.3; mo.sink = s.len * 0.2; break;
@@ -90,7 +102,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge

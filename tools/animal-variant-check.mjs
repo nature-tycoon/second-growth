@@ -122,7 +122,7 @@ for (const [map, keys] of Object.entries(targets)) {
     } else {
       assert(maleBody.x > baseBody.x && maleBody.z > baseBody.z, `${map}/${key}: males are visibly larger`);
       // Compare against the same male body without its antlers, isolating the rack from size changes.
-      const bare = buildSpecies({ ...male, sprite: { ...male.sprite, ...(male.sprite.elkSculpt ? { antlerGrow: 0 } : { antlers: false }) } });
+      const bare = buildSpecies({ ...male, sprite: { ...male.sprite, ...((male.sprite.elkSculpt || male.sprite.blacktail) ? { antlerGrow: 0 } : { antlers: false }) } });
       assert(maleHead.max.y > bounds(bare, 8).max.y + male.sprite.h * 0.35, `${map}/${key}: rack rises above the ears`);
       // Low-poly cylinders have slightly different extrema after mirrored rotations.
       // The sculpt is reduced independently on each side. Allow 2 mm

@@ -1,0 +1,44 @@
+// Check the instanced pools used in play. An isolated builder can pass even
+// when a distant animal falls back to the wrong skin or material.
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import { existsSync } from 'node:fs';
+register('./three-loader.mjs', import.meta.url);
+const { Scene } = await import('three');
+const { Fauna } = await import('../js/render3d/animals/animal-pools.js');
+const { createAnimals } = await import('../js/data/animals.js');
+const { animal } = createAnimals((await import('../js/data/animals-pnw.js')).default, 'pnw');
+const fauna = new Fauna(new Scene());
+const caps = {
+  bear: [2452, 2926, 7818],
+  beaver: [2700, 3700, 9100],
+  bobcat: [4704, 7460, 19049],
+  cougar: [1800, 6600, 20000],
+  coyote: [2975, 4652, 12753],
+};
+const programs = new Set();
+for (const [key, limits] of Object.entries(caps)) {
+  const pool = fauna.pool(animal[key]);
+  const levels = [pool.distant(), pool, pool.closeUp()];
+  for (const [i, { geo, motion, mat }] of levels.entries()) {
+    const level = ['Far', 'Usual', 'Close'][i], id = key + '/' + level;
+    const { position, uv, aBones } = geo.attributes;
+    assert.equal(motion, pool.motion, id);
+    assert.ok(geo.index.count > 0 && geo.index.count <= 3 * limits[i], id);
+    assert.ok(geo.index.array.every(n => n < position.count), id);
+    if (motion.cougarSkin) {
+      assert.equal(aBones.count, position.count, id);
+      assert.equal(geo.userData.cougarAtlas, i === 2, id);
+      if (i < 2) continue; // Distant coats are sampled at the vertices.
+      assert.ok(existsSync(new URL('../assets/cougar/Close.webp', import.meta.url)));
+    } else {
+      assert.equal(geo.userData[key + 'Level'], level, id);
+      assert.ok(existsSync(new URL('../assets/' + id + (['bear', 'bobcat'].includes(key) ? '.webp' : '.png'), import.meta.url)), id);
+    }
+    assert.equal(uv.count, position.count, id);
+    if (i !== 1) assert.notEqual(mat, pool.mat, id);
+  }
+  programs.add(pool.mat.customProgramCacheKey());
+}
+assert.equal(programs.size, Object.keys(caps).length, 'Distinct motion shaders must not collide');
+console.log('PASS 15 PNW pool meshes, matching coats, shader variants and triangle limits');

@@ -11,6 +11,8 @@
 - `Actors.warmAnimals` re-queues the looks of the coming days (`drawLooks(def, day)`) every 4 game days, so a first cast or moult is built in idle time, not mid-frame.
 - `SPAR_FIT` (actors.js) per antler type: racks touch, faces apart; measured in `antler-year-check`. The sculpted bull nods around `motion.dip.base` during a bout. Check that pivot at lock and at peak impact, when both bulls lean in and close the gap.
 
+- Black-tailed deer use the elk decoder with a separate `bt` stage prefix. Doe03 and Buck03 have one gait palette each. Buck stages share the same body vertex order and six drinking offsets per vertex. Append rack vertices after the body so the shader moves them with the skull. Keep the shorter grazing reach in sync with the terrain table. Run `node tools/elk-integration-check.mjs` for both herds.
+
 ## History
 
 2026-12-05 (idea batch weald-next, session 4). Every deer carried hard antlers all year. Calendars from the real ones: fallow cast late April–May, clean by late August; red deer late March–April, clean by early September; roe cast in December, grow in velvet over winter, clean in April (real roe cast from late October, held back to after the game's November rut); elk and the kind default early March; white-tailed deer January–February; black-tailed deer February–March; sambar March–May with a wide spread (no fixed season in the tropics). August sparring now waits for clean antlers, so it happens in the last third of August. No moose or caribou in the game yet, so no antlered females.

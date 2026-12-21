@@ -60,12 +60,64 @@ function low(d, pts, r, pitch = 0) {
   return m;
 }
 
+// The animated cat uses its own bone palette instead of the analytic dip.
+// Decode the same packed influences and measure the actual contact frames.
+async function checkDrinkClip(def, L) {
+  const { cougarPose, bankLift } = await import('../js/render3d/animals/cougar.js');
+  const { data, starts } = await import('../assets/cougar/clips.js');
+  const { DataUtils, MathUtils } = await import('three');
+  const palette = Array.from(new Uint16Array(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer), DataUtils.fromHalfFloat);
+  for (const opts of [{ far:true }, {}, { close:true }]) {
+    const { position, aPart, aBones, uv } = buildSpecies(def, opts).geo.attributes;
+    const c = { a:{ drinkT:3 }, st:{ graze:1, leapU:-1 }, time:0 };
+    cougarPose(c);
+    for (const frame of [16, 20, 24]) {
+      c.time = frame * 3.6 / 40;
+      const row = Math.round(cougarPose(c).row);
+      ok(row === starts.Drink + frame, 'Incorrect drinking clip or timing');
+      const mouth = [], soles = [Infinity, Infinity, Infinity, Infinity];
+      for (let i=0; i<position.count; i++) {
+        const part = aPart.getX(i);
+        if (part !== HEAD && !(part >= 1 && part <= 4)) continue;
+        // Filaments use the reserved cream texel and may brush the water.
+        if (uv && uv.getX(i)<.005 && uv.getY(i)<.005) continue;
+        const v = [position.getX(i),position.getY(i),position.getZ(i),32.74/.85];
+        let x=0, y=0, sum=0;
+        for (let j=0; j<4; j++) {
+          const code=aBones.array[i*4+j], w=code%1024, start=(row*29+(code>>10))*12;
+          sum+=w;
+          for (let k=0;k<4;k++) {
+            x+=palette[start+k]*v[k]*w;
+            y+=palette[start+4+k]*v[k]*w;
+          }
+        }
+        x/=sum; y/=sum;
+        const blend=MathUtils.smoothstep(v[0],10,19)*MathUtils.smoothstep(v[1],13,22);
+        if (part===HEAD) mouth.push([x,y,blend]);
+        else if (v[1]<.02*L) {
+          ok(blend===0 && Math.hypot(x-v[0],y-v[1])<.02*L,'Sliding cougar paw');
+          soles[part-1]=Math.min(soles[part-1],y);
+        }
+      }
+      ok(soles.every(y=>Math.abs(y)<NEAR*L),'Unplanted cougar paw');
+      for (const [height,pitch] of [[0,0],[-.06*L,0],[.15*L,0],[0,.1],[0,-.1]]) {
+        c.st.bankLift=bankLift(height,pitch);
+        const {lift}=cougarPose(c);
+        let low=Infinity;
+        for (const [x,y,blend] of mouth) low=Math.min(low,x*Math.sin(pitch)+(y+blend*lift)*Math.cos(pitch));
+        ok(Math.abs(low-height)<NEAR*L, `Cougar muzzle at ${low} for ${height} on pitch ${pitch}`);
+      }
+    }
+  }
+}
+
 const seen = new Set();
 for (const map of MAPS) {
   const list = createAnimals((await import(`../js/data/animals-${map}.js`)).default, map), defs = list.animals || list;
   for (const def of defs) {
     const id = `${map}:${def.key}`, { geo, motion: mo } = buildSpecies(def), d = mo.dip;
     if (trait(def, 'idleEat') !== 'graze' && !trait(def, 'drinkPose') || trait(def, 'neckDip') === false) { ok(!d, `${id} has a neck dip but isn't a grazer that lowers its neck, nor a hunter that bends to drink`); continue; }
+    if (mo.cougarSkin) { await checkDrinkClip(def, mo.len); seen.add(id); continue; }
     if (!d) { if (MUST.includes(id)) ok(false, `${id} has no neck dip`); continue; }
     seen.add(id);
     const L = mo.len, pts = headPoints(geo), eye = mo.eye || mo.eyeSpot;
@@ -116,19 +168,23 @@ for (const map of MAPS) {
     ok(moved < 1e-6, `${id} neck behind its base moves ${moved.toFixed(3)} beyond the forehand's turn (withers or mane lifting)`);
     ok(back === 0, `${id} ${back} skull points lie back along the neck (a mane or beard on the skull: pass neck: true, model-core Model.add)`);
     // one neck: the stretch and the forehand within their limits, the forelegs' hip dropping only a little
-    ok(d.stretch <= MAX_STRETCH + 1e-9 && d.pitch <= PITCH_MAX + 1e-9, `${id} stretch ${d.stretch.toFixed(2)}, forehand ${d.pitch.toFixed(2)} past their limits`);
+    // The sculpt has an authored shoulder drop with a backward elbow and an independently planted paw.
+    if (d.coyoteSkin) ok(d.stretch === 0 && d.pitch === .16, `${id} changed the fitted shoulder pose`);
+    else ok(d.stretch <= MAX_STRETCH + 1e-9 && d.pitch <= PITCH_MAX + 1e-9, `${id} stretch ${d.stretch.toFixed(2)}, forehand ${d.pitch.toFixed(2)} past their limits`);
     const fd = foreDrop(d, d.fore, r);
     // the forehooves stay put: each foreleg's lowest point, flexed by what its hip drops and carried with it
     for (const rr of [r * 0.5, r, DIP_MAX]) {
       let slide = 0;
       for (let i = 0; i < pos.count; i++) {
         const p = part.getX(i); if (p !== 1 && p !== 2 || pos.getY(i) > L * 0.02) continue;
-        const hip = [piv.getX(i), piv.getY(i)], f = foreDrop(d, hip, rr), o = dipFold(hip, pos.getX(i), pos.getY(i), -f[1]);
+        const hip = [piv.getX(i), piv.getY(i)], f = foreDrop(d, hip, rr), o = dipFold(hip, pos.getX(i), pos.getY(i), -f[1], undefined, d.coyoteSkin);
+        if (d.coyoteSkin) o[0] -= f[0]; // shoulder blend is zero at the paw
         slide = Math.max(slide, Math.hypot(o[0] + f[0] - pos.getX(i), o[1] + f[1] - pos.getY(i)));
       }
       ok(slide < 0.02 * L, `${id} forehooves move ${(slide / L).toFixed(3)} of the body at r ${rr.toFixed(2)}`);
     }
-    ok(-fd[1] < 0.12 * d.fore[1] && Math.abs(fd[0]) < 0.01 * L, `${id} forelegs' hip drops ${(-fd[1]).toFixed(2)} (of ${d.fore[1].toFixed(1)}), moves ${fd[0].toFixed(2)} back`);
+    if (d.coyoteSkin) ok(Math.abs(-fd[1] / d.fore[1] - .158) < .002 && Math.abs(fd[0] / L + .0153) < .001, `${id} shoulder drifted from fitted drop`);
+    else ok(-fd[1] < 0.12 * d.fore[1] && Math.abs(fd[0]) < 0.01 * L, `${id} forelegs' hip drops ${(-fd[1]).toFixed(2)} (of ${d.fore[1].toFixed(1)}), moves ${fd[0].toFixed(2)} back`);
     // the skull rigid, antlers and horns with it (males too: a stag's rack is on maleLook)
     for (const look of def.sprite.male ? [def, maleLook(def)] : [def]) {
       const lg = look === def ? geo : buildSpecies(look).geo, lp = lg.attributes.aPart, lz = lg.attributes.aPivot;
@@ -167,15 +223,15 @@ ok(kneelers > 0, 'no grazer kneels to graze (trait kneelsToGraze: the warthog)')
   for (const bit of ["import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js'",
     'if (!body && aPivot.z > 0.5) {', 'float a = (uDipB.y - uDipB.x) * g, c = cos(a), sn = sin(a); vec2 dq = p.xy - uDipA.zw;',
     'float a = -uDipC.w * r; p = rotZ(p, vec3(uDipD.xy, 0.0), a)', 'hipTo = rotZ(vec3(aPivot.xy, 0.0), vec3(uDipD.xy, 0.0), -uDipC.w * dr).xy - aPivot.xy',
-    'if (-hipTo.y > 0.0) dipFold(p, n, -hipTo.y);', 'a = sqrt(max(0.0, drop / H) / 0.607), b = asin(clamp(1.4286 * sin(a), -1.0, 1.0))', 'motion.dip.top, motion.dip.pitch]', '[...motion.dip.hip, SPLAY, DIP_STRIDE]', 'uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR()))',
+    'p.x -= hipTo.x;', 'if (-hipTo.y > 0.0) dipFold(p, n, -hipTo.y);', "a = ${motion.coyoteSkin ? '-' : ''}sqrt(max(0.0, drop / H) / 0.607), b = asin(clamp(1.4286 * sin(a), -1.0, 1.0))", 'motion.dip.top, motion.dip.pitch]', '[...motion.dip.hip, SPLAY, DIP_STRIDE]', 'uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR()))',
     'smoothstep(${HEAD_IN[0].toFixed(3)}, ${HEAD_IN[1].toFixed(3)}, dot(p.xy - uDipA.zw, uDipC.xy) / len)',
     'smoothstep(B.x - uDipB.w * 0.3, B.x + uDipB.w * 0.5, p.x) * smoothstep(B.y, B.y + (uDipC.z - B.y) * 0.6, p.y)', ': smoothstep(B.x - uDipB.w, B.x + uDipB.w * 0.2, p.x)',
-    'if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len))', 'float lb = ${NECK_BEND.toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb',
+    'if (s > 0.0) s += uDipB.z * len * g * max(h, min(1.0, s / len))', 'p.y += down * (-.82 * len * uDipB.x * g - sn * dq.x + (c - 1.0) * dq.y)', 'float lb = ${NECK_BEND.toFixed(3)} * len, k = uDipB.x * g / lb, sb = clamp(s, 0.0, lb), a = k * sb',
     'q = B + u * along - nn * down + t * (s - sb) + m * v', 'vec2 o = uDipA.zw; neckBend(o, g, 1.0)', 'float tuck = uDipB.y * g * h', 'p.xy = mix(p.xy, q, w)',
     'if (aAnim.w > 1.5 && g > 0.0 && uDipB.w > 0.0) {\n            dipBend(p, n, g, false);\n          } else {'])
     ok(glsl.includes(bit), `shader dip no longer matches dipPoint (neck-dip.js): missing \`${bit}\``);
   const js = (await import('node:fs')).readFileSync(new URL('../js/render3d/animals/neck-dip.js', import.meta.url), 'utf8');
-  for (const bit of ['ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y)', ': ss(bx - d.band, bx + d.band * 0.2, x)',
+  for (const bit of ['out[1] = y + down * (-.82 * L * d.turn * r - s * dx + (c - 1) * dy)', 'const lb = BEND * d.len', 'ss(bx - d.band * 0.3, bx + d.band * 0.5, x) * ss(by, by + (d.top - by) * 0.6, y)', ': ss(bx - d.band, bx + d.band * 0.2, x)',
     'a = (d.tuck - d.turn) * r', 'const a = -d.pitch * r;',
     'if (s > 0) s += d.stretch * d.len * r * Math.max(h, Math.min(1, s / d.len))', 'out[0] = bx + ux * along - nx * down + tx * rest + mx * v'])
     ok(js.includes(bit), `dipPoint changed (\`${bit}\`): change the shader (dipBend) with it`);

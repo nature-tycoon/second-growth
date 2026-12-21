@@ -6,6 +6,8 @@ Follow wildlife workflow guide 4. Run master.py in a verified fresh Blender Lab 
 
 Run the workflow studio command with SCULPT_PYTHON set. check.mjs tests the renderer's level-water bend and writes bend.json for the live inspection shape key. The coyote bends with planted feet. Using a feline foreleg crouch here gives a misleading muzzle clearance. The original package.py is for the static v03 inspection only. Capture each revised pilot with a unique tag.
 
+The production version uses the v04 mesh with a revised shoulder blend, elbow fold and crest. The lab patches predate these changes. For current motion, run the muzzle reach and bobcat drinking browser checks against the game. The studio check below targets the historical lab only.
+
 ## Motion review
 
 The v04 lab uses gait.js as js/render3d/animals/coyote-gait.js. Keep the renderer and actor phase changes from the lab patch together. The brush membership bitset is baked from the connected component below the dock before UV seams are split. The cut must separate the hocks at every detail level.

@@ -39,7 +39,7 @@ export { escapeSkip } from './actors-reef.js';
 // per antler type, as a share of the two heads' full reach. Measured (2026-12-05, s4.md): at the
 // 0.8 default fallow, red and roe stood face into face; at these their racks interlock (fallow palms
 // about half their points within reach of the other's) with the faces a clear gap apart.
-export const SPAR_FIT = { elk: 1.29, sambar: 0.86, palmate: 0.9, red: 0.85, roe: 0.95 };
+export const SPAR_FIT = { mule: 1.1, elk: 1.29, sambar: 0.86, palmate: 0.9, red: 0.85, roe: 0.95 };
 
 // Where an animal is drawn up and down, by mode: the first that applies (actors-*.js).
 function drawnHeight(A, c) {
@@ -435,7 +435,7 @@ export class Actors {
     const fit = (d - span) / 2;
     // The sculpted bull nods from the neck base, extending the beams beyond
     // headReach's pivot estimate. Leave room for the extra lean at impact.
-    const lunge = def.sprite.elkSculpt ? 0.012 : 0.04;
+    const lunge = (def.sprite.elkSculpt || def.sprite.blacktail) ? 0.012 : 0.04;
     const back = (apart * 0.16 - crash * lunge) * span - fit;
     // each steps back along its own facing (away from the rival) while the pair shoves together
     const bx = -(o.x - a.x) / d * back, bz = -(o.y - a.y) / d * back;

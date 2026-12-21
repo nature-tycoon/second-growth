@@ -44,7 +44,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'deer', antlerYear: [112, 49, 8], kg: 55, herd: true, familyHerd: true, familySize: 4, herdR: 1.4, name: 'Black-tailed deer', sci: 'Odocoileus hemionus columbianus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 45, max: 14, minK: 1.5, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.35, breed: [2, 3], litter: [1, 2], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 4, 0.3) * (0.6 + 0.4 * Math.min(1, W.browse[i])),
-      sprite: { kind: 'deer', slender: true, len: 34, h: 16, leg: 16, color: '#8a6a48', belly: '#c9b595', dark: '#3a2c20', tailTop: '#1f1914',
+      sprite: { kind: 'deer', slender: true, blacktail: true, len: 34, h: 16, leg: 16, color: '#8a6a48', belly: '#c9b595', dark: '#3a2c20', tailTop: '#1f1914',
         male: { len: 37, h: 18, leg: 17, antlers: 'mule' }, maleName: 'adult buck' },
       desc: 'Coastal mule deer. Browses shrubs along forest edges and hides fawns in tall grass.',
       hint: 'A patchwork of shrubs, young forest and meadow. Fences stop deer from wandering in.' });
@@ -73,7 +73,7 @@ export default function buildPnwAnimals(def) {
       speed: 0.9, hr: 20, max: 8, groupSize: [2, 2], sources: ['S'], mig: 0.2, intro: 3000,
       breed: [1], litter: [1, 3], life: 12, mature: 2,
       suit: (W, i) => wt[W.habitat[i]] * near(W.distWoody[i], 3, 0.1),
-      sprite: { kind: 'beaver', len: 26, color: '#5b3f2a', belly: '#6d4d34' },
+      sprite: { kind: 'beaver', riverSculpt: true, len: 26, color: '#5b3f2a', belly: '#6d4d34' },
       desc: 'Nature\'s engineer. Beavers dam creeks, flood new wetlands, and coppice willow and alder.',
       hint: 'A creek or pond lined with willow, alder or cottonwood.' });
   }
@@ -103,7 +103,7 @@ export default function buildPnwAnimals(def) {
       prey: ['vole', 'rabbit'], preyPer: 6,
       ranges: true, // (its range runs over the neighbours' farms too: one passes through now and then while none live here)
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86, wedgeFace: true },
+      sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86, prairieSculpt: true, beat: 1.32, wedgeFace: true },
       desc: 'An adaptable hunter of voles and rabbits. Keeps rodent numbers in check.',
       hint: 'Open ground with plenty of voles and rabbits.' });
   }
@@ -124,7 +124,7 @@ export default function buildPnwAnimals(def) {
       speed: 1.2, hr: 400, max: 2, sources: ['N'], mig: 0.25, breed: [3], litter: [1, 2], life: 20, mature: 3,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.berryTiles / 150) * (g.forestTiles > 150 ? 1 : g.forestTiles / 150) + g.salmonBonus,
-      sprite: { kind: 'bear', len: 40, h: 22, leg: 12, color: '#1f1a17', belly: '#2d2622', muzzle: '#8a6a4a' },
+      sprite: { kind: 'bear', bearSculpt: true, len: 40, h: 22, leg: 12, color: '#1f1a17', belly: '#2d2622', muzzle: '#8a6a4a' },
       desc: 'Mostly eats berries, roots and insects, plus salmon in the fall. Needs a big, wild home.',
       hint: 'Forest with lots of berry shrubs. Salmon help a lot.' });
   }
@@ -134,7 +134,7 @@ export default function buildPnwAnimals(def) {
       speed: 1.8, hr: 450, max: 1, sources: ['N'], mig: 0.3, breed: [], life: 12, mature: 2,
       prey: ['deer', 'elk'], preyPer: 6,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'feline', len: 42, h: 16, leg: 16, color: '#b08a5e', belly: '#e0cfb0', dark: '#4d3a28', longtail: true },
+      sprite: { kind: 'feline', cougarSculpt: true, len: 42, h: 16, leg: 16, color: '#b08a5e', belly: '#e0cfb0', dark: '#4d3a28', longtail: true },
       desc: 'The apex predator of Cascadia. Its presence keeps deer moving so streamside plants can recover.',
       hint: 'Forest and a healthy deer or elk herd.' });
   }
