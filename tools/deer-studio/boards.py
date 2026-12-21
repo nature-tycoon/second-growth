@@ -35,3 +35,23 @@ for i in range(79):
         sheet.paste(get('loop'+str(i)+'-'+str(j)).resize((400,300)),(400*j,34))
     frames.append(sheet)
 frames[0].save(out/'Drinking-and-grazing.webp',save_all=True,append_images=frames[1:],duration=67,loop=0,quality=84)
+
+for sex,label in enumerate(['Doe','Buck']):
+    def shots(tag,names):
+        return [get(tag+n+str(sex)) for n in names]
+    rows=[]
+    for tag,material in [('clay','Clay'),('coat','Coat')]:
+        for angle in ['side','quarter']:
+            rows.append((label+'   /   '+material+'   /   Halfway, drinking, grazing',
+                         shots(tag+angle,['Half','Drink','Crop'])))
+    board(label+'Reach.jpg',rows)
+if (packet/'PoseReference.png').exists() and (out/'priorcoatdip20.jpg').exists():
+    ref=Image.open(packet/'PoseReference.png')
+    rows=[('ChatGPT reference   /   Lowering, drinking, grazing',
+           [ref.crop((80,i,930,i+490)) for i in (0,490,985)])]
+    for sex,label in enumerate(['Doe','Buck']):
+        rows.append((label+'   /   Approved game, previous study, revised drink',
+                     shots('', ['originalDip','priorcoatdip2','coatsideDrink'])))
+        rows.append((label+'   /   Revised lowering, drinking, grazing',
+                     shots('coat',['sideHalf','sideDrink','sideCrop'])))
+    board('ReachComparison.jpg',rows,320)

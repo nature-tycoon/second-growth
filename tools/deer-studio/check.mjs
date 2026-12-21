@@ -16,12 +16,36 @@ async function check(){
   const {neckProbe}=await import('/tools/wildlife-neck.mjs');
   const {createAnimals,maleLook}=await import('/js/data/animals.js');
   const doe=createAnimals((await import('/js/data/animals-pnw.js')).default,'pnw').animals.find(d=>d.key==='deer');
+  const {headPose,reachPose}=await import('/js/render3d/actors-ground.js');
   const report={};
   for(const def of [doe,maleLook(doe)])for(const level of ['Usual','Far','Elk']){
     const stage=elkStage(def.sprite);
     if(level!=='Usual')await loadElkLevel(stage,level);
     const {geo:base,motion}=buildSpecies(def);
     const geo=level==='Elk'?buildSpecies(def,{close:true}).geo:level==='Far'?distantElk(base,motion.elk):base;
+    const st={graze:0,yaw:0,dipMode:'reach'};
+    const a={id:2,headUp:true,move:'ground'};
+    const c={a,st,mo:motion,def,ax:4,az:4,k:.1,sc:1,y:0,posePitch:0,
+      w:{w:10,h:10,heightAt:()=>0,inb:()=>false}};
+    for(const action of ['drink','grass','idle']){
+      a.drinkT=action==='drink'?1:0;
+      a.state=action==='grass'?'forage':'idle';
+      a.forage=action==='grass'?{food:'grass'}:null;
+      for(let step=0;step<210;step++){
+        c.time=step/60;
+        const previous=st.graze;
+        headPose({bout:()=>null},c);
+        reachPose({},c);
+        if(Math.abs(previous-st.graze)>.06)throw Error('Abrupt head switch');
+      }
+      if(!(action==='drink'?c.headSlot>3.8&&c.headSlot<4.3:
+           action==='grass'?c.headSlot>5.7:st.graze<.01))throw Error(action+' slot '+c.headSlot);
+      if(action==='grass'){
+        const lying={...c,poseFly:-1};
+        reachPose({},lying);
+        if(lying.headSlot>=5)throw Error('Crop sent to generic resting pose');
+      }
+    }
     // SHADER
     const {position,aPart}=geo.attributes;
     for(const [name,attr] of Object.entries(geo.attributes)){
@@ -49,9 +73,9 @@ async function check(){
     }
     const min=ids=>Math.min(...ids.map(i=>xyz[3*i+1]/unit));
     const result={};
-    for(const clip of ['walk','run','drink','interrupt','slope','browse'])for(let i=0;i<=40;i++){
+    for(const clip of ['walk','run','drink','graze','interrupt','slope','browse'])for(let i=0;i<=40;i++){
       const t=i/40;
-      const aim={drink:3+t,interrupt:3+.77*Math.sin(t*Math.PI),slope:3+1.08*t,browse:-.45*t};
+      const aim={drink:3+t,graze:t?5+t:3,interrupt:3+.77*Math.sin(t*Math.PI),slope:3+1.08*t,browse:-.45*t};
       gl.vertexAttrib4f(slot,6.283185*t,clip==='walk'?1:clip==='run'?1.35:0,0,aim[clip]??0);
       gl.beginTransformFeedback(gl.POINTS);
       gl.drawArrays(gl.POINTS,0,position.count);
@@ -59,8 +83,14 @@ async function check(){
       gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,xyz);
       if(gl.getError()||!xyz.every(Number.isFinite))throw Error('Invalid feedback');
       probe.sample(clip,i);
-      if(i===40&&clip==='drink')Object.assign(result,{lip:min(lips),hoof:min(feet)});
+      if(i===40&&['drink','graze'].includes(clip)){
+        const x=Math.max(...lips.map(i=>xyz[3*i]/unit));
+        if(Math.abs(min(lips))>.005||Math.abs(min(feet))>.005)throw Error(stage+level+' '+clip+' contact');
+        if(clip==='drink')Object.assign(result,{lip:min(lips),hoof:min(feet),x});
+        else if(Math.abs(result.x-x-.0616)>.002)throw Error('Crop reach '+(result.x-x));
+      }
     }
+    if(probe.worst.ratio>5)throw Error('Neck distortion '+JSON.stringify(probe.worst));
     report[stage+level]={...result,...probe.worst,phase:probe.worst.frame/40};
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }

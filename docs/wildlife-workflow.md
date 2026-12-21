@@ -48,6 +48,10 @@ Use ChatGPT image generation for every new design. Cache the four matching views
 3. Inspect the actual pixels around the eyes, mouth or bill and ears before modeling. If the native crop cannot resolve them, request one matched close portrait with the locked views attached. Keep the same animal and expression. Do not spend another generation when the crop suffices.
 4. Align by ground, scale and corresponding landmarks. Compare eye line, shoulders, hips, joints and markings. If inconsistent, correct only the conflicting view once. Let profile own length and height, front own width and symmetry, obliques own volume and occlusion. Resolve impossible anatomy from photos. Escalate a material ambiguity together with the choice it affects. Never average different poses.
 
+### When a pose looks wrong
+
+For a difficult action or a pose Cole flags, attach the accepted standing profile to a ChatGPT image request. Keep the same individual, camera, scale and ground line. Ask for a clear profile at the troublesome intermediate frame and at contact, separating actions such as drinking and cropping grass. Add a matching three-quarter view if the joint is hidden. Save the prompt, sheet and field photo sources with the packet. Check weight, joint direction and contacts against real animals. Where the generated pose disagrees, follow the photos and preserve the model’s proportions. Skip extra generations for routine motion.
+
 ## 3. Record what already works
 
 Before touching live builders or animation, capture the original and identify the last approved version. Use [animal-pilot](animal-pilot.md) for walking quadrupeds and animal-shots for all families. Reuse identical captures when original equals approved. Run motion-sweep before movement, facing or turning changes.
@@ -128,6 +132,8 @@ At game distance, look for highlights under the lids, natural gaze and markings 
 4. Correct the largest mismatch first, then check its neighbours and the opposite angle. Keep the same cameras. Only widen capture when a specific defect needs diagnosis. Do the full visual check on the reduced export. A flattering front view alone cannot pass.
 
 ### Validate drinking in clay before detail or coat
+
+For a difficult pose, use the pose references from guide 2 before tuning or locking. Compare matched profile and oblique clay views at rest, midway, contact and the first visibly wrong frame. Align by feet and body size. Trace the outline from shoulder through nape and throat to jaw, and check stance and reach for each action separately. Record discrepancies and the correction in handoff.json. Repeat on the coated game model through lowering, hold, interruption and recovery. Include the reference alongside the before and revised poses in review. Contact and edge tests alone cannot approve the silhouette.
 
 For a planted quadruped, fit [the shared Blender solver](../tools/wildlife_drink.py) to fresh landmarks on the continuous blockout. Use the [Spring fit](../tools/bobcat-spring/pose.py) and [replay](../tools/bobcat-spring/replay.py) for the API only. Never copy measurements, weights or shape keys. For other stances or actions document the different contacts and use an equivalent check.
 

@@ -10,15 +10,22 @@ const save=(name,url)=>writeFileSync(out+name+'.jpg',Buffer.from(url.split(',')[
 for(const before of [true,false]){
   const root=before?resolve('../../../../../..'):process.cwd();
   if(!before)writeFileSync(page,source.replace('for(const c of Object.values(controls))',`
-    const {headPose}=await import('../js/render3d/actors-ground.js');
+    const {headPose,reachPose}=await import('../js/render3d/actors-ground.js');
     const states=entries.map(e=>({graze:0,yaw:0,dipMode:'reach'}));
     window.record=(frame)=>{
       const active=frame>=4&&frame<57;
       for(let j=0;j<2;j++){
         const a={id:2,headUp:true,move:'ground',state:active&&j?'forage':'idle',drinkT:active&&!j?1:0,forage:j?{food:'grass'}:null};
         const e=entries[j];
-        for(let step=0;step<4;step++)
-          headPose({bout:()=>null},{def:e.def,mo:e.motion,st:states[j],a,y:0,k:.1,time:(4*frame+step)/60,sc:e.scale});
+        for(let step=0;step<4;step++){
+          const c={def:e.def,mo:e.motion,st:states[j],a,y:0,k:.1,time:(4*frame+step)/60,sc:e.scale,
+            w:{w:10,h:10,heightAt:()=>0,inb:()=>false},ax:4,az:4,posePitch:0};
+          headPose({bout:()=>null},c);
+          reachPose({},c);
+          states[j].slot=c.headSlot;
+        }
+        if(frame===43 && !(j?states[j].slot>5.7:states[j].slot>3.8&&states[j].slot<4.3))
+          throw Error('Wrong action '+j+' '+states[j].slot);
       }
       draw();
     };
@@ -28,7 +35,8 @@ for(const before of [true,false]){
       old.customProgramCacheKey=()=> 'clay';old.needsUpdate=true;
     }};
     for(const c of Object.values(controls))`).replace('  e.mesh.setMatrixAt',`
-      if(window.movie)e.anim.setW(0,3+dipRamp(states[entries.indexOf(e)].graze));
+      if(window.movie)e.anim.setW(0,states[entries.indexOf(e)].slot);
+      if(window.crop)e.anim.setW(0,5+window.crop);
       e.anim.needsUpdate=true;
       e.mesh.setMatrixAt`));
   const browser=await openBrowser({label:'deer-studio',root,software:false,pixelRatio:1});
@@ -51,7 +59,15 @@ for(const before of [true,false]){
         await capture(type+angle,angle);
         if(angle!=='rear')await capture(type+'face'+angle,angle,'head');
       }
-      if(before)continue;
+      if(before){
+        await capture('originalDip','side','fit','drink');
+        continue;
+      }
+      for(const angle of ['side','quarter']){
+        await capture(type+angle+'Half',angle,'fit','drink',"set('reach',.5);document.getElementById('reach').dispatchEvent(new Event('input'))");
+        await capture(type+angle+'Drink',angle,'fit','drink',"set('reach',1);document.getElementById('reach').dispatchEvent(new Event('input'))");
+        await capture(type+angle+'Crop',angle,'fit','drink',"window.crop=1;document.getElementById('reach').dispatchEvent(new Event('input'));window.crop=0");
+      }
       for(const [i,depth] of [0,.5,1].entries())await capture(type+'dip'+i,'side','fit','drink',
         "set('reach',"+depth+");document.getElementById('reach').dispatchEvent(new Event('input'));");
       if(type==='coat'){

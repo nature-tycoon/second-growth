@@ -41,14 +41,16 @@ s=s.replace('uniform vec2 elkPoll;',"""uniform vec2 elkPoll;
     return texelFetch(btFold,ivec2((gl_VertexID%128)*6+key-1,gl_VertexID/128),0).xyz;
   }""")
 s=s.replace('if (neck+skull>0.) {',"""if(btParams.x>0. && dipR()>0.){
+      bool crop=g>1.5; if(crop)g-=2.;
       float u=btParams.x, t=min(1.,g), f=t*6.;
       int j=min(5,int(f));
       if(float(gl_VertexID)<btParams.y){
         p+=mix(foldOffset(j),foldOffset(j+1),f-float(j));
       }else{
         p=rotZ(p,vec3(415.,696.,0.)*u,-.8901179*t);
-        p.xy+=u*vec2(32.*t+112.*sin(3.14159265*t),btParams.z*t);
+        p.xy+=u*vec2(90.*t+112.*sin(3.14159265*t),btParams.z*t);
       }
+      if(crop)p.x-=u*44.*t*t*smoothstep(112.,447.,(rest.x+.57*rest.y)/u-268.);
       p.y-=u*240.*max(0.,g-1.)*smoothstep(245.,510.,(rest.x+.57*rest.y)/u-268.);
       n=rotZ(n,vec3(0.),-t*(.175+.715*skull+1.53*neck));
       return;
@@ -58,7 +60,7 @@ s=s.replace('if (neck+skull>0.) {',"""if(btParams.x>0. && dipR()>0.){
 path='js/render3d/animals/neck-dip.js'
 s=(root/path).read_text().replace('  if (d.foldUnit) {',"""  if (d.blacktail) {
     const u=d.blacktail, t=Math.min(1,r), a=-.8901179*t, dx=x-415*u, dy=y-696*u;
-    out[0]=(415+32*t+112*Math.sin(Math.PI*t))*u+dx*Math.cos(a)-dy*Math.sin(a);
+    out[0]=(415+90*t+112*Math.sin(Math.PI*t))*u+dx*Math.cos(a)-dy*Math.sin(a);
     out[1]=(696+d.drop*t-240*Math.max(0,r-1))*u+dy*Math.cos(a)+dx*Math.sin(a);
     return out;
   }
@@ -67,4 +69,24 @@ s=(root/path).read_text().replace('  if (d.foldUnit) {',"""  if (d.blacktail) {
     d.drop=geo.userData.elkStage==='btcow'?-551.31:-545.34;
     done=true;
   } else if (geo.userData.bobcatLevel)""")
+
+# Grass lies closer to the feet. Translate the rigid muzzle and its pitched
+# height samples together, including on banks. Share the six baked poses.
+s=s.replace('  d.face0 = face0;',"""  if (d.blacktail) {
+    const inset=k=>44*d.blacktail*Math.min(1,DIP_MAX*k/TABLE)**2;
+    d.crop={...d, table:d.table.map(([x,y],k)=>[x-inset(k),y]),
+      lows:d.lows.map((row,k)=>row.map((h,q)=>h-inset(k)*sp[q]))};
+  }
+  d.face0 = face0;""")
+(lab/path).write_text(s)
+path='js/render3d/actors-ground.js'
+s=(root/path).read_text().replace('    st.dipMode ??= want;',"""    if (mo.dip.crop) {
+      // Retain the current reach through recovery. Change only near neutral.
+      const crop = !(a.drinkT > 0);
+      if (Math.abs(st.graze) < .05 || st.crop == null) st.crop = crop;
+      else if (aim > 0 && st.crop !== crop) aim = 0;
+    }
+    st.dipMode ??= want;""").replace('const d = mo.dip, x = d.table', '''const d = st.crop && mo.dip.crop && !(c.poseFly ?? st.fly) ? mo.dip.crop : mo.dip, x = d.table''').replace(
+    'c.headSlot = DIP_SLOT + st.dipR;', '''// A second positive range above DIP_MAX selects the short crop in elk.js.
+  c.headSlot = DIP_SLOT + st.dipR + (d === mo.dip.crop && st.dipR > 0 ? 2 : 0);''')
 (lab/path).write_text(s)

@@ -3,7 +3,7 @@ from pathlib import Path
 import bpy
 lab=runpy.run_path(str(Path(__file__).with_name('lab.py')))
 obj=bpy.context.active_object
-lab['audit'](obj,obj.name+'Clay')
+lab['audit'](obj,obj.name+('03' if Path(bpy.data.filepath).stem==obj.name+'03' else 'Clay'))
 import numpy as np
 def read(key):
     a=np.empty(len(key.data)*3,'f')

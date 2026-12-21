@@ -31,7 +31,7 @@ def fit(obj):
     lip=(x>510)&(z<686)
     pitch=np.radians(-51)
     dz=-np.min(696+(x[lip]-415)*np.sin(pitch)+(z[lip]-696)*np.cos(pitch))
-    arcs['head']=(415,696,32,dz,-51)
+    arcs['head']=(415,696,90,dz,-51)
     # Keep the entire cranium rigid, including the backs of the ears.
     weights['head']=np.maximum(weights['head'],ramp(603,681,z)*ramp(292,347,x))
     pose=crouch(v,e.reshape(-1,2),arcs,weights,ramp(40,240,z)*ramp(0,150,x)*38,iterations=10)
@@ -41,9 +41,20 @@ def fit(obj):
         masks[k+'f']=(z<22)&(x>0)&(y*sign>0)
         masks[k+'h']=(z<22)&(x<0)&(y*sign>0)
         masks['left' if sign==1 else 'right']=(abs(x-172)<23)&(abs(z-354)<16)&(sign*y>52)
+    # Along and across the neutral neck. Carry each cross section from the
+    # withers to the poll, keeping its depth as it swings below the chest.
+    along=.55*(x-285)+.835*(z-500)
+    across=.835*(x-285)-.55*(z-500)
+    blend=ramp(-55,85,along)*ramp(141,279,x)*(1-ramp(148,230,along))*(1-ramp(394,453,x))
     def swing(t):
         p=pose(t)
-        p[:,0]+=np.sin(t*np.pi)*112*ramp(215,490,s)
+        swing=np.sin(t*np.pi)*112
+        p[:,0]+=swing*ramp(215,490,s)
+        base=np.array([285-20*t,500-84*t])
+        axis=np.array([415+90*t+swing,696+dz*t])-base
+        normal=np.array([axis[1],-axis[0]])/np.linalg.norm(axis)
+        line=base+along[:,None]*axis/235+across[:,None]*normal
+        p[:,[0,2]]+=(line-p[:,[0,2]])*blend[:,None]*ramp(0,.65,t)
         return p
     return swing,masks
 
