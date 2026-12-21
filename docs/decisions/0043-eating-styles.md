@@ -17,6 +17,8 @@
 
 - A grazer on its knees (trait `kneelsToGraze`, 0066) is pitched so far nose down that its muzzle is under the grass with the head as it is: `reachFor(d, target, pitch, true)` lifts the head instead (r below 0, the old nod up, from `d.nods`, measured in `neckDip` as the shader's nod about the head's pivot). Only kneeling asks for it, so a high bank still never lifts a standing grazer's head (`muzzle-reach-check` checks both).
 
+- For the PNW coyote, keep the height-dependent shoulder slide and crest weights together in `dipPoint` and `dipBend`. Check the side and three-quarter views halfway down and at full reach. A constant slide introduced a kink behind the ears even with the muzzle on target.
+
 ## History
 
 Status: accepted, 2026-11-08 (wave 2, session 5)

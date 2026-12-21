@@ -706,15 +706,15 @@ export function faunaMaterial(motion, geo) {
         // Same shoulder slide and downward reach as dipPoint.
         vec2 uv = (p.xy - B) / len, dq = p.xy - uDipA.zw;
         bool skull = !body && aPivot.z > 0.5;
-        float w = skull ? 1.0 : smoothstep(-.10, .60, uv.x + .42 * uv.y);
+        float w = skull ? 1.0 : smoothstep(-.38, .36, uv.x) * smoothstep(.00, .32, uv.y + .2 * uv.x);
         float a = (uDipB.x - uDipB.y) * g, c = cos(a), sn = sin(a);
-        float slide = .06;
+        float slide = skull ? .06 : .06 + .39 * (uv.y - .04) * (1.0 - smoothstep(0.12, 0.44, uv.x));
         // Carry the crest into the occiput, fading to zero at the ear roots.
-        float crest = skull ? 0.0 : smoothstep(.1, .5, uv.y) * smoothstep(-.32, .07, uv.x) * (1.0-smoothstep(.07, .36, uv.x));
-        p.x += .21 * len * g * crest;
+        float crest = skull ? 0.0 : smoothstep(.19, .50, uv.y) * smoothstep(-.30, .22, uv.x) * (1.0-smoothstep(.22, .42, uv.x));
+        p.x += .18 * len * g * crest;
         p.x += w * (slide * len * g + (c - 1.0) * dq.x + sn * dq.y);
-        float down = skull ? 1.0 : smoothstep(-.02, .68, uv.x + .24 * uv.y + .13 * smoothstep(.29, .60, uv.y));
-        p.y += .10 * len * g * crest;
+        float down = skull ? 1.0 : smoothstep(-.12, .51, uv.x - .44 * (1.0 - smoothstep(-.06, .51, uv.y)) + .15 * smoothstep(.44, 0.64, uv.y));
+        p.y += .09 * len * g * crest;
         p.y += down * (-.82 * len * uDipB.x * g - sn * dq.x + (c - 1.0) * dq.y);
         n = rotZ(n, vec3(0.0), -a * down);` : `
         if (!body && aPivot.z > 0.5) {

@@ -67,16 +67,16 @@ export function dipPoint(d, x, y, r, out = [0, 0], body = false, skull = false) 
   // forward as it descends, carrying the skull rigidly beyond the ruff.
   if (d.coyoteSkin) {
     const L = d.len, u = (x - d.base[0]) / L, v = (y - d.base[1]) / L;
-    const w = skull ? 1 : ss(-.10, .60, u + .42 * v);
-    const slide = .06;
-    const down = skull ? 1 : ss(-.02, .68, u + .24 * v + .13 * ss(.29, .60, v));
+    const w = skull ? 1 : ss(-.38, .36, u) * ss(0, .32, v + .2 * u);
+    const slide = skull ? .06 : .06 + .39 * (v - .04) * (1 - ss(0.12, 0.44, u));
+    const down = skull ? 1 : ss(-.12, .51, u - .44 * (1 - ss(-.06, .51, v)) + .15 * ss(.44, 0.64, v));
     const a = (d.turn - d.tuck) * r, c = Math.cos(a), s = Math.sin(a);
     const dx = x - d.poll[0], dy = y - d.poll[1];
     out[0] = x + w * (slide * L * r + (c - 1) * dx + s * dy);
     out[1] = y + down * (-.82 * L * d.turn * r - s * dx + (c - 1) * dy);
-    const crest = skull ? 0 : ss(.1, .5, v) * ss(-.32, .07, u) * (1 - ss(.07, .36, u));
-    out[0] += .21 * L * r * crest;
-    out[1] += .10 * L * r * crest;
+    const crest = skull ? 0 : ss(.19, .50, v) * ss(-.30, .22, u) * (1 - ss(.22, .42, u));
+    out[0] += .18 * L * r * crest;
+    out[1] += .09 * L * r * crest;
     return forehand(d, r, out);
   }
   if (d.foldUnit) {
