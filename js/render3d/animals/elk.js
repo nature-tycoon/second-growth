@@ -59,7 +59,7 @@ function palette(sex, unit) {
   const data = Float32Array.from(new Int16Array(bytes(rig.frames).buffer), (v, i) => v / 10000 * (i % 4 < 2 ? 1 : unit));
   const texture = new THREE.DataTexture(data, 16, data.length / 64, THREE.RGBAFormat, THREE.FloatType);
   texture.needsUpdate = true;
-  const value = { texture, bind: rig.bind.map(([x,y]) => [x*unit,y*unit]), unit };
+  const value = { texture, runStride: rig.runStride ?? 2.60, bind: rig.bind.map(([x,y]) => [x*unit,y*unit]), unit };
   palettes.set(sex, value);
   return value;
 }

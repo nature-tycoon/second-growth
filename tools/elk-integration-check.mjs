@@ -8,6 +8,7 @@ const { ANTLER_LOOKS } = await import('../js/data/antler-year.js');
 const { buildSpecies } = await import('../js/render3d/animals/animal-model.js');
 const { distantElk, elkUniforms } = await import('../js/render3d/animals/elk.js');
 const { default: build } = await import('../js/data/animals-pnw.js');
+const { gait } = await import('../js/render3d/actors-ground.js');
 const animals = createAnimals(build).animals;
 function check(cow, prefix) {
   const deer = !!cow.sprite.blacktail;
@@ -18,7 +19,22 @@ function check(cow, prefix) {
     const { geo, motion } = buildSpecies(def);
     const sex = stage === 'cow' ? 'female' : 'male';
     const rig = motion.elk;
-    if (!rigs.has(sex)) rigs.set(sex, rig);
+    if (!rigs.has(sex)) {
+      rigs.set(sex, rig);
+      const advance = run => {
+        const st = { gait: 1, legPhase: 0, fly: 0 };
+        gait({ game: { speed: 1 }, a: { phase: 0, run }, def, st, mo: motion,
+          k: 1, sc: 1, dx: rig.unit * .096 * run, dz: 0, moving: true });
+        return st.legPhase / (2 * Math.PI);
+      };
+      assert.ok(Math.abs(advance(1) - .1) < 1e-6);
+      if (deer) {
+        assert.ok(advance(1.5) > advance(1), 'running must cycle faster than walking');
+        // First rear ankle during support, ten frames into the 80-frame bound.
+        const x = frame => rig.texture.image.data[(81 + frame) * 64 + 5 * 4 + 2];
+        assert.ok(Math.abs((x(0) - x(10)) * 8 * advance(2) - rig.unit * .192) < .01);
+      } else assert.equal(rig.runStride, 2.60);
+    }
     assert.equal(rigs.get(sex), rig);
     assert.equal(rig.texture.image.height, 81 * (deer || sex === 'female' ? 2 : 3));
     if (deer) {

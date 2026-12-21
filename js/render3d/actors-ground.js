@@ -48,7 +48,7 @@ export function gait(c) {
   else if (elk) {
     // Match the shader's blended stride, including short steps in a crowd.
     const run = Math.max(0, Math.min(1, (st.gait - 1) / .35));
-    const distance = c.sc * elk.unit * (.96 + (2.60 - .96) * run) * Math.max(.3, Math.min(1, st.gait));
+    const distance = c.sc * elk.unit * (.96 + (elk.runStride - .96) * run) * Math.max(.3, Math.min(1, st.gait));
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + (returning ? 0 : travel * 2 * Math.PI / distance);
   } else if (walker) {
     const tick = Math.max(0, Math.min(3, clock)) * Math.PI;

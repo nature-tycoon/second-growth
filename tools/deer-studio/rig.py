@@ -3,6 +3,9 @@ from bake import dest,unit,encode,np,json
 bind=np.array([(0,451),(220,486),(444,697)]+[(-196,474),(-304,242),(-272,51)]*2+
               [(203,455),(193,233),(205,51)]*2+[(423,750)])*unit
 
+# Keep the cycle faster than walking even at a 1.5x run. Export the same distance for the renderer.
+RUN_STRIDE=1.32
+
 def frame(phase,run):
     row=np.tile([1.,0.,0.,0.],(16,1))
     def joint(i,angle,delta):
@@ -14,7 +17,7 @@ def frame(phase,run):
     for i,offset in enumerate([.0,.14,.49,.61] if run else [.0,.5,.24,.74]):
         t=(phase+offset)%1
         stance=.265 if run else .62
-        stride=2.60 if run else .96
+        stride=RUN_STRIDE if run else .96
         swing=max(0,(t-stance)/(1-stance))
         reach=(.5*stance-t+swing*swing*(3-2*swing))*stride
         lift=(.191 if run else .091)*np.sin(np.pi*swing)**2
@@ -35,7 +38,7 @@ def frame(phase,run):
         joint(j+2,-.4*np.sin(np.pi*swing)**2,[reach,lift])
     return row
 frames=np.array([frame(i/80,r) for r in [False,True] for i in range(81)])
-rig=dict(bind=bind.tolist(),frames=encode(np.rint(frames*10000).astype('<i2')))
+rig=dict(runStride=RUN_STRIDE,bind=bind.tolist(),frames=encode(np.rint(frames*10000).astype('<i2')))
 stages=['cow','hard','bare','v1','v2','v3']
 (dest/'blacktail.js').write_text(''.join(f"import {s} from './bt{s}-Usual.js';\n" for s in stages)+
     'const rig='+json.dumps(rig)+';\nexport default {'+','.join(f'bt{s}:{{Usual:{s},rig}}' for s in stages)+'};\n')
