@@ -92,6 +92,8 @@ After references and caps, use Blender Lab MCP for shape, facial detail and join
 
 Use one live session at a time. The extension accepts Python from local clients on localhost:9876. Keep autostart off. Check bpy.data.filepath and the scene before edits, stop on a different project or busy port, and close only your own window after saving. Batch related edits with execute_blender_code. Return small measurements and one targeted view per question. Save versioned .blend files in the ignored packet and record revision, axes, units, pose and replay command in handoff.json. Keep the source editable.
 
+Before replay, check whether the live scene holds any unsaved fixes. If so, save a new numbered master, export its matching PLY and verify the backup before rebuilding. Replay into a separate output and compare the edited landmark before replacing any candidate. Reuse a verified snapshot for unchanged inputs. For a live capture, fix the camera, update the view layer and confirm the frame and changed landmark are visible. Avoid global orphan purges in editable scenes.
+
 For a neutral, visible mesh named Master, replay the saved revision offline:
 
 ```sh
@@ -151,6 +153,12 @@ Use the approved cougar as the quality reference for how the shoulders, neck and
 2. If reaching pulls the head away from the shoulders, check the stance first. For a grounded quadruped, lower the chest and let the elbows flex in their natural direction with paws planted. Use only as much bend as the references support. Check the shoulder seam and paw slide before adding neck length.
 3. If the nape narrows to a strip, carry its volume into the back of the skull. Blend the movement through the shoulder and keep the jaw and ear roots rigid. Check the three-quarter view for hidden flattening or a bulge. Vary neck fullness and leg bend independently. On the coyote, the fuller nape worked best with the straighter forelegs.
 4. When the silhouette is still in question, save the exact pose and show one inexpensive comparison before more tuning or a full render batch. Follow 0069 for repeated feedback. Reuse the chosen camera, change one thing at a time and check the combined pose. Stop sweeping values if a better edge measurement makes the silhouette worse.
+
+### Catch transfer faults on the first reduced mesh
+
+Reuse the existing rest, halfway and contact samples before a full bake. Compare the same landmarks in clay and the first reduced pose. If paws slide or converge, check each sole’s forward and lateral travel and the extent of the shoulder and skull weights. If a seam opens, compare the motion of coincident UV copies before smoothing. Check winding and nonmanifold edges after reduction. After a chin or jaw edit, recheck lip clearance even when the skull motion is unchanged. For racks, inspect both opponents together at lock and peak impact. Record the first stage where the fault appears in the existing experiment entry. Keep all final checks.
+
+For suspected folds, try the [optional Blender crossing diagnostic](wildlife-astra-proposal-2026-12.md#offline-trial) on the affected surface. Inspect new pairs against rest at fixed topology. Never tune to a count.
 
 ### Reusable local review
 

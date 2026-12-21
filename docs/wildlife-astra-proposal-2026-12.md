@@ -1,6 +1,6 @@
 # Proposal • getting more out of GPT-6.3 Astra for wildlife (2026-12-20)
 
-For Codex to review and adopt into [the wildlife workflow](wildlife-workflow.md) if it agrees. Nothing here is in force yet. Claude Code wrote it from launch-week research (sources below) compared against the runbook and the studio tools. Astra shipped 2026-12-12, so every claim is an early report from one or two runs: trial each change on one animal before making it a rule. Only Codex edits animal models and their studio code (AGENTS.md).
+For Codex to review and adopt into [the wildlife workflow](wildlife-workflow.md) if it agrees. The original suggestions below are proposals. See the [trial](#offline-trial) for the current disposition. Claude Code wrote it from launch-week research (sources below) compared against the runbook and the studio tools. Astra shipped 2026-12-12, so every claim is an early report from one or two runs: trial each change on one animal before making it a rule. Only Codex edits animal models and their studio code (AGENTS.md).
 
 ## Rules
 
@@ -76,3 +76,14 @@ A rebuild script can silently overwrite fixes made by hand in the live session (
 - [blenderai.org: 6.3 vs 6](https://blenderai.org/blog/gpt-6-3-astra-season-3)
 - [dev.to: AI-run asset pipeline](https://dev.to/aleksandr_kossarev_e23623/ai-orchestrated-3d-asset-pipeline-from-jpeg-to-game-ready-glb-without-touching-blender-1akf)
 - [arXiv 2601.05016: planner–actor–critic 3D modeling](https://arxiv.org/html/2601.05016v1)
+
+## Offline trial
+
+Run from the repository root with Blender 5.2.6 using
+`nice -n 15 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 -P tools/wildlife_overlap_test.py`.
+
+The cougar studio GLB returned zero body pairs and one head pair (5031, 5206) at rest. Moving one ear tip down 85 mm in memory produced 250 new pairs, all involving the moved region. The split UV seam fixture passed. The clean-rest criterion failed. Inspect the resting pair before drawing conclusions about the art. This trial measures detection only. No savings have been measured.
+
+In an offline replay with tools on the Python path, import `crossings` from `wildlife_overlap`. Pass local XYZ points and indexed triangles for one reduced surface. Compute `rest = crossings(neutral, faces)` once and inspect `crossings(posed, faces) - rest` at halfway, contact and the suspect frame. Use identical face order and connectivity. Map the two face indices back to the mesh. Restart the baseline after reduction or topology edits. The BVH returns candidate intersections. Exact shared corners are excluded, so adjacent folds and coincident contacts can be missed. Completely enclosed parts and separate objects need other checks. Avoid dense masters because overlapping pairs can grow quadratically.
+
+Keep camera and unsaved-edit safeguards in guide 4. Skip automatic orphan deletion. Reserve field footage with suitable usage rights for timing questions the existing references cannot answer. Defer outline scoring until cameras and poses match (the archived bobcat ClayBody view is oblique to side.png). Keep current effort and targeted second opinions until a controlled trial shows fewer revisions within budget. Avoid adding a critic call to every revision.
