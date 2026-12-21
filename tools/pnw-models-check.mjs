@@ -5,6 +5,7 @@ import { register } from 'node:module';
 import { existsSync } from 'node:fs';
 register('./three-loader.mjs', import.meta.url);
 const { Scene } = await import('three');
+const { P } = await import('../js/render3d/animals/model-core.js');
 const { Fauna } = await import('../js/render3d/animals/animal-pools.js');
 const { createAnimals } = await import('../js/data/animals.js');
 const { animal } = createAnimals((await import('../js/data/animals-pnw.js')).default, 'pnw');
@@ -26,6 +27,17 @@ for (const [key, limits] of Object.entries(caps)) {
     assert.equal(motion, pool.motion, id);
     assert.ok(geo.index.count > 0 && geo.index.count <= 3 * limits[i], id);
     assert.ok(geo.index.array.every(n => n < position.count), id);
+    if (motion.beaverSkin) {
+      // Below the wrist, every front toe must ride the same leg as its paw.
+      const { aPart } = geo.attributes, paws = new Set();
+      for (let j = 0; j < position.count; j++) {
+        if (position.getX(j) <= 0 || position.getY(j) > motion.sink * 0.15) continue;
+        const leg = position.getZ(j) > 0 ? P.LEG_FL : P.LEG_FR;
+        assert.equal(aPart.getX(j), leg, id + ' detached front toe');
+        paws.add(leg);
+      }
+      assert.equal(paws.size, 2, id + ' missing front paw');
+    }
     if (motion.cougarSkin) {
       assert.equal(aBones.count, position.count, id);
       assert.equal(geo.userData.cougarAtlas, i === 2, id);

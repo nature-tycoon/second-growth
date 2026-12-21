@@ -52,7 +52,8 @@ export function beaverSkin(m,s) {
     if(x<151){id=P.TAIL;at=tail;}
     else if(x>184&&x<316&&y>150&&a>Math.max(29,53-(y-173)*.34)){
       id=side>0?P.LEG_BL:P.LEG_BR;at=point(252,150,side*64);
-    }else if(x>333&&x<425&&y>179&&a>Math.max(7,37-(y-170)*.44)){
+    }else if(x>333&&y>179&&a>Math.max(7,37-(y-170)*.44)){
+      // The toes extend past the throat. Below it, keep the full paw on its leg.
       id=side>0?P.LEG_FL:P.LEG_FR;at=point(385,179,side*38);
      }else if(x>304){
       // Fade the nod over the whole shoulder. An abrupt part change at
