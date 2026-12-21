@@ -340,7 +340,7 @@ if __name__=='__main__':
         source = source.replace('cougar','bear').replace('Cougar','Bear').replace('loadBear','loadCougar')
         source = source.replace("from '../","from '../../").replace("from '../../js/","from '../../../js/")
         source = source.replace("from './rig.js'","from '../../cougar-studio/rig.js'")
-        source = source.replace('scale/.85','scale/1.068').replace('.362/.62,Run:2.16,Stalk:.255/.73','.216/.65,Run:.364/.43')
+        source = source.replace('scale/.85','scale/1.068').replace('.362/.62,Run:2.16,Stalk:.408/.68','.216/.65,Run:.364/.43')
         source = source.replace("pose.leapU>=0?'Leap':","").replace("'Eat'","'Forage'").replace("a.hunt?.phase==='creep'?'Stalk':","")
         if filename=='game.js':
             source = source[:source.index("    if(name==='Leap'")]+source[source.index('    mixer.update(g.speed'):]

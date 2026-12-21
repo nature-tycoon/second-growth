@@ -95,7 +95,7 @@ export function cougarMaterial(mat,geo) {
 // the regular idle, alert, remains and portrait poses. Advance by actual travel.
 export function cougarStep(c,travel) {
   const {a,st,sc}=c;
-  const stride=a.hunt?.phase==='creep' ? .255/.73 : a.run>1 ? 2.16 : .362/.62;
+  const stride=a.hunt?.phase==='creep' ? .408/.68 : a.run>1 ? 2.16 : .362/.62;
   st.legPhase=(st.legPhase??0)+travel*2*Math.PI/(sc*unit*stride);
 }
 // The resting waterline of the animated lower lip, in model units. Correct

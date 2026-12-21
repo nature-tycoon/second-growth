@@ -458,7 +458,14 @@ def ground_body(action,phase,step,stalk,lower,bite,crouch,arc,airborne):
     rise = .355*arc-.132*crouch+bounce
     hip = np.array([-.24,.53+rise-.024*step-.073*stalk-.046*lower,0.])
     chest = np.array([.26,.51+rise-.027*step-.101*stalk-.15*lower,0.])
-    if step:
+    if action=='Walk':
+        # Transfer weight onto each supporting pair in turn. The shoulder
+        # settles before the hip, with the neck absorbing some of the pitch.
+        hip[1] -= .009*np.sin(2*phase)
+        chest[1] += .009*np.sin(2*phase)
+        hip[2] = -.023*np.cos(phase-.15)
+        chest[2] = .029*np.sin(phase-.15)
+    elif stalk:
         hip[2] = -.013*np.cos(phase-.15)
         chest[2] = .018*np.sin(phase-.15)
     tilt = arc*(1-2*airborne)
@@ -501,7 +508,9 @@ def pose(action,t):
             cycle = (t+(.72 if not front else 0)+(.5 if right else 0))%1
             center = .28 if front else -.304
             if stalk:
-                dx,dy,swing = stride(cycle,.73,.255,.036)
+                if not front:
+                    center = -.254
+                dx,dy,swing = stride(cycle,.68,.408,.036)
             else:
                 # Lift the hind paw earlier, keeping the same ground speed.
                 duty = .62 if front else .56
@@ -510,7 +519,7 @@ def pose(action,t):
                 dx,dy,swing = stride(cycle,duty,.362*duty/.62,.076)
             paw[:2] = [center+dx,path[3,1]+dy]
             root[0] += (.034 if front else .018)*np.cos(TAU*cycle)
-            root[1] += .013*np.sin(TAU*cycle)
+            root[1] += (.013 if stalk else .023)*np.sin(TAU*cycle)
         if jump:
             extension = 1 if front else -1
             paw[0] += arc*(extension*.321+.10*(2*airborne-1))

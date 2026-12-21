@@ -79,7 +79,7 @@ async function preview(){
     return begin.apply(this,arguments)
   }
   let lastX=a.x,lastZ=a.y,active
-  const stride={Walk:.362/.62,Run:2.16,Stalk:.255/.73}
+  const stride={Walk:.362/.62,Run:2.16,Stalk:.408/.68}
   F.add=function(species,x,y,z,yaw,scale,phase,gait,fly,graze,pitch=0,roll=0,grips,detail,remains){
     const pose=species===def&&r.actors.pose.get(a.id)
     if(!pose||state.original||remains||pose.swimming||a.restPose||Math.hypot(a.x-x,a.y-z)>.5)

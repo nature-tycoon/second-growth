@@ -3,9 +3,9 @@ import numpy as np
 from check_gallop import OUT, read_clip
 
 
-def measure(path):
-    _,time,poses,other = read_clip(path,'Walk',('Run',))
-    travel = time[:-1]/time[-1]*(.362/.62)
+def measure(path,clip='Walk'):
+    _,time,poses,other = read_clip(path,clip,('Run',))
+    travel = time[:-1]/time[-1]*(.362/.62 if clip=='Walk' else .408/.68)
     support = np.zeros(len(travel))
     lag = []
     for name in ['hindR','hindL','frontR','frontL']:
@@ -18,7 +18,7 @@ def measure(path):
         assert np.max(abs(drift))<.001
         if name.startswith('hind'):
             lag.append(np.max(poses['Pelvis'][:-1,0]-paw[:,0]))
-    print(path.parent.name,'peak hind trail (mm)',np.round(np.array(lag)*1000),'minimum support',support.min())
+    print(path.parent.name,clip,'peak hind trail (mm)',np.round(np.array(lag)*1000),'minimum support',support.min())
     assert support.min()>=2
     return np.array(lag),other
 
@@ -36,3 +36,5 @@ if old.exists():
     assert rest==baseline, 'A buffer outside Walk and Run changed'
     assert np.all(before-after>.05)
 assert np.max(after)<.20
+
+assert np.max(measure(OUT/'Cougar-Motion.glb','Stalk')[0])<.23

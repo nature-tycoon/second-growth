@@ -347,7 +347,7 @@ def game_preview(out,bull=False):
         source = source.replace('cougar','elk').replace('Cougar','Elk').replace('loadElk','loadCougar')
         source = source.replace("from '../","from '../../").replace("from '../../js/","from '../../../js/")
         source = source.replace("from './rig.js'","from '../../cougar-studio/rig.js'")
-        source = source.replace('scale/.85','scale/1.60').replace('.362/.62,Run:2.16,Stalk:.255/.73','.600/.625,Run:.780/.30')
+        source = source.replace('scale/.85','scale/1.60').replace('.362/.62,Run:2.16,Stalk:.408/.68','.600/.625,Run:.780/.30')
         source = source.replace("pose.leapU>=0?'Leap':","").replace("'Eat'","'Forage'").replace("a.hunt?.phase==='creep'?'Stalk':","")
         if filename=='game.js':
             source="import {isMale} from '../../../js/data/animals.js'\n"+source
