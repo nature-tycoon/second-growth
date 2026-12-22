@@ -240,16 +240,16 @@
   "brisket": -0.1763
  },
  "pnw:rabbit close": {
-  "len": 0.5367,
-  "overhang": 0.0294,
-  "thigh": 0.2811,
-  "brisket": -0.1437
+  "len": 0.5521,
+  "overhang": 0.0449,
+  "thigh": 0.2352,
+  "brisket": 0.0037
  },
  "pnw:rabbit usual": {
-  "len": 0.5349,
-  "overhang": 0.0174,
-  "thigh": 0.2383,
-  "brisket": -0.1158
+  "len": 0.5528,
+  "overhang": 0.0449,
+  "thigh": 0.2352,
+  "brisket": 0.0037
  },
  "pnw:deer close": {
   "len": 0.9695,

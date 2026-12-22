@@ -1,6 +1,6 @@
 # Brush rabbit (PNW)
 
-`js/render3d/animals/brush-rabbit.js` and the generated `brush-rabbit-data.js` draw `Brush-v09` (v08 with a slimmer midsection, at Cole's request). Awaiting Cole's approval of the look (2026-12-22).
+`js/render3d/animals/brush-rabbit.js` and the generated `brush-rabbit-data.js` draw `Brush-v09` (v08 with a slimmer midsection, at Cole's request). Cole approved the look on 2026-12-22.
 
 ## Rebuild
 
