@@ -22,7 +22,8 @@ const MAPS = ['pnw', 'serengeti', 'amazon', 'sumatra', 'chinandega', 'atlanta', 
 const MUST = ['weald:pony', 'weald:longhorn', 'weald:tauros', 'weald:bison', 'weald:fallow', 'weald:reddeer', 'weald:roedeer', 'weald:tamworth',
   'pnw:deer', 'pnw:elk', 'serengeti:zebra', 'serengeti:wildebeest', 'serengeti:buffalo', 'serengeti:topi', 'serengeti:hartebeest', 'chinandega:cattle', 'sumatra:sambar',
   // (rabbits and hares graze with the dip too; cats, dogs and bears bend to drink with it: trait drinkPose)
-  'pnw:rabbit', 'weald:rabbit', 'weald:hare', 'atlanta:cottontail',
+  // (the PNW's sculpted rabbit reaches down in its own motion: brush-rabbit-check)
+  'weald:rabbit', 'weald:hare', 'atlanta:cottontail',
   'pnw:cougar', 'pnw:bobcat', 'serengeti:lion', 'serengeti:leopard', 'sumatra:tiger', 'amazon:jaguar',
   'pnw:coyote', 'weald:fox', 'serengeti:hyena', 'pnw:bear', 'sumatra:sunbear'];
 const NEAR = 0.012; // (of the body length: how close to its target the muzzle must come)

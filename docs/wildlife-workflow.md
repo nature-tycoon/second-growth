@@ -108,6 +108,8 @@ This exports the evaluated mesh in Blender world coordinates (Z up). Check scale
 
 ### Required sculpting method
 
+**Match the game, not the plate's rendering.** Painterly references give shape, proportion and where markings sit. Paint the coat as the approved animals have it: a few warm, smooth colour areas with soft edges, no projected brushwork, hair strokes or baked creases (Cole on the brush rabbit, 2026-12-21: "too realistic"). Capture the candidate beside approved animals ([style.mjs](../tools/rabbit-studio/style.mjs)) before showing it.
+
 Use the [cougar](../tools/cougar-studio/build.py) and [bear](../tools/bear-studio/build.py) process. Fit an original high-resolution surface to the locked references. Fuse anatomical volumes and cut recesses before extracting the master. Sculpt the sockets and wrapping lids, muzzle pads, nose leather and nostril openings where anatomically present. Check the clay silhouette and depth before baking. A generic gloss pass or separate oval eyes, nose and nostril dots cannot stand in for this work. Preserve species-specific anatomy for bills, scales and other faces.
 
 Reduce the master separately for each measured cap. Protect eyes, nose and ear rims during reduction. Transfer normals, unwrap the reduced skin, and bake the coat including the aperture, iris, pupil, markings and lip crease. Share generic tools and compatible motion logic. For performance pressure simplify small silhouettes, atlas sizes and distant details first. If the close face still cannot fit, flag the tradeoff for review. Never silently switch methods.

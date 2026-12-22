@@ -15,6 +15,7 @@ import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
 import { ripple } from './ripple.js';
 import { townsend } from './townsend.js';
+import { brushRabbit } from './brush-rabbit.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -53,7 +54,10 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
       // (the sculpted meadow vole: planted, quick short steps, and a nod from the shoulders instead of a neck dip)
       if (s.meadowSculpt) { townsend(m, s); mo.townsendSkin = true; mo.head = 0.85; mo.leg = 0.4; mo.stride = 4.6; mo.bob = 0.1; mo.sink = 2.5; break; }
       vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
-    case 'rabbit': rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
+    case 'rabbit':
+      // (the sculpted brush rabbit: planted hops, its forehand and head going down to graze in its own motion)
+      if (s.brushSculpt) { brushRabbit(m, s); mo.rabbitSkin = true; mo.head = 0.8; mo.leg = 0.35; mo.stride = 10; mo.bob = 0.9; mo.sink = 3.5; break; }
+      rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
     case 'bear':
       if (s.bearSculpt) { bearSkin(m, s); mo.bearReady = bearReady; }
       else bear(m, s);
@@ -112,7 +116,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close || mo.cougarSkin || mo.townsendSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge
