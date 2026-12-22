@@ -1,8 +1,10 @@
 # Ripple • PNW river otter study
 
-This is an isolated Blender study for Cole's review. Nothing in the game imports this folder. The generated packet lives under `tools/release-output/wildlife/pnw/otter`. Use the verified Ripple-v02 Blender master to continue. It contains the welded skin, named River coat colour attribute, separate tapered whiskers and animated drinking keys. Its same-name PLY is the evaluated neutral Master skin in metres. The whiskers are exported separately by the reduction script for the close mesh only.
+The PNW game uses Ripple v02 from assets/otter via js/render3d/animals/ripple.js. Other maps keep their original otters. The game uses aExt for the lowered skin and aExtN for its normals or the ear flag. Keep the ear roots in the shader aligned with the master when changing the head. The generated packet lives under `tools/release-output/wildlife/pnw/otter`. Use the verified Ripple-v02 Blender master to continue. It contains the welded skin, named River coat colour attribute, separate tapered whiskers and animated drinking keys. Its same-name PLY is the evaluated neutral Master skin in metres. The whiskers are exported separately by the reduction script for the close mesh only.
 
-## Replay
+## Replay of the isolated review
+
+Use checkout 20cd87d0 for steps 4 and 5. The historical stage.py patches the pre-integration renderer. For production checks use pnw-models-check.mjs and the [close view](http://localhost:8347/tools/animal-closeup-review.html?species=pnw:otter&model=close).
 
 Run the workflow prep and baseline from the checkout first. Keep the four reference PNGs and the reviewed v02 motion lock (lock.npy) in the packet. Use new filenames for new milestones, never overwrite an earlier master. The offline environment uses NumPy, SciPy, scikit-image, trimesh, fast-simplification, xatlas and Pillow. For Blender use the project's Blender Lab and batch launcher.
 

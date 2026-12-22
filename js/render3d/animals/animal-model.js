@@ -12,6 +12,7 @@ import { BIRDS, bird, birdShape } from './birds.js';
 import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
+import { ripple } from './ripple.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -23,6 +24,7 @@ import { trait, climbStyle } from '../../data/animal-kinds.js';
 
 // Select fitted meshes by sprite so other maps keep their existing builds.
 const OWN_QUADRUPED = {
+  otter: s => s.ripple && ripple,
   beaver: s => s.riverSculpt && beaverSkin,
   canine: s => s.prairieSculpt && coyoteSkin,
   feline: s => s.cougarSculpt ? cougarSkin : s.bobcatSculpt ? bobcatSkin : s.stripes && tiger,

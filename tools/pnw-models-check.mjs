@@ -11,6 +11,7 @@ const { createAnimals } = await import('../js/data/animals.js');
 const { animal } = createAnimals((await import('../js/data/animals-pnw.js')).default, 'pnw');
 const fauna = new Fauna(new Scene());
 const caps = {
+  otter: [4600, 14600, 35900],
   bear: [2452, 2926, 7818],
   beaver: [2700, 3700, 9100],
   bobcat: [4704, 7460, 19049],
@@ -27,6 +28,16 @@ for (const [key, limits] of Object.entries(caps)) {
     assert.equal(motion, pool.motion, id);
     assert.ok(geo.index.count > 0 && geo.index.count <= 3 * limits[i], id);
     assert.ok(geo.index.array.every(n => n < position.count), id);
+    if (motion.otterReady) {
+      const { aExt, aExtN } = geo.attributes;
+      assert.ok(aExt.array.every(Number.isFinite) && aExtN.array.every(Number.isFinite), id);
+      let drop = 0;
+      for (let j = 0; j < position.count; j++) {
+        if (position.getX(j) > motion.len * .5)
+          drop = Math.max(drop, position.getY(j) - aExt.getY(j));
+      }
+      assert.ok(drop > motion.len * .3, id + ' missing muzzle reach');
+    }
     if (motion.beaverSkin) {
       // Below the wrist, every front toe must ride the same leg as its paw.
       const { aPart } = geo.attributes, paws = new Set();
@@ -53,4 +64,4 @@ for (const [key, limits] of Object.entries(caps)) {
   programs.add(pool.mat.customProgramCacheKey());
 }
 assert.equal(programs.size, Object.keys(caps).length, 'Distinct motion shaders must not collide');
-console.log('PASS 15 PNW pool meshes, matching coats, shader variants and triangle limits');
+console.log('PASS 18 PNW pool meshes, matching coats, shader variants and triangle limits');

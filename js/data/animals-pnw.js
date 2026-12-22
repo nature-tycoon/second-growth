@@ -83,7 +83,7 @@ export default function buildPnwAnimals(def) {
       speed: 1.6, hr: 70, max: 4, groupSize: [1, 2], sources: ['S'], mig: 0.3, breed: [1], litter: [1, 3], life: 10,
       suit: (W, i) => wt[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.5),
       req: g => g.fishIndex >= 4 ? 1 : g.fishIndex / 4,
-      sprite: { kind: 'otter', len: 30, color: '#4a3526', belly: '#8a7358' },
+      sprite: { kind: 'otter', ripple: true, len: 30, color: '#4a3526', belly: '#8a7358' },
       desc: 'Playful and always hungry. Otters travel whole watersheds following fish.',
       hint: 'Clean, fish-filled water connected to the river.' });
   }
