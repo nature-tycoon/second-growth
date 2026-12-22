@@ -4,6 +4,7 @@
 //   of the wood, not popping to the ground (it popped up to 0.39 a frame, held on 74-377 frames);
 // - a catch on the ground is eaten there, not drawn up in the tree;
 // - its paws stay on the ground walking there (no sinking into hollows, no floating);
+// - it is drawn where it makes its catch, not still running down the trunk (trunk-run.js);
 // - a thirsty marten goes to drink before it hunts (climbers.js climberDrink);
 // - in spring it takes eggs and chicks from a nest in reach, which then ends empty (nest-raids.js).
 import assert from 'node:assert/strict';
@@ -18,6 +19,7 @@ for (const [seed, prey] of [[7, 'vole'], [11, 'greysquirrel'], [23, 'vole']]) {
   assert.ok(r.down < 0.1, `${name}: climbs down and back up at a climbing pace, not a drop (${r.down.toFixed(3)} a frame)`);
   assert.equal(r.feedUp, 0, `${name}: a catch made on the ground is eaten on the ground`);
   assert.ok(r.sunk === 0 && r.maxSunk < 0.03, `${name}: paws not in the ground (${r.sunk} frames, deepest ${r.maxSunk.toFixed(3)})`);
+  assert.ok(r.catchLag < 0.3, `${name}: a catch is made where the marten is drawn, not tiles ahead of it (${r.catchLag.toFixed(2)})`);
   assert.equal(r.raidedEmpty, r.raids, `${name}: every raided nest is drawn empty`);
   raids += r.raids;
   console.log(`PASS ${name}: ${r.ground} ground frames, never held, step ≤ ${r.down.toFixed(3)}, deepest paw ${r.maxSunk.toFixed(3)}, ${r.raids} nest raided`);

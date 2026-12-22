@@ -118,7 +118,8 @@ export function branchPose(A, rec) {
     const x = intermediate ? clamp(a.x, site.cell[0] + .1, site.cell[0] + .9) : a.x;
     const z = intermediate ? clamp(a.y, site.cell[1] + .1, site.cell[1] + .9) : a.y;
     const anchor = site && planned ? planned : site?.anchor(x, z, returning ? null : st.branch, mo.len * sc * (mo.canopyHanging ? .48 : .34), mo.primate === 3 || mo.canopyHanging, mo.primate || mo.canopyFeet ? { motion: mo, scale: sc } : null);
-    if (mo.leapTail && trait(def, 'crossesGround') && trunkRun(A, rec, anchor, climbsDown(mo, a, def))) return;
+    // (not setting off on a hunt: the run falls behind the sim, and a marten caught voles 2.5 tiles from where it was drawn)
+    if (mo.leapTail && trait(def, 'crossesGround') && (st.trunkRun || a.state !== 'hunt') && trunkRun(A, rec, anchor, climbsDown(mo, a, def))) return;
     st.branch = anchor ?? null;
     if (anchor) {
       canopySites.add(site);

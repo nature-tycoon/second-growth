@@ -7,6 +7,7 @@
 //   held: frames it is on the ground (sim) but drawn holding a branch up in the tree
 //   feedUp: frames it eats a catch made on the ground drawn more than 0.3 above the ground
 //   sunk / float: frames its paws are over 0.03 in the ground / its body over 0.05 above it while walking on the ground
+//   catchLag: the furthest it was drawn from its place in the sim as it made a catch (tiles)
 //   raids / raidedEmpty: nests it raided, and of the jay hens' nests (nests=N) those now empty
 //   node tools/marten-motion-probe.mjs [seconds=120] [prey=vole|greysquirrel] [nests=0]
 import { register } from 'node:module';
@@ -56,7 +57,7 @@ export function martenRun({ seconds = 120, prey = 'vole', seed = 7, speed = 1, n
   const camera = new THREE.PerspectiveCamera(50, 1.6, .1, 500); camera.position.set(cx, 14, cy + 18); camera.lookAt(cx, 0, cy); camera.updateMatrixWorld();
   const actors = new Actors(scene, flora), right = new THREE.Vector3(1, 0, 0);
   let time = 1; actors.update(game, right, time, camera, 600); game.speed = speed;
-  const out = { frames: 0, ground: 0, hunts: 0, caught: 0, drop: 0, down: 0, held: 0, feedUp: 0, feedFrames: 0, sunk: 0, float: 0, walkFrames: 0, maxSunk: 0, maxFloat: 0, drank: 0, raids: 0, raidedEmpty: 0, nests };
+  const out = { frames: 0, ground: 0, hunts: 0, caught: 0, drop: 0, down: 0, held: 0, feedUp: 0, feedFrames: 0, sunk: 0, float: 0, walkFrames: 0, maxSunk: 0, maxFloat: 0, catchLag: 0, drank: 0, raids: 0, raidedEmpty: 0, nests };
   let prev = null, wasHunt = false, groundCatch = false;
   const emptied = new Set(); // (hens whose nest was raided and is drawn empty: no eggs or chicks)
   const gAt = (x, y) => w.heightAt(x, y) * LEVEL;
@@ -70,7 +71,7 @@ export function martenRun({ seconds = 120, prey = 'vole', seed = 7, speed = 1, n
     out.frames++;
     const hunting = m.state === 'hunt';
     if (hunting && !wasHunt) out.hunts++;
-    if (wasHunt && m.state === 'feed') { out.caught++; groundCatch = m.move === 'ground'; }
+    if (wasHunt && m.state === 'feed') { out.caught++; groundCatch = m.move === 'ground'; out.catchLag = Math.max(out.catchLag, Math.hypot(st.x - m.x, st.z - m.y)); }
     wasHunt = hunting;
     if (m.drinkT > 0) out.drank++;
     for (const h of hens) if (h.nest?.raided != null && nestPhase(h.nest, calendar(game))?.phase === 'empty') emptied.add(h.id);
@@ -89,8 +90,9 @@ export function martenRun({ seconds = 120, prey = 'vole', seed = 7, speed = 1, n
       if (m.state === 'feed' && groundCatch) { out.feedFrames++; if (st.y - gAt(st.x, st.z) > 0.3) out.feedUp++; }
       if (!st.branch && !st.shiftOffset && !m.hunt?.leap && (m.state === 'walk' || m.state === 'hunt' || m.state === 'approach')) {
         out.walkFrames++;
+        // (the ground where it is drawn: running down a trunk it trails the sim, trunk-run.js)
         const L = (st.foot || .5) * .32, c = Math.cos(st.yaw), s = Math.sin(st.yaw), pt = st.slope || 0;
-        const at = f2 => gAt(m.x + c * f2 * Math.cos(pt), m.y - s * f2 * Math.cos(pt)) - (st.y + (st.fold || 0) + Math.sin(pt) * f2);
+        const at = f2 => gAt(st.x + c * f2 * Math.cos(pt), st.z - s * f2 * Math.cos(pt)) - (st.y + (st.fold || 0) + Math.sin(pt) * f2);
         const deep = Math.max(at(L), at(-L));
         if (deep > .03) out.sunk++;
         out.maxSunk = Math.max(out.maxSunk, deep);
