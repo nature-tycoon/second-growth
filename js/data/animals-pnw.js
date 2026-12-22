@@ -34,7 +34,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'squirrel', eatsMast: 0.15, name: 'Douglas squirrel', sci: 'Tamiasciurus douglasii', iucn: 'LC', group: 'Mammals', move: 'tree',
       speed: 1.4, hr: 12, max: 20, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 5, mature: 0.5,
       suit: (W, i) => (W.tree[i] && W.treeG[i] > 0.45 ? w[W.habitat[i]] * (W.conifer[i] ? 1 : 0.25) : 0),
-      sprite: { kind: 'squirrel', len: 14, color: '#6e4a2e', belly: '#d9954a', show: 1.25 },
+      sprite: { kind: 'squirrel', douglasSculpt: true, len: 14, color: '#6e4a2e', belly: '#d9954a', show: 1.25 },
       desc: 'The chattering "chickaree" of conifer forests. It leaps from crown to crown and comes down to stash cones and bury acorns, planting the odd oak.',
       hint: 'Maturing conifer forest, crowns close enough to leap.' });
   }

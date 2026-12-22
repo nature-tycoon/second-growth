@@ -1,3 +1,4 @@
+import { douglas } from './douglas.js';
 import { coyoteSkin } from './coyote-sculpt.js';
 // Species-to-model dispatch, movement metadata and model-space poses.
 import { elkModel } from './elk.js';
@@ -42,7 +43,10 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   if (s.elkSculpt || s.blacktail) return elkModel(def, close, mo);
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
-    case 'squirrel': squirrel(m, s); mo.leg = 0.45; mo.bob = 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
+    case 'squirrel':
+      if (s.douglasSculpt) { douglas(m, s); mo.douglasSkin = true; }
+      else squirrel(m, s);
+      mo.leg = 0.45; mo.bob = 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
     case 'marten': quadrupedModel(m, s, mo, def); mo.leapTail = !!trait(def, 'crownLeap'); break; // (a pine marten: the shared quadruped, its tail streaming in a crown leap)
     case 'rodent': vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
     case 'rabbit': rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
