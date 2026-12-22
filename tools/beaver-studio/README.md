@@ -18,6 +18,6 @@ SCULPT_PYTHON=python nice -n 15 node tools/wildlife-workflow.mjs studio beaver
 
 The studio emits static GLBs for inspection and packed game assets. The PLY contains the original 645,916-triangle surface before reduction. The normal pass and atlas seam checks use coincident rest coordinates. The neck probe reproduces the game nod only. Use the contact pilot, staged bank and Watch fixtures for dynamic evidence. Regenerate motion captures, the patch and the review evidence after changing any build. Never point the review at the procedural lab from the first attempt.
 
-`coat.py --fur` writes a trial coat with soft painted fur clumps to `tools/release-output/beaver-studio/fur/`. Without the flag the output is the shipped smooth coat. The trial awaits Cole's decision (2026-12-21).
+The coat has soft painted fur clumps (`fur()` in `coat.py`), which Cole chose over the plain smooth coat on 2026-12-21. They follow the lie of the hair, stay faint so they never read as stripes, and leave the face, feet and tail plain.
 
 Copy new assets into `assets/beaver/` only after Cole approves. `node tools/beaver-studio/check.mjs` then checks the shipped model's neck seams, stretch and triangle budget at every level.

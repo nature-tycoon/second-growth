@@ -1,7 +1,4 @@
-"""Bake the reference colours and facial landmarks onto each reduced skin.
-
---fur also paints soft clumps along the lie of the coat, into the fur/ folder."""
-import sys
+"""Bake the reference colours and facial landmarks onto each reduced skin."""
 from build import (out, portrait, ramp, lip, eye_frame, texels, xatlas, distance_transform_edt,
                    cKDTree, np, trimesh, Image, base64, json)
 
@@ -31,7 +28,7 @@ def fur(p,level):
     return clump.clip(-1,1),mask
 
 
-def colour(p,level=None):
+def colour(p,level):
     x,y,z=p.T
     z=abs(z)
     rgb=np.empty((len(x),3),'f')
@@ -43,11 +40,11 @@ def colour(p,level=None):
     layer([74,56,52],ramp(145,135,x))
     layer([78,57,50],ramp(232,240,y)*ramp(164,198,x))
     layer([98,74,65],ramp(249,254,y)*ramp(184,206,x))
-    if level:
-        clump,mask=fur(p,level)
-        layer([92,49,29],ramp(128,62,y)*mask*.42)
-        layer([88,46,27],ramp(.2,-1,clump)*mask*.3)
-        layer([214,142,88],ramp(-.1,1,clump)*mask*.24)
+    # Keep the clumps faint: stronger contrast reads as tabby stripes.
+    clump,mask=fur(p,level)
+    layer([92,49,29],ramp(128,62,y)*mask*.42)
+    layer([88,46,27],ramp(.2,-1,clump)*mask*.3)
+    layer([214,142,88],ramp(-.1,1,clump)*mask*.24)
     cheek=ramp(116,126,y+8*ramp(436,463,x))*ramp(421,449,x)*ramp(170,151,y)
     layer([213,141,83],cheek*.86)
     layer([229,163,105],ramp(487,506,x)*ramp(118,129,y))
@@ -118,7 +115,7 @@ def whiskers(p,n,uv,faces,image):
     return p,n,uv,faces,image
 
 
-def bake(level,size,master,tree,dest=out,clumps=False):
+def bake(level,size,master,tree):
     mesh=trimesh.load(out/(level+'.ply'),process=False)
     assert mesh.is_volume and mesh.body_count==1 and mesh.euler_number==2
     v=np.array(mesh.vertices)
@@ -133,10 +130,10 @@ def bake(level,size,master,tree,dest=out,clumps=False):
     tex=np.zeros((size,size,3),'u1')
     for xy,i,w in texels(uv[faces]*size-.5):
         xyz=np.einsum('nij,ni->nj',v[ids[faces[i]]],w)
-        tex[xy[:,1],xy[:,0]]=colour(xyz,clumps and level)
+        tex[xy[:,1],xy[:,0]]=colour(xyz,level)
     nearest=distance_transform_edt(tex[:,:,0]==0,return_distances=False,return_indices=True)
     image=Image.fromarray(tex[tuple(nearest)])
-    image.save(dest/(level+'.png'))
+    image.save(out/(level+'.png'))
     p=v[ids]
     faces=faces[:,::-1].copy()
     # Average nearest master normals, then transfer the same normal at every UV split.
@@ -148,19 +145,16 @@ def bake(level,size,master,tree,dest=out,clumps=False):
     def encode(a):
         return base64.b64encode(a.tobytes()).decode()
     raw=np.column_stack((np.rint(p*48),np.rint(normal*32767),np.rint(uv*32767))).astype('<i2')
-    obj=dict(data=encode(raw),index=encode(faces.astype('<u2')),rgb=encode(colour(p,clumps and level)))
-    (dest/(level+'.js')).write_text('export default '+json.dumps(obj)+';\n')
+    obj=dict(data=encode(raw),index=encode(faces.astype('<u2')),rgb=encode(colour(p,level)))
+    (out/(level+'.js')).write_text('export default '+json.dumps(obj)+';\n')
     glb=trimesh.Trimesh((p-[319,257,0])*[.002,-.002,.002],faces,vertex_normals=normal,
         visual=trimesh.visual.TextureVisuals(uv=uv*[1,-1]+[0,1],image=image),process=False)
-    glb.export(dest/(level+'.glb'))
+    glb.export(out/(level+'.glb'))
     print(level,len(faces),len(p),size,flush=True)
 
 
 if __name__=='__main__':
     mesh=trimesh.load(out/'master.ply')
     tree=cKDTree(mesh.vertices)
-    clumps='--fur' in sys.argv
-    dest=out/'fur' if clumps else out
-    dest.mkdir(exist_ok=True)
     for name,size in [('Close',1024),('Usual',512),('Far',256)]:
-        bake(name,size,mesh,tree,dest,clumps)
+        bake(name,size,mesh,tree)
