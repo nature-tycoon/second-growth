@@ -23,7 +23,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'rabbit', kg: 0.7, name: 'Brush rabbit', sci: 'Sylvilagus bachmani', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.3, hr: 14, max: 20, groupSize: [1, 2], sources: ['W', 'E'], mig: 0.4, breed: [0, 1, 2, 3, 4, 5], litter: [2, 4], life: 3, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distCover[i], 2, 0.3),
-      sprite: { kind: 'rabbit', len: 18, color: '#7a6448', belly: '#a89478', show: 1.3 },
+      sprite: { kind: 'rabbit', brushSculpt: true, beat: 2.1, len: 18, color: '#7a6448', belly: '#a89478', show: 1.3 },
       desc: 'A small, dark rabbit that never strays far from dense brush.',
       hint: 'Dense shrubs next to open ground.' });
   }
