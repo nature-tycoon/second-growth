@@ -65,6 +65,10 @@ export function trunkRun(A, c, anchor, down) {
   const pos = new THREE.Vector3(st.x, st.y, st.z);
   const lag = Math.hypot(a.x - st.x, a.y - st.z);
   let budget = dt * size * (3 + clamp((lag - 1) * 3, 0, 6)), travelled = 0;
+  // Down on the ground, keep the animal's own pace as well: a hunting marten outran a fixed
+  // speed and was drawn tiles behind itself.
+  if (dt && down && run.index < 0 && run.sim) budget += Math.hypot(a.x - run.sim[0], a.y - run.sim[1]);
+  if (dt) run.sim = [a.x, a.y];
   const dir = down ? -1 : 1;
   // Approach and leave along the terrain. Only the last ground target moves.
   const groundTarget = down ? new THREE.Vector3(a.x, c.ground, a.y) : path[0].p;

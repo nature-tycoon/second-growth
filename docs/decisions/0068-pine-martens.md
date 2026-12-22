@@ -14,6 +14,7 @@
 - Drawn by `MAMMALS.marten` (quadrupeds.js): chestnut, a cream bib from the throat to the chest, rounded pale-rimmed ears, a long bushy tail rooted inside the rump and closing in a long rounded cap (`capRings`, `capLen`). About 13.5k triangles usual, 33k close-up, like the badger.
 - Motion sweep: weald clean for the marten since the paws fix (its `KNOWN` sunk entry, 66 frames, removed). `tools/marten-check.mjs` holds the climb, the ground meal, the paws, thirst first and raids; `tools/marten-motion-probe.mjs` prints the numbers, `tools/marten-raid-probe.mjs [seed] [years]` raids a year and the nesting birds with martens put in at year 14, raids on vs off.
 - Checks: `node tools/balance-sim.mjs rewild 30 --map=weald` to see them arrive (none by year 15); `calibrate weald 15 6`; motion sweep weald; `marten-check`, `hunt-check`, `climber-cap-check`, `canopy-links-check`, `bark-strip-check`, `data-contracts-check`.
+- Coming down a trunk (`js/render3d/trunk-run.js`, shared with the squirrels) it is drawn behind its real place until it catches up. On the ground that chase must include the animal's own pace, or a hunting marten is never caught up and kills prey from tiles away (2026-12-21). `marten-check` holds it within 0.25 tiles at a catch.
 
 ## History
 

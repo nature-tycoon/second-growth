@@ -14,6 +14,7 @@ let raids = 0;
 for (const [seed, prey] of [[7, 'vole'], [11, 'greysquirrel'], [23, 'vole']]) {
   const r = martenRun({ seconds: 40, prey, seed, nests: 5 }), name = `seed ${seed}, ${prey}`;
   assert.ok(r.ground > 200 && r.caught >= 1, `${name}: the marten must come down and catch on the ground in the test (${r.ground} frames, ${r.caught} caught)`);
+  assert.ok(r.catchLag < 0.25, `${name}: drawn at its prey when it makes the catch (${r.catchLag.toFixed(2)} tiles away)`);
   assert.equal(r.held, 0, `${name}: on the ground it is never drawn holding a branch up in the tree`);
   assert.ok(r.down < 0.1, `${name}: climbs down and back up at a climbing pace, not a drop (${r.down.toFixed(3)} a frame)`);
   assert.equal(r.feedUp, 0, `${name}: a catch made on the ground is eaten on the ground`);
