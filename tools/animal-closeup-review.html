@@ -59,6 +59,7 @@ for(const [map,keys]of byMap){
   if(close && def.sprite.bearSculpt)await (await import('../js/render3d/animals/bear-sculpt.js')).loadBearLevel('Close');
   if(close && def.sprite.prairieSculpt)await (await import('../js/render3d/animals/coyote-sculpt.js')).loadCoyoteLevel('Close');
   if(close && def.sprite.riverSculpt)await (await import('../js/render3d/animals/beaver-sculpt.js')).loadBeaverLevel('Close');
+  if(close && def.sprite.raccoonSculpt)await (await import('../js/render3d/animals/raccoon-sculpt.js')).loadRaccoonLevel('Close');
   if(close && def.sprite.ripple)await (await import('../js/render3d/animals/ripple.js')).loadOtterLevel('Close');
   if(close && (def.sprite.elkSculpt || def.sprite.blacktail)){
    const {loadElkLevel,elkStage}=await import('../js/render3d/animals/elk.js');

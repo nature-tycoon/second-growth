@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { withClouds } from '../atmosphere.js';
 import { distantElk, elkReady } from './elk.js';
 import { beaverReady } from './beaver-sculpt.js';
+import { raccoonReady } from './raccoon-sculpt.js';
 import { cougarReady } from './cougar.js';
 import { bobcatReady } from './bobcat-sculpt.js';
 import { buildSpecies } from './animal-model.js';
@@ -26,7 +27,7 @@ function endPool(p) {
 }
 class SpeciesMesh {
   constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion, geo)))) {
-    this.levelReady = motion.otterReady || (motion.coyoteSkin ? coyoteReady : motion.beaverSkin ? beaverReady : motion.bobcatSkin ? bobcatReady : motion.bearReady);
+    this.levelReady = motion.otterReady || (motion.coyoteSkin ? coyoteReady : motion.beaverSkin ? beaverReady : motion.raccoonSkin ? raccoonReady : motion.bobcatSkin ? bobcatReady : motion.bearReady);
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
     this.mat = mat; // (the field-guide portraits use faunaMaterial bare)
     this.cap = 0; this.count = 0; this.mesh = null; this.far = null; this.close = null;

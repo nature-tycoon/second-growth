@@ -92,7 +92,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'raccoon', name: 'Raccoon', sci: 'Procyon lotor', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 35, max: 8, sources: ['W', 'E'], mig: 0.4, breed: [2], litter: [2, 4], life: 5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4),
-      sprite: { kind: 'raccoon', len: 22, color: '#77716a', belly: '#9c958c', dark: '#2a2622' },
+      sprite: { kind: 'raccoon', raccoonSculpt: true, beat: 1.65, len: 22, color: '#77716a', belly: '#9c958c', dark: '#2a2622' },
       desc: 'A clever generalist that forages frogs, crayfish, berries and anything left in the barn.',
       hint: 'Anywhere near water with some cover. Not picky.' });
   }

@@ -14,6 +14,7 @@ import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
 import { ripple } from './ripple.js';
+import { raccoonSkin } from './raccoon-sculpt.js';
 import { townsend } from './townsend.js';
 import { brushRabbit } from './brush-rabbit.js';
 import { beaverSkin } from './beaver-sculpt.js';
@@ -29,6 +30,7 @@ import { trait, climbStyle } from '../../data/animal-kinds.js';
 const OWN_QUADRUPED = {
   otter: s => s.ripple && ripple,
   beaver: s => s.riverSculpt && beaverSkin,
+  raccoon: s => s.raccoonSculpt && raccoonSkin,
   canine: s => s.prairieSculpt && coyoteSkin,
   feline: s => s.cougarSculpt ? cougarSkin : s.bobcatSculpt ? bobcatSkin : s.stripes && tiger,
   elephant: s => s.asian && sumatranElephant,
@@ -196,7 +198,7 @@ function quadrupedModel(m, s, mo, def) {
   }
   // Distance per full cycle in model units. The shared builds use sink as the
   // approximate hip height, with a shorter stride for stiff, column-legged walkers.
-  if (def.move === 'ground' || def.move === 'semi') mo.stride = mo.sink * (0.6 + 2.4 * mo.leg);
+  if (def.move === 'ground' || def.move === 'semi') mo.stride ??= mo.sink * (0.6 + 2.4 * mo.leg);
 }
 
 function birdModel(m, s, mo, wades) {

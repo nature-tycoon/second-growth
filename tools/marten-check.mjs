@@ -4,6 +4,7 @@
 //   of the wood, not popping to the ground (it popped up to 0.39 a frame, held on 74-377 frames);
 // - a catch on the ground is eaten there, not drawn up in the tree;
 // - its paws stay on the ground walking there (no sinking into hollows, no floating);
+// - it is drawn where it makes its catch, not still running down the trunk (trunk-run.js);
 // - a thirsty marten goes to drink before it hunts (climbers.js climberDrink);
 // - in spring it takes eggs and chicks from a nest in reach, which then ends empty (nest-raids.js).
 import assert from 'node:assert/strict';

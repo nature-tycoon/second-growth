@@ -276,16 +276,16 @@
   "brisket": 0.0036
  },
  "pnw:raccoon close": {
-  "len": 0.9096,
-  "overhang": 0.1526,
-  "thigh": 0.1372,
-  "brisket": -0.0011
+  "len": 0.6694,
+  "overhang": 0.035,
+  "thigh": 0.2613,
+  "brisket": -0.0352
  },
  "pnw:raccoon usual": {
-  "len": 0.9036,
-  "overhang": 0.1457,
-  "thigh": 0.133,
-  "brisket": -0.0006
+  "len": 0.6694,
+  "overhang": 0.035,
+  "thigh": 0.2613,
+  "brisket": -0.0878
  },
  "pnw:coyote close": {
   "len": 0.9596,

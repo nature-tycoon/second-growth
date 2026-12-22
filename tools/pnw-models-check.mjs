@@ -19,6 +19,7 @@ const caps = {
   coyote: [2975, 4652, 12753],
   vole: [1300, 1650, 4900],
   rabbit: [1900, 2450, 6950],
+  raccoon: [4000, 8000, 18000],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {
@@ -30,7 +31,7 @@ for (const [key, limits] of Object.entries(caps)) {
     assert.equal(motion, pool.motion, id);
     assert.ok(geo.index.count > 0 && geo.index.count <= 3 * limits[i], id);
     assert.ok(geo.index.array.every(n => n < position.count), id);
-    if (motion.otterReady) {
+    if (motion.otterReady || motion.raccoonSkin) {
       const { aExt, aExtN } = geo.attributes;
       assert.ok(aExt.array.every(Number.isFinite) && aExtN.array.every(Number.isFinite), id);
       let drop = 0;
@@ -50,6 +51,21 @@ for (const [key, limits] of Object.entries(caps)) {
         paws.add(leg);
       }
       assert.equal(paws.size, 2, id + ' missing front paw');
+    }
+    if (motion.raccoonSkin) {
+      // Every paw planted while it drinks, and held whole by its own leg while it walks.
+      const { aExt, aPart, aPivot } = geo.attributes, paws = new Set();
+      let firm = 0;
+      for (let j = 0; j < position.count; j++) firm = Math.max(firm, Math.abs(aPivot.getZ(j)));
+      for (let j = 0; j < position.count; j++) {
+        const leg = aPart.getX(j);
+        if (position.getY(j) > motion.len * .035 || leg === P.TAIL) continue;
+        assert.ok(leg >= P.LEG_FL && leg <= P.LEG_BR, id + ' paw off its leg');
+        assert.ok(Math.abs(aPivot.getZ(j)) > firm * .97, id + ' loose paw');
+        assert.ok(Math.abs(aExt.getY(j) - position.getY(j)) < motion.len * .012, id + ' paw lifts to drink');
+        paws.add(leg);
+      }
+      assert.equal(paws.size, 4, id + ' missing paw');
     }
     if (motion.townsendSkin || motion.rabbitSkin) {
       // Coat at the vertices, no atlas. Its own skin at each level, never a simplified stand-in.

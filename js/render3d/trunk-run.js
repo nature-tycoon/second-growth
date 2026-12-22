@@ -46,10 +46,17 @@ export function trunkRun(A, c, anchor, down) {
     st.trunkRun = null;
     return false;
   }
+  // A hunt that starts part way: once level, climbSupport closes the gap instead, as it does for
+  // a hunt that starts in the crown (it sees the hold change and eases from where the body is).
+  if (run && a.state === 'hunt' && Math.abs(run.pitch) < .15) {
+    st.trunkRun = null; st.onBranch = down; st.crossing = true;
+    return false;
+  }
   if (!run) {
-    if (down && st.branchAt && !st.canopyLeap) {
+    // (already off the wood, or part way through climbSupport's own climb: that one finishes)
+    if (down && st.branchAt && st.onBranch !== false && !st.canopyLeap) {
       run = crossing(c, { ...st.branchAt, point: st.branchPoint.clone() }, false);
-    } else if (anchor && st.onBranch === false && st.crossing) run = crossing(c, anchor, true);
+    } else if (anchor && st.onBranch === false && st.crossing && !st.shiftOffset) run = crossing(c, anchor, true);
     if (!run) return false;
     st.trunkRun = run;
     st.branchPoint = st.branchAt = st.branchRoute = st.branch = st.shiftOffset = null;
