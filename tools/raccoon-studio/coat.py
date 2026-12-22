@@ -21,8 +21,8 @@ def noise(a, b, c):
 def strands(x, h, y, w, l):
     """Hair-like noise: w px across a strand, l px along it, combed back and down."""
     al, ac = .92*x+.39*h, .92*h-.39*x; return noise(al/l+7, ac/w+3, y/w+11)
-def tuft(x, h, y): return 1.5*strands(x,h,y,3.2,13)+.7*strands(x,h,y,1.7,9)
-def coat(x, h, ys, fur=False):
+def tuft(x, h, y): return .8*strands(x,h,y,5,18)                                      # a slight waver, so edges are soft but not ragged
+def coat(x, h, ys):
     y = np.abs(ys); r = GROUND-h; n = tuft(x,h,y); C = np.empty(x.shape+(3,)); C[:] = rgb('876a57')
     def paint(w, c): C[...] += (rgb(c)-C)*np.clip(w,0,1)[...,None]
     paint(sm(400,250,r)*sm(400,560,x), '7a6052')                                          # darker saddle
@@ -66,7 +66,4 @@ def coat(x, h, ys, fur=False):
         f = np.array(p['fan'],float); t = np.clip((x-p['root']+30)/(p['tip'][2]-p['root']+20),0,1); go = sm(.18,.5,t)*sm(p['top']*1.7,p['top']*1.2,h)*(np.abs(x-p['root']) < 110)
         for m in (f[1:]+f[:-1])/2: paint(.62*go*np.exp(-((y-p['y']-m*(.75+.52*t))/2.6)**2), '241d1c')
     paint(.7*(form.claws(x,h,y) < .6), '5d4e47')
-    if fur:
-        skin = np.maximum(np.maximum(fr*sm(1.15,1.0,no), e), sm(800,840,r)*(x>500)); k = .6*strands(x,h,y,2.2,16)+.5*strands(x,h,y,5,30)+.25*noise(x/38,h/38,y/38)
-        C *= 1+.085*(k*(1-skin))[...,None]
     return np.clip(C,0,1)

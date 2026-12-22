@@ -30,7 +30,7 @@ WH = 180 if NAME == 'Close' else 0; reduce(70000, .3); reduce(CAP-WH, .16 if far
 co = arr(me); tri = np.array([f.vertices[:] for f in me.polygons]); assert tri.shape[1] == 3 and len(tri) <= CAP, len(tri)
 E = np.sort(np.concatenate([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]]),1); ue, cnt = np.unique(E, axis=0, return_counts=True)
 # smooth shading taken from the full sculpt
-kd = KDTree(len(P0[::2])); [kd.insert(p, i) for i, p in enumerate(P0[::2])]; kd.balance(); nn = np.array([N0[kd.find(p)[1]*2] for p in co]); nn /= np.linalg.norm(nn,axis=1)[:,None]
+kd = KDTree(len(P0[::2])); [kd.insert(p, i) for i, p in enumerate(P0[::2])]; kd.balance(); nn = np.array([N0[kd.find(p)[1]*2] for p in co]); own = arr(me,'normal'); flip = (nn*own).sum(1) < .5; nn[flip] = own[flip]; print('normals kept from the reduced skin', int(flip.sum()))   # on thin ears the nearest point can be the other side; nn /= np.linalg.norm(nn,axis=1)[:,None]
 me.normals_split_custom_set_from_vertices(nn.tolist())
 # unwrap: the face gets its own, denser islands
 cen = co[tri].mean(1)*100+[800,0,0]; face = (cen[:,0] > 1112)&(cen[:,2] > 470-.9*np.maximum(0,1180-cen[:,0])*0)
@@ -50,7 +50,7 @@ for t, p in zip(uv*R-.5, co[tri]):
     if abs(d) < 1e-9: continue
     l0 = ((B[1]-C[1])*(X-C[0])+(C[0]-B[0])*(Y-C[1]))/d; l1 = ((C[1]-A[1])*(X-C[0])+(A[0]-C[0])*(Y-C[1]))/d; l2 = 1-l0-l1; k = (l0 >= -1e-3)&(l1 >= -1e-3)&(l2 >= -1e-3)
     pos[Y[k],X[k]] = l0[k][:,None]*p[0]+l1[k][:,None]*p[1]+l2[k][:,None]*p[2]; hit[Y[k],X[k]] = True
-q = pos[hit].astype(float); img[hit] = np.concatenate([coat.coat(c[:,0]*100+800, c[:,2]*100, c[:,1]*100, fur=not far) for c in np.array_split(q, 12)])
+q = pos[hit].astype(float); img[hit] = np.concatenate([coat.coat(c[:,0]*100+800, c[:,2]*100, c[:,1]*100) for c in np.array_split(q, 12)])
 for _ in range(8):                                                       # bleed past the island edges
     s = np.zeros_like(img); n = np.zeros((R,R))
     for dy, dx in ((0,1),(0,-1),(1,0),(-1,0)): h2 = np.roll(hit,(dy,dx),(0,1)); s += np.roll(img,(dy,dx),(0,1))*h2[...,None]; n += h2

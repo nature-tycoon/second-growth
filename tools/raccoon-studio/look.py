@@ -21,6 +21,7 @@ V = dict(side=('side',(0,0,1536),-90,1,(768,361),1536), quarter=('quarter',(0,0,
          headside=('side',(1080,120,390),-90,1,(1275,618),390), headquarter=('quarter',(990,100,420),-38,5,(1258,618),400), headfront=('front',(530,20,480),0,3.5,(1300,612),390),
          headrear=('rear',(850,60,420),-141,9,(1190,600),420), pawfront=('front',(470,780,600),0,6,(1000,70),520),
          paws=('side',(480,700,660),-90,1,(810,63),660))
+V['ear'] = ('front',(585,30,150),0,3.5,(1190,665),390)
 tiles = []
 if '--drink' in sys.argv:                                       # show the reduced model at the water
     import os; ob = bpy.data.objects['Master']; f = bpy.data.filepath; ob.data.vertices.foreach_set('co', np.load(f[:-6]+'.npz')['drink'].astype('f').ravel()); ob.data.update()

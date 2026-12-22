@@ -13,12 +13,13 @@ for i in range(0, n[0], 40):
 F = np.clip(np.concatenate([F[:,:,:0:-1], F], 2), -4*S, 4*S).astype('f')
 # even out joins without softening ears, face or toes
 xs = (lo[0]+np.arange(n[0])*S)[:,None,None]; hs = (lo[1]+np.arange(n[1])*S)[None,:,None]
+rim = (sm(1105,1125,xs)*sm(1262,1245,xs)*sm(655,675,hs)).astype('f')    # ear rims
 muz = (sm(1345,1368,xs)*sm(1418,1404,xs)*np.ones_like(hs)).astype('f')
 soft = (sm(40,95,hs)*(1-sm(1100,1170,xs))).astype('f')
 for i in range(16):
     for ax in range(3):
         G = F.copy(); a = [slice(None)]*3; b = a[:]; c = a[:]; a[ax], b[ax], c[ax] = slice(1,-1), slice(None,-2), slice(2,None)
-        G[tuple(a)] = .5*F[tuple(a)]+.25*(F[tuple(b)]+F[tuple(c)]); F += (G-F)*(np.maximum(soft, .7) if i < 2 else np.maximum(soft, .9*muz) if i < 9 else soft)
+        G[tuple(a)] = .5*F[tuple(a)]+.25*(F[tuple(b)]+F[tuple(c)]); F += (G-F)*(np.maximum(soft, .7) if i < 2 else np.maximum(np.maximum(soft, .8*rim), .9*muz) if i < 7 else np.maximum(soft, .9*muz) if i < 9 else soft)
 g = openvdb.FloatGrid(4*S); g.copyFromArray(F); pts, quads = g.convertToQuads(isovalue=0.)
 pts = pts*S+[lo[0], lo[1], -(n[2]-1)*S]; print('verts', len(pts), 'quads', len(quads), flush=True)
 V = np.stack([pts[:,0]-800, pts[:,2], pts[:,1]], 1)/100
