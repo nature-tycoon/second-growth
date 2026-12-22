@@ -22,6 +22,18 @@ def strands(x, h, y, w, l):
     """Hair-like noise: w px across a strand, l px along it, combed back and down."""
     al, ac = .92*x+.39*h, .92*h-.39*x; return noise(al/l+7, ac/w+3, y/w+11)
 def tuft(x, h, y): return .8*strands(x,h,y,5,18)                                      # a slight waver, so edges are soft but not ragged
+lin = lambda c: np.where(c <= .04045, c/12.92, ((c+.055)/1.055)**2.4)
+def natural(C, x, h):
+    """The last pass (Cole, 2026-12-22): gray fur, brighter mask and tail rings, a gently darker back, paler feet. Soft edges only."""
+    L = lin(C); tone = L@[.3,.6,.1]; ink = lambda s: lin(rgb(s)); O = L*.15+.85*1.4*tone[:,None]*[1.16,.98,.90]
+    def mix(c, w): O[...] += (c-O)*np.clip(w,0,1)[:,None]
+    head = sm(1040,1160,x)*sm(400,480,h); brush = sm(455,395,x)*sm(594,526,.52*x+.855*h)
+    mix(ink('f6e5c8'), sm(.26,.46,tone)*head*.75)
+    back = sm(-130,95,h-560+.0007*(x-640)**2)*sm(490,720,x)*sm(1110,840,x); O[...] *= 1-back[:,None]*[.48,.50,.47]
+    mix(ink('867870'), sm(210,50,h)*sm(440,480,x)*.6)
+    t = sm(.055,.15,tone)[:,None]; mix(ink('261e20')*(1-t)+ink('e4d2b4')*t, brush)
+    mix(L, sm(30,20,np.hypot(x-1325,h-576))*head)                                          # the eye stays as painted
+    O[...] = np.clip(O,0,1); return np.where(O <= .0031308, O*12.92, 1.055*O**(1/2.4)-.055)
 def coat(x, h, ys):
     y = np.abs(ys); r = GROUND-h; n = tuft(x,h,y); C = np.empty(x.shape+(3,)); C[:] = rgb('876a57')
     def paint(w, c): C[...] += (rgb(c)-C)*np.clip(w,0,1)[...,None]
@@ -66,4 +78,4 @@ def coat(x, h, ys):
         f = np.array(p['fan'],float); t = np.clip((x-p['root']+30)/(p['tip'][2]-p['root']+20),0,1); go = sm(.18,.5,t)*sm(p['top']*1.7,p['top']*1.2,h)*(np.abs(x-p['root']) < 110)
         for m in (f[1:]+f[:-1])/2: paint(.62*go*np.exp(-((y-p['y']-m*(.75+.52*t))/2.6)**2), '241d1c')
     paint(.7*(form.claws(x,h,y) < .6), '5d4e47')
-    return np.clip(C,0,1)
+    return natural(np.clip(C,0,1), x, h)

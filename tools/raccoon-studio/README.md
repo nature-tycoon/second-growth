@@ -1,6 +1,6 @@
 # Raccoon (PNW)
 
-`Raccoon-v03`, built by Claude Code at Cole's request (2026-12-21). The game draws it on the Pacific Northwest map through `js/render3d/animals/raccoon-sculpt.js` (`raccoonSculpt` in `js/data/animals-pnw.js`). Atlanta and Chinandega keep their own raccoons.
+`Raccoon-v04`, built by Claude Code at Cole's request (2026-12-21; v04 is v03's shape with the gray coat, 2026-12-22). The game draws it on the Pacific Northwest map through `js/render3d/animals/raccoon-sculpt.js` (`raccoonSculpt` in `js/data/animals-pnw.js`). Atlanta and Chinandega keep their own raccoons.
 
 The packet is `tools/release-output/wildlife/pnw/raccoon` in the main checkout (not in git): references, packed master, matching PLY, drink lock and `levels/` (Far, Usual, Close as .blend, .glb, .npz and coat PNG). Needs only Blender 5.2, no other Python.
 
@@ -15,6 +15,7 @@ The packet is `tools/release-output/wildlife/pnw/raccoon` in the main checkout (
 
 - `coat.py` colours by resting position, so markings follow any mesh. Moving the head sections in `form.py` moves the surface under the mask: redraw the face board.
 - The neck must not carry the chest below it (`pose.py`, `neck`), and the belly must stay with the trunk (`limb`). Getting either wrong leaves nubs under the chest and thigh that the numeric checks pass.
+- The fur is gray, not brown (Cole, 2026-12-22): brown read like the deer and beaver, and gray with bright mask and tail rings is easier to spot. `natural()` in `coat.py` is that last pass over the painted colours. Cole passed over a flat, hard-edged poster version (dark saddle, black socks).
 - The coat is smooth, with no fur grain (Cole, 2026-12-21), to match the other animals. Only the marking edges waver slightly.
 - Ears are thin: the nearest master point can lie on the other side and bring its normal, which showed as dark specks. `lod.py` keeps the reduced skin's own normal there.
 - Whiskers (180 triangles) are a second object, close level only, and must ride with the skull.
