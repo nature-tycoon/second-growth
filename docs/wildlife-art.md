@@ -1,6 +1,6 @@
 # Second Growth wildlife reference • [SPECIES]
 
-Create a polished 3D game model reference of [SPECIES], an adult in its normal local appearance. [IDENTITY] Use the supplied approved Second Growth cougar only for art direction. Match its degree of rounding, simplification, restrained facial detail, palette intensity and soft matte finish. Each species has its own anatomy, posture, colours and expression.
+Create a polished 3D game model reference of [SPECIES], an adult in its normal local appearance. [IDENTITY] Use the supplied approved Second Growth cougar only for art direction. Match its degree of rounding, simplification, restrained facial detail and soft matte finish. Do not copy its tan colour. Use this species' true fur colour, with its best-known markings clear and a soft shift from darker back to paler belly. Each species has its own anatomy, posture, colours and expression.
 
 Design this individual from scratch. Keep the face clearly readable in the requested view. Aim for a quietly attentive resting expression. Show species-appropriate eye placement, natural lid coverage where present, cheek or bill volume, relaxed mouth corners and the true ear or crest outline. Keep the head-to-body transition continuous. Avoid a fixed stare, drooping lids, turned-up smile or pinched cheeks. Preserve anatomy that is naturally angular or narrow.
 
