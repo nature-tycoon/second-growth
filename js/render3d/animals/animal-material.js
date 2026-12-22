@@ -4,6 +4,7 @@ import { COYOTE_STEP, COYOTE_BODY, COYOTE_TAIL } from './coyote-gait.js';
 // GPU animal animation; consumes geometry attributes and movement metadata.
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
+import { TOWNSEND_BLEND, TOWNSEND_COAT } from './townsend.js';
 import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
 import { ROAR_TILT } from '../howler-roar.js';
 import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
@@ -566,6 +567,7 @@ export function faunaMaterial(motion, geo) {
       uniform vec3 uFloatAt; varying float vUnder;
       attribute float aPart; attribute vec3 aPivot; attribute vec3 aExt; attribute vec3 aExtN; attribute vec4 aAnim; varying float vMeat; varying float vDry; varying float vLight; varying float vShine;
       ${motion.douglasSkin ? 'varying vec3 douglasP;' : ''}
+      ${motion.townsendSkin ? 'varying vec3 townsendP;' : ''}
       ${coats ? 'attribute vec4 aCoat; varying vec4 vCoat; varying vec3 vCoatP;' : ''}
       vec3 faunaNormal; // (the unit normal: the attribute's length carries crease shading and shine, see animal-surface.js)
       uniform vec2 uTorso; uniform vec3 uNeck, uSnout, uHips[4], uFeet[4];
@@ -1007,6 +1009,7 @@ export function faunaMaterial(motion, geo) {
         if (aAnim.x < -99999.0) { vec3 d = carcassDecay(); vDry = d.z; decay(faunaPosition, d.x, d.y); }
         ${motion.douglasSkin ? 'douglasP = position; vec3 restDouglas = faunaPosition;' : ''}
         animatePart(faunaPosition, objectNormal);
+        ${motion.townsendSkin ? 'townsendP = position;' + TOWNSEND_BLEND : ''}
         ${motion.douglasSkin ? `
         if (dot(aExtN,aExtN)<8.0 && aPart>0.5) {
           faunaPosition=mix(restDouglas,faunaPosition,aExt.x);
@@ -1058,9 +1061,10 @@ export function faunaMaterial(motion, geo) {
         ${coats.map((c, k) => `if (k == ${k}) return ${COAT_FN[c.kind]}(vCoat.xyz, vCoatP, base, uCoatA[${k}], uCoatB[${k}], uCoatDark[${k}], uCoatMid[${k}]);`).join('\n        ')}
         return base;
       }\n` : '';
-    shader.fragmentShader = (motion.douglasSkin ? "varying vec3 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
+    shader.fragmentShader = (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec3 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      ${motion.townsendSkin ? 'diffuseColor.rgb = townsendCoat(townsendP, diffuseColor.rgb);' : ''}
       ${motion.elk ? 'if (elkReady) diffuseColor.rgb = texture2D(elkCoat,elkUV).rgb;' : ''}
       ${coats ? 'if (vCoat.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, faunaCoat(diffuseColor.rgb), clamp((vCoat.w - floor(vCoat.w + 0.5)) * 2.2 + 1.0, 0.0, 1.0)); // (a slot a little under its number fades the markings out: Model.add, coatFade)' : ''}
       ${motion.douglasSkin ? 'diffuseColor.rgb = douglasCoat(douglasP,diffuseColor.rgb);' : ''}
@@ -1069,7 +1073,7 @@ export function faunaMaterial(motion, geo) {
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.24), smoothstep(0.0, 0.008, vUnder) * (0.62 + 0.3 * smoothstep(0.01, 0.2, vUnder)));`);
   };
-  mat.customProgramCacheKey = () => `fauna:${motion.douglasSkin ? "douglas:" : ""}${motion.otterReady ? 'otter:' : ''}${motion.cougarSkin ? 'puma:' : ''}${motion.bearReady ? 'bear:' : ''}${motion.beaverSkin ? 'beaver:' : ''}${motion.coyoteSkin ? 'gallop:' : ''}${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
+  mat.customProgramCacheKey = () => `fauna:${motion.townsendSkin ? 'townsend:' : ''}${motion.douglasSkin ? "douglas:" : ""}${motion.otterReady ? 'otter:' : ''}${motion.cougarSkin ? 'puma:' : ''}${motion.bearReady ? 'bear:' : ''}${motion.beaverSkin ? 'beaver:' : ''}${motion.coyoteSkin ? 'gallop:' : ''}${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
   return mat;
 }
 

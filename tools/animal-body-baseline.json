@@ -228,16 +228,16 @@
   "brisket": -0.0308
  },
  "pnw:vole close": {
-  "len": 0.7413,
-  "overhang": 0.183,
-  "thigh": 0.1001,
-  "brisket": -0.1493
+  "len": 0.626,
+  "overhang": 0.1567,
+  "thigh": 0.2438,
+  "brisket": -0.0817
  },
  "pnw:vole usual": {
-  "len": 0.7222,
-  "overhang": 0.1679,
-  "thigh": 0.0979,
-  "brisket": -0.1793
+  "len": 0.626,
+  "overhang": 0.1689,
+  "thigh": 0.2487,
+  "brisket": -0.1763
  },
  "pnw:rabbit close": {
   "len": 0.5367,

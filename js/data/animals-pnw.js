@@ -14,7 +14,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'vole', name: "Townsend's vole", sci: 'Microtus townsendii', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.8, hr: 6, max: 36, sources: ['W', 'E', 'N'], mig: 0.6, breed: [0, 1, 2, 3, 4, 5, 6], litter: [2, 4], life: 1.3, mature: 0.15,
       suit: (W, i) => w[W.habitat[i]] * (0.5 + 0.5 * Math.min(1, W.graze[i] * 1.5)),
-      sprite: { kind: 'rodent', len: 12, color: '#6b5642', belly: '#8d7a62' },
+      sprite: { kind: 'rodent', meadowSculpt: true, beat: 3.8, len: 12, color: '#6b5642', belly: '#8d7a62' },
       desc: 'A chunky meadow vole. Not glamorous, but it feeds hawks, owls, coyotes and snakes.',
       hint: 'Grassy native meadows.' });
   }

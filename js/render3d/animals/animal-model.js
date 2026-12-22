@@ -14,6 +14,7 @@ import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
 import { ripple } from './ripple.js';
+import { townsend } from './townsend.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -48,7 +49,10 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
       else squirrel(m, s);
       mo.leg = 0.45; mo.bob = mo.douglasSkin ? .25 : 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
     case 'marten': quadrupedModel(m, s, mo, def); mo.leapTail = !!trait(def, 'crownLeap'); break; // (a pine marten: the shared quadruped, its tail streaming in a crown leap)
-    case 'rodent': vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
+    case 'rodent':
+      // (the sculpted meadow vole: planted, quick short steps, and a nod from the shoulders instead of a neck dip)
+      if (s.meadowSculpt) { townsend(m, s); mo.townsendSkin = true; mo.head = 0.85; mo.leg = 0.4; mo.stride = 4.6; mo.bob = 0.1; mo.sink = 2.5; break; }
+      vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
     case 'rabbit': rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
     case 'bear':
       if (s.bearSculpt) { bearSkin(m, s); mo.bearReady = bearReady; }
@@ -108,7 +112,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close || mo.cougarSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin || mo.townsendSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge

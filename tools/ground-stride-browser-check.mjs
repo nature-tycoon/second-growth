@@ -36,7 +36,7 @@ function readFeet({ source, uniforms, samples, frames }) {
   const input = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, input);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(samples.flat()), gl.STATIC_DRAW);
-  for (const [name, size, offset] of [['aPart', 1, 0], ['aPivot', 3, 1], ['position', 3, 4], ['aAnim', 4, 7], ['aSkin', 4, 11]]) {
+  for (const [name, size, offset] of [['aPart', 1, 0], ['aPivot', 3, 1], ['position', 3, 4], ['aExt', 3, 7], ['aAnim', 4, 10], ['aSkin', 4, 14]]) {
     const i = gl.getAttribLocation(program, name);
     if (i < 0) continue;
     gl.enableVertexAttribArray(i);
@@ -57,7 +57,7 @@ const browser = await openBrowser({ label: 'ground-stride' });
 try {
   for (const [map, key, run, fps, bull] of [['pnw', 'coyote', .6, 30], ['pnw', 'coyote', 1.33, 60], ['pnw', 'coyote', 1.6, 60], ['serengeti', 'lion', .6, 30], ['pnw', 'elk', 1, 60], ['pnw', 'elk', 2.7, 60],
     ['pnw', 'bobcat', .6, 30], ['pnw', 'bobcat', 1, 60], ['pnw', 'bobcat', 1.6, 60],
-    ['pnw', 'elk', 1, 60, true], ['pnw', 'elk', 2.7, 60, true], ['serengeti', 'zebra', 2, 60]]) {
+    ['pnw', 'elk', 1, 60, true], ['pnw', 'elk', 2.7, 60, true], ['serengeti', 'zebra', 2, 60], ['pnw', 'vole', 1, 60], ['pnw', 'vole', 1.6, 60]]) {
     const game = new Game();
     game.newGame(1987, 'free', 'standard', map);
     game.speed = 1;
@@ -67,7 +67,7 @@ try {
       'void main(){\n#include <beginnormal_vertex>\n#include <begin_vertex>\nfoot=transformed.xy; gl_Position=vec4(transformed,1.0);}' };
     mat.onBeforeCompile(shader);
     const uniforms = Object.fromEntries(Object.entries(shader.uniforms).filter(([, u]) => typeof u.value === 'number').map(([k, u]) => [k, u.value]));
-    const { aPart, aPivot, position } = geo.attributes;
+    const { aPart, aPivot, position, aExt } = geo.attributes;
     const skin = [];
     const feet = [1, 2, 3, 4].map(part => {
       // On a flat sole, follow the heel. The toe rolls down in swing
@@ -79,7 +79,7 @@ try {
             (position.getY(i) === position.getY(j) && position.getX(i) < position.getX(j))) j = i;
       }
       skin.push(Array.from(geo.attributes.aSkin?.array.subarray(j*4,j*4+4) || []));
-      return [part, aPivot.getX(j), aPivot.getY(j), aPivot.getZ(j), position.getX(j), position.getY(j), position.getZ(j)];
+      return [part, aPivot.getX(j), aPivot.getY(j), aPivot.getZ(j), position.getX(j), position.getY(j), position.getZ(j), aExt.getX(j), aExt.getY(j), aExt.getZ(j)]; // (aExt: a continuous skin's blend, townsend.js)
     });
     const sc = adultAnimalScale(def.sprite), dt = .45 / fps, dx = def.speed * run * dt;
     const drop = run < 1 ? def.sprite.leg * .3 : 0;
