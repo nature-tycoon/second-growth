@@ -26,10 +26,12 @@ export function douglas(m, sprite) {
       part.setX(i, P.TAIL);
       pivot.setXYZ(i, -5.159, 2.224, 0);
       ext.setX(i, plume[i]/255 * smooth(-5.35,-6.85,x) + plume[i]/255 * (1-smooth(-5.35,-6.85,x)) * smooth(2.2,3.75,y));
-    } else if (x > 1.8 && y > 3.7) {
+    } else if (x > -.9 && y > 3.15 && x + .45 * (y - 4.5) > .25) {
       part.setX(i, P.HEAD);
       pivot.setXYZ(i, ...neck);
-      ext.setX(i, smooth(1.8, 3.1, x) * smooth(3.7, 4.5, y));
+      // Blend down the sloping nape into the shoulder. Keep the whole
+      // skull rigid, including the ear roots (ears reuse aExt for their axis).
+      ext.setX(i, smooth(.25, 2.8, x + .45 * (y - 4.5)) * smooth(3.15, 4.45, y));
       if (y > 6.48 && x < 3.65) {
         ext.setXYZ(i, 2.94, 6.46, side*.89);
         axis.setXYZ(i, .23, 3.98, side*.44);

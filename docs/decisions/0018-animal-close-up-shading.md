@@ -389,3 +389,5 @@ when the head or a face piece grows around it. `node tools/animal-eyes-check.mjs
 every species (usual and close-up models) and fails when an eye is buried or tiny for its head.
 
 Douglas v04 uses the PNW douglasSculpt sprite flag. Keep its authored far mesh because generic simplification loses the plume weights. The usual and close meshes share the same rest-space coat. The animal-model check pins the three triangle caps and verifies the other squirrel coats stay separate.
+
+Douglas neck motion blends along the nape into the shoulders at every distance. Keep the ears and skull together and the head rotation modest. The squirrel's bob is small enough to keep its reaching paws near the trunk.

@@ -293,7 +293,7 @@ export function bodyPhase(c) {
   // A crawling snake's bends advance by the distance it covers, so they stay put on the ground
   // (one full bend per body length; see uSlither in animals/animal-material.js, which reads it from the fly slot).
   if (mo.slither) st.slither = ((st.slither ?? a.id * 2.3) + Math.min(0.5, Math.hypot(dx, dz)) / (mo.slither.len * sc) * Math.PI * 2) % (Math.PI * 2);
-  c.phase = phase;
+  c.phase = c.trunkPhase ?? phase;
 }
 
 // The instance itself, what the camera, the lens and the marker read from its pose, its catch

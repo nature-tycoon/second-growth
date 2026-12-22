@@ -44,9 +44,9 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
     case 'squirrel':
-      if (s.douglasSculpt) { douglas(m, s); mo.douglasSkin = true; }
+      if (s.douglasSculpt) { douglas(m, s); mo.douglasSkin = true; mo.head = .48; }
       else squirrel(m, s);
-      mo.leg = 0.45; mo.bob = 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
+      mo.leg = 0.45; mo.bob = mo.douglasSkin ? .25 : 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
     case 'marten': quadrupedModel(m, s, mo, def); mo.leapTail = !!trait(def, 'crownLeap'); break; // (a pine marten: the shared quadruped, its tail streaming in a crown leap)
     case 'rodent': vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
     case 'rabbit': rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
