@@ -1000,7 +1000,7 @@ export function faunaMaterial(motion, geo) {
       .replace('#include <beginnormal_vertex>', `
         float faunaTag = length(normal);
         vShine = floor(faunaTag * 0.5); vLight = faunaTag - 2.0 * vShine;
-        ${motion.bobcatSkin || motion.bakedEyes || motion.cougarSkin ? 'if (vShine == 2.0) vShine = 1.0;' : ''}
+        ${motion.bobcatSkin || motion.bakedEyes || motion.cougarSkin || motion.bearReady || motion.elk ? 'if (vShine == 2.0) vShine = 0.0; // (sculpted eyes take no highlight: 0018)' : ''}
         faunaNormal = normal / faunaTag;
         vec3 objectNormal = faunaNormal;
         vec3 faunaPosition = position;

@@ -34,7 +34,7 @@ export function townsend(m, sprite) {
   attr('position', 3, pos); geo.setIndex(index); geo.computeVertexNormals();
   attr('color', 3, color);
   const part = attr('aPart', 1), pivot = attr('aPivot', 3), ext = attr('aExt', 3), axis = attr('aExtN', 3, geo.attributes.normal.array.slice());
-  const gloss = geo.userData.gloss = [];
+  geo.userData.gloss = []; // (no eye highlight: 0018)
   for (let i = 0; i < n; i++) {
     const [x, y, z] = pos.slice(i * 3, i * 3 + 3), side = z < 0 ? -1 : 1;
     if (i >= skin) { part.setX(i, P.HEAD); pivot.setXYZ(i, ...at(960, 250).slice(0, 2), 1); ext.setX(i, 1); continue; }
@@ -45,7 +45,6 @@ export function townsend(m, sprite) {
     if (a > 122 && Math.hypot(u - EAR[0], h - EAR[1], a - EAR[2]) < 58) {
       ext.setXYZ(i, ...at(1090, 428, side * 126)); axis.setXYZ(i, -0.48, 3.9, side * 0.86);
     }
-    if (Math.hypot(u - EYE[0], h - EYE[1], a - EYE[2]) < 17) gloss.push([i, i + 1, 1]);
   }
   m.mouthAt = at(1270, 318);
   m.eyeSpot = at(...EYE);

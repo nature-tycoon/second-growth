@@ -16,7 +16,7 @@ export function douglas(m, sprite) {
   const part = attr('aPart', p.count, 1), pivot = attr('aPivot', xyz.length);
   const color = attr('color', xyz.length), c = new THREE.Color();
   const ext = attr('aExt', xyz.length), axis = attr('aExtN', geo.attributes.normal.array);
-  const gloss = geo.userData.gloss = [];
+  geo.userData.gloss = []; // (no eye highlight: 0018)
   const neck = [2.33, 4.66, 1];
   for (let i = 0; i < p.count; ++i) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), side = Math.sign(z);
@@ -36,7 +36,6 @@ export function douglas(m, sprite) {
         ext.setXYZ(i, 2.94, 6.46, side*.89);
         axis.setXYZ(i, .23, 3.98, side*.44);
       }
-      if (Math.hypot(x-4.65, y-5.84) < .29) gloss.push([i,i+1,1]);
     } else {
       const front = x > -.35;
       const w = smooth(0, 1, (3.2-y)/2.4) * smooth(-5.5,-4.08,x)
