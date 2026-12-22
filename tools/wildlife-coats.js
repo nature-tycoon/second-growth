@@ -18,20 +18,23 @@ export const RECIPES = {
   // Tawny sand, not orange: a darker back, cream underneath.
   cougar({ x, h, z }, c) {
     const pale = sm(.5, .75, tone(c));
-    let o = mix(c, FUR.sand(c, .98), .8);
+    let o = mix(c, FUR.sand(c, 1.06), .46);
     const body = sm(.2, .3, x) * (1 - sm(.8, .9, x));
-    o = times(o, 1 - .42 * sm(.6, .82, h) * body * (1 - pale));
+    o = times(o, 1 - .32 * sm(.6, .82, h) * body * (1 - pale));
     return mix(o, CREAM, .4 * (1 - sm(.38, .52, h)) * sm(.34, .4, h) * sm(.36, .44, x) * (1 - sm(.5, .62, x)));
   },
   // True black, not brown, with a clear tan muzzle.
-  bear({ x }, c) {
+  bear({ x, X, H, Z }, c) {
     const face = sm(.05, .14, tone(c)) * sm(.86, .92, x);
-    return mix(mix(c, FUR.slate(c, 1.35), .85), FUR.tan(c, 1.25), face);
+    // Lift the brow and cheeks around the protected eye, fading out before the nose.
+    const brow = 1 - sm(7, 38, Math.hypot(X - 174, H - 215, Z - 16.5));
+    const black = mix(c, FUR.slate(c, 1.85 + 1.95 * brow), .85);
+    return mix(black, FUR.tan(c, 1.25), face);
   },
-  // Chocolate, with the painted fur clumps kept, lighter cheeks and a slate tail.
+  // Chocolate, with the painted fur clumps kept, soft cheeks and a slate tail.
   beaver({ x, h }, c) {
-    const cheek = sm(.8, .87, x) * (1 - sm(.62, .75, h));
-    let o = mix(c, FUR.chocolate(c, .8 + .4 * cheek), .85);
+    const cheek = sm(.74, .9, x) * (1 - sm(.55, .8, h));
+    let o = mix(c, FUR.chocolate(c, .8 - .045 * cheek), .85);
     o = times(o, 1 - .3 * sm(.55, .95, h) * sm(.3, .4, x) * (1 - sm(.75, .85, x)));
     return mix(o, FUR.leather(c, 1.1), 1 - sm(.2, .27, x));
   },
@@ -57,14 +60,17 @@ export const RECIPES = {
   },
   // Dark earth above, smoke gray below.
   vole({ x, h }, c) {
-    let o = mix(c, FUR.earth(c, .92), .8);
+    let o = mix(c, FUR.earth(c, 1.09), .52);
     o = times(o, 1 - .35 * sm(.55, .95, h));
     return mix(o, FUR.smoke(c, 1.2), .6 * (1 - sm(.12, .62, h)) * sm(.2, .3, x));
   },
   // Brush gray-brown with the rusty nape left showing.
-  rabbit({ x, h }, c) {
+  rabbit({ x, h, z }, c) {
     const pale = sm(.4, .65, tone(c)), nape = sm(.44, .62, x) * (1 - sm(.66, .82, x)) * sm(.34, .52, h) * (1 - sm(.6, .76, h));
     let o = mix(c, FUR.brush(c), .75 * (1 - .5 * nape));
+    const bib = sm(.29, .55, x) * (1 - sm(.77, .88, x)) * sm(.09, .2, h)
+      * (1 - sm(.18, .36, h - .17 * sm(.55, .78, x)));
+    o = mix(o, CREAM, .62 * bib * (1 - sm(.34, .74, z)));
     return times(o, 1 - .32 * sm(.42, .64, h) * (1 - sm(.56, .7, x)) * (1 - pale));
   },
   // Buff body between a dark mane and a cream rump, clear of the red deer.
