@@ -8,7 +8,7 @@ import trimesh
 
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent/'elk-studio'))
-from build import loft,join,smooth,bake,write_asset,game_preview,fast_simplification,cKDTree
+from build import loft,join,smooth,slim,bake,write_asset,game_preview,fast_simplification,cKDTree
 
 out=here.parent/'release-output/elk-bull-studio'
 # js/data/antler-year.js, ANTLER_LOOKS. Keep stage files separate so the
@@ -140,6 +140,10 @@ def sculpt():
     assert mesh.is_volume and mesh.body_count==1 and mesh.euler_number==2,mesh.euler_number
     return mesh
 
+# As the cow's, but clear of the antlers swept back over the shoulders.
+def narrower(x,y):
+    return .12*smooth((1050-x)/180)*smooth((640-y)/140)*smooth((y-225)/45)
+
 def world(p):
     return (np.array(p)-[850,898,0])*[.002,-.002,.002]
 
@@ -252,7 +256,9 @@ def export(master,limit,size,name):
     ids,f,uv,texture=bake(p,m.faces,size,coat)
     p=p[ids]
     n=master.vertex_normals[cKDTree(master.vertices).query(p)[1]]*[1,-1,1]
-    write_asset(p,n,f,uv,texture,*rig(p),limit,name,out,world,dip_travel=.270,view_height=2.29,
+    skin=rig(p)
+    p,n=slim(p,n,narrower)
+    write_asset(p,n,f,uv,texture,*skin,limit,name,out,world,dip_travel=.270,view_height=2.29,
                 poses=[("Bugle",1.24,bugle)] if stage=="hard" else [])
 
 if __name__=='__main__':

@@ -77,7 +77,8 @@ def pack(stage,path,level):
     part[(top==1)|(top==2)|(top==15)]=8
     for i,k in enumerate([3,4,1,2]):
         part[(top>=3+i*3)&(top<6+i*3)]=k
-    tail=(X<(399 if male else 387))&(Z<35)&(Y<(498 if male else 430))
+    # 30.8 is 35 in the sculpt, after the studios' 12% slimming.
+    tail=(X<(399 if male else 387))&(Z<30.8)&(Y<(498 if male else 430))
     part[tail]=5
     if male:
         ear=(Y<242)&(Z>51)&(X<1165)

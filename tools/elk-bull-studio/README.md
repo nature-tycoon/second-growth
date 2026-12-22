@@ -20,7 +20,8 @@ python3 tools/serve.py 8386
 Use a fresh localhost port for game.html. The pages live in
 tools/release-output/elk-bull-studio. Elk.html uses a stage picker that links
 the five standalone exports. Bugle is on the hard rack page. Use --cached
-only for unchanged sculpt fields. The script checks for a single watertight
+only for unchanged sculpt fields. Build bare, v1, v2 and v3 without it: the saved
+master rounds its vertices, which reorders the reduction and shifts their coats. The script checks for a single watertight
 surface without tunnels after reduction. A connected mesh alone can hide
 an antler touching an ear, particularly in velvet. Check each stage separately.
 The JS check tests ground contact, step error and skull-relative antler

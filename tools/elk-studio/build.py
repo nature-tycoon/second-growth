@@ -91,6 +91,21 @@ def sculpt():
     assert mesh.is_volume and mesh.body_count==1
     return mesh
 
+def slim(p,n,amount):
+    """Narrow the finished mesh by amount(x,y), the share of depth z removed.
+    Runs after baking and weighting, so the coat, face and motion stay as approved."""
+    x,y,z=p.T
+    s=1-amount(x,y)
+    sx=(amount(x-.5,y)-amount(x+.5,y))
+    sy=(amount(x,y-.5)-amount(x,y+.5))
+    # Normals arrive with y already flipped to point up.
+    n=np.column_stack((n[:,0]-n[:,2]*z*sx/s,n[:,1]+n[:,2]*z*sy/s,n[:,2]/s))
+    return np.column_stack((x,y,z*s)),n/np.linalg.norm(n,axis=1,keepdims=True)
+
+# Rump through ribs, easing out up the neck and down to the hocks and knees.
+def narrower(x,y):
+    return .12*smooth((1080-x)/200)*smooth((620-y)/190)
+
 def world(p):
     return (np.array(p)-[862,884,0])*[.002,-.002,.002]
 
@@ -202,6 +217,7 @@ def export(master,limit,size,name):
     p = p[ids]
     n = master.vertex_normals[cKDTree(master.vertices).query(p)[1]]*[1,-1,1]
     joints,legs,indices,w = rig(p)
+    p,n = slim(p,n,narrower)
     write_asset(p,n,f,uv,texture,joints,legs,indices,w,limit,name,out,world)
 
 

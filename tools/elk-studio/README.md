@@ -31,6 +31,11 @@ check independently pins the support windows and step length of each hoof.
 
 Cole approved the female cow-v2-gait study after the walk and gallop revision.
 
+Cole found both elk too wide from the rear (2026-12-21). slim() narrows the
+finished mesh 12% from rump to ribs after baking and weighting, easing out by
+the neck, hocks and knees. Tune narrower() in build.py and bull.py. The sculpt,
+coat and motion stay as approved, and pack.py's tail cutoff assumes the 12%.
+
 ## Production export
 
 After building the cow and the five stages in ../elk-bull-studio, run
