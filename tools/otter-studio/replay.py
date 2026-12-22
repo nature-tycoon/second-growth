@@ -5,7 +5,6 @@ import bpy
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from pose import D,fit
-from stance import stance
 from whiskers import whiskers
 data=np.load(D/'form.npz')
 v,f=data['v'],data['f']
@@ -18,7 +17,7 @@ assert scene.get('otter_lab')
 for frame in range(1,62,4):
     scene.frame_set(frame)
     t=min(frame-1,61-frame,24)/24
-    target=stance(all_v,pose(t),t)
+    target=pose(t)
     deps=bpy.context.evaluated_depsgraph_get()
     coords=[]
     for name in ['Master','Whiskers']:

@@ -14,7 +14,7 @@ def tile(im,img,x,y,w,h):
     im.paste(ImageOps.fit(img,(w,h),method=Image.Resampling.LANCZOS),(x,y))
 def page(title,w,h):
     im=Image.new('RGB',(w,h),paper)
-    put(im,40,26,'SECOND GROWTH     /     PACIFIC NORTHWEST                                     WILDLIFE STUDY     03',17,'Arial Bold','#527263')
+    put(im,40,26,'SECOND GROWTH     /     PACIFIC NORTHWEST                                     WILDLIFE STUDY     02',17,'Arial Bold','#527263')
     put(im,38,58,title,45,'Georgia')
     return im
 hero=page('North American river otter',1500,1032)
@@ -25,14 +25,14 @@ tile(hero,frame('side'),40,647,838,335)
 tile(hero,frame('rear'),890,647,570,335)
 hero.save(D/'Ripple.jpg',quality=96,subsampling=0)
 board=page('Silhouette and expression',1544,1338)
-for j,label in enumerate(['Current game   /   baseline','Earlier sculpt   /   02','Review sculpt   /   03']):
+for j,label in enumerate(['Current game   /   baseline','Alternate stance   /   03','Selected sculpt   /   02']):
     put(board,40+j*492,132,label,21,'Arial Bold')
 for i,view in enumerate(['side','rear','quarter','front']):
     if view=='front':
-        for j,img in enumerate([Image.open(D/'otter-close-front-original.jpg'),Image.open(D/'rev2/otter-close-front-candidate.jpg'),frame('frontFace')]):
+        for j,img in enumerate([Image.open(D/'otter-close-front-original.jpg'),Image.open(D/'rev3/frames/frontFace.png'),frame('frontFace')]):
             tile(board,img,40+j*492,176+284*i,480,272)
         continue
-    for j,img in enumerate([Image.open(D/f'otter-close-{view}-original.jpg'),Image.open(D/f'rev2/{view}.png'),frame(view)]):
+    for j,img in enumerate([Image.open(D/f'otter-close-{view}-original.jpg'),Image.open(D/f'rev3/frames/{view}.png'),frame(view)]):
         tile(board,img,40+j*492,176+284*i,480,272)
 board.save(D/'Compare.jpg',quality=95)
 faces=page('Face from three angles',1544,1360)
