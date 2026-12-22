@@ -9,6 +9,7 @@
 - **For something Cole has flagged twice, stop after the first change and show him** a side view and a 3/4 view before going on (the cattle neck went right first time this way, after three failed passes).
 - **Open questions that change the look go to Cole as questions,** never as "accepted unless you object".
 - **Checks:** `tools/animal-body-check.mjs` pins every walking quadruped's body length, rump overhang past the hock, thigh width and brisket against `tools/animal-body-baseline.json`. Pillar-legged animals and bears must also never widen on the way down the leg. `tools/cattle-neck-check.mjs` pins the cattle neck. After a change Cole has approved, run `animal-body-check --update` and commit the baseline with it. Never update it to make a failing change pass before Cole has seen the pictures.
+- **Colour each animal as itself, never a shared brown:** its real fur colour, unlike its neighbours on the map, with its best-known markings pushed and soft shading (Cole, 2026-12-22). Directions and the baking tool: "Colour the coat" in the workflow, step 4.
 - Use the [wildlife workflow](../wildlife-workflow.md) for all rebuilds. Step 4 covers anatomy and face review.
 
 ## History

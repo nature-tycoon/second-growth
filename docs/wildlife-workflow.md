@@ -108,7 +108,7 @@ This exports the evaluated mesh in Blender world coordinates (Z up). Check scale
 
 ### Required sculpting method
 
-**Match the game, not the plate's rendering.** Painterly references give shape, proportion and where markings sit. Paint the coat as the approved animals have it: a few warm, smooth colour areas with soft edges, no projected brushwork, hair strokes or baked creases (Cole on the brush rabbit, 2026-12-21: "too realistic"). Capture the candidate beside approved animals ([style.mjs](../tools/rabbit-studio/style.mjs)) before showing it.
+**Match the game, not the plate's rendering.** Painterly references give shape, proportion and where markings sit. Paint the coat as the approved animals have it: a few smooth colour areas with soft edges, no projected brushwork, hair strokes or baked creases (Cole on the brush rabbit, 2026-12-21: "too realistic"). [Colour the coat](#colour-the-coat) says which colours. Capture the candidate beside approved animals ([style.mjs](../tools/rabbit-studio/style.mjs)) before showing it.
 
 Use the [cougar](../tools/cougar-studio/build.py) and [bear](../tools/bear-studio/build.py) process. Fit an original high-resolution surface to the locked references. Fuse anatomical volumes and cut recesses before extracting the master. Sculpt the sockets and wrapping lids, muzzle pads, nose leather and nostril openings where anatomically present. Check the clay silhouette and depth before baking. A generic gloss pass or separate oval eyes, nose and nostril dots cannot stand in for this work. Preserve species-specific anatomy for bills, scales and other faces.
 
@@ -122,6 +122,19 @@ Use the [cougar studio](../tools/cougar-studio/README.md) as a process example. 
 Check muscle volume from both obliques. A side outline can hide pinched thighs, a missing chest or a shelf above the rump. Follow the back into the tail and the thigh into the hock. Check that ears narrow at the root and horns stay attached to the skull through motion. Fit these features to the individual species.
 
 At game distance, look for highlights under the lids, natural gaze and markings that follow the face. Check muzzle pads, brows and nostrils in clay for parts that look stuck on. Recheck neighbouring features after each correction. When Cole rejects a revision, return to the last approved state of this candidate before trying another correction.
+
+### Colour the coat
+
+Cole chose this look on the raccoon and squirrel (2026-12-22) after trying a flat, hard-edged poster version (too harsh) and a barely changed one (no visible gain).
+
+1. **Start from the real animal's own fur colour, not a house brown.** Painted on their own, most of the first Pacific Northwest animals came out the same warm orange-brown and blurred together in the game. A raccoon is gray, a coyote grizzled gray over rusty legs, an elk buff with a dark mane, a black bear black.
+2. **Give it a colour no neighbour has.** Line it up beside every animal on its map, above all those of its size. If two could be confused with their markings covered, move one, staying within the real animal's range.
+3. **Push the one or two markings people know it by.** Raccoon: mask and tail rings. Bobcat: spots. Elk: mane and cream rump. Otter: pale throat. Make them lighter or darker than life if need be and keep the rest quiet.
+4. **Shade by body, softly.** A darker back, and a paler belly where the species has one. Always a wide fade: no hard-edged shapes, saddles, socks or patches that look stuck on.
+5. **Keep it smooth, and keep the face.** No fur grain, except the beaver's soft clumps, which Cole chose. Eyes, nose and mouth lines stay as sculpted and painted.
+6. **Judge it in the game.** Compare before and after in the studio (side, three-quarter, head, males, the usual level) and in one game scene with its neighbours. A coat that only looks better close up isn't finished.
+
+**Bake it, don't calculate it.** Colour belongs in the coat image and the point colours, where it costs nothing to draw. For the bear, beaver, bobcat, cougar, coyote, deer, elk, otter, rabbit and vole, each animal's colours are one short recipe in [wildlife-coats.js](../tools/wildlife-coats.js), and `node tools/wildlife-coat.mjs <animal>` bakes it into every level in seconds. It starts from the committed studio coat, never its own output. **A studio export puts the old colours back:** commit the export, set that animal's `BASE` in the tool to the commit, and run it again. The raccoon has the same pass in its own `coat.py` (`natural()`), and the squirrel in `douglas-coat.js`. A new animal can do either.
 
 ### Face first, before any final bake
 
