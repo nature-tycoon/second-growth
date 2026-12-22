@@ -26,9 +26,10 @@ export const RECIPES = {
   // True black, not brown, with a clear tan muzzle.
   bear({ x, X, H, Z }, c) {
     const face = sm(.05, .14, tone(c)) * sm(.86, .92, x);
-    // Lift the brow and cheeks around the protected eye, fading out before the nose.
-    const brow = 1 - sm(7, 38, Math.hypot(X - 174, H - 215, Z - 16.5));
-    const black = mix(c, FUR.slate(c, 1.85 + 1.95 * brow), .85);
+    // Keep the forehead black and confine the warm lift to the eye socket.
+    const brow = 1 - sm(5, 17, Math.hypot(X - 174, H - 215, Z - 16.5));
+    const head = sm(.72, .88, x);
+    const black = mix(c, FUR.slate(c, 1.85 - .45 * head + .85 * brow), .85 - .32 * brow);
     return mix(black, FUR.tan(c, 1.25), face);
   },
   // Chocolate, with the painted fur clumps kept, soft cheeks and a slate tail.
