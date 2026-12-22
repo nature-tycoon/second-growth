@@ -567,7 +567,7 @@ export function faunaMaterial(motion, geo) {
     shader.vertexShader = `
       uniform vec3 uFloatAt; varying float vUnder;
       attribute float aPart; attribute vec3 aPivot; attribute vec3 aExt; attribute vec3 aExtN; attribute vec4 aAnim; varying float vMeat; varying float vDry; varying float vLight; varying float vShine;
-      ${motion.douglasSkin ? 'varying vec3 douglasP;' : ''}
+      ${motion.douglasSkin ? 'varying vec4 douglasP;' : ''}
       ${motion.townsendSkin ? 'varying vec3 townsendP;' : ''}
       ${motion.rabbitSkin ? 'varying vec3 rabbitP;' : ''}
       ${coats ? 'attribute vec4 aCoat; varying vec4 vCoat; varying vec3 vCoatP;' : ''}
@@ -1010,7 +1010,7 @@ export function faunaMaterial(motion, geo) {
         vMeat = 0.0; vDry = 0.0;
         ${coats ? 'vCoat = aCoat; vCoatP = position; // (the resting pose, so the markings move with the skin)' : ''}
         if (aAnim.x < -99999.0) { vec3 d = carcassDecay(); vDry = d.z; decay(faunaPosition, d.x, d.y); }
-        ${motion.douglasSkin ? 'douglasP = position; vec3 restDouglas = faunaPosition;' : ''}
+        ${motion.douglasSkin ? 'douglasP = vec4(position, abs(aPart - 5.0) < 0.5 ? aExt.x : 0.0); vec3 restDouglas = faunaPosition;' : ''}
         animatePart(faunaPosition, objectNormal);
         ${motion.townsendSkin ? 'townsendP = position;' + TOWNSEND_BLEND : ''}
         ${motion.rabbitSkin ? 'rabbitP = position;' + RABBIT_VERTEX : ''}
@@ -1065,14 +1065,14 @@ export function faunaMaterial(motion, geo) {
         ${coats.map((c, k) => `if (k == ${k}) return ${COAT_FN[c.kind]}(vCoat.xyz, vCoatP, base, uCoatA[${k}], uCoatB[${k}], uCoatDark[${k}], uCoatMid[${k}]);`).join('\n        ')}
         return base;
       }\n` : '';
-    shader.fragmentShader = (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec3 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
+    shader.fragmentShader = (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
       .replace('#include <color_fragment>', `#include <color_fragment>
       ${motion.townsendSkin ? 'diffuseColor.rgb = townsendCoat(townsendP, diffuseColor.rgb);' : ''}
       ${motion.rabbitSkin ? 'diffuseColor.rgb = rabbitCoat(rabbitP, diffuseColor.rgb);' : ''}
       ${motion.elk ? 'if (elkReady) diffuseColor.rgb = texture2D(elkCoat,elkUV).rgb;' : ''}
       ${coats ? 'if (vCoat.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, faunaCoat(diffuseColor.rgb), clamp((vCoat.w - floor(vCoat.w + 0.5)) * 2.2 + 1.0, 0.0, 1.0)); // (a slot a little under its number fades the markings out: Model.add, coatFade)' : ''}
-      ${motion.douglasSkin ? 'diffuseColor.rgb = douglasCoat(douglasP,diffuseColor.rgb);' : ''}
+      ${motion.douglasSkin ? 'diffuseColor.rgb = douglasCoat(douglasP);' : ''}
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.268, 0.218, 0.164), vDry); // (the coat dulls as it dries: 0.55, 0.5, 0.44 on screen)
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.3, 0.035, 0.03), vec3(0.07, 0.04, 0.025), vDry), vMeat);
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
