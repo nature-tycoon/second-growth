@@ -19,11 +19,11 @@ try {
       if (!at) continue;
       await pause(900);
       const c = await b.evaluate(`(() => { const r=${S}.renderer, h=${drawn('true')}; const [X,Z]=${JSON.stringify([at.m[12], at.m[14]])}; const o=h.sort((a,b)=>Math.hypot(a.m[12]-X,a.m[14]-Z)-Math.hypot(b.m[12]-X,b.m[14]-Z))[0]; if(!o) return null; r.camera.updateMatrixWorld(); const v=r.target.clone().set(o.m[12],o.m[13],o.m[14]).project(r.camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,o.fly,o.dip]; })()`);
-      if (c && c[0] > 0 && c[0] < 1200 && c[1] > 0 && c[1] < 1100) {
+      if (c && c[0] > 0 && c[0] < 1200 && c[1] > 200 && c[1] < 960) {
         const w = 460, h = 345, x = Math.max(0, Math.min(1200 - w, c[0] - w / 2)), y = Math.max(0, Math.min(1100 - h, c[1] - h * .6));
         writeFileSync(out + name + '.png', Buffer.from((await b.send('Page.captureScreenshot', { format: 'png', clip: { x, y, width: w, height: h, scale: 1 } }, b.sessionId)).data, 'base64'));
         console.log(name, c.map(n => +n.toFixed(2)).join(' '));
-      } else console.log(name, 'out of frame', c);
+      } else { await b.evaluate(`(() => { const {ui,renderer:r}=${S}; r.zoom=5; r.updateCamera(); ui.setSpeed(1); })()`); continue; } // (it flew out of the picture: try another)
       await b.evaluate(`(() => { const {ui,renderer:r}=${S}; r.zoom=5; r.updateCamera(); ui.setSpeed(1); })()`); await pause(700); return;
     }
     console.log(name, 'not seen');

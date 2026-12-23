@@ -19,7 +19,7 @@ vec3 birdCoat(vec3 base) {
     float bar = smoothstep(-0.25, 0.45, sin(at * 6.2832)) * min(1.0, 0.30 / px);
     base *= 1.0 - mix(0.28, 0.11, cover) * bar * mix(1.0, smoothstep(0.30, 0.55, birdF.y), cover);
   }
-  ${feathers('#4f3a2b', '#624a37')}
+  ${feathers('#5f4735', '#70563f')}
   vec3 q = vec3(birdP.x / ${K} + 700.0, birdP.y / ${K}, abs(birdP.z) / ${K});
   float px = max(length(fwidth(q)), 0.001);
   // soft wavy bars round the flanks and belly, gone by the breast
