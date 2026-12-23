@@ -33,3 +33,15 @@ COVER=([24,48,83,113,143,183,212],[640,634,640,658,682,716,752]) # where the cov
 TAIL_ROOT=(398,8);TAIL_TIP=628
 C=dict(back='6a635b',crown='2f2c2b',breast='d47040',white='e6e3da',vent='cfccc4',bill='e0ab36',tip='4a4038',leg='7b5a49',claw='3a302b',
        covert='6c645b',flight='544c45',edge='8a8074',tail='3b3836',lining='f09a62',under='ddd5c9')
+# --- the folded wing on the body, the wing's seat on the flank, the tail (parts.py)
+CENTRE=([-30,60,150,220,300,390,470],[-10,-24,-34,-32,-14,2,8])     # the middle of the body that the wing wraps round, tailward
+FLOOR=([250,330,400,470],[0,62,46,36])                              # how close the wing tips come to it
+SEAT=(66,84,96,16)                # the spread wing lies on the flank to here, eases off over this, looks for skin no wider than this, and climbs no higher
+FOLD_WIDE=([0,3,8,16],[21,19,12,7.5]);FOLD_ROUND=([100,250,350,470],[125,108,74,44])
+COVERT=dict(near=24,span=192,lift=(7,15),arm=20,turn=(20,80),front=([0,.35,.7,.88,1],[40,8,3,14,50]),back=([0,.3,.7,1],[214,226,214,186]),off=([0,.12,.6,1],[1,10,15.5,14.5]))
+TAIL_REST=(24,40,16);TAIL_FAN=(26,88,19);TAIL_CORNER=1              # root and tip half width, feather half width; pale outer corners
+# --- the levels (reduce.py)
+CAPS=(1600,3000,7400);K=.0205;X0=700
+KEEP=lambda w,x,Y,h:[w.__setitem__(h>420,.3),w.__setitem__(x>872,.62),w.__setitem__(h<140,.3)]   # hold triangles at the head, bill and thighs
+THIGH_JOINT=(655,62,175);BEAT=(58,80);ARM_ROOT=(745,44)            # thigh pivot; where the wingbeat starts, and over how far; where the wing turns
+NECK_EASE=(18,105);THIGH_EASE=(178,62,20,24,560,50)

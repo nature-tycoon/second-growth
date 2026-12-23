@@ -5,7 +5,7 @@ import { COYOTE_STEP, COYOTE_BODY, COYOTE_TAIL } from './coyote-gait.js';
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { TOWNSEND_BLEND, TOWNSEND_COAT } from './townsend.js';
-import { birdLeg, birdBlend, birdFold, birdNod, birdPose, ink } from './sculpted-bird.js';
+import { birdFeathers, birdLeg, birdBlend, birdFold, birdNod, birdPose, ink } from './sculpted-bird.js';
 import { POND_TURTLE_BLEND, POND_TURTLE_COAT, POND_TURTLE_PADDLE } from './pond-turtle.js';
 import { CUTTHROAT_COAT, CUTTHROAT_FINS } from './cutthroat.js';
 import { RABBIT_MOTION, RABBIT_VERTEX, RABBIT_COAT } from './brush-rabbit.js';
@@ -1083,7 +1083,7 @@ export function faunaMaterial(motion, geo) {
         ${coats.map((c, k) => `if (k == ${k}) return ${COAT_FN[c.kind]}(vCoat.xyz, vCoatP, base, uCoatA[${k}], uCoatB[${k}], uCoatDark[${k}], uCoatMid[${k}]);`).join('\n        ')}
         return base;
       }\n` : '';
-    shader.fragmentShader = (motion.birdSkin ? motion.birdSkin.coat(ink) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutSkin ? CUTTHROAT_COAT : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
+    shader.fragmentShader = (motion.birdSkin ? motion.birdSkin.coat(ink, birdFeathers) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutSkin ? CUTTHROAT_COAT : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
       .replace('#include <color_fragment>', `#include <color_fragment>
       ${motion.townsendSkin ? 'diffuseColor.rgb = townsendCoat(townsendP, diffuseColor.rgb);' : ''}

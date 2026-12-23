@@ -1,10 +1,10 @@
 # Three levels from the saved master. blender -b REV.blend -P reduce.py -- PACKET OUT.js
 import bpy as b,json,os,sys
 from mathutils.kdtree import KDTree
-H=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H);sys.dont_write_bytecode=True
+H=os.path.dirname(os.path.abspath(__file__));BIRD=os.environ.get('BIRD',H);sys.path[:0]=[BIRD,H];sys.dont_write_bytecode=True   # BIRD: the folder with this bird's form, face and coat
 from form import *
 from parts import plumage,legs
-A=sys.argv[sys.argv.index('--')+1:];K=.0205;X0=700;CAPS=(1600,3000,7400)
+A=sys.argv[sys.argv.index('--')+1:]
 o=b.data.objects['Master'];me=o.data;b.context.view_layer.objects.active=o
 for s in b.context.selected_objects:s.select_set(False)
 o.select_set(True)
@@ -15,7 +15,7 @@ for i,p in enumerate(P):kd.insert(p,i)
 kd.balance()
 x,y,h=P.T;Y=abs(y)
 g=o.vertex_groups.new(name='Keep');w=np.full(len(P),.08)
-w[h>420]=.3;w[x>872]=.62;w[np.linalg.norm(np.stack([x,Y,h],1)-E,axis=1)<30]=.6;w[(h<140)]=.3
+KEEP(w,x,Y,h);w[np.linalg.norm(np.stack([x,Y,h],1)-E,axis=1)<30]=.6
 # hold points along the edges between colours, or the zones turn jagged
 step=np.array([np.ptp(C[[j for _,j,_ in kd.find_n(P[i],14)]].mean(1)) if i%3==0 else 0. for i in range(len(P))])
 for i in np.where(step>.05)[0]:
@@ -26,12 +26,12 @@ for l in range(1,10):
 pre=o.modifiers.new('Pre','DECIMATE');pre.ratio=60000/(2*len(me.polygons));pre.vertex_group='Keep';pre.vertex_group_factor=.3;pre.invert_vertex_group=True
 b.ops.object.modifier_apply(modifier='Pre');me=o.data;total=sum(len(f.vertices)-2 for f in me.polygons)
 mod=o.modifiers.new('LOD','DECIMATE');mod.use_collapse_triangulate=True;mod.vertex_group='Keep';mod.invert_vertex_group=True
-NP,LP=(NECK[0],0,NECK[1]),(655,62,175)
+NP,LP=(NECK[0],0,NECK[1]),THIGH_JOINT;t0,t1,t2,t3,t4,t5=THIGH_EASE
 def joint(p):
     # part, pivot, how much of its motion the skin takes: the head from the neck up, the thigh into its leg
-    x,y,h=p;w=float(S(((x-NECK[0])*.45+(h-NECK[1])*.89+18)/105))
+    x,y,h=p;w=float(S(((x-NECK[0])*.45+(h-NECK[1])*.89+NECK_EASE[0])/NECK_EASE[1]))
     if w>0:return 8,NP,w
-    w=float(S((178-h)/62)*S((abs(y)-20)/24)*S((x-560)/50))
+    w=float(S((t0-h)/t1)*S((abs(y)-t2)/t3)*S((x-t4)/t5))
     if w>0:return (1 if y>0 else 2),(LP[0],LP[1]*(1 if y>0 else -1),LP[2]),w
     return 0,(0,0,0),0.
 gm=lambda v:np.stack([v[:,0],v[:,2],-v[:,1]],1)          # Blender +y is the bird's left, which is -z in the game
@@ -50,11 +50,11 @@ for lod,cap in enumerate(CAPS):
         for i in range(3):k=tuple(sorted((t[i],t[(i+1)%3])));edges[k]=edges.get(k,0)+1
     J=[joint(v) for v in p];near=[[i for _,i,_ in kd.find_n(v,16)] for v in p]
     nn=np.array([N[i].mean(0) for i in near]);cc=np.array([C[i[:6]].mean(0) for i in near])
-    def beat(q):return float(S((abs(q[1])-58)/80))       # how much of the wingbeat a point takes: none where it leaves the body
+    def beat(q):return float(S((abs(q[1])-BEAT[0])/BEAT[1]))       # how much of the wingbeat a point takes: none where it leaves the body
     def leg(part):return [part,(LP[0],LP[1]*(1 if part==1 else -1),LP[2]),1.]
     def fea(part):
         if part==5:return [5,tuple(FRAME.level(FRAME.world(np.array(TAIL_ROOT[0]),np.array(TAIL_ROOT[1]),0.))),1.]
-        s=1 if part==6 else -1;v=open_wing(745,44);return [part,(v[0],v[1]*s,v[2]),1.]
+        s=1 if part==6 else -1;v=open_wing(*ARM_ROOT);return [part,(v[0],v[1]*s,v[2]),1.]
     # in the game WING_L (6) and LEG_FL (1) sit at +z, the other side of Blender's +y
     flip={0:0,8:8,5:5,1:2,2:1,6:7,7:6}
     pos=np.concatenate([p,sh[0],lg[0]]);spread=np.concatenate([p,sh[1],lg[1]]);nor=np.concatenate([nn,sh[2],lg[2]]);snor=np.concatenate([nn,sh[3],lg[3]]);col=np.concatenate([cc,sh[4],lg[4]])

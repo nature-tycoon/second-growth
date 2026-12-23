@@ -37,6 +37,31 @@ export function birdSkin(m, s) {
 // '#rrggbb' as the shader's linear colour.
 export const ink = hex => { const c = new THREE.Color(hex); return `vec3(${f(c.r)}, ${f(c.g)}, ${f(c.b)})`; };
 const f = v => v.toFixed(4), at = (x, y) => `vec3(${f(x)}, ${f(y)}, 0.0)`;
+// Every sculpted bird's feather shading, at the top of its birdCoat: shafts and pale edges on the flight feathers, soft
+// rows on the coverts. flight and covert are the upper colours, shown on both faces of a folded wing.
+export const birdFeathers = (flight, covert) => `float kind = abs(birdF.z), folded = 1.0 - birdF.w;
+  if (kind > 1.5) {
+    float u = birdF.x, v = birdF.y;
+    if (kind < 2.5) { // a flight feather: a dark shaft, a pale outer edge
+      if (birdF.z < 0.0) base = mix(base, ${ink(flight)}, folded);
+      if (birdF.z > 0.0) {
+        float w = max(fwidth(v), 0.001);
+        base *= 1.0 - 0.28 * (1.0 - smoothstep(0.05, 0.05 + max(0.09, w * 1.5), abs(v))) * min(1.0, 0.25 / w);
+        base = mix(base, base * 1.55, 0.55 * smoothstep(0.60, 0.92, v));
+      }
+      return base;
+    }
+    if (kind < 3.5) { // the coverts: three soft rows of round-tipped feathers
+      if (birdF.z < 0.0) return mix(base, ${ink(covert)}, folded);
+      float rows = v * 3.4 + 0.25, row = floor(rows), wide = 5.0 + row * 1.5;
+      float s = fract(u * wide + row * 0.5) - 0.5, r = fract(rows) - 0.72 + s * s * 1.2;
+      float px = max(fwidth(rows), 0.001), on = smoothstep(0.16, 0.42, v) * smoothstep(0.02, 0.10, u) * min(1.0, 0.16 / px);
+      base *= 1.0 - 0.20 * on * smoothstep(-0.04, 0.06 + px, r) * (1.0 - smoothstep(0.06 + px, 0.45, r));
+      base = mix(base, base * 1.35, 0.4 * on * smoothstep(-0.24, -0.02, r) * (1.0 - smoothstep(-0.02, 0.05, r)));
+      return base;
+    }
+    return base * (1.0 - 0.25 * smoothstep(0.45, 1.0, abs(v)));
+  }`;
 // How the fly slot reads (animatePart's own decoding): level, the body laid out flat in the air (a bird
 // raising its wings on its feet stays upright); tip, the whole bird tipping from its hips to feed standing.
 export const birdPose = rig => `
