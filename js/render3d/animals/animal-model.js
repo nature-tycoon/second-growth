@@ -18,6 +18,7 @@ import { raccoonSkin } from './raccoon-sculpt.js';
 import { townsend } from './townsend.js';
 import { brushRabbit } from './brush-rabbit.js';
 import { pondTurtle } from './pond-turtle.js';
+import { birdSkin, sculptedBird } from './sculpted-bird.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -102,7 +103,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     // nearly still and the sweep growing toward the tail, whose fin turns in step with it: animatePart)
     case 'fish': fish(m, s); mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
     // (every other four-legged mammal and every bird: the shared builders, from each kind's options)
-    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
+    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades'), trait(def, 'hops')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
   }
   mo.mouth = m.mouthAt || null; // (a held acorn: held-acorns.js)
   mo.eye = m.eyeAt || null; mo.eyePivot = m.eyePivot || [0, 0, 0]; // where the eyes are, in model units (for eye-shine)
@@ -121,7 +122,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin || mo.birdSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge
@@ -204,7 +205,15 @@ function quadrupedModel(m, s, mo, def) {
   if (def.move === 'ground' || def.move === 'semi') mo.stride ??= mo.sink * (0.6 + 2.4 * mo.leg);
 }
 
-function birdModel(m, s, mo, wades) {
+function birdModel(m, s, mo, wades, hops) {
+  // (a bird sculpted in Blender, birdSculpt: its wings, tail and flight slots work as every bird's do)
+  if (sculptedBird(s)) {
+    const rig = birdSkin(m, s);
+    mo.birdSkin = sculptedBird(s); mo.hops = !!hops;
+    mo.flap = rig.flap; mo.leg = 0.5; mo.tail = 0.065; mo.bird = 1; mo.wingSpan = rig.wingSpan;
+    if (wades) mo.wadeDepth = rig.hip[1] * 0.55;
+    return;
+  }
   bird(m, s);
   const o = birdShape(s);
   mo.flap = o.flap ?? 2;

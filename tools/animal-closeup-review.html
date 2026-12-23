@@ -65,7 +65,7 @@ for(const [map,keys]of byMap){
    const {loadElkLevel,elkStage}=await import('../js/render3d/animals/elk.js');
    await loadElkLevel(elkStage(def.sprite),'Elk');
   }
-  const {geo,motion}=buildSpecies(def,{close});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
+  const {geo,motion}=buildSpecies(def,{close,far:query.get('model')==='far'});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
   const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();
   // (?ears=alert|run|flat|graze|fight|hunt|rest|calm: the ears in that mood, render3d/animals/ear-mood.js; &swivel= one ear turned back, + the right)
   const ep=EAR_POSES[query.get('ears')],amp=trait(def,'earMood')??1;if(motion.ears&&(ep||query.get('swivel')))geo.setAttribute('aEar',new THREE.InstancedBufferAttribute(new Float32Array([(ep?.[0]??0)*amp,(ep?.[1]??0)*amp,+(query.get('swivel')??0)*amp]),3));
