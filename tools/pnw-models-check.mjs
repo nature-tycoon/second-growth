@@ -23,6 +23,8 @@ const caps = {
   turtle: [1250, 1800, 5000],
   cutthroat: [700, 1500, 4500],
   coho: [700, 1500, 4500],
+  robin: [1600, 3000, 7400],
+  thrush: [1600, 3000, 7400],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {
@@ -70,7 +72,7 @@ for (const [key, limits] of Object.entries(caps)) {
       }
       assert.equal(paws.size, 4, id + ' missing paw');
     }
-    if (motion.townsendSkin || motion.rabbitSkin || motion.pondSkin || motion.troutSkin) {
+    if (motion.townsendSkin || motion.rabbitSkin || motion.pondSkin || motion.troutSkin || motion.birdSkin) {
       // Coat at the vertices, no atlas. Its own skin at each level, never a simplified stand-in.
       const { aExt, aExtN, color } = geo.attributes;
       assert.ok(geo.index.count > 3 * limits[i] * .9, id + ' not its own mesh');
@@ -92,4 +94,4 @@ for (const [key, limits] of Object.entries(caps)) {
   programs.add(pool.mat.customProgramCacheKey());
 }
 assert.equal(programs.size, Object.keys(caps).length, 'Distinct motion shaders must not collide');
-console.log('PASS 30 PNW pool meshes, matching coats, shader variants and triangle limits');
+console.log('PASS ' + 3 * Object.keys(caps).length + ' PNW pool meshes, matching coats, shader variants and triangle limits');

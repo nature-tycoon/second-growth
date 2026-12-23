@@ -1,0 +1,24 @@
+// One sheet of review-page pictures in one browser: node tools/robin-studio/views.mjs map:key OUT.jpg [rest|motion|flight|levels] [WxH per picture]
+import { openBrowser } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs';
+const [id, out, set = 'rest', size = '640x480'] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
+const fit = (view, more = '', label = view) => [label, `view=${view}&framing=fit&${more}`];
+export const SETS = {
+  rest: [fit('side'), fit('quarter'), fit('rear'), fit('above'), ['face side', 'view=side&framing=head'], ['face quarter', 'view=quarter&framing=head'], ['face front', 'view=front&framing=head'], ['front', 'view=front&framing=fit'], ['game zoom', 'view=game&framing=game']],
+  motion: [fit('side', 'pose=walk&phase=0.785', 'hop, feet back'), fit('side', 'pose=walk&phase=2.356', 'hop, feet ahead'), fit('quarter', 'pose=walk&phase=0.785', 'hop'), fit('side', 'pose=graze', 'dipping'), fit('side', 'pose=crop', 'pecking'), fit('quarter', 'pose=crop', 'pecking')],
+  flight: [fit('above', 'pose=fly&phase=0', 'gliding, above'), fit('side', 'pose=fly&phase=0', 'gliding, side'), fit('below', 'pose=fly&phase=0', 'from below'), fit('quarter', 'pose=fly&phase=0.785', 'wingbeat'), fit('quarter', 'pose=fly&phase=2.356', 'wingbeat'), fit('rear', 'pose=fly&phase=0', 'behind'),
+    fit('side', 'fly=3.05', 'bounding, wings shut'), fit('side', 'fly=0.5', 'opening'), fit('side', 'fly=1.8', 'legs down to land'), fit('quarter', 'fly=1.8&pitch=0.5', 'landing, braking'), fit('side', 'fly=0.15', 'just off'), fit('quarter', 'fly=5.8', 'wings up, standing')],
+  wingbeat: [0, 0.785, 1.571, 2.356].flatMap(p => ['quarter', 'rear', 'below'].map(v => fit(v, `fly=1&phase=${p}`, `${v}, beat ${p}`))),
+  levels: ['', 'model=close&'].flatMap(m => [fit('side', m, (m ? 'close' : 'usual') + ' side'), fit('quarter', m, 'quarter'), ['face', 'view=quarter&framing=head&' + m]]),
+};
+const b = await openBrowser({ label: 'bird-views', software: false, width: 1600, height: 1200, pixelRatio: 2 }), pics = [];
+try {
+  for (const [label, q] of SETS[set]) {
+    await b.navigate(`/tools/animal-closeup-review.html?species=${id}&${set === 'levels' ? '' : 'model=close&'}${q}`);
+    await b.waitFor('document.body.dataset.ready === "1"', 'review page did not draw');
+    pics.push([label, await b.evaluate(`document.querySelector('article canvas').toDataURL('image/jpeg',.92)`)]);
+  }
+  const url = await b.evaluate(`(async (pics, w, h) => { const c = document.createElement('canvas'), n = 3; c.width = w * n; c.height = h * Math.ceil(pics.length / n); const x = c.getContext('2d'); x.font = '500 18px system-ui';
+    for (const [i, [label, src]] of pics.entries()) { const im = new Image(); im.src = src; await im.decode(); x.drawImage(im, i % n * w, (i / n | 0) * h, w, h); x.fillStyle = '#1c2a22'; x.fillText(label, i % n * w + 12, (i / n | 0) * h + 26); } return c.toDataURL('image/jpeg', .9); })(${JSON.stringify(pics)}, ${w}, ${h})`);
+  writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
+  console.log(out, 'errors', b.errors.length, b.errors.slice(0, 3).join(' | ').slice(0, 900));
+} finally { await b.close(); }
