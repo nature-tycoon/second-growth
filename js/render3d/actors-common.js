@@ -1,6 +1,7 @@
 // What every drawn animal goes through in Actors.update (actors.js), whatever its mode: the
 // set-up (cull, pose record, scale, its record `c` that the per-mode drawers in actors-ground.js,
 // -climb, -fly, -swim and -reef read and write), the one turn (0025), and the final instance.
+import { billAt } from './animals/sculpted-bird.js';
 import * as THREE from 'three';
 import { cougarPose } from './animals/cougar.js';
 import { LEVEL, BORDER, isWater, T, F as FEAT, clamp, lifeAge } from '../config.js';
@@ -329,7 +330,8 @@ export function finishAnimal(A, c) {
   // (a twig for the nest or food for the chicks in the bill: sim/bird-nests.js)
   const load = mo.mouth && A.nests && nestLoad(a);
   if (load) {
-    mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+    if (mo.birdSkin) billAt(mo.birdSkin.rig, poseFly ?? st.fly, mouthAt); else mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]);
+    mouthAt.applyMatrix4(A.fauna.m);
     A.nests.bit(mouthAt.x, mouthAt.y, mouthAt.z, st.yaw, (def.sprite.len || def.sprite.size || 10) * sc * (load === 'twig' ? 0.45 : 0.12), load);
   }
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)

@@ -1,0 +1,103 @@
+# Feathers, tail and legs, made directly at each level of detail so no triangle is wasted. detail: 0 far, 1 usual, 2 close.
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from form import *
+centre=lambda a:np.interp(a,[-30,60,150,220,300,390,470],[-10,-24,-34,-32,-14,2,8])
+def folder(o,p):
+    # a point on the folded wing: a tailward, turn (degrees from the spine), and how far it stands off the skin
+    pts=[Vector(v) for v in p];tree=BVHTree.FromPolygons(pts,[tuple(f.vertices) for f in o.data.polygons])
+    def at(a,turn,off,side):
+        a,turn,off=np.broadcast_arrays(np.asarray(a,float),turn,off);out=np.zeros(a.shape+(3,));nor=np.zeros(a.shape+(3,))
+        for k in np.ndindex(a.shape):
+            t=m.radians(turn[k]);d0=float(centre(a[k]));o0=FRAME.world(a[k],d0,0.)
+            dr=np.array([-FRAME.s*m.cos(t),m.sin(t)*side,FRAME.c*m.cos(t)])
+            hit=tree.ray_cast(Vector(o0+dr*260),Vector(-dr),260)[0]
+            r=np.linalg.norm(np.array(hit)-o0) if hit else 0
+            floor=np.interp(a[k],[250,330,400,470],[0,62,46,36]);r=max(r,floor)
+            out[k]=o0+dr*(r+off[k]);nor[k]=dr
+        return out,nor
+    return at
+def seat(o,p):
+    # The spread wing grows out of the flank: near the body it lies on the skin, further out on its own plane.
+    L=FRAME.level(p);tree=BVHTree.FromPolygons([Vector(v) for v in L],[tuple(f.vertices) for f in o.data.polygons])
+    def on(H,sink=3):
+        H=H.copy()
+        for k in np.ndindex(H.shape[:2]):
+            x,y,h=H[k];w=float(1-S((y-66)/84))
+            if w>0:
+                hit=tree.ray_cast(Vector((x,min(y,96),900)),Vector((0,0,-1)))[0]
+                if hit:H[k][2]=h+(min(hit[2],WING_H+16)-sink+(h-WING_H)*.35-h)*w   # (never up the neck)
+        return H
+    return on
+def plumage(o,p,n,detail):
+    at=folder(o,p);on=seat(o,p);sh=Sheets();seg=(2,3,4)[detail];across=(2,3,3)[detail];N=len(FEATHERS)
+    pick=range(N) if detail else [0,2,4,6,8,10,12,14,15]
+    up=np.array([0,0,1.])
+    for side in(1,-1):
+        part=6 if side>0 else 7
+        for i in pick:
+            (ra,rt),(ta,tt),(rc,rv),(tc,tv),wid=FEATHERS[i]
+            u=np.linspace(0,1,seg+1);v=np.linspace(-1,1,across);U,V=np.meshgrid(u,v,indexing='ij')
+            blade=np.interp(u,[0,.25,.75,.92,1],[.7,1,1,.86,.5])                    # broad, then rounded off
+            w=wid*(1.35 if detail else 2.3)
+            # spread: from the root under the coverts to its own tip, the vane across it
+            r0,t0=open_wing(rc,rv),open_wing(tc,tv);ax=t0-r0;L=np.linalg.norm(ax);ax/=L;cr=np.cross(ax,up);cr/=np.linalg.norm(cr)       # +v is the leading edge spread, the outer edge folded: one hand for all, or a feather turns over as it folds
+            Hh=r0+U[...,None]*L*ax+(V*w*blade[:,None])[...,None]*cr
+            Hh[...,2]+=3.0*(1-V**2)*(across>2)-V*2.2-6*U**2*(i/N)-.35*i
+            Hh=on(Hh)
+            # folded: laid along the flank, the inner feathers over the outer ones
+            fw=np.interp(i,[0,3,8,16],[21,19,12,7.5])*(1 if detail else 1.7)*np.interp(u,[0,.3,.75,.9,1],[1,1,1,.75,.3])
+            ang=np.degrees(fw/np.interp(u*(ta-ra)+ra,[100,250,350,470],[125,108,74,44]))
+            G,rad=at(ra+U*(ta-ra),rt+(tt-rt)*U**.8+V*ang[:,None],(2.5+(N-i)*.6)*(1-.85*np.clip(-V,0,1)*(i<3))-V*1.2+1.2*(1-V**2),side)
+            Hh=Hh*[1,side,1]
+            tone=rgb(C['flight'])*(1+.10*(1-i/N));lead=rgb(C['edge'])
+            top=tone+(lead-tone)*(.42*S((V+.1)/1.1))[...,None]*(1-.4*U[...,None]);top=top*(1-.20*S((-V-.2)/.8))[...,None]
+            sh.sheet(G,Hh,top,rgb(C['under'])*(1-.12*U[...,None]),np.stack([U,V],-1),part,2,soft=(rad,.55),out=(rad,up))
+        # coverts: one softly domed sheet over the feather roots, orange beneath
+        ns,nt=((4,3),(7,5),(11,8))[detail];s,t=np.meshgrid(np.linspace(0,1,ns),np.linspace(0,1,nt),indexing='ij')
+        v=24+s*192;lead=np.interp(v,*LEAD);end=np.interp(v,*COVER)-10
+        Hh=open_wing(lead+(end-lead)*t,v,(7+15*np.sin(np.pi*np.clip(t*.8+.12,0,1))*(1-.55*s))*(.25+.75*S(s/.35)))
+        tip=S((s-.86)/.14);Hh[...,0]-=tip*14*(1-t);Hh=on(Hh,1);arm=2.4+20*np.sin(np.pi*np.clip(t/.55,0,1)**.7)*(1-s)**1.3;Hh=Hh*[1,side,1]
+        turn=20+s*80;a0=np.interp(s,[0,.35,.7,.88,1],[40,8,3,14,50]);a1=np.interp(s,[0,.3,.7,1],[214,226,214,186])
+        G,rad=at(a0+(a1-a0)*t,turn+4*t*(s-.5),np.interp(t,[0,.12,.6,1],[1,10,15.5,14.5])*(1 if detail else 2.1)*np.interp(s,[0,.12,.9,1],[.1,1,1,.3]),side)
+        top=rgb(C['covert'])*(1.06-.16*t)[...,None]
+        sh.sheet(G,Hh,np.broadcast_to(top,G.shape),rgb(C['lining'])+(rgb(C['under'])-rgb(C['lining']))*(S((t-.5)/.3)*S((.45-s)/.3))[...,None],np.stack([s,t],-1),part,3,thick=2.4,arm=arm,soft=(rad,.45),out=(rad,up))
+    # tail: overlapping feathers, narrow at rest and fanned in flight, the middle pair on top
+    num=(5,9,11)[detail];seg=(1,2,3)[detail]
+    for i in range(num):
+        f=(i-(num-1)/2)/((num-1)/2);u=np.linspace(0,1,seg+1);v=np.linspace(-1,1,across);U,V=np.meshgrid(u,v,indexing='ij')
+        def tail(root,tip,wide,level):
+            L=TAIL_TIP-TAIL_ROOT[0]-(12 if level else 9)*f*f
+            y=f*(root+(tip-root)*U)+V*wide*np.interp(U,[0,.7,.92,1],[.75,1,.95,.62])
+            a=TAIL_ROOT[0]+U*L;d=TAIL_ROOT[1]+(7-13*abs(f)**1.5+1.5*(1-V**2)*(across>2)-V*f*1.5)*(.4+.6*U)-(0 if level else 0)
+            P=FRAME.world(a,d,y)
+            return FRAME.level(P) if level else P
+        G,Hh=tail(24,40,16*9/num,0),tail(26,88,19*9/num,1)
+        dors=FRAME.world(np.array(0.),np.array(1.),0.)-FRAME.world(np.array(0.),np.array(0.),0.)
+        tone=np.broadcast_to(rgb(C['tail'])*(1+.25*(1-abs(f))),G.shape).copy()
+        corner=(abs(f)>.7)*S((U-.86)/.1);tone+=(rgb(C['white'])-tone)*(corner*.85)[...,None]
+        und=np.broadcast_to(rgb(C['tail'])*1.35,G.shape)+(rgb(C['white'])-rgb(C['tail'])*1.35)*(corner*.85)[...,None]
+        sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4,out=(dors,up))
+    return sh.arrays()
+def legs(detail):
+    out=[[] for _ in range(6)];F=[];n=0
+    for s in(1,-1):
+        for k,rows in enumerate([SHANK]+TOES):
+            sides=((5,4),(6,4),(10,7))[detail][k>0];sub=(0,0,1)[detail]
+            if detail==0 and k:rows=[rows[0],rows[2],rows[-1]]
+            if detail==0 and not k:rows=[rows[0],rows[2],rows[-1]]
+            R=loft(rows,s,sides,sub);c=np.array(refine(rows,sub))
+            P=np.concatenate(R);ctr=np.repeat(np.stack([c[:,0],c[:,2]*s,c[:,1]],1),sides,0);N=P-ctr;N/=np.linalg.norm(N,axis=1)[:,None]+1e-9
+            claw=np.repeat(S((np.linspace(0,1,len(R))-.68)/.12)*(k>0),sides)[:,None];col=rgb(C['leg'])*(1-claw)+rgb(C['claw'])*claw
+            for lst,v in zip(out,(P,N,col)):lst.append(v)
+            for i in range(len(R)-1):
+                for j in range(sides):
+                    a,b,c2,d=n+i*sides+j,n+i*sides+(j+1)%sides,n+(i+1)*sides+(j+1)%sides,n+(i+1)*sides+j;F+=[(a,b,c2),(a,c2,d)]
+            for e,flip in((0,1),((len(R)-1)*sides,0)):
+                for j in range(1,sides-1):F.append((n+e,n+e+j+1,n+e+j) if flip else (n+e,n+e+j,n+e+j+1))
+            out[3].append(np.full(len(P),1 if s>0 else 2));n+=len(P)
+    P,N,CC,PART=[np.concatenate(v) for v in out[:4]];F=np.array(F)
+    # wind every face outward
+    fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]);bad=(fn*N[F].mean(1)).sum(1)<0;F[bad]=F[bad][:,[0,2,1]]
+    return P,P,N,N,CC,np.zeros((len(P),3)),PART,F

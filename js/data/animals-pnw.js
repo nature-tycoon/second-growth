@@ -156,7 +156,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'robin', name: 'American robin', sci: 'Turdus migratorius', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 3, hr: 12, max: 20, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2, 3], litter: [2, 3], life: 3,
       suit: (W, i) => w[W.habitat[i]] * (0.6 + 0.4 * Math.min(1, W.berries[i] + W.insects[i])),
-      sprite: { kind: 'songbird', billShape: 'thrush', posture: 0.55, legH: 0.27, headR: 0.18, bodyR: [0.4, 0.27, 0.24], tailLength: 0.48, size: 12, color: '#5a5048', breast: '#d86a2e', head: '#2e2926', bill: '#e0a830', ring: '#f2eee6' },
+      sprite: { kind: 'songbird', birdSculpt: 'robin', billShape: 'thrush', posture: 0.55, legH: 0.27, headR: 0.18, bodyR: [0.4, 0.27, 0.24], tailLength: 0.48, size: 12, color: '#5a5048', breast: '#d86a2e', head: '#2e2926', bill: '#e0a830', ring: '#f2eee6' },
       desc: 'Tugs worms from lawns and gorges on berries, spreading seeds as it goes.',
       hint: 'Almost anywhere with some trees and open ground.' });
   }
