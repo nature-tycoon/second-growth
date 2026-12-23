@@ -11,7 +11,7 @@ try {
     const cx=w.w>>1, cy=w.h>>1; for(let k=0;k<14;k++){ const a=g.wildlife.spawn(ANIMAL.${key},cx+k%7*2-6,cy+(k/7|0)*3-2,{silent:true,age:3000}); if(a) V.push(a); }
     r.target.x=cx; r.target.z=cy; r.zoom=5; r.updateCamera(); return V.length; })()`));
   await pause(1500); await shot('LiveWide');
-  const drawn = test => `(() => { const {ui,renderer:r}=${S}, p=r.actors.fauna.pool(DEF); const hits=[p,p.far,p.close].filter(Boolean).flatMap(q=>Array.from({length:q.count},(_,i)=>({m:Array.from(q.mesh.instanceMatrix.array.slice(i*16,i*16+16)),fly:q.anim.getZ(i),dip:q.anim.getW(i),gait:q.anim.getX(i)}))).filter(o=>${test}); return hits; })()`;
+  const drawn = test => `(() => { const {ui,renderer:r}=${S}, p=r.actors.fauna.pool(DEF); const hits=[p,p.far,p.close].filter(Boolean).flatMap(q=>Array.from({length:q.count},(_,i)=>({m:Array.from(q.mesh.instanceMatrix.array.slice(i*16,i*16+16)),fly:q.anim.getZ(i),dip:q.anim.getW(i),gait:q.anim.getY(i)}))).filter(o=>${test}); return hits; })()`;
   const near = async (name, test, tries = 50) => { // stop on the first bird drawn doing it, go to it, and cut the picture out around it
     for (let i = 0; i < tries; i++, await pause(200)) {
       if (!(await b.evaluate(drawn(test))).length) continue;

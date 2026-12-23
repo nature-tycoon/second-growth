@@ -8,6 +8,7 @@ The packet is `tools/release-output/wildlife/pnw/robin` in the main checkout (no
 - `./look.sh PACKET quick` is a coarse build and board only.
 - `node tools/robin-studio/views.mjs pnw:robin OUT.jpg rest|motion|flight|wingbeat|levels` is one sheet of in-game review pictures.
 - `node tools/robin-studio/live.mjs pnw:robin PACKET` finds the bird standing, flying, landing and feeding on the live map and measures its drawn steps. `CLOSEUP_ROOT=<checkout>` runs it on another checkout's model.
+- `node tools/robin-studio/film.mjs pnw:robin OUTDIR [seconds] [takes]` films birds on the live map, following one at a time; `frames.mjs CLIP OUT.jpg` is a contact sheet to check a clip by.
 - `node tools/robin-studio/board.mjs pnw:robin PACKET` draws the review boards (needs `animal-shots` pictures tagged `original`, taken before the change, and live.mjs first).
 
 ## Files
