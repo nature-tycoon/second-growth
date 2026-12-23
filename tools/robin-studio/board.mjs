@@ -8,7 +8,7 @@ const all = (qs, m) => qs.reduce(async (a, q) => [...await a, await shot(`model=
 const save = async (name, cols, w, h) => writeFileSync(`${dir}/${name}.png`, Buffer.from((await b.evaluate(board(cols, w, h))).split(',')[1], 'base64'));
 try {
   const views = ['side', 'quarter', 'rear'], fit = views.map(v => `view=${v}&framing=fit`), face = ['side', 'quarter', 'front'].map(v => `view=${v}&framing=head`), old = v => file(`${key}-close-${v}-original.jpg`);
-  await save('Comparison', [{ label: 'Gemini reference', images: [...views, 'front'].map(v => file(`${v}.png`)) }, { label: 'Before, in game', images: [...views, 'front'].map(old) }, { label: 'New, in game', images: await all([...fit, 'view=front&framing=head'], 'close') }], 480, 330);
+  await save('Comparison', [{ label: 'Reference', images: [...views, 'front'].map(v => file(`${v}.png`)) }, { label: 'Before, in game', images: [...views, 'front'].map(old) }, { label: 'New, in game', images: await all([...fit, 'view=front&framing=head'], 'close') }], 480, 330);
   await save('FaceReview', [{ label: 'Before', images: ['headside', 'head', 'front'].map(old) }, { label: 'Sculpt', images: ['side', 'quarter', 'front'].map(v => file(`coat-head${v}.png`)) }, { label: 'New, in game', images: await all(face, 'close') }], 480, 360);
   const lv = ['view=side&framing=fit', 'view=quarter&framing=fit', 'view=quarter&framing=fit&fly=1&phase=0.785'];
   await save('Levels', [{ label: 'Close', images: await all(lv, 'close') }, { label: 'Usual', images: await all(lv, 'detail') }, { label: 'Far (drawn when small on screen)', images: await all(lv, 'far') }], 480, 360);

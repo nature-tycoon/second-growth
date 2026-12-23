@@ -292,7 +292,7 @@ export default function buildPnwAnimals(def) {
       speed: 3, hr: 10, max: 14, sources: ['S'], mig: 0.45, breed: [3, 4], litter: [2, 3], life: 4,
       season: [2, 3, 4, 5, 6],
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'songbird', billShape: 'thrush', posture: 0.62, legH: 0.24, headR: 0.17, bodyR: [0.37, 0.25, 0.22], tailLength: 0.42, size: 12, color: '#7a6a4a', breast: '#e0d0b0', head: '#7a6a4a', spots: true },
+      sprite: { kind: 'songbird', birdSculpt: 'thrush', billShape: 'thrush', posture: 0.62, legH: 0.24, headR: 0.17, bodyR: [0.37, 0.25, 0.22], tailLength: 0.42, size: 12, color: '#7a6a4a', breast: '#e0d0b0', head: '#7a6a4a', spots: true },
       desc: 'Its spiraling, flute-like song means summer evenings in the PNW. Winters in the tropics.',
       hint: 'Dense streamside thickets and young forest.' });
   }

@@ -6,7 +6,7 @@ try {
   await b.evaluate(`localStorage.setItem('second-growth-settings', JSON.stringify({analytics:false,autosave:false,music:false,nature:false,quality:'high',qualityChosen:true,v:2})); sessionStorage.setItem('second-growth-pending', JSON.stringify({map:'${map}',mode:'free',fresh:true}))`);
   await b.navigate('/');
   await b.waitFor(`${S}?.game.map === '${map}' && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))`, 'boot');
-  await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1);
+  await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); { const d=g.catalog.animal[DEF.key]; d.suit=()=>1; g.wildlife.suit[d.index].fill(1); } /* the starting map is bare: without this a forest bird only leaves */
     for(let k=0;k<14;k++) g.wildlife.spawn(DEF,(w.w>>1)+k%7*2-6,(w.h>>1)+(k/7|0)*3-2,{silent:true,age:3000}); r.target.x=w.w>>1; r.target.z=w.h>>1; r.zoom=14; r.updateCamera(); })()`);
   await pause(1500);
   // take 1: a bird hopping; take 2: one flying; and so on

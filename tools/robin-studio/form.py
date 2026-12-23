@@ -38,7 +38,7 @@ CENTRE=([-30,60,150,220,300,390,470],[-10,-24,-34,-32,-14,2,8])     # the middle
 FLOOR=([250,330,400,470],[0,62,46,36])                              # how close the wing tips come to it
 SEAT=(66,84,96,16)                # the spread wing lies on the flank to here, eases off over this, looks for skin no wider than this, and climbs no higher
 FOLD_WIDE=([0,3,8,16],[21,19,12,7.5]);FOLD_ROUND=([100,250,350,470],[125,108,74,44])
-COVERT=dict(near=24,span=192,lift=(7,15),arm=20,turn=(20,80),front=([0,.35,.7,.88,1],[40,8,3,14,50]),back=([0,.3,.7,1],[214,226,214,186]),off=([0,.12,.6,1],[1,10,15.5,14.5]))
+COVERT=dict(near=24,span=192,lift=(7,15),arm=20,turn=(20,80),front=([0,.35,.7,.88,1],[40,8,3,14,50]),back=([0,.3,.7,1],[214,226,214,186]),off=([0,.12,.6,1],[1,10,15.5,14.5]),far=2.1)
 TAIL_REST=(24,40,16);TAIL_FAN=(26,88,19);TAIL_CORNER=1              # root and tip half width, feather half width; pale outer corners
 # --- the levels (reduce.py)
 CAPS=(1600,3000,7400);K=.0205;X0=700

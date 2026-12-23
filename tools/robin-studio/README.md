@@ -23,6 +23,8 @@ Make `tools/<bird>-studio` with its own `form.py`, `face.py`, `coat.py` and a RE
 After changing a shared script, rebuild the robin into a temporary folder and `cmp` it with `robin-data.js`: the build is deterministic, so it must come out byte-identical.
 Never save a review board under a reference's name in other capitals: Mac file names ignore case (`Flight.png` replaced the robin's `flight.png`).
 
+The film and live tools make the whole map suit the bird first: the starting map is bare, and a forest bird would only leave.
+
 ## Rules
 
 - The skin is one mesh. Feathers are separate closed sheets with two poses, folded (`position`) and spread (`aExt`). The spread pose is stored in the level, flying frame.

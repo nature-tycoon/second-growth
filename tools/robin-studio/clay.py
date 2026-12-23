@@ -1,5 +1,7 @@
 # blender -b REV.blend -P clay.py -- OUTPREFIX views [coat]
-import bpy as b,sys,math as m
+import bpy as b,sys,os,math as m
+H=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[os.environ.get('BIRD',H),H];sys.dont_write_bytecode=True
+from form import FRAME
 from mathutils import Vector,Matrix
 A=sys.argv[sys.argv.index('--')+1:];out,views=A[0],A[1].split(',')
 s=b.context.scene;s.render.engine='BLENDER_WORKBENCH';h=s.display.shading;h.light='STUDIO';h.show_cavity=True;h.color_type='VERTEX' if len(A)>2 else 'SINGLE'
@@ -12,5 +14,5 @@ for v in views:
     t=Vector((1.6,0,4.75)) if head else Vector((-.18,0,2.9))
     d=Vector((m.cos(a)*m.cos(e),m.sin(a)*m.cos(e),m.sin(e)));o.location=t+d*40;o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
     O=b.data.objects;O['Plumage'].hide_render=O['Legs'].hide_render=opened;O['PlumageOpen'].hide_render=not opened
-    O['Master'].matrix_world=(Matrix.Translation((0,0,2.68))@Matrix.Rotation(m.radians(29),4,'Y')@Matrix.Translation((0,0,-2.68))) if opened else Matrix()
+    O['Master'].matrix_world=(Matrix.Translation((0,0,2.68))@Matrix.Rotation(FRAME.tilt,4,'Y')@Matrix.Translation((0,0,-2.68))) if opened else Matrix()
     s.render.filepath=out+'-'+v+'.png';b.ops.render.render(write_still=True)

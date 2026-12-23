@@ -2,8 +2,9 @@
 // feathers that carry a folded and a spread pose. A species adds its levels, rig and coat to SCULPTED.
 import * as THREE from 'three';
 import { robin } from './robin.js';
+import { thrush } from './thrush.js';
 
-const SCULPTED = { robin };
+const SCULPTED = { robin, thrush };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.

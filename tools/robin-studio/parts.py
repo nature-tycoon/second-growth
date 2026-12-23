@@ -59,7 +59,7 @@ def plumage(o,p,n,detail):
         Hh=open_wing(lead+(end-lead)*t,v,(COVERT['lift'][0]+COVERT['lift'][1]*np.sin(np.pi*np.clip(t*.8+.12,0,1))*(1-.55*s))*(.25+.75*S(s/.35)))
         tip=S((s-.86)/.14);Hh[...,0]-=tip*14*(1-t);Hh=on(Hh,1);arm=2.4+COVERT['arm']*np.sin(np.pi*np.clip(t/.55,0,1)**.7)*(1-s)**1.3;Hh=Hh*[1,side,1]
         turn=COVERT['turn'][0]+s*COVERT['turn'][1];a0=np.interp(s,*COVERT['front']);a1=np.interp(s,*COVERT['back'])
-        G,rad=at(a0+(a1-a0)*t,turn+4*t*(s-.5),np.interp(t,*COVERT['off'])*(1 if detail else 2.1)*np.interp(s,[0,.12,.9,1],[.1,1,1,.3]),side)
+        G,rad=at(a0+(a1-a0)*t,turn+4*t*(s-.5),np.interp(t,*COVERT['off'])*(1 if detail else COVERT['far'])*np.interp(s,[0,.12,.9,1],[.1,1,1,.3]),side)
         top=rgb(C['covert'])*(1.06-.16*t)[...,None]
         sh.sheet(G,Hh,np.broadcast_to(top,G.shape),rgb(C['lining'])+(rgb(C['under'])-rgb(C['lining']))*(S((t-.5)/.3)*S((.45-s)/.3))[...,None],np.stack([s,t],-1),part,3,thick=2.4,arm=arm,soft=(rad,.45),out=(rad,up))
     # tail: overlapping feathers, narrow at rest and fanned in flight, the middle pair on top
