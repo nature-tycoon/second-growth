@@ -19,11 +19,11 @@ function trunk(h, r0, r1, color = 0xffffff, sides = 7) {
 // The same trunk with a flared foot and broad furrows: every other side stands proud and paler, its
 // neighbours sunk and dark. (No bottom, which is never seen. Its top stays: it is
 // the only upward-facing wood on a conifer, where squirrels take hold. 54 triangles to trunk's 56.)
-function furrowed(h, r0, r1) {
+function furrowed(h, r0, r1, close) {
   const g = trunk(h, r0, r1), sides = 8, at = [0, 0.09, 0.42, 1], turn = Math.PI * 2 / sides, pos = [], col = [];
-  const P = (k, s) => { const t = at[k], r = (r0 + (r1 - r0) * t) * (k ? 1.06 : 1.55) * (s % 2 ? 0.86 : 1.1), a = s * turn + 0.12 * Math.sin(k * 2.1 + s); return [Math.cos(a) * r, t * h, Math.sin(a) * r]; };
+  const P = (k, s) => { const t = at[k], r = (r0 + (r1 - r0) * t) * (k ? 1.06 : 1.55) * (s % 2 ? (close ? 0.76 : 0.86) : (close ? 1.14 : 1.1)), a = s * turn + 0.12 * Math.sin(k * 2.1 + s); return [Math.cos(a) * r, t * h, Math.sin(a) * r]; };
   for (let k = 0; k < 3; k++) for (let s = 0; s < sides; s++) for (const [i, j] of [[k, s], [k + 1, s], [k + 1, s + 1], [k, s], [k + 1, s + 1], [k, s + 1]]) {
-    pos.push(...P(i, j % sides)); const v = j % 2 ? 0.62 : 1.32; col.push(v, v * 0.98, v * 0.94);
+    pos.push(...P(i, j % sides)); const v = j % 2 ? 0.62 : close ? 2.1 : 1.32; col.push(v, v * (close ? 1.02 : 0.98), v * (close ? 1.06 : 0.94)); // (close up, paler and greyer ridges)
   }
   for (let s = 1; s < sides - 1; s++) for (const j of [0, s + 1, s]) { pos.push(...P(3, j)); col.push(1, 0.98, 0.94); }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -116,7 +116,7 @@ function pineTree(opts, seed, lod) {
 export function conifer(opts, seed, lod = 0) {
   if (opts.habit === 'pine') return pineTree(opts, seed, lod === MID ? 0 : lod);
   const rng = mulberry32(seed), { height: H, radius: R, tiers } = opts, h = CONIFER_HABITS[opts.habit] || CONIFER_HABITS.fir;
-  if (opts.model) return { crown: sculptedCrown(opts.model, seed, lod === 1 ? 2 : lod === MID ? 1 : 0, H), trunk: furrowed(H * h.base + 0.35, h.trunkR, 0.035) };
+  if (opts.model) return { crown: sculptedCrown(opts.model, seed, lod === 1 ? 2 : lod === MID ? 1 : 0, H), trunk: furrowed(H * h.base + 0.35, h.trunkR, 0.035, !lod) };
   const base = H * h.base, n = lod === 1 ? Math.ceil((tiers + 2) * 0.6) : tiers + 2, parts = [];
   const span = H * 0.88 - base, drop = span / n * h.drop;
   for (let k = 0; k < n; k++) {

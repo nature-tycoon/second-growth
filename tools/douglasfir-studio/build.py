@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 H, R, FOOT = 2.95, 0.56, 0.86         # height, widest reach, height of the lowest whorl on the trunk
 WHORLS = [5, 4, 4, 4, 4, 4, 3, 3, 3, 3]
 CORE = 0.17                           # the dark heart of the crown, as a share of its width
-UNDER = [0.45, 1, 1]                  # how dark a bough's underside is, by level (1: lit like its top, so it never flecks the distant tree)
+UNDER = [0.95, 1, 1]                  # how dark a bough's underside is, by level (1: lit like its top, so it never flecks the distant tree)
 # The brightest colour on the tree, as a multiple of the leaf colour. Vertices store their share of it,
 # 0..1, because the zoomed-out tree pictures can't hold more than 1; the game multiplies it back in.
 GAIN = [2.15, 1.62, 0.95]           # (judge it in the game, whose sun is far stronger than Blender's or the review page's)
@@ -38,8 +38,8 @@ FINGERS = 3.4                         # drooping fingers down each side of a bou
 class Bough:
     """A ridge that runs out and down, then turns up at its tip, with a rounded, fingered curtain hanging either side."""
     N = 48
-    def __init__(self, b):
-        self.b = b; p = Vector((0, 0, b['z'])); self.p = [p.copy()]; self.t = []
+    def __init__(self, b, fine=False):                         # fine: the close-up cut, with slimmer ends and deeper fingers
+        self.b = b; self.fine = fine; p = Vector((0, 0, b['z'])); self.p = [p.copy()]; self.t = []
         for k in range(self.N):
             u = (k + .5) / self.N; e = b['rise'] + b['hook'] * u ** 3
             d = Vector((math.cos(e) * math.cos(b['az']), math.cos(e) * math.sin(b['az']), math.sin(e))); self.t.append(d); p = p + d * b['L'] / self.N; self.p.append(p.copy())
@@ -48,25 +48,26 @@ class Bough:
         x = min(self.N - 1e-6, max(0, u * self.N)); k = int(x); return self.p[k].lerp(self.p[k + 1], x - k)
     def frame(self, u):
         T = self.t[min(self.N, int(u * self.N))]; S = T.cross(Vector((0, 0, 1))).normalized(); return T, S, S.cross(T)
-    def half(self, u): return self.b['L'] * self.b['wide'] * (.26 + .74 * ramp(0, .36, u)) * (1 - max(0, (u - .36) / .64) ** 1.15 * .93)
+    def half(self, u): return self.b['L'] * self.b['wide'] * (.26 + .74 * ramp(0, .36, u)) * (1 - max(0, (u - .36) / .64) ** 1.15 * .93) * (1 - .55 * ramp(.45, .85, u) if self.fine else 1)
     def finger(self, u): return .5 + .5 * math.cos((u * FINGERS - .55) * 2 * math.pi)       # 1 down the middle of a finger, 0 between two
     def curtain(self, u, v, cut=None):
         """v runs from the ridge (0) to the hem (1) on side +1, to -1 on the other. cut: 1 a fingertip, 0 a notch."""
         T, S, U = self.frame(u); q = abs(v); f = self.finger(u) if cut is None else cut
-        w = self.half(u) * (.56 + .44 * f ** .6); a = q * 1.25                        # (round over, then hang)
+        w = self.half(u) * (.40 + .66 * f ** .8 if self.fine else .56 + .44 * f ** .6); a = q * 1.25                        # (round over, then hang)
         return self.at(u) + (S * math.copysign(math.sin(a) / 1.25, v) + T * q * q * .60 - Vector((0, 0, (1 - math.cos(a)) * .84))) * w + U * (.10 * w * f * math.sin(q * math.pi) if q else 0)
     def normal(self, u, v):
         T, S, U = self.frame(u); a = abs(v) * 1.25; out = Vector((math.cos(self.b['az']), math.sin(self.b['az']), 0))
         return (U * math.cos(a) + S * math.copysign(math.sin(a), v) * .85 + out * .25 + Vector((0, 0, .55))).normalized()
 
-def tone(b, u, q, f=1):
+def tone(b, u, q, f=1, fine=False):
     """Blue shade by the trunk, forest green over the bough, bright at the fingertips and the turned-up end."""
-    c = mix(SHADE, BODY, ramp(.05, .72, u * .9 + q * .25)); c = mix(c, TIP, ramp(.42, 1.10, .72 * q * q * (.30 + .70 * f) + .66 * u * u))
+    c = mix(SHADE, BODY, ramp(.05, .72, u * .9 + q * .25)); c = mix(c, TIP, ramp(.30 if fine else .42, .84 if fine else 1.10, .72 * q * q * (.30 + .70 * f) + .66 * u * u))
     return [x * (.92 + .10 * b['t']) for x in c]
 
 def core(sides):                                               # the heart, its point the tree's leader
     z = FOOT - .16; ring = [Vector((math.cos(a) * R * CORE, math.sin(a) * R * CORE, z)) for a in (k / sides * 2 * math.pi for k in range(sides))]
     return ring + [Vector((0, 0, H))], [(k, (k + 1) % sides, sides) for k in range(sides)] + [(0, k + 1, k) for k in range(1, sides - 1)]
+BARK = [2.0, .38, .40]                 # (close up the heart shows as the stem, brown until near its top)
 def heart(top): return [1.1, 1.1, .8] if top else [.55, .34, .42]
 
 def master(name, bs):
@@ -96,36 +97,40 @@ def sky(tree, p, n):
         if tree.ray_cast(p + d * .004, d, .9)[0] is None: seen += w
     return seen / max(total, 1e-6)
 
+HEM = [(.09, .80), (.16, 1), (.235, .80), (.30, .02), (.375, .80), (.455, 1), (.53, .80), (.60, .02), (.69, .95), (.80, .85)]
+def stitch(ridge, edge):
+    """Triangles between two rows of (u, point), the first running past the second at both ends."""
+    out, i = [], 0
+    for k in range(len(edge)):
+        if k: out.append([ridge[i][1], edge[k - 1][1], edge[k][1]])
+        nxt = edge[k + 1][0] if k + 1 < len(edge) else 2
+        while i + 1 < len(ridge) and (ridge[i + 1][0] <= (edge[k][0] + nxt) / 2 or nxt == 2): out.append([ridge[i][1], edge[k][1], ridge[i + 1][1]]); i += 1
+    return out
+
 def reduce(bs, tree, level):
     pos, nor, col, top, under = [], [], [], [], []
     def put(p, n, c): pos.append(p); nor.append(n); col.append([min(1, x / g) for x, g in zip(c, GAIN)]); return len(pos) - 1
-    c, f = core(5); ids = [put(v, (Vector((v.x, v.y, 0)).normalized() + Vector((0, 0, .3))).normalized() if k < 5 else Vector((0, 0, 1)), [x * (.7 if k < 5 else 1) for x in heart(k == 5)]) for k, v in enumerate(c)]
+    c, f = core(5); ids = [put(v, (Vector((v.x, v.y, 0)).normalized() + Vector((0, 0, .3))).normalized() if k < 5 else Vector((0, 0, 1)), [x * (.7 if k < 5 else 1) for x in (heart(k == 5) if level else [.6, .95, .7] if k == 5 else BARK)]) for k, v in enumerate(c)]
     top += [[ids[i] for i in t] for t in f]
     if level == 2: bs = [dict(b, wide=b['wide'] * .96) for b in sorted(bs, key=lambda b: b['rank'])[:34]]
     for b in bs:
-        B = Bough(b)
+        B = Bough(b, not level)
         def vert(u, v, cut=1):
-            n = B.normal(u, v); p = B.curtain(u, v, cut); return put(p, n, [x * (.48 + .58 * sky(tree, p, n)) for x in tone(b, u, abs(v), cut)])
+            n = B.normal(u, v); p = B.curtain(u, v, cut); lo, hi = (.48, .58) if level else (.36, .78); return put(p, n, [x * (lo + hi * sky(tree, p, n)) for x in tone(b, u, abs(v), cut, not level)])
         root, end = vert(0, 0), vert(1, 0)
         if level == 2:                                         # a closed wedge
             l, r = vert(.36, 1, .8), vert(.36, -1, .8); top += [[root, r, end], [root, end, l]]; under += [[root, r, l], [r, end, l]]; continue
-        stops, hem = (([.5], [(.24, 1), (.41, 0), (.58, 1), (.76, 0)]) if level else
-                      ([.28, .52, .76], [(.12, 1), (.21, 1), (.31, 0), (.41, 1), (.51, 1), (.60, 0), (.70, 1), (.80, 1), (.89, .1)]))
-        ridge = [(0, root)] + [(u, vert(u, 0)) for u in stops] + [(1, end)]; tips = []
+        if level:
+            hem = [(.24, 1), (.41, 0), (.58, 1), (.76, 0)]; ridge = [(0, root), (.5, vert(.5, 0)), (1, end)]
+            for q in (1, -1):
+                top += stitch(ridge, [(u, vert(u, q, cut)) for u, cut in hem])
+            continue
+        # Close up: a row of points halfway down the curtain rounds the bough over, and each finger ends in three.
+        ridge = [(0, root), (.55, vert(.55, 0)), (1, end)]
         for q in (1, -1):
-            edge = [(u, vert(u, q, cut)) for u, cut in hem]; tips.append(edge); i = 0
-            for k in range(len(edge)):                         # stitch the ridge to the hem
-                if k: top.append([ridge[i][1], edge[k - 1][1], edge[k][1]])
-                nxt = edge[k + 1][0] if k + 1 < len(edge) else 2
-                while i + 1 < len(ridge) and (ridge[i + 1][0] <= (edge[k][0] + nxt) / 2 or nxt == 2): top.append([ridge[i][1], edge[k][1], ridge[i + 1][1]]); i += 1
-        a, z = tips[0], tips[1]
-        if not level:                                          # its back, seen from below at eye level: ridge to fingertips, so
-            for edge in (a, z):                                # it lies just inside the top and shows as shade between the fingers
-                back, i = [edge[0], edge[4], edge[7]], 0
-                for k in range(len(back)):
-                    if k: under.append([ridge[i][1], back[k - 1][1], back[k][1]])
-                    nxt = back[k + 1][0] if k + 1 < len(back) else 2
-                    while i + 1 < len(ridge) and (ridge[i + 1][0] <= (back[k][0] + nxt) / 2 or nxt == 2): under.append([ridge[i][1], back[k][1], ridge[i + 1][1]]); i += 1
+            row = [(u, vert(u, q * .5)) for u in (.16, .46, .73)]; hem = [(u, vert(u, q, cut)) for u, cut in HEM]
+            over = stitch(ridge, row); top += over; mid = [(0, root)] + row + [(1, end)]; top += stitch(mid, hem)
+            under += over + stitch(mid, [hem[k] for k in (1, 3, 5, 7, 8)]) # (its back: the same round form, fingers and gaps)
     return pos, nor, col, top, under
 
 def game(v): return (v[0], v[2], -v[1])

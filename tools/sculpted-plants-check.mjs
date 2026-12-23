@@ -19,7 +19,7 @@ for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for 
   assert.ok(b.max.y > 0.15 && b.max.y < 0.4 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) < 0.5, `${label}: fern sized`);
 }
 // Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir.
-const CROWN_LIMIT = { douglasfir: [1400, 400, 150] };
+const CROWN_LIMIT = { douglasfir: [2200, 400, 150] };
 const crowns = Object.values(G.TREE_SHAPES).filter(s => s.model);
 assert.ok(crowns.some(s => s.model === 'douglasfir'), 'the Douglas-fir asks for its crown');
 for (const shape of crowns) for (const seed of [500, 501]) [0, 1, 2].forEach(level => {
