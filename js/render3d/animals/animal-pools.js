@@ -36,7 +36,7 @@ class SpeciesMesh {
   // The distant model, built the first time an animal of this kind is small on screen. It has
   // its own instance buffers but shares the material, motion and detailed source geometry.
   distant() {
-    if (this.motion.cougarSkin || this.motion.douglasSkin || this.motion.townsendSkin || this.motion.rabbitSkin || this.motion.pondSkin || this.motion.birdSkin) return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion }, this.mat);
+    if (this.motion.cougarSkin || this.motion.douglasSkin || this.motion.townsendSkin || this.motion.rabbitSkin || this.motion.pondSkin || this.motion.troutSkin || this.motion.birdSkin) return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion }, this.mat);
     if (this.levelReady) {
       if (!this.levelReady('Far')) return null;
       return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion });

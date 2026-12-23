@@ -19,6 +19,7 @@ import { townsend } from './townsend.js';
 import { brushRabbit } from './brush-rabbit.js';
 import { pondTurtle } from './pond-turtle.js';
 import { birdSkin, sculptedBird } from './sculpted-bird.js';
+import { cutthroat } from './cutthroat.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -101,7 +102,9 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     case 'idol': idol(m, s); mo.swims = 1; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.1; mo.waveLen = s.size * 0.6; mo.sink = s.size * 0.32; mo.tail = 0.5; break;
     // (a fish swims like the shark, with a stiffer front: a bit over a body length per wave, the head
     // nearly still and the sweep growing toward the tail, whose fin turns in step with it: animatePart)
-    case 'fish': fish(m, s); mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
+    // (the sculpted cutthroat keeps that swim, curves into its turns and works its paired fins)
+    case 'fish': if (s.troutSculpt) { cutthroat(m, s); mo.troutSkin = true; mo.bend = s.size * 0.14; } else fish(m, s);
+      mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
     // (every other four-legged mammal and every bird: the shared builders, from each kind's options)
     default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades'), trait(def, 'hops')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
   }
@@ -122,7 +125,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin || mo.birdSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin || mo.troutSkin || mo.birdSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge

@@ -21,6 +21,8 @@ const caps = {
   rabbit: [1900, 2450, 6950],
   raccoon: [4000, 8000, 18000],
   turtle: [1250, 1800, 5000],
+  cutthroat: [700, 1500, 4500],
+  robin: [1600, 3000, 7400],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {
@@ -68,7 +70,7 @@ for (const [key, limits] of Object.entries(caps)) {
       }
       assert.equal(paws.size, 4, id + ' missing paw');
     }
-    if (motion.townsendSkin || motion.rabbitSkin || motion.pondSkin || motion.birdSkin) {
+    if (motion.townsendSkin || motion.rabbitSkin || motion.pondSkin || motion.troutSkin || motion.birdSkin) {
       // Coat at the vertices, no atlas. Its own skin at each level, never a simplified stand-in.
       const { aExt, aExtN, color } = geo.attributes;
       assert.ok(geo.index.count > 3 * limits[i] * .9, id + ' not its own mesh');

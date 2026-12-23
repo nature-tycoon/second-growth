@@ -361,7 +361,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'cutthroat', name: 'Coastal cutthroat trout', sci: 'Oncorhynchus clarkii clarkii', iucn: 'LC', group: 'Fish', move: 'swim',
       speed: 1.5, hr: 6, max: 20, minK: 3, sources: ['S'], mig: 0.4, intro: 1500, breed: [11, 0], litter: [2, 3], life: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * (W.connected[i] ? 1 : 0.6),
-      sprite: { kind: 'fish', size: 12, color: '#8a9a6a', spots: '#2a2a1a', throat: '#e04a2a', show: 1.25 },
+      sprite: { kind: 'fish', troutSculpt: true, size: 12, color: '#8a9a6a', spots: '#2a2a1a', throat: '#e04a2a', show: 1.25 },
       desc: 'Named for the red slash under its jaw. Needs cool, shaded, clean water.',
       hint: 'Shaded creeks connected to the river.' });
   }

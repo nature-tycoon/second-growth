@@ -84,8 +84,8 @@ try {
     await writeFile(file, Buffer.from(url.split(',')[1], 'base64'));
     console.log(options.count * poses.length * views.length, 'views in', file);
   }
-  else for (const model of ['close', 'detail']) for (const [view, q] of SHOTS) {
-    if (model === 'detail' && !['side', 'quarter', 'game'].includes(view)) continue;
+  else for (const model of modelsArg?.includes('far') ? ['close', 'detail', 'far'] : ['close', 'detail']) for (const [view, q] of SHOTS) { // (far: only when asked for, --models=far)
+    if (model !== 'close' && !['side', 'quarter', 'game'].includes(view)) continue;
     if (viewsArg && !viewsArg.includes(view) || modelsArg && !modelsArg.includes(model)) continue;
     await browser.navigate(`/tools/animal-closeup-review.html?species=${species}&model=${model}&${q}${dayQ}`);
     await browser.waitFor('document.body.dataset.ready === "1"', 'Review page did not draw');
