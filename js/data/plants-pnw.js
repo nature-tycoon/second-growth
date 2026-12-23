@@ -39,7 +39,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'A fast pioneer that colonizes open, disturbed ground. Its seeds ride the wind.' });
   def({ key: 'swordfern', name: 'Western sword fern', sci: 'Polystichum munitum', layer: 0, moist: [0.35, 0.9], light: [0.0, 0.65], soil: 0.3,
     grow: 0.012, spread: 0.012, radius: 3, life: 60, cost: 6,
-    look: { type: 'fern', leaf: '#2f6b3a' },
+    look: { type: 'fern', leaf: '#2f6b3a', model: 'swordfern' },
     desc: 'The signature evergreen fern of the PNW forest floor. Needs shade and good soil.' });
   def({ key: 'sedge', name: 'Slough sedge', sci: 'Carex obnupta', layer: 0, moist: [0.68, 1], light: [0.2, 1], wetOK: true,
     grow: 0.02, spread: 0.022, radius: 2, life: 20, graze: 0.4, cost: 4,

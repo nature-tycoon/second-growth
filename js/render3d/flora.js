@@ -86,6 +86,7 @@ const morph = (p, x, y, col) => {
 };
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const FLOOR_FERN = [0.32, 0.46, 0.22]; // (forest-floor ferns: see the floor in rebuild)
+const floorFernModel = catalog => catalog.plants.find(p => p?.look?.type === 'fern' && p.look.model)?.look.model;
 const vary = (c, x, y, salt, amt = 0.08) => { const f = 1 + (hash2(x, y, salt) - 0.5) * amt * 2; return [c[0] * f, c[1] * f, c[2] * f]; };
 // Each tree crown its own shade of its species' green, so a mixed forest doesn't read as a
 // plantation: lighter or darker by up to `value`, and a few degrees warmer (yellower) or cooler
@@ -475,6 +476,7 @@ export class Flora {
     const size = this.chunkSize, all = [[x0, x1]], rows = dirty ? new Map() : null;
     if (rows) for (const k of dirty) { const cy = k % 65536, cx = (k - cy) / 65536; (rows.get(cy) || rows.set(cy, []).get(cy)).push(cx); }
     if (rows) for (const [cy, xs] of rows) rows.set(cy, xs.sort((a, b) => a - b).map(cx => [Math.max(x0, cx * size - BORDER), Math.min(x1, (cx + 1) * size - BORDER)]));
+    const floorFern = floorFernModel(game.catalog); // (the map's own Blender-built fern, where it has one)
     for (let y = y0; y < y1; y++) for (const [xa, xb] of rows ? rows.get(Math.floor((y + BORDER) / size)) || [] : all) for (let x = xa; x < xb; x++) {
       this.activeChunk = floraChunkKey(x, y, this.chunkSize);
       if (dirty && !dirty.has(this.activeChunk)) continue;
@@ -579,6 +581,7 @@ export class Flora {
         const pool = titan ? this.pool(`tuft:${bloomT}:${v}`, () => G.tuft(bloomT, tseed), this.shrubs, { kind: 'shrub' }, () => G.tuft(bloomT, tseed, true))
           : flowerLeaves ? this.pool(`tuft:flower:${leafForm}:${v}`, () => botanical.foliage, mat, { shadow: false, kind: 'grass' }, () => botanical.lo.foliage)
           : form ? this.pool(`tuft:flower:${type}:${leafForm}:${v}`, () => G.merge([G.tuft(drawType,tseed),botanical.foliage]), mat, { shadow: false, kind: 'grass' }, () => G.merge([G.tuft(drawType,tseed,true),botanical.lo.foliage]))
+          : p.look.model ? this.pool(`tuft:${p.look.model}:${variant}`, () => G.sculpted(p.look.model, variant), mat, { shadow: false, kind: 'grass' }, () => G.sculpted(p.look.model, variant, true))
           : this.pool(`tuft:${drawType}:${variant}`, () => G.tuft(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => G.tuft(drawType, tseed, true));
         const spike = wet && phase !== 'spring' && !stub
           ? this.pool(`tuft:wet:${p.look.flowerHead || 'spike'}:${p.look.head}:${p.look.leaf}`,
@@ -644,7 +647,7 @@ export class Flora {
         this.pool(`litter:${lv}`, () => G.floorLitter(760 + lv), this.small, { shadow: false, kind: 'grass' })
           .add(lx, hAt(lx, lz), lz, 1.4, 1.4, 1.4, hash2(x, y, 704) * 6.28, vary([dim, dim, dim], x, y, 705, 0.06));
         if (!gid && !game.catalog.definition.savanna) {
-          const fern = this.pool(`floorfern:${v}`, () => G.tuft('fern', 730 + v), this.grass, { shadow: false, kind: 'grass' }, () => G.tuft('fern', 730 + v, true));
+          const fern = this.pool(`floorfern:${v}`, () => floorFern ? G.sculpted(floorFern, v) : G.tuft('fern', 730 + v), this.grass, { shadow: false, kind: 'grass' }, () => floorFern ? G.sculpted(floorFern, v, true) : G.tuft('fern', 730 + v, true));
           for (let k = 0, n = hash2(x, y, 706) < 0.4 ? 2 : 3; k < n; k++) {
             const fx = x + 0.15 + hash2(x, y, 707 + k) * 0.7, fz = y + 0.15 + hash2(x, y, 709 + k) * 0.7, fs = 0.8 + hash2(x, y, 711 + k) * 0.5;
             fern.add(fx, hAt(fx, fz), fz, fs, fs, fs, hash2(x, y, 713 + k) * 6.28, vary(FLOOR_FERN.map(c => c * dim), x, y, 715 + k));
