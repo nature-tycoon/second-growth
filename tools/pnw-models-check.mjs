@@ -23,6 +23,7 @@ const caps = {
   turtle: [1250, 1800, 5000],
   cutthroat: [700, 1500, 4500],
   robin: [1600, 3000, 7400],
+  thrush: [1600, 3000, 7400],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {

@@ -13,12 +13,17 @@ The packet is `tools/release-output/wildlife/pnw/robin` in the main checkout (no
 
 ## Files
 
-`bird.py` shared helpers (lofts, the body frame, two-pose feather sheets). `form.py` this bird's numbers. `build.py` the continuous sculpt and face. `coat.py` soft colours. `parts.py` feathers, tail and legs, made per level. `reduce.py` the levels and joints.
+Shared by every bird, run on the folder named by `BIRD` (default: this one): `bird.py` (lofts, the body frame, two-pose feather sheets), `build.py` (the continuous sculpt), `parts.py` (feathers, tail and legs, made per level), `reduce.py` (levels and joints), `clay.py`, `sheet.py`, `look.sh`, `all.sh` and the `.mjs` review tools.
+Each bird's own: `form.py` (every number), `face.py` (smoothing and face), `coat.py` (soft colours).
 Units are side.png pixels: x forward, h up from row 668, y the bird's left.
 
 ## The next bird
 
-Copy this folder, keep `bird.py` here and import it, and change `form.py`, the face in `build.py`, and `coat.py`. Add `<bird>.js` beside `robin.js` (rig and coat) and list it in `SCULPTED`. Add its triangle limits to `caps` in `tools/pnw-models-check.mjs`. A bird that glides, swims or wades may need more in `sculpted-bird.js`: ask its trait there, never its name.
+Make `tools/<bird>-studio` with its own `form.py`, `face.py`, `coat.py` and a README, then `BIRD=$PWD/tools/<bird>-studio tools/robin-studio/all.sh PACKET REV` writes `<bird>-data.js`. Add `<bird>.js` beside `robin.js` (rig and coat; `feathers()` is the shared feather shading) and list it in `SCULPTED`. Add its triangle limits to `caps` in `tools/pnw-models-check.mjs`. A bird that glides, swims or wades may need more in `sculpted-bird.js`: ask its trait there, never its name.
+After changing a shared script, rebuild the robin into a temporary folder and `cmp` it with `robin-data.js`: the build is deterministic, so it must come out byte-identical.
+Never save a review board under a reference's name in other capitals: Mac file names ignore case (`Flight.png` replaced the robin's `flight.png`).
+
+The film and live tools make the whole map suit the bird first: the starting map is bare, and a forest bird would only leave.
 
 ## Rules
 

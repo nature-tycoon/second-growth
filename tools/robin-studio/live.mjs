@@ -7,7 +7,7 @@ try {
   await b.evaluate(`localStorage.setItem('second-growth-settings', JSON.stringify({analytics:false,autosave:false,music:false,nature:false,quality:'high',qualityChosen:true,v:2})); sessionStorage.setItem('second-growth-pending', JSON.stringify({map:'${map}',mode:'free',fresh:true}))`);
   await b.navigate('/');
   await b.waitFor(`${S}?.game.map === '${map}' && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))`, 'boot');
-  console.log('setup', await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); window.V=[];
+  console.log('setup', await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); { const d=g.catalog.animal[DEF.key]; d.suit=()=>1; g.wildlife.suit[d.index].fill(1); } /* the starting map is bare: without this a forest bird only leaves */ window.V=[];
     const cx=w.w>>1, cy=w.h>>1; for(let k=0;k<14;k++){ const a=g.wildlife.spawn(ANIMAL.${key},cx+k%7*2-6,cy+(k/7|0)*3-2,{silent:true,age:3000}); if(a) V.push(a); }
     r.target.x=cx; r.target.z=cy; r.zoom=5; r.updateCamera(); return V.length; })()`));
   await pause(1500); await shot('LiveWide');

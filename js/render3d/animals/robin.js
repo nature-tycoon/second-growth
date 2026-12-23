@@ -10,32 +10,10 @@ export const robin = {
     eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(688, 14), tip: 0.74, legTuck: 0.38, legLift: 25 * K, wingSpan: 583 * K, flap: 2,
   },
   // Eye and its broken white ring, the streaked throat, the bill's closing line, and feather edges, per pixel.
-  coat: ink => `
+  coat: (ink, feathers) => `
 varying vec3 birdP; varying vec4 birdF;
 vec3 birdCoat(vec3 base) {
-  float kind = abs(birdF.z), folded = 1.0 - birdF.w;
-  if (kind > 1.5) {
-    float u = birdF.x, v = birdF.y;
-    if (kind < 2.5) { // a flight feather: a dark shaft, a pale outer edge
-      if (birdF.z < 0.0) base = mix(base, ${ink('#544c45')}, folded);
-      if (birdF.z > 0.0) {
-        float w = max(fwidth(v), 0.001);
-        base *= 1.0 - 0.28 * (1.0 - smoothstep(0.05, 0.05 + max(0.09, w * 1.5), abs(v))) * min(1.0, 0.25 / w);
-        base = mix(base, base * 1.55, 0.55 * smoothstep(0.60, 0.92, v));
-      }
-      return base;
-    }
-    if (kind < 3.5) { // the coverts: three soft rows of round-tipped feathers
-      if (birdF.z < 0.0) return mix(base, ${ink('#6a635b')}, folded);
-      float rows = v * 3.4 + 0.25, row = floor(rows), wide = 5.0 + row * 1.5;
-      float s = fract(u * wide + row * 0.5) - 0.5, r = fract(rows) - 0.72 + s * s * 1.2;
-      float px = max(fwidth(rows), 0.001), on = smoothstep(0.16, 0.42, v) * smoothstep(0.02, 0.10, u) * min(1.0, 0.16 / px);
-      base *= 1.0 - 0.20 * on * smoothstep(-0.04, 0.06 + px, r) * (1.0 - smoothstep(0.06 + px, 0.45, r));
-      base = mix(base, base * 1.35, 0.4 * on * smoothstep(-0.24, -0.02, r) * (1.0 - smoothstep(-0.02, 0.05, r)));
-      return base;
-    }
-    return base * (1.0 - 0.25 * smoothstep(0.45, 1.0, abs(v)));
-  }
+  ${feathers('#544c45', '#6a635b')}
   vec3 q = vec3(birdP.x / ${K} + 700.0, birdP.y / ${K}, abs(birdP.z) / ${K});
   float px = max(length(fwidth(q)), 0.001);
   // the black hood's soft edge (the levels carry the colours beneath it: tools/robin-studio/coat.py), then the white throat
