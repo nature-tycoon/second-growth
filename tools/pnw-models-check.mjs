@@ -22,6 +22,7 @@ const caps = {
   raccoon: [4000, 8000, 18000],
   turtle: [1250, 1800, 5000],
   cutthroat: [700, 1500, 4500],
+  coho: [700, 1500, 4500],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {

@@ -10,6 +10,16 @@ const at = (x, h, z = 0) => [(x - OX) * K, (h - OH) * K, z * K];
 const fan = (x, h) => x < 330 ? Math.atan2(h - 252, 345 - x) * 1.6 : h > 340 ? Math.atan2(h - 330, 790 - x) : Math.atan2(222 - h, 500 - x);
 
 export function cutthroat(m, sprite) {
+  sculptedFish(m, sprite, levels, K, (x, y) => fan(x / K + OX, y / K + OH));
+  m.mouthAt = at(1268, 248);
+  m.eyeSpot = at(...EYE);
+  m.eyePivot = at(1020, 252);
+  return { troutSkin: 'cutthroat', troutCoat: CUTTHROAT_COAT, bend: sprite.size * 0.14 }; // (its motion: animal-model.js)
+}
+
+// Any fish from tools/cutthroat-studio: one of its three levels as geometry. K: game units per reference pixel;
+// ray: which way a middle fin's rays run at (x, y).
+export function sculptedFish(m, sprite, levels, K, ray) {
   const [xyz, nor, rgb, fins, roots, along, tris] = levels[sprite.far ? 0 : m.close ? 2 : 1];
   const n = fins.length, geo = m.sculpt = new THREE.BufferGeometry(), c = new THREE.Color();
   const attr = (name, size, get) => {
@@ -28,17 +38,14 @@ export function cutthroat(m, sprite) {
   attr('aPivot', 3, i => three(roots, i, 1 / 100));
   attr('aExt', 3, i => { // which fin (0 body, 1 middle, 2 pectoral, 3 pelvic), how far out along it, and its ray
     const [x, y, z] = three(xyz, i, 1 / 1000), [rx, ry] = three(roots, i, 1 / 100);
-    return [fins[i], along[i] / 100, fins[i] > 1 ? Math.atan2(y - ry + 0.76 * (rx - x), Math.abs(rx - x) + 0.7) : fan(x / K + OX, y / K + OH)];
+    return [fins[i], along[i] / 100, fins[i] > 1 ? Math.atan2(y - ry + 0.76 * (rx - x), Math.abs(rx - x) + 0.7 * K / 0.0119) : ray(x, y)];
   });
   geo.userData.gloss = [];
-  m.mouthAt = at(1268, 248);
-  m.eyeSpot = at(...EYE);
-  m.eyePivot = at(1020, 252);
 }
 
 // Holding still it sculls with its pectorals spread; at speed the paired fins fold back along the body. The body
 // wave only shifts the skin sideways (animal-material.js), so the light is turned with it here.
-export const CUTTHROAT_FINS = `
+export const FISH_FINS = `
   troutP = vec4(position, aExt.x); troutF = aExt.yz;
   {
     float ph = animPhase(), gait = clamp(aAnim.y, 0.0, 1.0);
@@ -60,16 +67,17 @@ export const CUTTHROAT_FINS = `
     objectNormal = normalize(vec3(objectNormal.x - slope * objectNormal.z, objectNormal.yz));
   }`;
 
-const line = pts => `vec2[${pts.length}](${pts.map(([x, row]) => `vec2(${x.toFixed(1)}, ${(640 - row).toFixed(1)})`).join(', ')})`;
+export const line = pts => `vec2[${pts.length}](${pts.map(([x, row]) => `vec2(${x.toFixed(1)}, ${(640 - row).toFixed(1)})`).join(', ')})`;
 const GILL = [[1062, 322], [1045, 330], [1028, 344], [1011, 374], [1005, 402], [1012, 429], [1031, 456], [1060, 478], [1092, 491]];
 const MOUTH = [[1278, 391], [1243, 395], [1213, 403], [1190, 413], [1166, 424], [1144, 433]];
-export const CUTTHROAT_COAT = `
+export const FISH_HELPERS = `float toLine(vec2 p, vec2 a, vec2 b) { vec2 u = b - a; return length(p - a - u * clamp(dot(p - a, u) / dot(u, u), 0.0, 1.0)); }
+vec3 dice(float i, float j) { return fract(sin(vec3(i * 127.1 + j * 311.7, i * 269.5 + j * 183.3, i * 419.2 + j * 371.9)) * 43758.5453); }
+`;
+const CUTTHROAT_COAT = `
 varying vec4 troutP; varying vec2 troutF;
 const vec2 GILL[${GILL.length}] = ${line(GILL)};
 const vec2 GAPE[${MOUTH.length}] = ${line(MOUTH)};
-float toLine(vec2 p, vec2 a, vec2 b) { vec2 u = b - a; return length(p - a - u * clamp(dot(p - a, u) / dot(u, u), 0.0, 1.0)); }
-vec3 dice(float i, float j) { return fract(sin(vec3(i * 127.1 + j * 311.7, i * 269.5 + j * 183.3, i * 419.2 + j * 371.9)) * 43758.5453); }
-vec3 cutthroatCoat(vec3 base) {
+${FISH_HELPERS}vec3 cutthroatCoat(vec3 base) {
   vec3 q = vec3(troutP.x / ${K} + ${OX}.0, troutP.y / ${K} + ${OH}, abs(troutP.z) / ${K});
   float px = max(length(fwidth(q)), 0.001), kind = troutP.w;
   vec3 ink = vec3(0.012, 0.013, 0.007);
