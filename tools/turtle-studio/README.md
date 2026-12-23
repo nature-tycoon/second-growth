@@ -1,6 +1,6 @@
 # Western pond turtle (PNW)
 
-`Turtle-v04`, built fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Awaiting Cole's approval. The game draws it through `js/render3d/animals/pond-turtle.js` (`pondSculpt` in `js/data/animals-pnw.js`) and the generated `pond-turtle-data.js`. Other maps' turtles keep their own models.
+`Turtle-v04`, built fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Cole approved the look on 2026-12-22. The game draws it through `js/render3d/animals/pond-turtle.js` (`pondSculpt` in `js/data/animals-pnw.js`) and the generated `pond-turtle-data.js`. Other maps' turtles keep their own models.
 
 The packet is `tools/release-output/wildlife/pnw/turtle` in the main checkout (not in git): references (side, quarter, front, rear, top), packed masters, PLYs and review boards. Needs only Blender.
 
