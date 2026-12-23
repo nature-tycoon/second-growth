@@ -1,6 +1,6 @@
 # Swainson's thrush (PNW)
 
-`Thrush-v08`, built fresh by Claude Code (2026-12-22) with the shared bird method in [robin-studio](../robin-studio/README.md). Waiting for Cole's approval. Six references (side, quarter, front, rear, top, flight) came from ChatGPT, because Gemini had reached its limit and Cole said to use ChatGPT. The game draws it through `sculpted-bird.js`, `thrush.js` (rig and coat) and the generated `thrush-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`.
+`Thrush-v08`, built fresh by Claude Code (2026-12-22) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-23. Six references (side, quarter, front, rear, top, flight) came from ChatGPT, because Gemini had reached its limit and Cole said to use ChatGPT. The game draws it through `sculpted-bird.js`, `thrush.js` (rig and coat) and the generated `thrush-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`.
 
 The packet is `tools/release-output/wildlife/pnw/thrush` in the main checkout (not in git). `./all.sh PACKET Thrush-vNN` builds it, `./look.sh PACKET quick` is a coarse look. The review tools are the robin's, given `pnw:thrush`.
 
