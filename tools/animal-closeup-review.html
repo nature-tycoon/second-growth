@@ -31,7 +31,7 @@ const query=new URLSearchParams(location.search);
 const wanted=(query.get('species')||'serengeti:lion,serengeti:zebra,amazon:jaguar,pnw:elk,pnw:bear,sumatra:gajah,amazon:macaw,amazon:howler,pnw:deer').split(',').map(s=>s.split(':'));
 const controls=Object.fromEntries(['view','pose','light','framing'].map(id=>[id,document.getElementById(id)]));
 // (the close-up model is what the game draws for an animal more than CLOSE_PIXELS long on screen)
-const model=document.getElementById('model'),close=query.get('model')==='close';model.value=close?'close':'detail';
+const model=document.getElementById('model'),close=query.get('model')==='close',far=query.get('model')==='far';model.value=close?'close':'detail'; // (?model=far: a sculpted animal's own distant mesh)
 model.addEventListener('change',()=>{query.set('model',model.value);location.search=query.toString();});
 for(const id in controls)if(query.get(id))controls[id].value=query.get(id);
 const W=480,H=360,DPR=Math.min(2,devicePixelRatio||1);
@@ -65,7 +65,7 @@ for(const [map,keys]of byMap){
    const {loadElkLevel,elkStage}=await import('../js/render3d/animals/elk.js');
    await loadElkLevel(elkStage(def.sprite),'Elk');
   }
-  const {geo,motion}=buildSpecies(def,{close});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
+  const {geo,motion}=buildSpecies(def,{close,far});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
   const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();
   // (?ears=alert|run|flat|graze|fight|hunt|rest|calm: the ears in that mood, render3d/animals/ear-mood.js; &swivel= one ear turned back, + the right)
   const ep=EAR_POSES[query.get('ears')],amp=trait(def,'earMood')??1;if(motion.ears&&(ep||query.get('swivel')))geo.setAttribute('aEar',new THREE.InstancedBufferAttribute(new Float32Array([(ep?.[0]??0)*amp,(ep?.[1]??0)*amp,+(query.get('swivel')??0)*amp]),3));
@@ -75,6 +75,7 @@ for(const [map,keys]of byMap){
   // (head framing: the head's own vertices, the part round the eyes out to the nose's reach)
   let headBox=null;const eye=motion.eyeSpot;if(eye){const pos=geo.attributes.position,part=geo.attributes.aPart;let reach=0;for(let i=0;i<pos.count;i++)if(part.getX(i)===8)reach=Math.max(reach,pos.getX(i)-eye[0]);
    const r=Math.max(reach,1e-3)*1.6;headBox=new THREE.Box3();const v=new THREE.Vector3();for(let i=0;i<pos.count;i++)if(part.getX(i)===8){v.fromBufferAttribute(pos,i);if(Math.hypot(v.x-eye[0],v.y-eye[1])<r)headBox.expandByPoint(v);}}
+  if(headBox?.isEmpty()){const pos=geo.attributes.position,v=new THREE.Vector3(),from=eye[0]-(geo.boundingBox.max.x-eye[0])*2;for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);if(v.x>from)headBox.expandByPoint(v);}if(headBox.isEmpty())headBox=null;} // (a sculpted fish: no head joint, so from its nose back past the gills)
   if(!headBox&&motion.slither){const pos=geo.attributes.position,v=new THREE.Vector3(),from=motion.slither.nose-motion.slither.head*2.2;headBox=new THREE.Box3();for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);if(v.x>from)headBox.expandByPoint(v);}} // (a snake: its head and neck)
   const flyBox=new THREE.Box3().setFromBufferAttribute(geo.attributes.aExt); // (wings spread)
   entries.push({def,geo,mesh,anim,canvas,headBox,flyBox,motion,scale:adultAnimalScale(def.sprite)});
