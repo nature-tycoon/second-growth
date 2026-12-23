@@ -1,6 +1,6 @@
 # Coastal cutthroat trout (PNW), and the way to build the next fish
 
-`Trout-v04`, built fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Awaiting Cole's approval. The game draws it through `js/render3d/animals/cutthroat.js` (`troutSculpt` in `js/data/animals-pnw.js`) and the generated `cutthroat-data.js`. Every other fish keeps the shared `fish()` model.
+`Trout-v04`, built fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Cole approved the look and movement on 2026-12-22. The game draws it through `js/render3d/animals/cutthroat.js` (`troutSculpt` in `js/data/animals-pnw.js`) and the generated `cutthroat-data.js`. Every other fish keeps the shared `fish()` model.
 
 The packet is `tools/release-output/wildlife/pnw/cutthroat` in the main checkout (not in git): references (side, quarter, front, rear, top), packed masters, PLYs, boards. Needs only Blender.
 
