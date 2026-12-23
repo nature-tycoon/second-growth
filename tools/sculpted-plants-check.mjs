@@ -27,11 +27,22 @@ for (const shape of crowns) for (const seed of [500, 501]) [0, 1, 2].forEach(lev
   assert.ok(CROWN_LIMIT[shape.model], `${shape.model} has a triangle limit here`);
   assert.ok(n > 0 && n <= CROWN_LIMIT[shape.model][level], `${label}: ${n} triangles, limit ${CROWN_LIMIT[shape.model][level]}`);
   for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
-  assert.ok(g.attributes.color.array.every(c => c >= 0 && c <= 1.001), `${label}: colours fit the zoomed-out tree pictures`);
+  assert.ok(g.attributes.color.array.every((c, i) => c >= 0 && (c <= 1.001 || (!level && i < 72))), // (but the close stem's bark, its first 8 triangles)
+    `${label}: colours fit the zoomed-out tree pictures`);
   assert.equal(g.userData.gain?.length, 3, `${label}: carries its brightness`);
   g.computeBoundingBox(); assert.ok(Math.abs(g.boundingBox.max.y - shape.height) < 0.05, `${label}: as tall as its species`);
 });
 for (const shape of crowns) assert.ok(tris(G.treeParts(shape, 500).trunk) <= 56, `${shape.model}: trunk no dearer than the plain one`);
+// Close up, the stem in the crown carries on the trunk: same width where the trunk ends, ridge for ridge.
+for (const shape of crowns) {
+  const { trunk, crown } = G.treeParts(shape, 500), t = trunk.attributes.position, c = crown.attributes.position, top = trunk.boundingBox?.max.y ?? (trunk.computeBoundingBox(), trunk.boundingBox.max.y);
+  const tip = Math.max(...Array.from({ length: 24 }, (_, i) => c.getY(i)));
+  for (let i = 0; i < 24; i++) if (c.getY(i) < tip - .1) {
+    const k = (tip - top) / (tip - c.getY(i)), x = c.getX(i) * k, z = c.getZ(i) * k; // (the stem's edge, at the trunk's top)
+    let gap = Infinity; for (let j = 0; j < t.count; j++) if (t.getY(j) > top - 1e-3) gap = Math.min(gap, Math.hypot(t.getX(j) - x, t.getZ(j) - z));
+    assert.ok(c.getY(i) < top && gap < .003, `${shape.model}: the stem meets the trunk (${gap.toFixed(4)} apart)`);
+  }
+}
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
 assert.ok(asked.has('swordfern'), 'the sword fern asks for its model');
 for (const name of asked) assert.ok(LIMIT[name], `${name} has a triangle limit here`);

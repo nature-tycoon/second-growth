@@ -67,7 +67,19 @@ def tone(b, u, q, f=1, fine=False):
 def core(sides):                                               # the heart, its point the tree's leader
     z = FOOT - .16; ring = [Vector((math.cos(a) * R * CORE, math.sin(a) * R * CORE, z)) for a in (k / sides * 2 * math.pi for k in range(sides))]
     return ring + [Vector((0, 0, H))], [(k, (k + 1) % sides, sides) for k in range(sides)] + [(0, k + 1, k) for k in range(1, sides - 1)]
-BARK = [2.0, .38, .40]                 # (close up the heart shows as the stem, brown until near its top)
+
+# Close up, the heart is instead the stem, carrying on the game's trunk: it leaves the trunk's top (furrowed in
+# js/render3d/geometry/trees.js) at the same width, with the same eight ridges and furrows and the bark's own colour,
+# and thins to the green leader. The bark is given as a multiple of the leaf colour, so its red is far above GAIN.
+TRUNK_TOP, TRUNK_R = H * .15 + .35, .035 * 1.06
+def linear(h): return [((c / 255 + .055) / 1.055) ** 2.4 for c in bytes.fromhex(h)]
+BARK = [.6 * b / l for b, l in zip(linear('6b4a34'), linear('2d5a38'))]  # (.6: leaves catch more light than bark)
+def stem():
+    z = TRUNK_TOP - .05; out = (H - z) / (H - TRUNK_TOP); pts = []      # (starts just inside the trunk, flush with it at its top)
+    for s in range(8):
+        a = s * math.pi / 4 + .12 * math.sin(6.3 + s); r = TRUNK_R * out * (.76 if s % 2 else 1.14); v = .62 if s % 2 else 2.1
+        n = Vector((math.cos(a), -math.sin(a), 0)); pts.append((n * r + Vector((0, 0, z)), (n + Vector((0, 0, .1))).normalized(), [v * BARK[0], v * 1.02 * BARK[1], v * 1.06 * BARK[2]]))
+    return pts + [(Vector((0, 0, H)), Vector((0, 0, 1)), [.35, .55, .45])]
 def heart(top): return [1.1, 1.1, .8] if top else [.55, .34, .42]
 
 def master(name, bs):
@@ -109,9 +121,12 @@ def stitch(ridge, edge):
 
 def reduce(bs, tree, level):
     pos, nor, col, top, under = [], [], [], [], []
-    def put(p, n, c): pos.append(p); nor.append(n); col.append([min(1, x / g) for x, g in zip(c, GAIN)]); return len(pos) - 1
-    c, f = core(5); ids = [put(v, (Vector((v.x, v.y, 0)).normalized() + Vector((0, 0, .3))).normalized() if k < 5 else Vector((0, 0, 1)), [x * (.7 if k < 5 else 1) for x in (heart(k == 5) if level else [.6, .95, .7] if k == 5 else BARK)]) for k, v in enumerate(c)]
-    top += [[ids[i] for i in t] for t in f]
+    def put(p, n, c, bark=False): pos.append(p); nor.append(n); col.append([x / g if bark else min(1, x / g) for x, g in zip(c, GAIN)]); return len(pos) - 1
+    if level:
+        c, f = core(5); ids = [put(v, (Vector((v.x, v.y, 0)).normalized() + Vector((0, 0, .3))).normalized() if k < 5 else Vector((0, 0, 1)), [x * (.7 if k < 5 else 1) for x in heart(k == 5)]) for k, v in enumerate(c)]
+        top += [[ids[i] for i in t] for t in f]
+    else:
+        ids = [put(p, n, c, True) for p, n, c in stem()]; top += [[ids[k], ids[(k + 1) % 8], ids[8]] for k in range(8)]
     if level == 2: bs = [dict(b, wide=b['wide'] * .96) for b in sorted(bs, key=lambda b: b['rank'])[:34]]
     for b in bs:
         B = Bough(b, not level)
@@ -134,11 +149,12 @@ def reduce(bs, tree, level):
     return pos, nor, col, top, under
 
 def game(v): return (v[0], v[2], -v[1])
-def pack(m):
+def pack(m, level):
     pos, nor, col, top, under = m
     def face(t):
         a, b, c = (pos[i] for i in t); n = (b - a).cross(c - a); return t if n.dot(sum((nor[i] for i in t), Vector())) >= 0 else [t[0], t[2], t[1]]
-    fixed = [face(t) for t in top]; fixed[5:8] = top[5:8]      # (the core's own base faces down)
+    fixed = [face(t) for t in top]
+    if level: fixed[5:8] = top[5:8]                            # (the core's own base faces down)
     return [[round(c * 10000) for p in pos for c in game(p)], [round(c * 100) for n in nor for c in game(n)],
         [round(x * 250) for c in col for x in c], [i for t in fixed for i in t], [i for t in under for i in face(t)]]
 
@@ -147,7 +163,7 @@ data, report = [], []
 for v, seed in enumerate((7, 23)):
     bs = boughs(seed); ob = master(f'douglasfir-{v}', bs); ob.location.x = v * 1.4; me = ob.data
     tree = BVHTree.FromPolygons([p.co for p in me.vertices], [tuple(p.vertices) for p in me.polygons])
-    levels = [reduce(bs, tree, k) for k in (0, 1, 2)]; data.append([pack(m) for m in levels])
+    levels = [reduce(bs, tree, k) for k in (0, 1, 2)]; data.append([pack(m, k) for k, m in enumerate(levels)])
     report.append([sum(len(p.vertices) - 2 for p in me.polygons)] + [len(m[3]) + len(m[4]) for m in levels])
 path = os.path.join(ROOT, 'js/render3d/geometry/douglasfir-data.js')
 with open(path, 'w') as fh:

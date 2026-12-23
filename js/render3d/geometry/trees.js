@@ -18,7 +18,8 @@ function trunk(h, r0, r1, color = 0xffffff, sides = 7) {
 
 // The same trunk with a flared foot and broad furrows: every other side stands proud and paler, its
 // neighbours sunk and dark. (No bottom, which is never seen. Its top stays: it is
-// the only upward-facing wood on a conifer, where squirrels take hold. 54 triangles to trunk's 56.)
+// the only upward-facing wood on a conifer, where squirrels take hold. 54 triangles to trunk's 56. The close crown's stem carries
+// on from its top, so change its width, sides or close colours in tools/douglasfir-studio/build.py too.)
 function furrowed(h, r0, r1, close) {
   const g = trunk(h, r0, r1), sides = 8, at = [0, 0.09, 0.42, 1], turn = Math.PI * 2 / sides, pos = [], col = [];
   const P = (k, s) => { const t = at[k], r = (r0 + (r1 - r0) * t) * (k ? 1.06 : 1.55) * (s % 2 ? (close ? 0.76 : 0.86) : (close ? 1.14 : 1.1)), a = s * turn + 0.12 * Math.sin(k * 2.1 + s); return [Math.cos(a) * r, t * h, Math.sin(a) * r]; };
