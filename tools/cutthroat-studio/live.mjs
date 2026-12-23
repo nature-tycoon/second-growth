@@ -22,7 +22,7 @@ try {
     if(!a||now-since>2600){ a=V[Math.floor(Math.random()*V.length)]; since=now; g.selectedAgent=a; ui.follow=a; r.zoom=16; }
     const s=r.actors.pose.get(a.id); if(s&&now-since>1300&&(${want})||now-t0>9000) done(s?{state:a.state,gait:+(s.gait||0).toFixed(2),bend:+(s.bend||0).toFixed(2)}:null); else requestAnimationFrame(f); })(); })`, 15000)); await shot(name); };
   await near('LiveSwim', 's.gait>.7'); await near('LiveTurn', 's.bend===undefined||Math.abs(s.bend)>.3'); await near('LiveHold', 's.gait<.15'); await drawn('close');
-  if (salmon) await near('LiveLeap', 's.jp>.25&&s.jp<.6');
+  if (salmon) await near('LiveLeap', 's.jp>.12&&s.jp<.3');
   await b.evaluate(`(() => { const {game:g,ui}=${S}; g.selectedAgent=null; ui.follow=null; })()`);
   console.log('motion', await b.evaluate(`new Promise(done => { const r=${S}.renderer, last=new Map(); let turn=0, jump=0, slow=0, was=performance.now(), n=0, bad=0, gait=0, bend=0; const t0=performance.now();
     (function f(){ const now=performance.now(); slow=Math.max(slow,now-was); was=now; for(const a of V){ const s=r.actors.pose.get(a.id); if(!s?.visible){ last.delete(a.id); continue; } n++; gait=Math.max(gait,s.gait||0); bend=Math.max(bend,Math.abs(s.bend||0)); if(![s.x,s.y,s.z,s.yaw].every(Number.isFinite)) bad++; const p=last.get(a.id); if(p){ let d=Math.abs(s.yaw-p[0])%6.2832; d=Math.min(d,6.2832-d); turn=Math.max(turn,d); jump=Math.max(jump,Math.hypot(s.x-p[1],s.z-p[2])); } last.set(a.id,[s.yaw,s.x,s.z]); }

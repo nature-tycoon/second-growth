@@ -9,12 +9,12 @@ paint(1,'96332f');paint(.55*np.exp(-((t-.05)/.3)**2),'a83c35')                  
 paint(S((-.38-t)/.4),'6f322f');paint(S((-.68-t)/.3),'6f5c56')                   # maroon low down, dusky belly
 paint(S((t-edge_+.14)/.3),'5f6540');paint(S((t-edge_-.2)/.4),'44513a')          # olive, darker along the back
 head=S((x-985)/45)
-paint(head,'616b42');paint(head*S((t-.3)/.45),'3e4b35')                        # green head
+paint(head,'6d7646');paint(head*S((t-.3)/.45),'3e4b35')                        # green head
 paint(.95*np.exp(-((x-1012)/34)**2-((z-222)/46)**2)*body,'a3453d')             # red gill cover
 paint(.6*np.exp(-((x-1062)/22)**2-((z-238)/26)**2)*body,'a5553f')
 paint(S((x-1168)/60)*S((t-.0)/.4),'3b4834')
-paint(head*S((198-z)/26)*S((x-1010)/40),'77715f')                              # dusky jaw and throat
-paint(S((x-1140)/30)*S((near(MOUTH,x,z)[1]>0)*S((near(MOUTH,x,z)[0]-1)/7))*S((236-z)/8),'787260')
+paint(head*S((198-z)/26)*S((x-1010)/40),'8b8672')                              # dusky jaw and throat
+paint(S((x-1140)/30)*S((near(MOUTH,x,z)[1]>0)*S((near(MOUTH,x,z)[0]-1)/7))*S((236-z)/8),'8b8672')
 fin=L>0;paint((L==1),'59602f');paint((L==1)*(x<300)*S((262-x)/90),'4c5434')
 paint((L==1)*(x>540)*(z>380)*S((z-400)/90),'8a8350')
 paint((L==1)*(x>300)*(x<420)*(z>320)*S((z-335)/25),'9a7c50')

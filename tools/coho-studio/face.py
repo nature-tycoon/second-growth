@@ -1,4 +1,5 @@
 # The face, pushed out of and into the continuous skin along its own normals (run inside the trout studio's build.py).
+t=np.clip((z-hm)/np.maximum(hh,1),-1,1);y=y*(1-(.16*t+.1*S((t-.55)/.45))*(1-.5*S((x-1000)/100)));Y=abs(y)   # egg shaped from in front: a narrow back, fullest low down (front.png)
 i=np.argmin((x-EYE[0])**2+(z-EYE[1])**2+1e6*((y<25)|~skin));E=np.array([x[i],y[i],z[i]])
 e=np.hypot(x-EYE[0],z-EYE[1])/19.;ey=side*(Y>22)
 d=ey*(-3.2*g((e-1.14)/.22)+np.where(e<1,4.6*np.sqrt(np.clip(1-e*e,0,1)),0)+1.5*g((e-1.6)/.34)*(1+.9*np.clip((z-EYE[1])/19,-1,1)))   # small eye, under a heavy brow
