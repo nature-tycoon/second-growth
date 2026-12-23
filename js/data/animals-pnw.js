@@ -340,7 +340,7 @@ export default function buildPnwAnimals(def) {
       speed: 0.3, hr: 20, max: 8, sources: ['S'], mig: 0.04, intro: 2500, breed: [3], litter: [1, 3], life: 40, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distLog[i], 2, 0.35),
       req: g => g.meadowTiles > 30 ? 1 : 0.5,
-      sprite: { kind: 'turtle', size: 12, color: '#3a3a2a', dark: '#5a5a3a' },
+      sprite: { kind: 'turtle', pondSculpt: true, size: 12, color: '#5e583e', dark: '#6c6c53' },
       desc: "Washington's only native freshwater turtle, nearly lost from the state. Basks on logs, nests in sunny meadows.",
       hint: 'Ponds with basking logs and open meadow nearby.' });
   }

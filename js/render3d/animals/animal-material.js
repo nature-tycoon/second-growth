@@ -5,6 +5,7 @@ import { COYOTE_STEP, COYOTE_BODY, COYOTE_TAIL } from './coyote-gait.js';
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { TOWNSEND_BLEND, TOWNSEND_COAT } from './townsend.js';
+import { POND_TURTLE_BLEND, POND_TURTLE_COAT, POND_TURTLE_PADDLE } from './pond-turtle.js';
 import { RABBIT_MOTION, RABBIT_VERTEX, RABBIT_COAT } from './brush-rabbit.js';
 import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
 import { ROAR_TILT } from '../howler-roar.js';
@@ -572,6 +573,7 @@ export function faunaMaterial(motion, geo) {
       ${motion.douglasSkin ? 'varying vec4 douglasP;' : ''}
       ${motion.townsendSkin ? 'varying vec3 townsendP;' : ''}
       ${motion.rabbitSkin ? 'varying vec3 rabbitP;' : ''}
+      ${motion.pondSkin ? 'varying vec4 pondP;' : ''}
       ${coats ? 'attribute vec4 aCoat; varying vec4 vCoat; varying vec3 vCoatP;' : ''}
       vec3 faunaNormal; // (the unit normal: the attribute's length carries crease shading and shine, see animal-surface.js)
       uniform vec2 uTorso; uniform vec3 uNeck, uSnout, uHips[4], uFeet[4];
@@ -903,6 +905,7 @@ export function faunaMaterial(motion, geo) {
           float stroke = ph + off, walkG = gait * (1.0 - swimT);
           float yaw = side * (sin(stroke) * uLeg * walkG - swimT * 1.2);
           float lift = max(0.0, cos(stroke)) * 0.18 * walkG + swimT * 0.35;
+          ${motion.paddles ? POND_TURTLE_PADDLE : ''}
           p = rotX(p, aPivot, -side * lift); n = rotX(n, zero, -side * lift);
           p = rotY(p, aPivot, yaw); n = rotY(n, zero, yaw);
           ` : `
@@ -1018,6 +1021,7 @@ export function faunaMaterial(motion, geo) {
         animatePart(faunaPosition, objectNormal);
         ${motion.townsendSkin ? 'townsendP = position;' + TOWNSEND_BLEND : ''}
         ${motion.rabbitSkin ? 'rabbitP = position;' + RABBIT_VERTEX : ''}
+        ${motion.pondSkin ? POND_TURTLE_BLEND : ''}
         ${motion.douglasSkin ? `
         if (dot(aExtN,aExtN)<8.0 && aPart>0.5) {
           faunaPosition=mix(restDouglas,faunaPosition,aExt.x);
@@ -1070,11 +1074,12 @@ export function faunaMaterial(motion, geo) {
         ${coats.map((c, k) => `if (k == ${k}) return ${COAT_FN[c.kind]}(vCoat.xyz, vCoatP, base, uCoatA[${k}], uCoatB[${k}], uCoatDark[${k}], uCoatMid[${k}]);`).join('\n        ')}
         return base;
       }\n` : '';
-    shader.fragmentShader = (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
+    shader.fragmentShader = (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
       .replace('#include <color_fragment>', `#include <color_fragment>
       ${motion.townsendSkin ? 'diffuseColor.rgb = townsendCoat(townsendP, diffuseColor.rgb);' : ''}
       ${motion.rabbitSkin ? 'diffuseColor.rgb = rabbitCoat(rabbitP, diffuseColor.rgb);' : ''}
+      ${motion.pondSkin ? 'diffuseColor.rgb = pondTurtleCoat(diffuseColor.rgb);' : ''}
       ${motion.elk ? 'if (elkReady) diffuseColor.rgb = texture2D(elkCoat,elkUV).rgb;' : ''}
       ${coats ? 'if (vCoat.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, faunaCoat(diffuseColor.rgb), clamp((vCoat.w - floor(vCoat.w + 0.5)) * 2.2 + 1.0, 0.0, 1.0)); // (a slot a little under its number fades the markings out: Model.add, coatFade)' : ''}
       ${motion.douglasSkin ? 'diffuseColor.rgb = douglasCoat(douglasP);' : ''}
@@ -1083,7 +1088,7 @@ export function faunaMaterial(motion, geo) {
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.24), smoothstep(0.0, 0.008, vUnder) * (0.62 + 0.3 * smoothstep(0.01, 0.2, vUnder)));`);
   };
-  mat.customProgramCacheKey = () => `fauna:${motion.rabbitSkin ? 'rabbit:' : ''}${motion.townsendSkin ? 'townsend:' : ''}${motion.douglasSkin ? "douglas:" : ""}${motion.otterReady ? 'otter:' : ''}${motion.cougarSkin ? 'puma:' : ''}${motion.bearReady ? 'bear:' : ''}${motion.beaverSkin ? 'beaver:' : ''}${motion.raccoonSkin ? 'raccoon:' : ''}${motion.coyoteSkin ? 'gallop:' : ''}${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
+  mat.customProgramCacheKey = () => `fauna:${motion.pondSkin ? 'pond-turtle:' : ''}${motion.rabbitSkin ? 'rabbit:' : ''}${motion.townsendSkin ? 'townsend:' : ''}${motion.douglasSkin ? "douglas:" : ""}${motion.otterReady ? 'otter:' : ''}${motion.cougarSkin ? 'puma:' : ''}${motion.bearReady ? 'bear:' : ''}${motion.beaverSkin ? 'beaver:' : ''}${motion.raccoonSkin ? 'raccoon:' : ''}${motion.coyoteSkin ? 'gallop:' : ''}${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
   return mat;
 }
 
