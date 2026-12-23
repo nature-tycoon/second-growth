@@ -49,7 +49,7 @@ def normals(G,flip):
 class Sheets:
     # Thin closed sheets (feathers, coverts, tail), each with two poses and its own coat coordinates.
     def __init__(s):s.p=[];s.q=[];s.pn=[];s.qn=[];s.c=[];s.uv=[];s.part=[];s.F=[];s.n=0
-    def sheet(s,G,H,top,under,uv,part,kind,thick=1.6,soft=None,out=None,arm=None):
+    def sheet(s,G,H,top,under,uv,part,kind,thick=1.6,soft=None,out=None,arm=None,lit=0):
         # G folded, H spread (rows, cols, 3); out: the way the upper face looks, folded and spread
         rows,cols=G.shape[:2]
         gn,hn=normals(G,0),normals(H,0)
@@ -60,10 +60,10 @@ class Sheets:
         hn=hn*.45+(np.asarray(out[1])*.55 if soft is not None else hn*.55);hn/=np.linalg.norm(hn,axis=-1)[...,None]
         arm=thick if arm is None else arm[...,None]                             # a thicker spread pose: the muscled inner wing
         for face in(1,-1):
-            # (folded, both sides are lit as plumage: a lifted edge never shows black)
+            # (folded, both sides are lit as plumage: a lifted edge never shows black. lit: each side by its own light, for a cocked tail seen from behind)
             k=s.n;s.n+=rows*cols
             s.p.append((G+gn*face*thick/2).reshape(-1,3));s.q.append((H+hn*face*arm/2).reshape(-1,3))
-            s.pn.append(gn.reshape(-1,3));s.qn.append((hn*face).reshape(-1,3))
+            s.pn.append((gn*face if lit else gn).reshape(-1,3));s.qn.append((hn*face).reshape(-1,3))
             s.c.append(np.broadcast_to(top if face>0 else under,G.shape).reshape(-1,3))
             s.uv.append(np.concatenate([uv.reshape(-1,2),np.full((rows*cols,1),kind if face>0 else -kind)],1))
             s.part.append(np.full(rows*cols,part))
