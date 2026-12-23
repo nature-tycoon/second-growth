@@ -1,7 +1,7 @@
 # Three levels from the saved master. blender -b REV.blend -P reduce.py -- PACKET OUT.js
 import bpy as b,numpy as np,json,os,sys
 from mathutils.kdtree import KDTree
-H=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H);sys.dont_write_bytecode=True
+H=os.path.dirname(os.path.abspath(__file__));H=os.path.dirname(H)+'/'+os.environ.get('FISH','cutthroat')+'-studio';sys.path.insert(0,H);sys.dont_write_bytecode=True
 from form import *
 A=sys.argv[sys.argv.index('--')+1:]
 o=b.data.objects['Master'];me=o.data;b.context.view_layer.objects.active=o;o.select_set(True)

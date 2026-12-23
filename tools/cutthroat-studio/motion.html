@@ -1,10 +1,11 @@
 <!doctype html><meta charset="utf-8"><title>Fish motion</title><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script><style>body{margin:0;background:#2c4a4c}</style><canvas id="c" width="1280" height="800"></canvas>
 <script type="module">
 // A fish moving through clear water, drawn with the game's own model, material and swim: ?key=cutthroat (motion.mjs films it).
-// Holding still, a lap with two turns, then close beside it. The shared fish swims the same lap above it.
+// A salmon leaps at the end, as salmonLeap and riverFishHeight move it. Holding still, a lap with two turns, then close beside it. The shared fish swims the same lap above it.
 import * as THREE from 'three';
 import { loadAnimals, ANIMALS } from '../../js/data/animals.js';
 import { buildSpecies, faunaMaterial } from '../../js/render3d/fauna.js';
+import { adultAnimalScale } from '../../js/render3d/animal-scale.js';
 const key = new URLSearchParams(location.search).get('key') || 'cutthroat';
 loadAnimals((await import('../../js/data/animals-pnw.js')).default);
 const def = ANIMALS.find(d => d.key === key), sprite = { ...def.sprite };
@@ -20,10 +21,22 @@ const make = d => {
   return { scene, mesh, anim, motion, x: -9, z: 0, yaw: 0, phase: 0, gait: 0, bend: 0 };
 };
 const old = make({ ...def, sprite }), now = make(def), cam = new THREE.PerspectiveCamera(24, 1, 1, 500);
-const HOLD = 3, LAP = 9, CLOSE = 6.5, R = 9, STRAIGHT = 20, LEN = 12;
-window.total = HOLD + LAP + CLOSE;
+const LEAP = def.special === 'salmon' ? 6 : 0, U = def.sprite.size / 12, sc = adultAnimalScale(def.sprite); // (U: how much longer than the trout)
+const HOLD = 3, LAP = 9, CLOSE = 6.5, R = 9 * U, STRAIGHT = 20 * U, LEN = def.sprite.size;
+window.total = HOLD + LAP + CLOSE + LEAP;
+for (const f of [old, now]) if (LEAP) { // clear water, its surface where the river's would be over the fish
+  f.surf = f.motion.top + 0.012 / sc; f.water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x5f8f92, transparent: true, opacity: 0.45, roughness: 0.35, side: THREE.DoubleSide }));
+  f.water.rotation.x = -Math.PI / 2; f.water.position.y = f.surf; f.water.visible = false; f.scene.add(f.water);
+}
 const ease = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 function step(f, t, dt) {
+  const T = t - HOLD - LAP - CLOSE; if (f.water) f.water.visible = T >= 0;
+  if (LEAP && T >= 0) { // it swims past at a run's pace, a leap every 2.4 seconds
+    const u = (T % 2.4 - 0.7) / 0.95, up = u >= 0 && u < 1, v = LEN * 0.75; f.gait += (1 - f.gait) * Math.min(1, dt * 6); f.phase += v * dt / (0.7 * LEN) * 2 * Math.PI / 1.4;
+    f.x = T * v - LEAP * v / 2; f.z = 0; f.y = up ? f.surf + (Math.sin(u * Math.PI) * 0.3 - 0.05) / sc : 0;
+    f.anim.setXYZW(0, f.phase, f.gait, 0, 0); f.anim.needsUpdate = true;
+    f.mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationZ(up ? Math.cos(u * Math.PI) * 0.95 : 0).setPosition(f.x, f.y, 0)); f.mesh.instanceMatrix.needsUpdate = true; return;
+  }
   const lap = 2 * STRAIGHT + 2 * Math.PI * R, speed = t < HOLD ? 0 : t < HOLD + LAP ? 1 : 1 - ease((t - HOLD - LAP - 2) / 1.2);
   f.gait += (speed - f.gait) * Math.min(1, dt * 4); const v = f.gait * lap / LAP; f.s = (f.s || 0) + v * dt;
   // along one side, round, back along the other, round
@@ -46,19 +59,20 @@ function view(f, x, y, w, h, pos, at, name) {
 let labels = [];
 window.draw = (t, dt) => {
   labels = []; step(old, t, dt); step(now, t, dt);
-  if (t < HOLD) for (const [f, y, n] of [[old, 0, 'Before'], [now, H / 2, 'New']]) view(f, 0, y, W, H / 2, [f.x + 5, 8, f.z + 30], [f.x, 2.2, f.z], n + ' · holding still');
-  else if (t < HOLD + LAP) for (const [f, y, n] of [[old, 0, 'Before'], [now, H / 2, 'New']]) view(f, 0, y, W, H / 2, [0, 30, 44], [0, 1, 1.5], n + ' · swimming and turning');
-  else { const u = (t - HOLD - LAP) / CLOSE, a = 0.15 + 1.35 * ease(u); view(now, 0, 0, W, H, [now.x + Math.sin(a) * 32, 9, now.z + Math.cos(a) * 32], [now.x, 1.8, now.z], u < 0.42 ? 'New · up close' : 'New · slowing to a hold'); }
+  if (t < HOLD) for (const [f, y, n] of [[old, 0, 'Before'], [now, H / 2, 'New']]) view(f, 0, y, W, H / 2, [f.x + 5 * U, 8 * U, f.z + 30 * U], [f.x, 2.2 * U, f.z], n + ' · holding still');
+  else if (t < HOLD + LAP) for (const [f, y, n] of [[old, 0, 'Before'], [now, H / 2, 'New']]) view(f, 0, y, W, H / 2, [0, 30 * U, 44 * U], [0, U, 1.5 * U], n + ' · swimming and turning');
+  else if (t >= HOLD + LAP + CLOSE) for (const [f, y, n] of [[old, 0, 'Before'], [now, H / 2, 'New']]) view(f, 0, y, W, H / 2, [f.x * 0.8, 22 * U, 62 * U], [f.x * 0.8, 13 * U, 0], n + ' · leaping');
+  else { const u = (t - HOLD - LAP) / CLOSE, a = 0.15 + 1.35 * ease(u); view(now, 0, 0, W, H, [now.x + Math.sin(a) * 32 * U, 9 * U, now.z + Math.cos(a) * 32 * U], [now.x, 1.8 * U, now.z], u < 0.42 ? 'New · up close' : 'New · slowing to a hold'); }
   out.drawImage(gl.domElement, 0, 0, W, H); out.font = '500 24px system-ui'; out.fillStyle = '#fff'; for (const l of labels) out.fillText(...l);
 };
-draw(0, 1 / 60); draw(HOLD, 1 / 60); draw(HOLD + LAP, 1 / 60); // (compile before filming)
+draw(0, 1 / 60); draw(HOLD, 1 / 60); draw(HOLD + LAP, 1 / 60); if (LEAP) draw(HOLD + LAP + CLOSE, 1 / 60); // (compile before filming)
 window.film = async () => {
   for (const f of [old, now]) Object.assign(f, { s: 0, gait: 0, bend: 0, phase: 0, yaw: 0 });
   const type = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   const rec = new MediaRecorder(document.getElementById('c').captureStream(60), { mimeType: type, videoBitsPerSecond: 9e6 }), parts = []; rec.ondataavailable = e => parts.push(e.data);
   rec.start(); let was = performance.now(), t = 0, worst = 0, n = 0; const stills = [];
   await new Promise(done => (function f() { const at = performance.now(), dt = Math.min(0.05, Math.max(0.001, (at - was) / 1000)); worst = Math.max(worst, at - was); was = at; t += dt; n++; draw(t, dt);
-    if (stills.length < 6 && t > [1.5, 4.4, 5.9, 6.6, 13, 17][stills.length]) stills.push(document.getElementById('c').toDataURL('image/jpeg', 0.85)); if (t < total) requestAnimationFrame(f); else done(); })());
+    if (stills.length < 6 + (LEAP ? 3 : 0) && t > [1.5, 4.4, 5.9, 6.6, 13, 17, 19.4, 19.65, 19.95][stills.length]) stills.push(document.getElementById('c').toDataURL('image/jpeg', 0.85)); if (t < total) requestAnimationFrame(f); else done(); })());
   await new Promise(done => { rec.onstop = done; rec.stop(); });
   const url = await new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(new Blob(parts, { type })); });
   return { type, url, stills, worst: Math.round(worst), fps: Math.round(n / t) };
