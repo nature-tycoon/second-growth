@@ -8,7 +8,7 @@ export const CONIFER_HABITS = {
 
 export const TREE_SHAPES = {
   mangrove:   { kind: 'mangrove', height: 1.2, radius: 0.45 },
-  fir:        { kind: 'conifer', height: 2.3, radius: 0.38, tiers: 8, habit: 'fir' },
+  fir:        { kind: 'conifer', height: 2.3, radius: 0.38, tiers: 8, habit: 'fir', model: 'douglasfir' }, // (model: its crown is built in Blender, geometry/sculpted.js)
   cedar:      { kind: 'conifer', height: 1.95, radius: 0.48, tiers: 7, droop: 0.14, habit: 'cedar' },
   hemlock:    { kind: 'conifer', height: 2.1, radius: 0.35, tiers: 9, droop: 0.09, lean: 0.65, habit: 'hemlock' },
   alder:      { kind: 'broad', height: 1.6, rx: 0.36, ry: 0.5, blobs: 10, trunkH: 0.8, trunkR: 0.045 },

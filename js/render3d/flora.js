@@ -776,7 +776,7 @@ export class Flora {
           let leaf = morph(p, x, y, leafColor(p, phase));
           if (phase === 'fall') leaf = mixc(leaf, rgb(p.look.leaf), hash2(x, y, 11) * 0.35);
           if (inside && w.bleach && w.bleach[i] > 0) leaf = mixc(leaf, BLEACHED, w.bleach[i]); // (a coral bleaching in a marine heatwave)
-          const crownColor = crownVary(leaf.map(c => c * dim * grove.tint), x, y, crownLook, p.conifer, p.aquatic);
+          const crownColor = crownVary(G.crownTint(shape.crown, leaf).map(c => c * dim * grove.tint), x, y, crownLook, p.conifer, p.aquatic);
           if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(shape.trunk, pose, bark, canopyKey, p.id, [x, y], { geo: shape.crown, color: crownColor }));
           this.pools.get(`crown:${key}`).add(tx, ty, tz, sx, sy, sz, rot, crownColor, ex, ez);
           this.pools.get(`trunk:${key}`).add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);

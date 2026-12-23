@@ -4,6 +4,7 @@ import { mulberry32 } from '../../rng.js';
 import { CONIFER_HABITS, TREE_SHAPES } from './tree-shapes.js';
 export { TREE_SHAPES };
 import { bakeAO, frond, merge, ribbon, rod, shadeVerts, sheet, soft, strap, twoSided, volumeNormals, wobble } from './primitives.js';
+import { sculptedCrown } from './sculpted.js';
 import { boulderCoral, brainCoral, platingCoral, staghorn, tableCoral } from './corals.js';
 
 // ---------------------------------------------------------------- trees (unit: tiles, mature size)
@@ -13,6 +14,23 @@ function trunk(h, r0, r1, color = 0xffffff, sides = 7) {
   // Collision clearance also needs the trunk, which is not a traversable limb.
   g.userData.canopyTrunks = [{ from: [0, 0, 0], to: [0, h, 0], r0: r0 * 1.25, r1: r1 * 1.25 }];
   return g;
+}
+
+// The same trunk with a flared foot and broad furrows: every other side stands proud and paler, its
+// neighbours sunk and dark. (No bottom, which is never seen. Its top stays: it is
+// the only upward-facing wood on a conifer, where squirrels take hold. 54 triangles to trunk's 56.)
+function furrowed(h, r0, r1) {
+  const g = trunk(h, r0, r1), sides = 8, at = [0, 0.09, 0.42, 1], turn = Math.PI * 2 / sides, pos = [], col = [];
+  const P = (k, s) => { const t = at[k], r = (r0 + (r1 - r0) * t) * (k ? 1.06 : 1.55) * (s % 2 ? 0.86 : 1.1), a = s * turn + 0.12 * Math.sin(k * 2.1 + s); return [Math.cos(a) * r, t * h, Math.sin(a) * r]; };
+  for (let k = 0; k < 3; k++) for (let s = 0; s < sides; s++) for (const [i, j] of [[k, s], [k + 1, s], [k + 1, s + 1], [k, s], [k + 1, s + 1], [k, s + 1]]) {
+    pos.push(...P(i, j % sides)); const v = j % 2 ? 0.62 : 1.32; col.push(v, v * 0.98, v * 0.94);
+  }
+  for (let s = 1; s < sides - 1; s++) for (const j of [0, s + 1, s]) { pos.push(...P(3, j)); col.push(1, 0.98, 0.94); }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const nor = pos.slice(); for (let i = 0; i < nor.length; i += 3) { const d = Math.hypot(pos[i], pos[i + 2]); nor[i] = pos[i] / d; nor[i + 1] = 0.1; nor[i + 2] = pos[i + 2] / d; }
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.normalizeNormals();
+  out.userData.canopyTrunks = g.userData.canopyTrunks; g.dispose(); // (what climbs it sees the trunk it always had)
+  return out;
 }
 
 // Evergreen crowns: a stack of dense, lobed branch tiers. Each tier is a skirt whose lobes are
@@ -98,6 +116,7 @@ function pineTree(opts, seed, lod) {
 export function conifer(opts, seed, lod = 0) {
   if (opts.habit === 'pine') return pineTree(opts, seed, lod === MID ? 0 : lod);
   const rng = mulberry32(seed), { height: H, radius: R, tiers } = opts, h = CONIFER_HABITS[opts.habit] || CONIFER_HABITS.fir;
+  if (opts.model) return { crown: sculptedCrown(opts.model, seed, lod === 1 ? 2 : lod === MID ? 1 : 0, H), trunk: furrowed(H * h.base + 0.35, h.trunkR, 0.035) };
   const base = H * h.base, n = lod === 1 ? Math.ceil((tiers + 2) * 0.6) : tiers + 2, parts = [];
   const span = H * 0.88 - base, drop = span / n * h.drop;
   for (let k = 0; k < n; k++) {

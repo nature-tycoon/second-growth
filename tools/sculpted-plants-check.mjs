@@ -18,7 +18,22 @@ for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for 
   assert.ok(b.min.y >= -0.01 && b.min.y < 0.03, `${label}: stands on the ground`);
   assert.ok(b.max.y > 0.15 && b.max.y < 0.4 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) < 0.5, `${label}: fern sized`);
 }
+// Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir.
+const CROWN_LIMIT = { douglasfir: [1400, 400, 150] };
+const crowns = Object.values(G.TREE_SHAPES).filter(s => s.model);
+assert.ok(crowns.some(s => s.model === 'douglasfir'), 'the Douglas-fir asks for its crown');
+for (const shape of crowns) for (const seed of [500, 501]) [0, 1, 2].forEach(level => {
+  const g = G.sculptedCrown(shape.model, seed, level, shape.height), n = tris(g), label = `${shape.model} crown ${seed} level ${level}`;
+  assert.ok(CROWN_LIMIT[shape.model], `${shape.model} has a triangle limit here`);
+  assert.ok(n > 0 && n <= CROWN_LIMIT[shape.model][level], `${label}: ${n} triangles, limit ${CROWN_LIMIT[shape.model][level]}`);
+  for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
+  assert.ok(g.attributes.color.array.every(c => c >= 0 && c <= 1.001), `${label}: colours fit the zoomed-out tree pictures`);
+  assert.equal(g.userData.gain?.length, 3, `${label}: carries its brightness`);
+  g.computeBoundingBox(); assert.ok(Math.abs(g.boundingBox.max.y - shape.height) < 0.05, `${label}: as tall as its species`);
+});
+for (const shape of crowns) assert.ok(tris(G.treeParts(shape, 500).trunk) <= 56, `${shape.model}: trunk no dearer than the plain one`);
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
 assert.ok(asked.has('swordfern'), 'the sword fern asks for its model');
 for (const name of asked) assert.ok(LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
+console.log('Sculpted crowns pass:', Object.keys(CROWN_LIMIT).map(k => `${k} ${[0, 1, 2].map(l => tris(G.sculptedCrown(k, 0, l, 2.95))).join(' / ')}`).join('; '));

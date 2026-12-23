@@ -91,7 +91,7 @@ export function renderPlants(list) {
       const parts = G.treeParts(G.TREE_SHAPES[type] || G.TREE_SHAPES.oak || Object.values(G.TREE_SHAPES)[0], 500 + p.id);
       const sh = G.TREE_SHAPES[type], small = (sh?.height || 2) < 0.8; // (a coral is far smaller than a tree)
       const sc = list.length > 1 ? (small ? 1 : 0.8) : 1;
-      put(parts.crown, leaf, x, 0, sc); put(parts.trunk, lin(p.look.bark || '#6a5a48'), x, 0, sc);
+      put(parts.crown, new THREE.Color(...G.crownTint(parts.crown, leaf.toArray())), x, 0, sc); put(parts.trunk, lin(p.look.bark || '#6a5a48'), x, 0, sc);
       if (parts.fruit && phase === 'fruit' && p.look.berry) put(parts.fruit, lin(p.look.berry), x, 0, sc); // (the oil palm's bunches)
       x += small ? 0.75 : 1.3;
     } else if (p.layer === 1) {
