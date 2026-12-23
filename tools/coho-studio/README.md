@@ -1,6 +1,6 @@
 # Coho salmon (PNW), a male in spawning colour
 
-`Coho-v04`, built fresh by Claude Code at Cole's request (2026-12-22) from Gemini (Nano Banana) references (side, top, front and rear; Gemini failed the front three-quarter three times). Waiting for Cole's approval. The game draws it through `js/render3d/animals/coho.js` (`cohoSculpt` in `js/data/animals-pnw.js`) and the generated `coho-data.js`.
+`Coho-v04`, built fresh by Claude Code at Cole's request (2026-12-22) from Gemini (Nano Banana) references (side, top, front and rear; Gemini failed the front three-quarter three times). Cole approved the look and movement on 2026-12-23. The game draws it through `js/render3d/animals/coho.js` (`cohoSculpt` in `js/data/animals-pnw.js`) and the generated `coho-data.js`.
 
 This folder holds only what makes the fish a coho: `form.py` (outline, fins, face lines, triangle caps, traced from `side.png`), `face.py` (the sculpted face, with the hooked jaw) and `coat.py` (soft colours). The steps are the trout's, run with `FISH=coho`:
 
