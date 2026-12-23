@@ -17,6 +17,7 @@ import { ripple } from './ripple.js';
 import { raccoonSkin } from './raccoon-sculpt.js';
 import { townsend } from './townsend.js';
 import { brushRabbit } from './brush-rabbit.js';
+import { pondTurtle } from './pond-turtle.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -84,7 +85,9 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     case 'hippo': hippo(m, s); mo.leg = 0.28; mo.bob = 0.3; mo.tail = 0.5; mo.sink = s.leg + s.h * 0.55; break;
     case 'frog': frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
     case 'newt': newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
-    case 'turtle': if (s.sea) { seaTurtle(m, s); mo.leg = 0.55; mo.bob = 0; } else turtle(m, s); mo.leg ??= 0.35; mo.sink = s.size * 0.2; break;
+    case 'turtle':
+      if (s.pondSculpt) { pondTurtle(m, s); mo.pondSkin = true; mo.sprawl = true; mo.paddles = true; mo.head = 0.95; mo.leg = 0.45; mo.stride = 2.7; mo.tail = 0.18; mo.sink = 3; break; }
+      if (s.sea) { seaTurtle(m, s); mo.leg = 0.55; mo.bob = 0; } else turtle(m, s); mo.leg ??= 0.35; mo.sink = s.size * 0.2; break;
     case 'dugong': dugong(m, s); mo.leg = 0.32; mo.tail = 0; break; // (the flukes beat up and down: see dugong)
     // (a snake's S-curve rides back along its body as it crawls; see uSlither in the shader)
     case 'snake': mo.slither = snake(m, s); mo.tongue = 1; mo.sink = s.size * (s.heavy ? .095 : .045); break;
@@ -118,7 +121,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge

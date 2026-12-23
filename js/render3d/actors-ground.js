@@ -241,8 +241,9 @@ export function huntPose(c) {
 // A sprawler (mo.sprawl: caiman, monitor) swimming lays its legs back along its flanks and drives
 // with its tail, as crocodilians and monitors do, rather than striding through the water. The fly
 // slot carries how far (0..1, eased), read by the shader's sprawl branch (animal-material.js).
+// A pond turtle (mo.paddles) floats rather than swims by this code's reckoning (trait floats), and rows.
 export function sprawlSwim(c) {
-  const { mo, st, k, swimming } = c;
+  const { mo, st, k } = c, swimming = c.swimming || mo.paddles && c.afloat;
   if (!mo.sprawl) return;
   st.swimTuck = (st.swimTuck || 0) + ((swimming ? 1 : 0) - (st.swimTuck || 0)) * Math.min(1, k * 2);
   if (st.swimTuck > 0.01 && c.poseFly == null) c.poseFly = st.swimTuck;
