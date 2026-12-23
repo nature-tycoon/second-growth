@@ -6,6 +6,7 @@ The packet is `tools/release-output/wildlife/pnw/cutthroat` in the main checkout
 
 - `./all.sh PACKET Trout-vNN` builds a new master, its PLY, the three game levels (700 / 1,500 / 4,500 triangles) and `Board.png`. About 10 seconds. Never reuse a revision name. `./look.sh PACKET quick 3` is a coarse build and board only.
 - `./shots.sh PACKET TAG [key]` draws the game model from every side into `Look.jpg`. `node board.mjs PACKET TAG` makes Comparison, FaceReview and Levels.
+- `node motion.mjs PACKET [key]` films old and new holding, swimming and turning in clear water (`Motion.mp4`, about 20 seconds). `motion.html` drives them with its own copy of the tail beat and turn bend from `actors-swim.js`.
 - `node live.mjs PACKET [key] [old]` puts sixteen on the live map: swimming, turning, holding, caught by an eagle, Watch, and drawn steps frame by frame. `old` takes the same pictures of the shared fish.
 
 `form.py` holds everything traced from the side view (body sections, fin outlines, face lines, triangle caps); `build.py` the sculpt; `coat.py` the soft colours; `reduce.py` the levels. Units are side.png pixels: x toward the nose, h up, y to the side.
