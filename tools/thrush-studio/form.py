@@ -41,7 +41,7 @@ TAIL_REST=(23,36,15);TAIL_FAN=(25,86,19);TAIL_CORNER=0             # root and ti
 # --- the levels (reduce.py). K: a thrush is drawn at four fifths of a robin's length
 CAPS=(1600,3000,7400);K=.0168;X0=700
 KEEP=lambda w,x,Y,h:[w.__setitem__(h>420,.3),w.__setitem__(x>900,.62),w.__setitem__(h<146,.3)]
-THIGH_JOINT=(646,58,178);BEAT=(54,80);ARM_ROOT=(745,44)
+THIGH_JOINT=(646,58,178);BEAT=(0,50);ARM_ROOT=(745,14)
 NECK_EASE=(18,105);THIGH_EASE=(184,60,18,22,600,34)
 C=dict(back='7a634a',crown='745b41',buff='e2c08c',white='f0e9da',flank='9c8a6c',thigh='94795a',bill='4d3c36',base='d9a468',leg='c8917a',claw='5a4238',
        covert='756045',flight='5f4a36',edge='8d7354',tail='6c543b',lining='f0d9b0',under='d0bfa2',cheek='8f6c46')

@@ -43,7 +43,7 @@ TAIL_REST=(24,42,17);TAIL_FAN=(27,100,22);TAIL_ROUND=(6,14);TAIL_CORNER=0;TAIL_W
 # --- the levels (reduce.py). K: how large the bird is drawn, a little shorter than a robin
 CAPS=(1600,3000,7400);K=.0195;X0=700
 KEEP=lambda w,x,Y,h:[w.__setitem__(h>430,.3),w.__setitem__(x>915,.62),w.__setitem__(h<146,.3)]
-THIGH_JOINT=(650,60,180);BEAT=(56,80);ARM_ROOT=(745,44)
+THIGH_JOINT=(650,60,180);BEAT=(36,90);ARM_ROOT=(745,30)
 NECK_EASE=(18,105);THIGH_EASE=(182,60,20,24,560,50)
 C=dict(back='93846a',crown='4a3828',pale='e4d6b6',yellow='edcb22',flank='dccfb4',cheek='a3988a',thigh='c4b292',bill='7f8894',ridge='4c4f57',leg='c08a7c',claw='4d3e38',white='efece4',
        covert='8d7e66',flight='71634f',edge='ab9a7a',tail='695b49',lining='f4ecda',under='d6c8ae')
