@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import swordfern from './swordfern-data.js';
 import skunkcabbage, { bloom as skunkcabbageBloom } from './skunkcabbage-data.js';
 import lupine, { bloom as lupineBloom } from './lupine-data.js';
+import cattail, { heads as cattailHeads } from './cattail-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
@@ -14,8 +15,9 @@ import cottonwood from './cottonwood-data.js';
 import salalbush from './salalbush-data.js';
 import oregonoak from './oregonoak-data.js';
 
-const MODELS = { swordfern, skunkcabbage, lupine };
+const MODELS = { swordfern, skunkcabbage, lupine, cattail };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom };
+const HEADS = { cattail: cattailHeads };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */
 export function sculpted(name, variant, lo = false) {
@@ -26,6 +28,10 @@ export function sculpted(name, variant, lo = false) {
 /** The flowers a model wears in its bloom months, drawn at the plant's own place in the flower colour; null if it has none. */
 export const sculptedBloom = (name, lo = false) => BLOOMS[name] ? unpack(BLOOMS[name][lo ? 1 : 0], 0.01) : null;
 export const hasSculptedBloom = name => !!BLOOMS[name];
+
+/** The seed heads a model carries on their own stalks, in every season but spring, drawn at the plant's own place in look.head. */
+export const sculptedHeads = (name, lo = false) => HEADS[name] ? unpack(HEADS[name][lo ? 1 : 0], 0.01) : null;
+export const hasSculptedHeads = name => !!HEADS[name];
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();

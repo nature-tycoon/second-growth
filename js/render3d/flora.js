@@ -562,8 +562,9 @@ export class Flora {
         const leafForm = form && STAR_LEAVES.has(form) ? 'star' : form;
         // Spend the two tuft variants on plain and flowering plants. Both
         // use the grass material, so wind and distance fade share one origin.
-        const wet = type === 'cattail' && this.wetStems;
-        if (type === 'cattail' && rec) { rec.wet = true; this.wetTufts.set(tk, this.activeChunk); }
+        // (a model has its stalks joined on already, so the wetland setting changes nothing in it)
+        const joins = type === 'cattail' && !p.look.model, wet = joins && this.wetStems;
+        if (joins && rec) { rec.wet = true; this.wetTufts.set(tk, this.activeChunk); }
         const variant = wet ? 0 : v;
         const tseed = 100 + variant * 17 + (leafForm || drawType).length;
         const bloomT = titan && phase === 'bloom' ? 'titanbloom' : type; // (in its rare flowering, the corpse flower is a spathe instead of a leaf)
@@ -592,6 +593,7 @@ export class Flora {
             () => G.tuft(drawType, tseed + 17, true, p.look)) : null;
         const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedBloom(model, true))
           : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
+        const stalks = G.hasSculptedHeads(model) && phase !== 'spring' ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
         const petals = ownBloom ? rgb(p.look.flower).map(c => c * dim) : [dim, dim, dim]; // (its flowers take the flower colour here; the others carry theirs)
         const seedHeads = flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
         const grassHeads = tall && g > 0.55 ? this.pool(`grasshead:${drawType}:${v}`, () => Botanical.grassHeads(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => Botanical.grassHeads(drawType, tseed, true)) : null;
@@ -618,6 +620,7 @@ export class Flora {
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
           const turn = hash2(x, y, 80 + k) * 6.28;
           (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
+          if (stalks && k % 2 === 0) stalks.add(px, py, pz, sc, sc, sc, turn, vary(rgb(p.look.head).map(c => c * dim), x, y, k, 0.035));
           if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035));
           if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
@@ -638,7 +641,7 @@ export class Flora {
             if (plume) dots.add(px, py + 0.2 * sc, pz, 1.1, 2.2, 1.1, 0, c);
             else dots.add(px, py + 0.16 * sc, pz, 1.2, 1.2, 1.2, 0, c);
           }
-          if (!wet && type === 'cattail' && phase !== 'spring' && k % 2 === 0) dots.add(px, py + 0.5 * sc, pz, 0.9, 2.8, 0.9, 0, rgb(p.look.head));
+          if (joins && !wet && phase !== 'spring' && k % 2 === 0) dots.add(px, py + 0.5 * sc, pz, 0.9, 2.8, 0.9, 0, rgb(p.look.head));
         }
       }
 
