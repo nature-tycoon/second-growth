@@ -23,7 +23,7 @@ for (const map of ['pnw', 'atlanta', 'amazon', 'chinandega', 'sumatra']) {
   loadAnimals((await import(`../js/data/animals-${map}.js`)).default);
   for (const def of ANIMALS) if (def.sprite.kind === 'snake') {
     const model = buildSpecies(def); model.geo.computeBoundingBox();
-    models.set(def.key, { ...model, def, body: bodyComponent(model.geo) });
+    models.set(def.key, { ...model, def, body: bodyComponent(model.geo), eye: model.motion.eyeSpot });
   }
 }
 check('All five regional snakes have finite geometry within the mesh budget', () => {
@@ -127,6 +127,11 @@ check('Every snake has distinct high-contrast markings, attached eyes and a fork
     assert.ok(face.length > 30, `${key}: skull is part of the skin`);
     const iris = new Color(def.sprite.heavy || def.sprite.saddles || def.sprite.reticulated ? '#b5a054' : '#94885e');
     const skin = new Set(body);
+    if (def.sprite.garterSculpt) { // (its eyes are part of the skin: they round out of it where the coat draws them)
+      const e = models.get(key).eye, near = body.filter(i => Math.hypot(p.getX(i) - e[0], p.getY(i) - e[1]) < S * .012), out = i => Math.abs(Math.abs(p.getZ(i)) - e[2]);
+      for (const side of [-1, 1]) assert.ok(near.some(i => side * p.getZ(i) > 0 && out(i) < S * .006), `${key}: eye on each side of the head`);
+      continue;
+    }
     for (const side of [-1, 1]) {
       const eye = new Box3();
       for (let i = 0; i < p.count; i++) if (!skin.has(i) && side * p.getZ(i) > 0 &&
@@ -151,7 +156,7 @@ check('Crawling bends stay put on the ground, keep the body\'s girth, and tongue
     for (let i = 0; i < p.count; i++) if (parts.getX(i) === 11) {
       const k = piv.getX(i).toFixed(4); if (!rings.has(k)) rings.set(k, []); rings.get(k).push(i);
     }
-    assert.ok(rings.size > 100, `${key}: the body is one spine part`);
+    assert.ok(rings.size > 70 && len / rings.size < amp * .1, `${key}: the body is one spine part, with rings enough for smooth bends`);
     for (const ring of rings.values()) {
       const c = new Vector3().fromBufferAttribute(piv, ring[0]);
       assert.ok(Math.abs(c.z - rest(c.x)) < amp * 1e-3, `${key}: each ring's pivot is its point on the resting spine`);
