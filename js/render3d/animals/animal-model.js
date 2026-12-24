@@ -218,7 +218,7 @@ function birdModel(m, s, mo, wades, hops) {
   if (sculptedBird(s)) {
     const rig = birdSkin(m, s);
     mo.birdSkin = sculptedBird(s); mo.hops = !!hops;
-    mo.flap = rig.flap; mo.leg = 0.5; mo.tail = 0.065; mo.bird = 1; mo.wingSpan = rig.wingSpan;
+    mo.flap = rig.flap; mo.leg = 0.5; mo.tail = rig.tail ?? 0.065; mo.bird = 1; mo.wingSpan = rig.wingSpan;
     if (wades) mo.wadeDepth = rig.hip[1] * 0.55;
     return;
   }

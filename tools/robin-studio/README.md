@@ -19,7 +19,7 @@ Units are side.png pixels: x forward, h up from row 668, y the bird's left.
 
 ## The next bird
 
-Make `tools/<bird>-studio` with its own `form.py`, `face.py`, `coat.py` and a README, then `BIRD=$PWD/tools/<bird>-studio tools/robin-studio/all.sh PACKET REV` writes `<bird>-data.js`. Add `<bird>.js` beside `robin.js` (rig and coat; `feathers()` is the shared feather shading) and list it in `SCULPTED`. Add its triangle limits to `caps` in `tools/pnw-models-check.mjs`. A bird that glides, swims or wades may need more in `sculpted-bird.js`: ask its trait there, never its name.
+Make `tools/<bird>-studio` with its own `form.py`, `face.py`, `coat.py` and a README, then `BIRD=$PWD/tools/<bird>-studio tools/robin-studio/all.sh PACKET REV` writes `<bird>-data.js`. Add `<bird>.js` beside `robin.js` (rig and coat; `feathers()` is the shared feather shading) and list it in `SCULPTED`. Add its triangle limits to `caps` in `tools/pnw-models-check.mjs`. A bird that holds its tail up at rest sets `TAIL_COCK`, `TAIL_ROOF` and `TAIL_ROUND` in `form.py` and `cocked` in its rig (see the wren). A bird that glides, swims or wades may need more in `sculpted-bird.js`: ask its trait there, never its name.
 After changing a shared script, rebuild the robin into a temporary folder and `cmp` it with `robin-data.js`: the build is deterministic, so it must come out byte-identical.
 Never save a review board under a reference's name in other capitals: Mac file names ignore case (`Flight.png` replaced the robin's `flight.png`).
 
