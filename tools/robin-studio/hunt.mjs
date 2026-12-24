@@ -1,4 +1,4 @@
-// Film one bird of prey through a whole hunt on its live map, soaring, stooping, striking, carrying and eating: node tools/robin-studio/hunt.mjs map:key preyKey OUTDIR [seconds=24]
+// Film one bird of prey through a whole hunt on its live map, soaring, stooping, striking, carrying and eating: node tools/robin-studio/hunt.mjs map:key preyKey OUTDIR [seconds=24] (GRIP=1 prints where the catch is held, frame by frame; FOLLOW=1: selected, as when a player clicks it, which draws the bough it perches on)
 // The simulation does it all itself: the bird is only set down hungry over its prey. Saves Hunt.mp4 and a still of each part (Hunt-<part>.jpg).
 import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs';
 const [map, key] = process.argv[2].split(':'), prey = process.argv[3], out = process.argv[4] + '/', secs = +(process.argv[5] || 24), S = 'window.secondGrowth';
@@ -12,7 +12,7 @@ try {
     const mid=[w.w>>1,w.h>>1]; let at=null, best=1e9; const near=(x,y,n)=>{ let c=0; for(let j=-n;j<=n;j++) for(let k=-n;k<=n;k++) if(w.inb(x+k,y+j)&&w.tree[w.idx(x+k,y+j)]) c++; return c; };
     for(let i=0;i<w.n;i++){ const x=i%w.w, y=i/w.w|0; if(x<9||y<9||x>w.w-10||y>w.h-10||w.terrain[i]>9||near(x,y,1)) continue; const few=near(x,y,8), d=Math.hypot(x-mid[0],y-mid[1])*.3+(few?few*2:1e3); if(d<best){ best=d; at=[x,y]; } } at||=mid; // (open ground with a tree or two to carry the catch to)
     for(let k=0;k<14;k++) g.wildlife.spawn(ANIMAL.${prey},at[0]-3+k%5*1.5,at[1]-3+(k/5|0)*2,{silent:true,age:400});
-    window.ME=g.wildlife.spawn(ANIMAL.${key},at[0]+2,at[1]+2,{silent:true,age:3000}); ME.hunger=30; ME.alt=1.4; ME.flying=true; soar(g.wildlife,ME,ANIMAL.${key}); r.target.x=at[0]; r.target.z=at[1]; r.zoom=12; r.updateCamera(); return [at,Math.round(best),!!ME.bird]; })()`));
+    window.ME=g.wildlife.spawn(ANIMAL.${key},at[0]+2,at[1]+2,{silent:true,age:3000}); if(${!!process.env.FOLLOW}) g.selectedAgent=ME; ME.hunger=30; ME.alt=1.4; ME.flying=true; soar(g.wildlife,ME,ANIMAL.${key}); r.target.x=at[0]; r.target.z=at[1]; r.zoom=12; r.updateCamera(); return [at,Math.round(best),!!ME.bird]; })()`));
   await pause(1200);
   await b.evaluate(`(() => { const st=document.createElement('style'); st.textContent='#ui,#hud,.hud,[class*=toast],[class*=panel]{visibility:hidden!important}'; document.head.append(st); })()`);
   const res = await b.evaluate(`new Promise(done => { const {renderer:r,game:g}=${S}, src=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0], c=document.createElement('canvas'); c.width=960; c.height=720; const x=c.getContext('2d');
@@ -25,11 +25,12 @@ try {
           r.target.x+=(e[0]*v.x*hx+e[4]/up*v.y*hy/up)*gain; r.target.z+=(e[2]*v.x*hx+e[6]/up*v.y*hy/up)*gain; r.updateCamera(); C.updateMatrixWorld(); v.set(s.x,s.y+.12,s.z).project(C);
           const w=src.width*${+(process.env.CROP || .45)}, h=w*.75, X=(v.x+1)/2*src.width, Y=(1-v.y)/2*src.height; cx=cx==null?X:cx+(X-cx)*.3; cy=cy==null?Y:cy+(Y-cy)*.3;
           x.drawImage(src,Math.max(0,Math.min(src.width-w,cx-w/2)),Math.max(0,Math.min(src.height-h,cy-h/2)),w,h,0,0,960,720); }
-        const p=part(); seen[p]=(seen[p]||0)+1; for(const [j,at] of ({eat:[60,150,240],mantle:[8,24,40],soar:[120,400],carry:[12,30],stoop:[2,8],strike:[1,3]}[p]||[20]).entries()) if(seen[p]===at) stills[p+(j||'')]=c.toDataURL('image/jpeg',.92);
+        const p=part(); if(s&&ME.prey&&s.meal&&n%8===0) (window.GRIP||=[]).push([p[0],+(s.drawFly||0).toFixed(2),+(s.laid||0).toFixed(2),+Math.hypot(s.meal.x-s.x,s.meal.z-s.z).toFixed(3),+(s.meal.y-s.y).toFixed(3)].join('/')); seen[p]=(seen[p]||0)+1; for(const [j,at] of ({eat:[60,150,240],mantle:[8,24,40],soar:[120,400],carry:[12,30],stoop:[2,8],strike:[1,3]}[p]||[20]).entries()) if(seen[p]===at) stills[p+(j||'')]=c.toDataURL('image/jpeg',.92);
         if(p!==last){ log.push(p+'@'+((performance.now()-begin)/1000).toFixed(1)); last=p; }
         if(!t0&&performance.now()-begin>1500){ t0=performance.now(); rec.start(); } if(t0) n++;
-        if(t0&&performance.now()-t0>${secs * 1000}) rec.stop(); else requestAnimationFrame(f); })(); })`, (secs + 20) * 1000);
+        if(t0&&performance.now()-t0>${secs * 1000}) rec.stop(); else requestAnimationFrame(f); })(); })`, (secs + 60) * 1000);
   if (!res) console.log('the bird left the map');
   else { writeFileSync(out + `Hunt.${res.type.includes('mp4') ? 'mp4' : 'webm'}`, Buffer.from(res.data, 'base64')); for (const [k, u] of Object.entries(res.stills)) writeFileSync(out + `Hunt-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64')); console.log(res.n, 'frames', res.log.join(' ')); }
+  if (process.env.GRIP) console.log('catch (part/fly slot/laid out/ahead/height)', await b.evaluate(`(window.GRIP||[]).join(' ')`));
   console.log('errors', b.errors.length, b.errors.slice(0, 2).join(' | ').slice(0, 300));
 } finally { await b.close(); }

@@ -57,7 +57,7 @@ const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4, BILL_CATCH = 0.45; // (BILL_CATC
 const GULP_BACK = 0.25, GULP_RISE = 0.3; // (how far back and up an owl's bill goes, of its height, with its head thrown back)
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
-function drawCatch(F, game, a, def, st, sc, mo, tracked) {
+function drawCatch(F, game, a, def, st, sc, mo, tracked, k) {
   const pdef0 = game.catalog.animals[a.prey.sp];
   if (!pdef0) return;
   const pdef = drawDef(pdef0, a.prey, game.month, game.day);
@@ -102,11 +102,13 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     mouthAt.y -= (pdef.sprite.h || 8) * ps * 0.5;
     held(st, pdef, mouthAt.x, mouthAt.y, mouthAt.z, ps, tracked);
     F.add(pdef, mouthAt.x, mouthAt.y, mouthAt.z, yaw, ps, 0, 0, 0, 0.6, 0, 0, null, tracked);
-  } else if (a.state === 'carry' && mo.birdSkin?.rig.laden && !a.prey.fish) { // (in a sculpted hunter's feet, hung limp under them, or lying under them as it mantles)
+  } else if (mo.birdSkin?.rig.laden && !a.prey.fish) { // (in a sculpted hunter's feet, hung limp under them, or lying under them as it mantles; once it has settled to eat, laid out under its bill)
     gripAt(mo.birdSkin.rig, st.drawFly, mouthAt).applyMatrix4(F.m);
-    const y = Math.max(mouthAt.y - lie * 1.3, st.y + lie);
-    held(st, pdef, mouthAt.x, y, mouthAt.z, psc, tracked);
-    F.add(pdef, mouthAt.x, y, mouthAt.z, st.yaw, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
+    const y = Math.max(mouthAt.y - lie * 1.3, st.y + lie), f = len(def) * sc * MEAL_FORWARD;
+    st.laid = a.state === 'feed' ? Math.min(1, (st.laid || 0) + (st.drawFly > 0.05 && st.drawFly < 4.5 ? 0 : k * 2)) : 0;
+    const u = st.laid * st.laid * (3 - 2 * st.laid), x = mouthAt.x + (st.x + fx * f - mouthAt.x) * u, z = mouthAt.z + (st.z + fz * f - mouthAt.z) * u;
+    held(st, pdef, x, y, z, psc, tracked);
+    F.add(pdef, x, y, z, st.yaw + 0.5 * u, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
   } else if (aloft) {
     const f = len(def) * sc * CARRY_FORWARD * 0.5, y = st.center.y - st.h * 0.35 - (a.prey.fish ? (pdef.sprite.h || 8) * psc * 0.6 : lie * 1.4); // (in the feet, tucked under the body)
     held(st, pdef, st.x + fx * f, y, st.z + fz * f, psc, tracked);
@@ -361,7 +363,7 @@ export function finishAnimal(A, c) {
     A.nests.bit(mouthAt.x, mouthAt.y, mouthAt.z, st.yaw, (def.sprite.len || def.sprite.size || 10) * sc * (load === 'twig' ? 0.45 : 0.12), load);
   }
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)
-  if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
+  if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent, c.k);
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)
   if (!st.branch && def.move !== 'swim' && !swimming && c.fl == null && !(surf != null && trait(def, 'floats'))) {
     // (a shaped shadow fades and softens a little the higher the animal is above the ground)

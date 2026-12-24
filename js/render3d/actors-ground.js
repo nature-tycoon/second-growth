@@ -77,7 +77,7 @@ export function gait(c) {
   if (mo.stepReach) birdStep(c);
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
   const birdWings = bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
-  st.fly += ((flying ? 1 : birdWings) - st.fly) * k * 1.5;
+  st.fly += ((flying || st.sinking ? 1 : birdWings) - st.fly) * k * 1.5;
   c.walker = walker; c.bathing = bathing; c.preening = preening;
 }
 
