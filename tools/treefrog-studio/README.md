@@ -24,4 +24,4 @@ The packet is `tools/release-output/wildlife/pnw/treefrog` in the main checkout 
 
 ## For another frog
 
-Make `tools/<key>-studio` with its own `form.py` and `coat.py` (and `face.py` if the face differs) and run these scripts with `FROG=<key>`. In the game, copy `treefrog.js`: `sculptedFrog` and `frogMotion` with its own data and coat, a coat function named `<frogSkin>Coat`, and a line under `case 'frog'` in `animal-model.js`.
+Make `tools/<key>-studio` with its own `form.py` and `coat.py` (and `face.py` if the face differs) and run these scripts with `FROG=<key>`. In the game, copy `treefrog.js`: `sculptedFrog` and `frogMotion` with its own data and coat, a coat function named `<frogSkin>Coat`, and a line under `case 'frog'` in `animal-model.js`. For plain toe tips and webbed feet set `KNOB`, `PAD` and `WEB` in `form.py`, as [redlegged-studio](../redlegged-studio/README.md) does.

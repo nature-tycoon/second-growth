@@ -321,7 +321,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'redlegged', name: 'Northern red-legged frog', sci: 'Rana aurora', iucn: 'LC', group: 'Amphibians & reptiles', move: 'semi',
       speed: 0.6, hr: 6, max: 24, sources: ['N', 'E'], mig: 0.12, intro: 800, breed: [11, 0], litter: [2, 3], life: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 3, 0.05) * (W.distForest[i] <= 4 ? 1 : 0.2),
-      sprite: { kind: 'frog', size: 10, color: '#8a6a4a', dark: '#b03a2a' },
+      sprite: { kind: 'frog', size: 10, color: '#8a6a4a', dark: '#b03a2a', redLegSculpt: true },
       desc: 'A declining native frog that breeds in shaded ponds and lives in damp forest.',
       hint: 'Ponds or marshes shaded by nearby forest.' });
   }
