@@ -6,6 +6,7 @@ import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
 import redalder from './redalder-data.js';
+import bigleafmaple from './bigleafmaple-data.js';
 
 const MODELS = { swordfern };
 
@@ -50,7 +51,7 @@ export function sculptedCrown(name, seed, level, height) {
   return g;
 }
 
-const TREES = { redalder };
+const TREES = { redalder, bigleafmaple };
 const limb = ([x, y, z, X, Y, Z, r0, r1]) => ({ from: [x, y, z], to: [X, Y, Z], r0, r1 });
 
 /** A whole broadleaf (shape.model in tree-shapes.js): its crown, and the trunk and limbs that carry it, with the

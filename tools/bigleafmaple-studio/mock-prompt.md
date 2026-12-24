@@ -24,4 +24,4 @@ Make the crown a fuller, broad rounded dome with larger overlapping leaf clumps 
 
 Still wrong: the clumps are still separate umbrellas of small oval leaves, so it reads as a bonsai; the leaves don't look like a maple's; the outline is nearly mirrored; the trunk is still stocky for a forest tree. Build one fuller, uneven dome of overlapping masses with a few broad pointed lobes each, on a somewhat slimmer, taller trunk.
 
-Status: awaiting Cole's approval. Nothing is modelled.
+Status: approved by Cole (2026-12-24), to be built with those fixes.
