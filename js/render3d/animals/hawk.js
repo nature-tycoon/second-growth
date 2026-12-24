@@ -44,7 +44,7 @@ vec3 hawkWing(vec3 base) {
       float wrist = smoothstep(0.62, 0.72, curl) * (1.0 - smoothstep(0.98, 1.08, curl)) * smoothstep(0.855, 0.885, along);
       base = mix(base, dark, 0.92 * max(bar, wrist));
     }
-    base = mix(base * vec3(3.4, 2.8, 2.9), min(base * vec3(1.7, 1.5, 1.6), vec3(0.50, 0.43, 0.36)), smoothstep(-0.55, 0.15, birdUp)); // (the underwing hangs in its own shade over green ground, and drew black unlifted; a raised one turned to the sun needs no lift)
+    base = mix(base * mix(vec3(4.6, 2.7, 6.0), vec3(3.4, 2.75, 3.0), smoothstep(-1.0, -0.45, birdUp)), min(base * vec3(1.7, 1.5, 1.6), vec3(0.50, 0.43, 0.36)), smoothstep(-0.55, 0.15, birdUp)); // (the underwing hangs in its own shade over green ground, and drew black unlifted; a raised one turned to the sun needs no lift)
     return mix(${ink('#55453a')}, base, smoothstep(0.35, 0.95, open));
   }
   if (sheet > 3.5) { // the tail: brick above with one thin dark band, a washed pink below
