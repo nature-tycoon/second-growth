@@ -1,6 +1,6 @@
 # Red-tailed hawk (PNW), adult
 
-`Hawk-v06`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). **Not yet approved by Cole.** The first bird of prey, so the eagle and owl can start from it.
+`Hawk-v06`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-24. The first bird of prey, so the eagle and owl can start from it.
 
 The packet is `tools/release-output/wildlife/pnw/hawk` in the main checkout (not in git). References are from Adobe Firefly: side, front, rear, flight and below. There is no true quarter or top view, so the board in `look.sh` stops with "Cannot read 'quarter.png'" after everything is built. `./all.sh PACKET Hawk-vNN` builds it.
 
