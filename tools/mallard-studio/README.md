@@ -1,18 +1,23 @@
-# Mallard (PNW), hen and drake: WORK IN PROGRESS, not in the game, not approved
+# Mallard (PNW), hen and drake
 
-A first blockout made from field-guide proportions before the references existed. `form.py` still has to be refitted to them.
-Packet: `tools/release-output/wildlife/pnw/mallard` in the main checkout (baseline done; originals in `source/`; fitted `side hen quarter front rear top flight.png`, 1344x756, soles at row 668).
+`Mallard-v03`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), from seven Adobe Firefly references Cole asked for (side, hen, quarter, front, rear, top, flight). NOT YET APPROVED by Cole. It is the first duck, and the pattern for the wood duck.
 
-## Settled
-- The game draws hens (the base sprite) and drakes (`sprite.male`) separately, plus simple ducklings in `render3d/bird-nests.js`. Keep all three. Plan: one body and one data file, two entries in `SCULPTED` (`mallard`, `mallardDrake`, chosen by `birdSculpt` in the sprite and in `sprite.male`), each with its own per-pixel coat; the hen leaves out the curled feathers (kind 6).
-- Old model: 21.7 long, 13.6 high, sink 3.6, triangles 5352 / 13808 / 20168. New caps: 1500 / 3100 / 7600.
-- Still needed in `sculpted-bird.js`, optional: `rig.stretch` (neck forward in flight, `billAt` following), `rig.omit` (drop a feather kind), `rig.sink` (`mo.sink` in animal-model.js, the waterline). Afloat the body keeps its rest pose and the legs swing back by the shader's `tuck`.
-- `CURL` and `WEB` in robin-studio's `parts.py` are new and off by default. The approved birds have NOT yet been rebuilt and compared after that edit.
+The packet is `tools/release-output/wildlife/pnw/mallard` in the main checkout (not in git). `./all.sh PACKET Mallard-vNN` builds it, `./look.sh PACKET quick` is a coarse look. Review tools are the robin's: `pnw:mallard` is the hen, `pnw:mallard:male` the drake; `pair-board.mjs` draws old and new of both.
 
-## Read off side.png (x, h = 668 - row)
-- Back: (340,275) (435,300) (510,324) (585,349) (660,367) (735,372) (810,360), neck foot (826,378). Belly: about (420,160) (650,106) (720,106) (855,152). Breast front x 961 at h 300.
-- Neck, back to front: h400 825-915, h440 819-898, h480 814, h540 826-978, crown h 589 at x 895. Eye (928,556). Bill from x 957-972 to 1065, h 541 to 480. Neck ring h 380-405.
-- Legs: x 670, h 106 to 0, toes to x 795. Tail tip (290,208). Wing tips (337,268). Speculum about x 535-655, h 235-280.
-- Half widths: body 142 at h 180 (front.png), neck 37, head 50 at h 520, body about 145 at x 590 (top.png, shadow included).
-- flight.png: scale 0.65, midline row 380, bill tip x 885, tail x 473, wing tip 370 out at x 780-805, blue patch 100-200 out. Its wings sweep forward more than a real mallard's.
-- quarter.png hardly turned from the side view: use front.png and top.png for the bill.
+`form.py` holds every number, `face.py` the bill and eye, `coat.py` the Blender colours (drake; `SEX=hen` for the hen). The game's colours are per pixel in `js/render3d/animals/mallard.js`.
+
+## Rules
+
+- One body and one `mallard-data.js` serve both sexes: `mallard` (hen) and `mallardDrake`, picked by `birdSculpt` in the sprite and in `sprite.male`. The hen leaves out the drake's curled rump feathers (`rig.omit`, kind 6). Ducklings stay the simple shapes in `render3d/bird-nests.js`.
+- `rig.sink` is the waterline, measured up from the soles: afloat the body keeps its rest pose and the legs swing back under it. The tail-up dabble turns about that height, so changing it moves both.
+- Flight: the neck reaches out (`rig.stretch`; `billAt` follows, for a carried twig), the webbed feet trail back (`rig.footBack`), the thighs press flat on the belly (`rig.thighFlat`; `thighUp` left pale lumps).
+- The blue wing patch and its black and white edges are drawn by feather number: `FEATHER_ID` must stay under .5.
+- Field marks. Drake: green head, narrow white ring, brown breast, pale grey flanks, black rump with curls, white tail, yellow bill. Hen: mottled buff and brown, dark crown and eye line, orange bill with a dark saddle. Keep the green dark and the breast brown: game light saturates both, and a purpler breast went maroon.
+- The neck markings only apply ahead of x 800, or the ring appears on the back.
+- `EYE` in `mallard.js` is `[x, h, side]`; the build prints `[x, side, h]`.
+- `K` is in both `form.py` and `mallard.js`: change both. `sprite.size` stays 15: the simulation reads it.
+- Triangles 1,496 far, 3,096 usual, 7,596 close (the old model: 5,352 to 20,168).
+
+## Open
+
+- The folded blue patch is a triangle; the reference shows more of a slanted bar.
