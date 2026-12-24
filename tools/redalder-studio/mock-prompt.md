@@ -14,4 +14,4 @@ The first picture (`mock-side-first.jpg`) had tan bark, a bent trunk and a point
 
 Keep this same tree, style, studio, lighting and framing, and change only three things. Bark: cool, pale ash-grey on the trunk and every limb, with no tan, beige or brown, and larger soft patches of chalky white lichen. Trunk: nearly straight, with only a very slight lean, and a little thinner flare at the base. Crown: a fuller rounded dome instead of a pointed cone, widest just below its middle, with a broad rounded top made of two or three masses, the leafy masses closer together with fewer and smaller gaps, each a little thicker and less like an umbrella, with a softer, shallower scalloped edge. One single full-resolution portrait image, no text.
 
-Status: awaiting Cole's approval.
+Status: approved by Cole (2026-12-23).

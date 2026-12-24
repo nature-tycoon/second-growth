@@ -119,7 +119,7 @@ export default function buildPnwPlants(def, mix, get) {
   // ---------- Trees ----------
   def({ key: 'alder', name: 'Red alder', sci: 'Alnus rubra', layer: 2, heightM: 25, moist: [0.4, 1], light: [0.5, 1], nfix: true,
     grow: 0.0055, spread: 0.012, radius: 5, life: 22, browse: 0.3, beaverFood: true, cost: 18,
-    look: { type: 'alder', leaf: '#6f9d4f', fall: '#a09a58', deciduous: true, bark: '#c9c7bd' },
+    look: { type: 'redalder', leaf: '#6f9d4f', fall: '#a09a58', deciduous: true, bark: '#c9c7bd' },
     desc: 'The great healer of disturbed ground. Grows fast, fixes nitrogen, and dies young, making way for conifers.' });
   def({ key: 'birch', name: 'Paper birch', sci: 'Betula papyrifera', layer: 2, heightM: 20, moist: [0.4, 0.85], light: [0.55, 1], // moist banks, not standing water (that's river birch)
     grow: 0.0055, spread: 0.012, radius: 6, life: 70, browse: 0.4, beaverFood: true, cost: 16,

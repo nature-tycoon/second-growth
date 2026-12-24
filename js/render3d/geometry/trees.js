@@ -4,7 +4,7 @@ import { mulberry32 } from '../../rng.js';
 import { CONIFER_HABITS, TREE_SHAPES } from './tree-shapes.js';
 export { TREE_SHAPES };
 import { bakeAO, frond, merge, ribbon, rod, shadeVerts, sheet, soft, strap, twoSided, volumeNormals, wobble } from './primitives.js';
-import { sculptedCrown } from './sculpted.js';
+import { sculptedBare, sculptedCrown, sculptedTree } from './sculpted.js';
 import { boulderCoral, brainCoral, platingCoral, staghorn, tableCoral } from './corals.js';
 
 // ---------------------------------------------------------------- trees (unit: tiles, mature size)
@@ -148,6 +148,7 @@ export function forkHeight({ height: H, ry, trunkH, habit = 'round' }) {
   return habit === 'spread' ? trunkH * 0.75 : habit === 'vase' ? Math.min(trunkH, H * 0.22) : habit === 'spire' ? Math.min(trunkH, H - ry - ry * 0.6) : trunkH * 0.9;
 }
 export function broadleaf(opts, seed, lod = 0) {
+  if (opts.model) return sculptedTree(opts.model, seed, lod === 1 ? 2 : lod === MID ? 1 : 0, opts.trunkR);
   // (the in-between model is the close one with plainer leaf clumps: same branches, same outline)
   if (lod === MID) return broadleaf(opts, seed, -1);
   const rng = mulberry32(seed), { height: H, rx, ry, trunkH, trunkR = 0.06 } = opts;
@@ -230,6 +231,10 @@ export function broadleaf(opts, seed, lod = 0) {
 // lod: 0 every twig, 1 distant (no finest twigs, four-sided limbs), 3 far (the main limbs only,
 // three-sided). The same limbs in the same places at every level.
 export function bareTree(opts, seed, lod = 0) {
+  if (opts.model) { // (its own limbs, with their twigs: give it the seed treeParts has, or it changes tree in autumn)
+    const g = sculptedBare(opts.model, seed, lod === 3 ? 2 : lod, opts.trunkR);
+    return opts.lift ? liftTree({ trunk: g }, opts.lift).trunk : g;
+  }
   const r = mulberry32(seed + 7);
   const { height: H, trunkR = 0.06 } = opts, trunkH = opts.trunkH ?? H * (opts.fork ?? 0.62); // (emergent crowns like ceiba and guanacaste give no trunk height)
   const sides = lod === 3 ? 3 : lod === 1 ? 4 : 5, finest = lod === 3 ? 2 : lod === 1 ? 1 : 0;

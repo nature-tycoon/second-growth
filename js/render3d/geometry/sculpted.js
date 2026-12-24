@@ -3,14 +3,19 @@
 import * as THREE from 'three';
 import swordfern from './swordfern-data.js';
 import douglasfir from './douglasfir-data.js';
+import redalder from './redalder-data.js';
 
 const MODELS = { swordfern };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */
 export function sculpted(name, variant, lo = false) {
-  const kinds = MODELS[name], [xyz, nor, rgb, tri] = kinds[variant % kinds.length][lo ? 1 : 0];
+  const kinds = MODELS[name];
+  return unpack(kinds[variant % kinds.length][lo ? 1 : 0], 0.01);
+}
+
+function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();
-  for (const [key, from, unit] of [['position', xyz, 1e-4], ['normal', nor, 0.01], ['color', rgb, 0.01]]) {
+  for (const [key, from, unit] of [['position', xyz, 1e-4], ['normal', nor, 0.01], ['color', rgb, shade]]) {
     const a = new Float32Array(tri.length * 3); // (unshared like every other tuft: geometry-index.js joins them)
     for (let i = 0; i < tri.length; i++) for (let k = 0; k < 3; k++) a[i * 3 + k] = from[tri[i] * 3 + k] * unit;
     g.setAttribute(key, new THREE.BufferAttribute(a, 3));
@@ -40,6 +45,27 @@ export function sculptedCrown(name, seed, level, height) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(color, 3));
   g.userData.ao = true;
   g.userData.gain = gain; // (its colours are shares of this: whoever tints the crown multiplies it in, see crownTint)
+  return g;
+}
+
+const TREES = { redalder };
+const limb = ([x, y, z, X, Y, Z, r0, r1]) => ({ from: [x, y, z], to: [X, Y, Z], r0, r1 });
+
+/** A whole broadleaf (shape.model in tree-shapes.js): its crown, and the trunk and limbs that carry it, with the
+ * limbs climbers and perching birds use in userData as trees.js's own have them. `level` as for sculptedCrown.
+ * The limbs are listed whole at every level, so the tree is stretched the same (liftTree) at all of them. */
+export function sculptedTree(name, seed, level, trunkR) {
+  const { gain, kinds } = TREES[name], kind = kinds[seed % kinds.length], crown = unpack(kind.crown[level], 0.004);
+  crown.userData.gain = gain;
+  return { crown, trunk: sculptedWood(name, kind, level, trunkR) };
+}
+/** The same tree in winter: the same trunk and limbs, and their twigs. */
+export const sculptedBare = (name, seed, level, trunkR) => sculptedWood(name, TREES[name].kinds[seed % TREES[name].kinds.length], level, trunkR, true);
+function sculptedWood(name, kind, level, trunkR, bare = false) {
+  const g = unpack((bare ? kind.bare : kind.wood)[level], 0.004), fork = TREES[name].fork;
+  g.userData.ao = bare; // (in leaf, treeParts darkens the trunk's foot, as for any tree)
+  g.userData.canopyBranches = (bare ? [...kind.limbs, ...kind.twigs] : kind.limbs).map(limb);
+  g.userData.canopyTrunks = [{ from: [0, 0, 0], to: [0, fork, 0], r0: trunkR * 1.25, r1: trunkR * 0.72 }];
   return g;
 }
 

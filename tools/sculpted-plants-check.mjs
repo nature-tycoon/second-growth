@@ -20,7 +20,7 @@ for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for 
 }
 // Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir.
 const CROWN_LIMIT = { douglasfir: [2200, 400, 150] };
-const crowns = Object.values(G.TREE_SHAPES).filter(s => s.model);
+const crowns = Object.values(G.TREE_SHAPES).filter(s => s.model && s.kind === 'conifer');
 assert.ok(crowns.some(s => s.model === 'douglasfir'), 'the Douglas-fir asks for its crown');
 for (const shape of crowns) for (const seed of [500, 501]) [0, 1, 2].forEach(level => {
   const g = G.sculptedCrown(shape.model, seed, level, shape.height), n = tris(g), label = `${shape.model} crown ${seed} level ${level}`;
@@ -43,8 +43,34 @@ for (const shape of crowns) {
     assert.ok(c.getY(i) < top && gap < .003, `${shape.model}: the stem meets the trunk (${gap.toFixed(4)} apart)`);
   }
 }
+// Whole broadleaves: leaves, wood and winter wood at [close, play zoom, distant], against what broadleaf() and bareTree() cost for the same shape.
+const { statureShape } = await import('../js/render3d/tree-stature.js');
+const TREE_LIMIT = { redalder: { crown: [1440, 360, 200], trunk: [436, 396, 184], bare: [896, 328, 112] } };
+const trees = Object.entries(G.TREE_SHAPES).filter(([, s]) => s.model && s.kind === 'broad'), LODS = [0, G.MID, 1], BARE = [0, 1, 3];
+assert.ok(trees.some(([, s]) => s.model === 'redalder'), 'the red alder asks for its model');
+for (const [type, plain] of trees) for (const seed of [500, 501]) {
+  const limit = TREE_LIMIT[plain.model]; assert.ok(limit, `${plain.model} has a triangle limit here`);
+  const shape = statureShape({ heightM: 25, look: { type } }, plain), limbs = [], lifts = new Set();
+  assert.ok(Math.abs(G.forkHeight(plain) - 0.6) < .002, `${type}: bark strips stop below its first limb`);
+  for (let level = 0; level < 3; level++) {
+    const { crown, trunk } = G.treeParts(shape, seed, LODS[level]), bare = G.bareTree(shape, seed, BARE[level]);
+    for (const [part, g] of Object.entries({ crown, trunk, bare })) {
+      const label = `${type} ${part} ${seed} level ${level}`, n = tris(g);
+      assert.ok(n > 0 && n <= limit[part][level], `${label}: ${n} triangles, limit ${limit[part][level]}`);
+      for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
+      g.computeBoundingBox();
+      if (part !== 'crown') { assert.ok(Math.abs(g.boundingBox.min.y) < .02, `${label}: stands on the ground`); assert.equal(g.userData.canopyTrunks.length, 1); limbs.push(g.userData.canopyBranches); }
+      lifts.add(JSON.stringify(g.userData.lift));
+    }
+    assert.ok(crown.attributes.color.array.every(c => c >= 0 && c <= 1.001) && crown.userData.gain?.length === 3, `${type}: colours fit the zoomed-out tree pictures`);
+    assert.ok(Math.abs(crown.boundingBox.max.y - shape.height - shape.lift) < .03, `${type}: as tall as its species`);
+  }
+  assert.equal(lifts.size, 1, `${type}: every level, leaves and winter, is stretched the same`);
+  assert.ok(limbs.every(l => l.length >= limbs[0].length && JSON.stringify(l.slice(0, limbs[0].length)) === JSON.stringify(limbs[0])), `${type}: the same limbs at every level and in winter`);
+}
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
 assert.ok(asked.has('swordfern'), 'the sword fern asks for its model');
 for (const name of asked) assert.ok(LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted crowns pass:', Object.keys(CROWN_LIMIT).map(k => `${k} ${[0, 1, 2].map(l => tris(G.sculptedCrown(k, 0, l, 2.95))).join(' / ')}`).join('; '));
+console.log('Sculpted trees pass:', trees.map(([k, s]) => `${k} ${LODS.map(l => { const t = G.treeParts(s, 500, l); return `${tris(t.crown)} + ${tris(t.trunk)}`; }).join(' / ')}`).join('; '));

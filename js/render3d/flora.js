@@ -754,7 +754,8 @@ export class Flora {
         const key = `${p.look.type}:${p.key}:${v}:${shapeDef.lift ?? 0}`;
         const build = (lod = 0) => G.treeParts(shapeDef, 500 + v * 13 + p.id, lod);
         if (!p.conifer && phase === 'winter') {
-          const bare = this.pool(`bare:${key}`, () => G.bareTree(shapeDef, 700 + v), this.bark, { far: () => G.bareTree(shapeDef, 700 + v, 3) }, () => G.bareTree(shapeDef, 700 + v, 1));
+          const twigs = shapeDef.model ? 500 + v * 13 + p.id : 700 + v; // (a sculpted tree keeps its limbs through the year)
+          const bare = this.pool(`bare:${key}`, () => G.bareTree(shapeDef, twigs), this.bark, { far: () => G.bareTree(shapeDef, twigs, 3) }, () => G.bareTree(shapeDef, twigs, 1));
           bare.add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);
           if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(this.geos.get(`bare:${key}`), pose, bark, canopyKey, p.id, [x, y]));
         } else {
