@@ -3,7 +3,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from form import *
-COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest
+COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0);TAIL_WHITE=globals().get('TAIL_WHITE',0)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest; the feathers from this far out are white, all along
 def folder(o,p):
     # a point on the folded wing: a tailward, turn (degrees from the spine), and how far it stands off the skin
     pts=[Vector(v) for v in p];tree=BVHTree.FromPolygons(pts,[tuple(f.vertices) for f in o.data.polygons])
@@ -80,6 +80,7 @@ def plumage(o,p,n,detail):
         tone=np.broadcast_to(rgb(C['tail'])*(1+.25*(1-abs(f))),G.shape).copy()
         corner=TAIL_CORNER*(abs(f)>.7)*S((U-.86)/.1);tone+=(rgb(C['white'])-tone)*(corner*.85)[...,None]
         und=np.broadcast_to(rgb(C['tail'])*1.35,G.shape)+(rgb(C['white'])-rgb(C['tail'])*1.35)*(corner*.85)[...,None]
+        if TAIL_WHITE and abs(f)>TAIL_WHITE:tone[:]=und=rgb(C['white'])*np.ones(G.shape)
         sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4,out=(dors,up),lit=COCK>0)
     return sh.arrays()
 def legs(detail):
