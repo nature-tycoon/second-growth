@@ -13,6 +13,7 @@ import { perchPoint } from './bird-perch.js';
 import { crownTile } from './actors-common.js';
 import { leanShift } from '../sim/tree-lean.js';
 
+const PLUNGE_DEPTH = 0.12, PLUNGE_RISE = 1.6; // (a kingfisher's dive: how far under it goes, tiles, and how fast it comes up)
 const CLEAR = { floor: -Infinity, clearing: false }; // (clearCanopy's crown under a flier, reused each frame)
 // a snag on a bank tile stands on the dry side, as flora.js draws it
 export const snagBank = (w, x, y, i) => !isWater(w.terrain[i]) && w.distWater[i] <= 2 && visibleLevel(w, x, y) != null;
@@ -115,6 +116,12 @@ export function birdHeight(c) {
     // jump in height; taking off, it climbs out of its own tree at the usual ease)
     if (st.fly > 0.9 && st.birdY < CLEAR.floor) st.birdVy = Math.max(st.birdVy, Math.min(4, st.birdVy + 2 * CLIMB_ACCEL * frameDt,
       Math.sqrt(2 * CLIMB_ACCEL * 0.8 * Math.max(0, st.cruise - st.birdY)))); // (braking in time to level off over it)
+    // (a kingfisher's dive takes it just under the water, trait billFisher, and it springs out again: without this
+    // the fall's speed carried it on down, through the bed and under the bank with its fish)
+    if (trait(def, 'billFisher') && st.plunge > 0.001) {
+      const low = Math.max(c.ground, c.surf ?? c.ground) - (c.surf == null ? 0 : PLUNGE_DEPTH);
+      if (st.birdY < low) { st.birdY = low; st.birdVy = Math.max(st.birdVy, PLUNGE_RISE); }
+    }
     y = st.birdY;
   }
   // standing, a dipper (bobs) dips on its legs about once a second; feeding in the creek (its head
@@ -137,7 +144,7 @@ export function plungePose(c) {
   const plunge = seaPlunge(a, def);
   st.plunge = plunge >= (st.plunge || 0) ? plunge : st.plunge + (plunge - st.plunge) * Math.min(1, k * 0.8);
   if (st.plunge > 0.001) {
-    const f = st.plunge * st.plunge * (3 - 2 * st.plunge), dives = def.behavior.fishing?.style === 'dive';
+    const f = st.plunge * st.plunge * (3 - 2 * st.plunge), dives = def.behavior.fishing?.style === 'dive' || trait(def, 'billFisher');
     c.posePitch -= (dives ? 1.25 : 0.4) * f;
     if (dives) c.poseFly = AIR + st.fly * (1 - 0.85 * f); // (wings swept back, legs still tucked)
   }
@@ -296,10 +303,10 @@ export function flightPose(c) {
   // Climbing away (taking off, or out over the crowns), it beats harder too.
   const powerTo = flying && !soaring && !a.passing && !landing ? clamp(((st.birdVy || 0) - 0.2) / 1.3, 0, 1) : 0;
   st.power += (powerTo - st.power) * Math.min(1, k * 2);
-  // Hovering over its prey before the drop (a buzzard, trait hovers): beating hard, body raised.
-  st.hover = (st.hover || 0) + ((a.hunt?.hover ? 1 : 0) - (st.hover || 0)) * Math.min(1, k * 3);
+  // Hovering over its prey before the drop (a buzzard, trait hovers; a kingfisher over the water, trait billFisher): beating hard, body raised.
+  st.hover = (st.hover || 0) + ((a.hunt?.hover || a.fishing?.phase === 'watch' && trait(def, 'billFisher') ? 1 : 0) - (st.hover || 0)) * Math.min(1, k * 3);
   // Stooping on its prey: eased in, and out quickly once it has struck or broken off.
-  const stoopTo = a.state === 'hunt' && flying ? a.stoop || 0 : 0;
+  const stoopTo = a.state === 'hunt' && flying && !trait(def, 'billFisher') ? a.stoop || 0 : 0;
   st.stoop = (st.stoop || 0) + (stoopTo - (st.stoop || 0)) * Math.min(1, k * (stoopTo > (st.stoop || 0) ? 8 : 3));
   const stoop = st.stoop * st.stoop * (3 - 2 * st.stoop), strike = smooth(STRIKE, 1, st.stoop);
   const effort = Math.max(st.flare, st.power * 0.6, st.hover * 0.7);

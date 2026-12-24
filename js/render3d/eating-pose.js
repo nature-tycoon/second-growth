@@ -105,8 +105,10 @@ export function fruitHead(def, a, time) {
 }
 
 // A seabird's plunge or swoop at the sea (sim/fishing.js, the 'dive' and 'dip' styles): 0 to 1, how
-// far into it it is (1 through the time it is under or touching the surface), or 0.
+// far into it it is (1 through the time it is under or touching the surface), or 0. Also a river
+// bird's dive after a fish it takes in its bill (trait billFisher).
 export function seaPlunge(a, def) {
+  if (trait(def, 'billFisher')) return a.state === 'hunt' || a.state === 'fish' && a.fishing?.phase === 'dive' ? a.stoop || 0 : 0; // ('hunt': on Challenging it goes after the drawn fish)
   if (a.state !== 'fish' || !def.behavior.fishing?.sea) return 0;
   const ph = a.fishing?.phase;
   return ph === 'dive' ? a.stoop || 0 : ph === 'under' || ph === 'touch' ? 1 : 0;

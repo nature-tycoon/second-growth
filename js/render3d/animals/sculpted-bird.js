@@ -8,8 +8,9 @@ import { meadowlark } from './meadowlark.js';
 import { dipper } from './dipper.js';
 import { jay } from './jay.js';
 import { crow } from './crow.js';
+import { kingfisher } from './kingfisher.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
@@ -120,8 +121,10 @@ export const birdBlend = rig => `
   }`;
 
 // Where the bill is, in model units, for a twig or a berry carried in it: standing, or laid out in flight.
-export function billAt(rig, fly, out) {
+// dip, nod: how far its head is down as it stands (the head slot) and how far that turns the neck, for a catch beaten on a perch.
+export function billAt(rig, fly, out, dip = 0, nod = 0) {
   const lay = (fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly))) * rig.tilt, turn = (x, y, [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
-  const [x, y] = turn(...turn(rig.mouth[0], rig.mouth[1], rig.neck, lay), rig.pivot, -lay);
+  const down = 1 - lay / rig.tilt;
+  const [x, y] = turn(...turn(...turn(rig.mouth[0], rig.mouth[1], rig.neck, lay - Math.min(dip, 1) * nod * down), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down);
   return out.set(x, y, 0);
 }

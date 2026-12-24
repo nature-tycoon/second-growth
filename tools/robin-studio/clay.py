@@ -15,5 +15,5 @@ for v in views:
     t=Vector((FACE[0]/100,0,FACE[1]/100)) if head else Vector((-.18,0,2.9))
     d=Vector((m.cos(a)*m.cos(e),m.sin(a)*m.cos(e),m.sin(e)));o.location=t+d*40;o.rotation_euler=d.to_track_quat('Z','Y').to_euler()
     O=b.data.objects;O['Plumage'].hide_render=O['Legs'].hide_render=opened;O['PlumageOpen'].hide_render=not opened
-    O['Master'].matrix_world=(Matrix.Translation((0,0,2.68))@Matrix.Rotation(FRAME.tilt,4,'Y')@Matrix.Translation((0,0,-2.68))) if opened else Matrix()
+    pv=((FRAME.pivot[0]-690)/100,0,FRAME.pivot[1]/100);O['Master'].matrix_world=(Matrix.Translation(pv)@Matrix.Rotation(FRAME.tilt,4,'Y')@Matrix.Translation([-v for v in pv])) if opened else Matrix()
     s.render.filepath=out+'-'+v+'.png';b.ops.render.render(write_still=True)

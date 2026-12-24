@@ -53,7 +53,7 @@ export function salmonLeap(a, time) {
 
 // A raptor's or owl's catch (sim/bird-behavior.js carryCatch): hanging limp below its feet in
 // flight (a fish carried level, back up) and lying under its feet while it eats.
-const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4;
+const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4, BILL_CATCH = 0.45; // (BILL_CATCH: a fish across a bill, of the bird's length)
 const GULP_BACK = 0.25, GULP_RISE = 0.3; // (how far back and up an owl's bill goes, of its height, with its head thrown back)
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
@@ -96,7 +96,13 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     return;
   }
   const aloft = a.state === 'carry' && a.carry?.phase !== 'mantle';
-  if (aloft) {
+  if (a.prey.fish && mo.birdSkin && trait(def, 'billFisher')) { // held crosswise in the bill, on the wing and on its perch
+    const ps = Math.min(psc, len(def) * sc * BILL_CATCH / len(pdef)), yaw = st.yaw + Math.PI / 2;
+    billAt(mo.birdSkin.rig, st.drawFly, mouthAt, st.graze, mo.head ?? 0.9).applyMatrix4(F.m);
+    mouthAt.y -= (pdef.sprite.h || 8) * ps * 0.5;
+    held(st, pdef, mouthAt.x, mouthAt.y, mouthAt.z, ps, tracked);
+    F.add(pdef, mouthAt.x, mouthAt.y, mouthAt.z, yaw, ps, 0, 0, 0, 0.6, 0, 0, null, tracked);
+  } else if (aloft) {
     const f = len(def) * sc * CARRY_FORWARD * 0.5, y = st.center.y - st.h * 0.35 - (a.prey.fish ? (pdef.sprite.h || 8) * psc * 0.6 : lie * 1.4); // (in the feet, tucked under the body)
     held(st, pdef, st.x + fx * f, y, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, y, st.z + fz * f, st.yaw, psc, 0, 0, 0, 0.6, 0, a.prey.fish ? 0 : Math.PI / 2, null, tracked);
