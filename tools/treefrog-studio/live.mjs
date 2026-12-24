@@ -4,7 +4,7 @@
 import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs';
 const out = process.argv[2] + '/', key = process.argv[3] || 'treefrog', old = process.argv[4] === 'old', S = 'window.secondGrowth';
 const b = await openBrowser({ label: 'frog-live', ...(process.env.CLOSEUP_ROOT && { root: process.env.CLOSEUP_ROOT }), software: false, width: 1200, height: 750 });
-const shot = async (n, at) => writeFileSync(out + n + (old ? '-old' : '') + '.png', Buffer.from((await b.send('Page.captureScreenshot', { format: 'png', ...(at && { clip: { x: Math.max(0, Math.min(880, at[0] - 160)), y: Math.max(0, Math.min(550, at[1] - 100)), width: 320, height: 200, scale: 1 } }) }, b.sessionId)).data, 'base64'));
+const shot = async (n, at) => writeFileSync(out + n + (old ? '-old' : '') + '.png', Buffer.from((await b.send('Page.captureScreenshot', { format: 'png', ...(at && { clip: { x: Math.max(0, Math.min(880, at[0] - 160)), y: Math.max(0, Math.min(550, at[1] - 130)), width: 320, height: 200, scale: 1 } }) }, b.sessionId)).data, 'base64'));
 // (the frog's place on screen, for the close pictures, cut out of a page drawn at four pixels to one)
 const hud = on => b.evaluate(`(() => { let e=document.getElementById('bare'); if(!e){ e=document.createElement('style'); e.id='bare'; document.head.append(e); } e.textContent=${on ? "''" : "'body *:not(canvas){visibility:hidden!important} canvas{visibility:visible!important}'"}; })()`);
 const place = who => b.evaluate(`(async () => { const T=await import('three'), r=${S}.renderer, s=r.actors.pose.get(${who}.id), m=s.meal?.r>0?s.meal:s, v=new T.Vector3(m.x,m.y,m.z).project(r.camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; })()`);

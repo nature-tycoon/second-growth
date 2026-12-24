@@ -3,6 +3,8 @@ import bpy as b,numpy as np,math as m,os,sys
 from mathutils.kdtree import KDTree
 H=os.path.dirname(os.path.abspath(__file__));sys.dont_write_bytecode=True
 OWN=os.path.join(H,'..',os.environ.get('FROG','treefrog')+'-studio');sys.path.insert(0,H);sys.path.insert(0,OWN)
+# (another frog's form.py may set these: how a digit swells along its length, its tip, and webbed toes: how far out the skin reaches)
+KNOB=[(0,1.35),(.2,1.2),(.45,1.),(.66,1.02),(.95,.95)];PAD=(20,10.5);WEB=0
 from form import *
 A=sys.argv[sys.argv.index('--')+1:];D,REV=A[0]+'/',A[1];VOX=float(A[2]) if len(A)>2 else 3.
 b.ops.wm.read_factory_settings(use_empty=True)
@@ -36,14 +38,15 @@ for x,t,o,w,q in refine(np.array(BODY,float),3):
 rings(R,0)
 def digit(root,tip,size,label,side):
     x0,h0,y0=root;x1,y1=tip;d=lambda t:(x0+(x1-x0)*t,y0+(y1-y0)*t);r=DIGIT*size
-    knob=[(0,1.35),(.2,1.2),(.45,1.),(.66,1.02),(.95,.95)]                       # a slight knuckle, then the round pad
-    loft([(d(t)[0],h0*(1-t)+10*t+5*m.sin(m.pi*t),d(t)[1],r*k,r*k*1.05) for t,k in knob],label,side,16,2)
-    ball((d(.94)[0],9,d(.94)[1]),(20*size,10.5,20*size),label,side)
+    loft([(d(t)[0],h0*(1-t)+10*t+5*m.sin(m.pi*t),d(t)[1],r*k,r*k*1.05) for t,k in KNOB],label,side,16,2)
+    ball((d(.94)[0],9,d(.94)[1]),(PAD[0]*size,PAD[1],PAD[0]*size),label,side)
 for s in (-1,1):
     ball(BROW[0],BROW[1],0,s);ball(EYE,(EYE_R,EYE_R,EYE_R),0,s)
     loft(THIGH,1,s);loft(SHIN,2,s);loft(TARSUS,3,s);loft(ARM,4,s)
     ball(KNEE,(41,42,39),1,s);ball(ANKLE,(35,37,32),2,s)
     for x,y,k in TOES:digit(FOOT,(x,y),k,3,s)
+    for a,c in zip(TOES,TOES[1:]) if WEB else ():                                # a thin sheet from toe to toe
+        at=lambda e,t:np.array([FOOT[0]+(e[0]-FOOT[0])*t,FOOT[2]+(e[1]-FOOT[2])*t]);loft([(*((at(a,t)+at(c,t))/2)[:1],14-5*t,((at(a,t)+at(c,t))/2)[1],7.5,np.linalg.norm(at(a,t)-at(c,t))/2+2) for t in np.linspace(.12,WEB,4)],3,s,16,1)
     for x,y,k in FINGERS:digit(HAND,(x,y),k,4,s)
 me=b.data.meshes.new('Frog');me.from_pydata([((x-CX)/100,y/100,h/100) for x,y,h in V],[],F);me.update()
 o=b.data.objects.new('Master',me);b.context.scene.collection.objects.link(o);b.context.view_layer.objects.active=o;o.select_set(True)
