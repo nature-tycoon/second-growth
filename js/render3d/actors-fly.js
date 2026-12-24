@@ -361,8 +361,12 @@ export function flightPose(c) {
   c.posePitch += st.flarePitch - STOOP_PITCH * stoop * (1 - strike);
   // (a duck coming down onto the water lands feet first, then tucks them: the flare wins over the
   // afloat tuck, dabblePose, until it is down)
-  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.flare > 0.002 || fold > 0.002 || stoop > 0.002)) {
-    const reach = a.prey ? 0 : // (its catch in its feet, carried or eaten where it lands)
+  // A sculpted hunter's legs hang a little with a catch in them (rig.laden), not tucked away from it.
+  const rigLaden = c.mo.birdSkin?.rig.laden;
+  if (rigLaden) st.laden = (st.laden || 0) + ((flying && a.prey && !a.prey.fish && st.fly > 0.9 ? 1 : 0) - (st.laden || 0)) * Math.min(1, k * 5);
+  else st.laden = 0;
+  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.laden > 0.002 || st.flare > 0.002 || fold > 0.002 || stoop > 0.002)) {
+    const reach = a.prey ? st.laden * (rigLaden || 0) : // (its catch in its feet, carried or eaten where it lands)
        Math.max(st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap)), strike);
     const open = Math.max(st.fly, st.flare) * (1 - 0.85 * fold) * (1 - STOOP_SHUT * stoop * (1 - strike));
     // (in the air, legs tucked whatever the wings do; on the ground, as before)

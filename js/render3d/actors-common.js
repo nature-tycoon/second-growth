@@ -1,7 +1,7 @@
 // What every drawn animal goes through in Actors.update (actors.js), whatever its mode: the
 // set-up (cull, pose record, scale, its record `c` that the per-mode drawers in actors-ground.js,
 // -climb, -fly, -swim and -reef read and write), the one turn (0025), and the final instance.
-import { billAt } from './animals/sculpted-bird.js';
+import { billAt, gripAt } from './animals/sculpted-bird.js';
 import * as THREE from 'three';
 import { cougarPose } from './animals/cougar.js';
 import { LEVEL, BORDER, isWater, T, F as FEAT, clamp, lifeAge } from '../config.js';
@@ -102,6 +102,11 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     mouthAt.y -= (pdef.sprite.h || 8) * ps * 0.5;
     held(st, pdef, mouthAt.x, mouthAt.y, mouthAt.z, ps, tracked);
     F.add(pdef, mouthAt.x, mouthAt.y, mouthAt.z, yaw, ps, 0, 0, 0, 0.6, 0, 0, null, tracked);
+  } else if (a.state === 'carry' && mo.birdSkin?.rig.laden && !a.prey.fish) { // (in a sculpted hunter's feet, hung limp under them, or lying under them as it mantles)
+    gripAt(mo.birdSkin.rig, st.drawFly, mouthAt).applyMatrix4(F.m);
+    const y = Math.max(mouthAt.y - lie * 1.3, st.y + lie);
+    held(st, pdef, mouthAt.x, y, mouthAt.z, psc, tracked);
+    F.add(pdef, mouthAt.x, y, mouthAt.z, st.yaw, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
   } else if (aloft) {
     const f = len(def) * sc * CARRY_FORWARD * 0.5, y = st.center.y - st.h * 0.35 - (a.prey.fish ? (pdef.sprite.h || 8) * psc * 0.6 : lie * 1.4); // (in the feet, tucked under the body)
     held(st, pdef, st.x + fx * f, y, st.z + fz * f, psc, tracked);

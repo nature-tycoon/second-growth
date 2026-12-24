@@ -116,11 +116,11 @@ export const birdBlend = rig => `
       ` : ''}q = mix(q, l, aBird.w); m = normalize(mix(m, rotZ(objectNormal, zero, tuck), aBird.w));
     }
     ${rig.thighFlat ? `if (aPart < 2.5 && aBird.w < 0.99 && position.x > ${f(rig.thighFlat.from)} && position.x < ${f(rig.thighFlat.to)}) { // (rig.thighFlat, the belly's own surface: in the air a long thigh presses flat against it)
-      float air = lay * (1.0 - reach), dx = position.x - ${f(rig.thighFlat.x)}, belly = ${f(rig.thighFlat.y)} + ${rig.thighFlat.along.toFixed(5)} * dx * dx + ${rig.thighFlat.across.toFixed(5)} * position.z * position.z;
+      float air = lay * ${rig.laden ? '(1.0 - smoothstep(0.0, 0.15, reach))' : '(1.0 - reach)'}, dx = position.x - ${f(rig.thighFlat.x)}, belly = ${f(rig.thighFlat.y)} + ${rig.thighFlat.along.toFixed(5)} * dx * dx + ${rig.thighFlat.across.toFixed(5)} * position.z * position.z;
       q = mix(q, rotZ(vec3(position.x, max(position.y, belly), position.z), body, turn), air);
       m = normalize(mix(m, rotZ(position.y < belly ? normalize(vec3(2.0 * ${rig.thighFlat.along.toFixed(5)} * dx, -1.0, 2.0 * ${rig.thighFlat.across.toFixed(5)} * position.z)) : normal, zero, turn), air));
     }
-    ` : ''}faunaPosition = q; objectNormal = m;
+    ` : ''}faunaPosition = q; objectNormal = m;${rig.skyward ? '\n    birdUp = normalize(mat3(instanceMatrix) * m).y; // (rig.skyward: how far this face looks up, 1 at the sky, for the coat)' : ''}
   }`;
 
 // Where the bill is, in model units, for a twig or a berry carried in it: standing, or laid out in flight.
@@ -130,4 +130,15 @@ export function billAt(rig, fly, out, dip = 0, nod = 0) {
   const down = 1 - lay / rig.tilt;
   const [x, y] = turn(...turn(...turn(rig.mouth[0], rig.mouth[1], rig.neck, lay - Math.min(dip, 1) * nod * down), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down);
   return out.set(x, y, 0);
+}
+
+// Where a hunting bird's closed feet are, in model units, for the catch it flies off with, by the fly slot (rig.laden: how far its legs
+// reach down with it, of a landing reach; rig.leg: a leg's own hinge; rig.toes: the middle of the foot). The same turns as birdLeg and birdBlend.
+export function gripAt(rig, fly, out) {
+  const lay = fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly)), reach = fly > 2.5 ? 0 : Math.max(0, Math.min(1, fly - 1));
+  const spin = ([x, y], [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
+  const tucked = lay * (1 - reach), foot = spin(rig.toes, rig.ankle, -(rig.footFold || 0) * tucked), hinge = spin(rig.leg, rig.pivot, -rig.tilt * lay);
+  for (const i of [0, 1]) foot[i] += (rig.ankle[i] - foot[i]) * 0.55 * tucked;
+  const [x, y] = spin(foot, rig.leg, -1.35 * tucked + 0.6 * reach - rig.legTuck * tucked);
+  return out.set(x + hinge[0] - rig.leg[0], y + hinge[1] - rig.leg[1] + rig.legLift * tucked, 0);
 }

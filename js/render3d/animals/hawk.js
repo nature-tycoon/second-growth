@@ -7,13 +7,13 @@ export const hawk = {
   key: 'hawk', levels,
   rig: {
     tilt: 36 * Math.PI / 180, pivot: at(700, 300), hip: at(705, 205), neck: at(866, 492), mouth: [...at(1009, 521), 0],
-    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(754, 15), tip: 0.8, legTuck: 0.95, legLift: 0, footFold: 1.15, legIn: 0.55, wingSpan: 894 * K, flap: 1, tail: 0.04,
-    thighFlat: { from: at(600, 0)[0], to: at(815, 0)[0], x: at(590, 0)[0], y: 190 * K, along: 0.0014 / K, across: 0.0075 / K },
+    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(754, 15), tip: 0.8, legTuck: 0.95, legLift: 0, footFold: 1.15, legIn: 0.55, laden: 0.42, skyward: true, leg: [0.31, 8.28], toes: at(775, 9), wingSpan: 894 * K, flap: 1, tail: 0.04,
+    thighFlat: { from: at(600, 0)[0], to: at(815, 0)[0], x: at(590, 0)[0], y: 190 * K, along: 0.0014 / K, across: 0.0115 / K },
   },
   // Adult, light western bird: streaked belly band, pale mottled shoulders, brick tail with one thin dark band, and from
   // below the dark bar along the front of the inner wing, the dark wrist mark, barred pale flight feathers with dark tips.
   coat: (ink, feathers) => `
-varying vec3 birdP; varying vec4 birdF;
+varying vec3 birdP; varying vec4 birdF; varying float birdUp;
 float hawkHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // soft drops running along u, one lane apart in v: 1 inside a drop. Each has its own size and place.
 float hawkDrops(vec2 p, float share, float px) {
@@ -44,12 +44,12 @@ vec3 hawkWing(vec3 base) {
       float wrist = smoothstep(0.62, 0.72, curl) * (1.0 - smoothstep(0.98, 1.08, curl)) * smoothstep(0.855, 0.885, along);
       base = mix(base, dark, 0.92 * max(bar, wrist));
     }
-    base *= vec3(3.7, 2.8, 4.0); // (the underwing hangs in its own shade, over green ground: unlifted, it drew black)
-    return mix(${ink('#55453a')}, base, smoothstep(0.02, 0.5, open));
+    base = mix(base * vec3(3.4, 2.8, 2.9), min(base * vec3(1.7, 1.5, 1.6), vec3(0.50, 0.43, 0.36)), smoothstep(-0.55, 0.15, birdUp)); // (the underwing hangs in its own shade over green ground, and drew black unlifted; a raised one turned to the sun needs no lift)
+    return mix(${ink('#55453a')}, base, smoothstep(0.35, 0.95, open));
   }
   if (sheet > 3.5) { // the tail: brick above with one thin dark band, a washed pink below
     float w = max(fwidth(along), 0.001), line = smoothstep(0.850, 0.850 + w + 0.008, along) * (1.0 - smoothstep(0.905, 0.905 + w + 0.008, along));
-    if (birdF.z < 0.0) base = mix(${ink('#c08f7c')}, ${ink('#a27664')}, smoothstep(0.3, 1.0, abs(wide))) * mix(0.8, 2.2, open);
+    if (birdF.z < 0.0) base = mix(${ink('#c08f7c')}, ${ink('#a27664')}, smoothstep(0.3, 1.0, abs(wide))) * mix(0.8, 2.2, open) * mix(vec3(1.7, 1.3, 1.6), vec3(0.8), smoothstep(-0.8, 0.0, birdUp));
     base *= 1.0 - 0.22 * smoothstep(0.55, 1.0, abs(wide));
     base = mix(base, ${ink('#2f211a')}, (birdF.z > 0.0 ? 0.85 : 0.35) * line);
     return mix(base, ${ink('#cbb096')}, 0.6 * smoothstep(0.955, 0.985, along));
@@ -59,11 +59,11 @@ vec3 hawkWing(vec3 base) {
 }
 vec3 hawkFeather(vec3 base) {
   vec3 c = hawkWing(base);
-  if (birdF.z < -1.5 && birdF.z > -3.5) c *= mix(vec3(0.55, 0.44, 0.36), vec3(1.0), smoothstep(0.0, 0.5, birdF.w)); // (a folded wing's hidden face caught the sky and shone lavender)
+  if (birdF.z < -1.5 && birdF.z > -3.5) c *= mix(vec3(0.55, 0.44, 0.36), vec3(1.0), smoothstep(0.35, 0.9, birdF.w)); // (a folded wing's hidden face caught the sky and shone lavender)
   if (birdF.z > 2.5 && birdF.z < 3.5) { // a loose pale patch over each shoulder
     float fleck = 1.0 - smoothstep(0.45, 1.0, length((birdF.xy - vec2(0.17, 0.50)) / vec2(0.17, 0.38)));
-    float n = 0.65 * hawkNoise(vec2(birdF.x * 34.0, birdF.y * 10.0)) + 0.35 * hawkNoise(vec2(birdF.x * 70.0, birdF.y * 21.0) + 9.0);
-    c = mix(c, ${ink('#cdbfa9')}, 0.80 * smoothstep(0.60, 0.72, n + 0.42 * fleck - 0.20) * smoothstep(0.0, 0.25, fleck));
+    float n = 0.65 * hawkNoise(vec2(birdF.x * 40.0, birdF.y * 17.0)) + 0.35 * hawkNoise(vec2(birdF.x * 95.0, birdF.y * 34.0) + 9.0);
+    c = mix(c, ${ink('#b39d84')}, 0.70 * smoothstep(0.54, 0.80, n + 0.42 * fleck - 0.20) * smoothstep(0.0, 0.25, fleck));
   }
   return c;
 }
@@ -76,6 +76,7 @@ vec3 birdCoat(vec3 base) {
   float under = 1.0 - smoothstep(-34.0, 6.0, td), side = birdP.z / ${K};
   // the belly band: dark drops in lanes across the lower breast, thickest in the middle; none on the feathered thighs
   float leg = smoothstep(14.0, 26.0, q.z) * (1.0 - smoothstep(0.92, 1.06, length((q.xy - vec2(722.0, 170.0)) / vec2(86.0, 100.0))));
+  base = mix(base, ${ink('#d8ccb8')}, 0.85 * leg * birdF.w); // (a thigh pressed to the belly in flight takes the belly's colour)
   float low = 1.0 - smoothstep(-52.0, -22.0, td);
   float band = low * (1.0 - leg) * smoothstep(192.0, 206.0, q.y) * smoothstep(-34.0, 26.0, ta) * (1.0 - smoothstep(140.0, 185.0, ta));
   vec2 lane = vec2(ta / 36.0 + 0.5 * mod(floor(side / 19.0), 2.0), side / 19.0);
