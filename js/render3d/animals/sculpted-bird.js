@@ -9,8 +9,9 @@ import { dipper } from './dipper.js';
 import { jay } from './jay.js';
 import { crow } from './crow.js';
 import { kingfisher } from './kingfisher.js';
+import { hawk } from './hawk.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, hawk };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
