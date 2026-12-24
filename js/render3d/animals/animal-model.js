@@ -23,6 +23,7 @@ import { cutthroat } from './cutthroat.js';
 import { coho } from './coho.js';
 import { treefrog } from './treefrog.js';
 import { roughNewt } from './rough-newt.js';
+import { garterSnake } from './garter-snake.js';
 import { redlegged } from './redlegged.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
@@ -103,7 +104,9 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
       if (s.sea) { seaTurtle(m, s); mo.leg = 0.55; mo.bob = 0; } else turtle(m, s); mo.leg ??= 0.35; mo.sink = s.size * 0.2; break;
     case 'dugong': dugong(m, s); mo.leg = 0.32; mo.tail = 0; break; // (the flukes beat up and down: see dugong)
     // (a snake's S-curve rides back along its body as it crawls; see uSlither in the shader)
-    case 'snake': mo.slither = snake(m, s); mo.tongue = 1; mo.sink = s.size * (s.heavy ? .095 : .045); break;
+    case 'snake':
+      if (s.garterSculpt) { Object.assign(mo, garterSnake(m, s)); break; } // (the sculpted garter snake: garter-snake.js)
+      mo.slither = snake(m, s); mo.tongue = 1; mo.sink = s.size * (s.heavy ? .095 : .045); break;
     case 'person': person(m, s.look, !!s.snorkel); mo.leg = 0.5; mo.bob = 0.5; mo.len = 8; break;
     case 'butterflyfish': butterflyfish(m, s); mo.swims = 1; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.1; mo.waveLen = s.size * 0.6; mo.sink = s.size * 0.32; mo.tail = 0.5; break;
     // (a shark swims with its whole back half: about one wave along the body, the head almost
