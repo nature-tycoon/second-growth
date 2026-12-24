@@ -3,7 +3,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from form import *
-COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0);TAIL_WHITE=globals().get('TAIL_WHITE',0)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest; the feathers from this far out are white, all along
+COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0);TAIL_WHITE=globals().get('TAIL_WHITE',0);FEATHER_ID=globals().get('FEATHER_ID',0)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest; the feathers from this far out are white, all along; FEATHER_ID (under .5): each flight feather's kind carries its place in the wing, inner to outer, for a coat that marks some of them
 def folder(o,p):
     # a point on the folded wing: a tailward, turn (degrees from the spine), and how far it stands off the skin
     pts=[Vector(v) for v in p];tree=BVHTree.FromPolygons(pts,[tuple(f.vertices) for f in o.data.polygons])
@@ -55,7 +55,7 @@ def plumage(o,p,n,detail):
             if 'outer' in C:                                                          # dusky outer flight feathers, their tips most
                 dusk=S((i/N-.45)/.4)*S((U+.15)/.7)[...,None];tone=tone+(rgb(C['outer'])-tone)*dusk;lead=lead+(rgb(C['outer'])*1.25-lead)*dusk
             top=tone+(lead-tone)*(.42*S((V+.1)/1.1))[...,None]*(1-.4*U[...,None]);top=top*(1-.20*S((-V-.2)/.8))[...,None]
-            sh.sheet(G,Hh,top,rgb(C['under'])*(1-.12*U[...,None]),np.stack([U,V],-1),part,2,soft=(rad,.55),out=(rad,up))
+            sh.sheet(G,Hh,top,rgb(C['under'])*(1-.12*U[...,None]),np.stack([U,V],-1),part,2+FEATHER_ID*i/N,soft=(rad,.55),out=(rad,up))
         # coverts: one softly domed sheet over the feather roots, orange beneath
         ns,nt=((4,3),(7,5),(11,8))[detail];s,t=np.meshgrid(np.linspace(0,1,ns),np.linspace(0,1,nt),indexing='ij')
         v=COVERT['near']+s*COVERT['span'];lead=np.interp(v,*LEAD);end=np.interp(v,*COVER)-10

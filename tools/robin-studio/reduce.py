@@ -35,7 +35,7 @@ def joint(p):
     if w>0:return (1 if y>0 else 2),(LP[0],LP[1]*(1 if y>0 else -1),LP[2]),w
     return 0,(0,0,0),0.
 gm=lambda v:np.stack([v[:,0],v[:,2],-v[:,1]],1)          # Blender +y is the bird's left, which is -z in the game
-at=lambda v:gm(np.asarray(v,float)-[X0,0,0])*K
+at=lambda v:gm(np.asarray(v,float)-[X0,0,globals().get('SOLE',0)])*K          # SOLE: how high the ground stands in the picture, for a bird set lower on its legs
 ints=lambda v:np.rint(v).astype(int).ravel().tolist()
 out=[]
 for lod,cap in enumerate(CAPS):

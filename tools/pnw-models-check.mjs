@@ -34,6 +34,7 @@ const caps = {
   dipper: [1600, 3000, 7400],
   jay: [1700, 3200, 7600],
   crow: [1700, 3200, 7600],
+  kingfisher: [1700, 3200, 7600],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {

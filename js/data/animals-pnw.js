@@ -211,12 +211,12 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ POND: 1, CREEK: 1, RIVER: 0.6, MARSH: 0.3 });
-    def({ key: 'kingfisher', groundFeed: false, name: 'Belted kingfisher', sci: 'Megaceryle alcyon', iucn: 'LC', group: 'Birds', move: 'fly',
+    def({ key: 'kingfisher', groundFeed: false, billFisher: true, name: 'Belted kingfisher', sci: 'Megaceryle alcyon', iucn: 'LC', group: 'Birds', move: 'fly',
       nestType: 'bank', // (digs a burrow in a creek bank)
       speed: 3.5, hr: 50, max: 3, sources: ['S'], mig: 0.4, breed: [2], litter: [2, 3], life: 5,
       suit: (W, i) => w[W.habitat[i]] * W.waterQ[i] * near(W.distPerch[i], 2, 0.2),
       req: g => Math.min(1, g.fishIndex / 4),
-      sprite: { kind: 'songbird', billShape: 'dagger', posture: 0.6, legH: 0.07, headR: 0.23, headLong: 1.12, bodyR: [0.37, 0.26, 0.24], tailLength: 0.32, size: 13, color: '#4a6a8a', breast: '#f2f2ee', head: '#3a5a7a', crest: 'shaggy', band: '#b0502a', wingShape: 'pointed' },
+      sprite: { kind: 'songbird', birdSculpt: 'kingfisher', billShape: 'dagger', posture: 0.6, legH: 0.07, headR: 0.23, headLong: 1.12, bodyR: [0.37, 0.26, 0.24], tailLength: 0.32, size: 13, color: '#4a6a8a', breast: '#f2f2ee', head: '#3a5a7a', crest: 'shaggy', band: '#b0502a', wingShape: 'pointed' },
       desc: 'Rattles along creeks and dives for small fish from an overhanging branch.',
       hint: 'Clear water with fish and overhanging perches.' });
   }
