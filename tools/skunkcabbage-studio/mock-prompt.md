@@ -12,4 +12,4 @@ Gives `mock-above.jpg` (first try, not corrected). Right: big smooth oval leaves
 
 To fix in the build: the leaves fan out to the sides, so spread them all the way round, uneven rather than mirrored; the camera is lower than the 35 degrees asked for, so check the rosette from the game's own angle; shorter, thicker leaf stalks, so the leaves start nearer the ground; only the midrib, not the drawn side veins or the bumps on the spike, which the triangles can't pay for.
 
-Status: awaiting Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.

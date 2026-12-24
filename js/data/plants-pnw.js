@@ -55,7 +55,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Tall round-stemmed tule of marsh edges. Traditionally woven into mats and canoes.' });
   def({ key: 'skunk', name: 'Western skunk cabbage', sci: 'Lysichiton americanus', layer: 0, moist: [0.75, 1], light: [0.0, 0.75], soil: 0.35, wetOK: true,
     grow: 0.012, spread: 0.012, radius: 2, life: 40, cost: 7,
-    look: { type: 'skunk', leaf: '#4d8a3a', flower: '#f0d23c', bloom: [0, 1] },
+    look: { type: 'skunk', model: 'skunkcabbage', leaf: '#4d8a3a', flower: '#f0d23c', bloom: [0, 1] },
     desc: 'Glowing yellow spathes in March swamps. Bears dig it up after hibernation.' });
   def({ key: 'canarygrass', name: 'Reed canarygrass', sci: 'Phalaris arundinacea', layer: 0, native: false, invasive: true,
     moist: [0.5, 1], light: [0.4, 1], wetOK: true, grow: 0.035, spread: 0.02, radius: 3, life: 30, compete: 0.6, graze: 0.2, cost: 0,
