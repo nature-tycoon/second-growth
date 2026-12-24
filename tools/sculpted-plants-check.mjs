@@ -8,8 +8,9 @@ const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 
 // [close, light]: never above what the drawn-by-code model it replaced cost. The light one is what
 // players see at the usual zoom, by the thousand, so its limit matters most.
-const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52] };
-const BLOOM_LIMIT = { skunkcabbage: [120, 36] }; // (its flowers, against the coded blossom)
+const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104] };
+const BLOOM_LIMIT = { skunkcabbage: [120, 36], lupine: [336, 224] }; // (its flowers, against the coded blossom)
+const BLOOM_TALL = { lupine: 2.4 }; // (spires stand clear of the leaves; other flowers stay within 1.15 of them)
 const tris = g => g.attributes.position.count / 3;
 for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for (const lo of [false, true]) {
   const g = G.sculpted(name, v, lo), n = tris(g), label = `${name} ${v} ${lo ? 'light' : 'close'}`;
@@ -25,7 +26,7 @@ for (const [name, limits] of Object.entries(BLOOM_LIMIT)) for (const lo of [fals
   assert.ok(n > 0 && n <= limits[+lo], `${label}: ${n} triangles, limit ${limits[+lo]}`);
   for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
   g.computeBoundingBox(); const b = g.boundingBox, plant = G.sculpted(name, 0, lo); plant.computeBoundingBox();
-  assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < plant.boundingBox.max.y * 1.15, `${label}: from the ground, no taller than the leaves`);
+  assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < plant.boundingBox.max.y * (BLOOM_TALL[name] ?? 1.15) && b.max.y < 0.45, `${label}: from the ground, no taller than it should be`);
 }
 // Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir 2604, 656 and 224 for the coded cedar, and 3532, 888 and 288 for the coded hemlock.
 const CROWN_LIMIT = { douglasfir: [2200, 400, 150], redcedar: [2500, 480, 160], hemlock: [2800, 500, 160] };
@@ -81,7 +82,7 @@ for (const [type, plain] of trees) for (const seed of [500, 501]) {
   assert.ok(limbs.every(l => l.length >= limbs[0].length && JSON.stringify(l.slice(0, limbs[0].length)) === JSON.stringify(limbs[0])), `${type}: the same limbs at every level and in winter`);
 }
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
-assert.ok(asked.has('swordfern') && asked.has('skunkcabbage'), 'the sword fern and skunk cabbage ask for their models');
+assert.ok(asked.has('swordfern') && asked.has('skunkcabbage') && asked.has('lupine'), 'the sword fern, skunk cabbage and lupine ask for their models');
 for (const name of asked) assert.ok(LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted crowns pass:', Object.keys(CROWN_LIMIT).map(k => `${k} ${[0, 1, 2].map(l => tris(G.sculptedCrown(k, 0, l, 2.95))).join(' / ')}`).join('; '));

@@ -12,4 +12,4 @@ Gives `mock-above.jpg` (first try, not corrected). Right: upright violet-blue sp
 
 To fix in the build: the flowers are separate beads, far too many triangles, so each spire becomes one solid tapering column with a bumpy outline and colour bands; the clump is thin and leggy, so lower, fuller leaves that hide the stalks; the outer spires lean out like a fan, so stand them straighter and spread them unevenly all round; the camera looks lower than the 35 degrees asked for, so check it from the game's own angle.
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.

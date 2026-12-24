@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import swordfern from './swordfern-data.js';
 import skunkcabbage, { bloom as skunkcabbageBloom } from './skunkcabbage-data.js';
+import lupine, { bloom as lupineBloom } from './lupine-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
 import redalder from './redalder-data.js';
 
-const MODELS = { swordfern, skunkcabbage };
-const BLOOMS = { skunkcabbage: skunkcabbageBloom };
+const MODELS = { swordfern, skunkcabbage, lupine };
+const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */
 export function sculpted(name, variant, lo = false) {

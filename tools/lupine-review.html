@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — lupine review</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:20px;background:#eef0e8;color:#27392d;font:15px system-ui}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 12px}
+main{display:grid;grid-template-columns:520px 520px;gap:14px}canvas{width:520px;height:300px;display:block;border-radius:6px}figure{margin:0}figcaption{padding:4px 0 6px}</style>
+<h1>Large-leaf lupine: today and rebuilt, in leaf and in bloom</h1><p>The game's own plant materials, leaf colour and camera angle.</p><main></main>
+<script type="module">
+import * as THREE from 'three';
+import * as G from '../js/render3d/geometry.js';
+import { createPlantMaterials } from '../js/render3d/plant-materials.js';
+import { wildflowerParts } from '../js/render3d/botanical.js';
+import { mulberry32 } from '../js/rng.js';
+const W = 520, H = 300, gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(2); gl.setSize(W, H); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.NeutralToneMapping;
+const old = lo => [0, 1].map(v => G.bakeAO(wildflowerParts('spike', 105 + v * 17, '#8b5fd0', lo).foliage, 'blade')), now = lo => [0, 1].map(v => G.sculpted('lupine', v, lo));
+const leaf = new THREE.Color('#5f9152');
+const violet = new THREE.Color('#8b5fd0'), white = new THREE.Color('#fff'), coded = lo => G.bakeAO(wildflowerParts('spike', 105, '#8b5fd0', lo).blossom, 'base');
+function shot(models, zoom, spread, flower, low) {
+  const scene = new THREE.Scene(), mats = createPlantMaterials({ value: 0 }), r = mulberry32(5), hw = W / 92 / zoom, hh = H / 92 / zoom;
+  scene.background = new THREE.Color('#4b3f2f');
+  scene.add(new THREE.HemisphereLight('#dfeaff', '#6b5a40', 1.5)); const sun = new THREE.DirectionalLight('#fff2d8', 2.6); sun.position.set(-30, 55, 20); scene.add(sun);
+  const spots = []; if (!spread) spots.push([-hw * .34, hw * .34, 1.25, 0, 0], [hw * .34, -hw * .34, 1.25, 1.1, 1]);
+  else for (let k = 0; k < spread; k++) spots.push([(r() - .5) * 3 * hw, (r() - .5) * 3 * hw, .85 + r() * .5, r() * 6.28, k & 1]);
+  for (const v of [0, 1]) {
+    const own = spots.filter(s => s[4] === v), m = new THREE.InstancedMesh(models[v], mats.grass, own.length), o = new THREE.Object3D();
+    own.forEach(([x, z, s, a], k) => { o.position.set(x, 0, z); o.scale.setScalar(s); o.rotation.y = a; o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, leaf.clone().multiplyScalar(.92 + .16 * ((k * 7) % 5) / 4)); });
+    m.frustumCulled = false; scene.add(m);
+    if (flower) { // (today's carries its own violet)
+      const f = new THREE.InstancedMesh(flower, mats.grass, own.length); f.frustumCulled = false; scene.add(f);
+      own.forEach(([x, z, s, a], k) => { o.position.set(x, 0, z); o.scale.setScalar(s); o.rotation.y = a; o.updateMatrix(); f.setMatrixAt(k, o.matrix); f.setColorAt(k, flower.userData.own ? white : violet); });
+    }
+  }
+  const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, .1, 300), el = THREE.MathUtils.degToRad(low ? 8 : 34);
+  cam.position.set(Math.SQRT1_2 * Math.cos(el), Math.sin(el), Math.SQRT1_2 * Math.cos(el)).multiplyScalar(100); cam.lookAt(0, .1, 0); gl.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.getContext('2d').drawImage(gl.domElement, 0, 0); return c;
+}
+const tris = g => g.attributes.position.count / 3;
+for (const [name, zoom, lo, spread, bloom, low] of [['In bloom, zoomed right in', 6, false, 0, true], ['In leaf, zoomed right in', 6, false, 0, false], ['In bloom, from eye level', 6, false, 0, true, true], ['In bloom, close', 2.4, false, 26, true], ['In bloom, usual play zoom', 1, true, 130, true], ['In leaf, usual play zoom', 1, true, 130, false], ['Usual play model, enlarged', 6, true, 0, true]])
+  for (const [who, make] of [['Today', old], ['Rebuilt', now]]) {
+    const models = make(lo), flower = !bloom ? null : make === old ? Object.assign(coded(lo), { userData: { own: true } }) : G.sculptedBloom('lupine', lo), f = document.createElement('figure'), t = document.createElement('figcaption');
+    t.textContent = `${who} · ${name} · ${tris(models[0])}${flower ? ` + ${tris(flower)}` : ''} triangles a plant`; f.append(shot(models, zoom, spread, flower, low), t); document.querySelector('main').append(f);
+  }
+document.title += ' ready';
+</script></html>
