@@ -131,7 +131,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'The tallest broadleaf tree in the PNW. Fluffy seeds drift along rivers each June. Bald eagles nest in it.' });
   def({ key: 'maple', name: 'Bigleaf maple', sci: 'Acer macrophyllum', layer: 2, heightM: 30, moist: [0.3, 0.85], light: [0.42, 1], soil: 0.2,
     grow: 0.0038, spread: 0.008, radius: 4, life: 90, mast: 0.3, cost: 22,
-    look: { type: 'maple', leaf: '#5d9444', fall: '#e8b331', deciduous: true, bark: '#7b6a55' },
+    look: { type: 'bigleafmaple', leaf: '#558f46', fall: '#e8b331', deciduous: true, bark: '#7b6a55' },
     desc: 'Giant leaves, mossy limbs draped in licorice fern. Its fallen leaves enrich the soil.' });
   def({ key: 'ash', leafOut: 6, name: 'Oregon ash', sci: 'Fraxinus latifolia', layer: 2, heightM: 20, moist: [0.65, 1], light: [0.3, 1], soil: 0.15, wetOK: true,
     grow: 0.0032, spread: 0.008, radius: 4, life: 90, cost: 22,

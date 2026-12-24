@@ -126,9 +126,12 @@ def leaves(tree, bvh, level):
             continue
         # A cap of leaves over a wider, lower skirt of them, each with its own lobes, so a mass reads as layered foliage.
         if level == 1:
-            for n, q, up, off in ((5, .74, .10, .3), (5, 1.04, -.06, .93)):
+            for n, q, up, off in ((4, .74, .10, .3), (5, 1.04, -.06, .93)):
                 hub = crest if up > 0 else top(0, 0, None, -.16); rim = [top((k / (2 * n)) * two + off, q, 1 - k % 2, up - .05 * (1 - k % 2), 1 - k % 2, 1.06 - .09 * (k % 2), 1 if up > 0 else .84) for k in range(2 * n)]
                 for k in range(2 * n): me.face(hub, rim[k], rim[(k + 1) % (2 * n)], heart)
+            if m not in tree.masses[-2:]:                                  # (closed below from tip to tip, but for the topmost two: Fast graphics shows this model at eye level)
+                tips = [low(me.pos[i].copy(), 1.5) for i in rim[::2]]
+                for k in (1, 2, 3): me.face(tips[0], tips[k], tips[k + 1], heart)
             continue
         def lobed(n, q, up, off, lit=1):                                          # (three points to a lobe: a notch, then a blunt leaf end)
             out = []
@@ -142,10 +145,10 @@ def leaves(tree, bvh, level):
         back = [low(me.pos[i].copy(), 1.6) for k, i in enumerate(rim) if k % 3]; foot = low(m.below(0, 0), 1.35)
         for k in range(len(back)): me.face(foot, back[k], back[(k + 1) % len(back)], heart)
     # a dark heart inside, so the gaps between the masses are shade, not sky
-    n, zs = (4, (1.05,)) if level == 2 else (5, (.90, 1.24)) if level else (8, (.84, 1.04, 1.26)); rings = []
+    n, zs = (4, (1.05,)) if level else (8, (.84, 1.04, 1.26)); rings = []
     def core(p): return me.put(p, turned(math.atan2(p.y, p.x), .3), [x * (.62 + .30 * ramp(.8, 1.4, p.z)) for x in SHADE])
     for i, z in enumerate(zs): rings.append([core(tree.stem(z) + turned((k + .5 * i) / n * two) * (.135 if z < 1.2 else .10)) for k in range(n)])
-    ends = [core(tree.stem(zs[0] - .10)), core(tree.stem(zs[-1] + .13))]; mid = tree.stem(1.05)
+    ends = [core(tree.stem(zs[0] - (.22 if level == 1 else .10))), core(tree.stem(zs[-1] + (.28 if level == 1 else .13)))]; mid = tree.stem(1.05)
     for k in range(n): me.face(ends[0], rings[0][k], rings[0][(k + 1) % n], mid); me.face(ends[1], rings[-1][k], rings[-1][(k + 1) % n], mid)
     for lo, hi in zip(rings, rings[1:]):
         for k in range(n): me.face(lo[k], lo[(k + 1) % n], hi[k], mid); me.face(lo[(k + 1) % n], hi[k], hi[(k + 1) % n], mid)

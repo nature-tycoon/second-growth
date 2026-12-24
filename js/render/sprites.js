@@ -632,6 +632,7 @@ const BROAD = {
   oak: { height: 140, rx: 62, ry: 42, trunkW: 14, blobs: 32, blobR: 13, lobes: 4 },
 };
 BROAD.redalder = BROAD.alder;
+BROAD.bigleafmaple = BROAD.maple;
 
 export function treeSprite(id, bucket, month, v, catalog = activeCatalog) {
   const p = catalog.plants[id];

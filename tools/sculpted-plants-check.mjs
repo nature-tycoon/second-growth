@@ -68,13 +68,13 @@ for (const shape of drawn.map(p => statureShape(p, G.TREE_SHAPES[p.look.type])))
   }
 }
 // Whole broadleaves: leaves, wood and winter wood at [close, play zoom, distant], against what broadleaf() and bareTree() cost for the same shape.
-const TREE_LIMIT = { redalder: { crown: [1440, 360, 200], trunk: [436, 396, 184], bare: [896, 328, 112] } };
+const TREE_LIMIT = { redalder: { crown: [1440, 360, 200], trunk: [436, 396, 184], bare: [896, 328, 112] }, bigleafmaple: { crown: [1440, 360, 200], trunk: [436, 396, 184], bare: [896, 328, 112] } };
 const trees = Object.entries(G.TREE_SHAPES).filter(([, s]) => s.model && s.kind === 'broad'), LODS = [0, G.MID, 1], BARE = [0, 1, 3];
-assert.ok(trees.some(([, s]) => s.model === 'redalder'), 'the red alder asks for its model');
+for (const model of ['redalder', 'bigleafmaple']) assert.ok(trees.some(([, s]) => s.model === model), `the ${model} asks for its model`);
 for (const [type, plain] of trees) for (const seed of [500, 501]) {
   const limit = TREE_LIMIT[plain.model]; assert.ok(limit, `${plain.model} has a triangle limit here`);
   const shape = statureShape({ heightM: 25, look: { type } }, plain), limbs = [], lifts = new Set();
-  assert.ok(Math.abs(G.forkHeight(plain) - 0.6) < .002, `${type}: bark strips stop below its first limb`);
+  assert.ok(Math.abs(G.forkHeight(plain) - G.treeParts(plain, seed).trunk.userData.canopyTrunks[0].to[1]) < .002, `${type}: bark strips stop below its first limb`);
   for (let level = 0; level < 3; level++) {
     const { crown, trunk } = G.treeParts(shape, seed, LODS[level]), bare = G.bareTree(shape, seed, BARE[level]);
     for (const [part, g] of Object.entries({ crown, trunk, bare })) {
