@@ -1,6 +1,6 @@
 # Pacific wren (PNW)
 
-`Wren-v19`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-23. Six references (side, quarter, front, rear, top, flight) came from ChatGPT: Gemini failed once, and its second try looked like the longer European wren. The game draws it through `sculpted-bird.js`, `wren.js` (rig and coat) and the generated `wren-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. The approved model was Wren-v11; Wren-v19 moves only the wing hinge (approved by Cole, 2026-12-24).
+`Wren-v20`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved v11 on 2026-12-23, then the wing hinge (v19) and the smooth chin (v16) on 2026-12-24; v20 is those two together. Six references (side, quarter, front, rear, top, flight) came from ChatGPT: Gemini failed once, and its second try looked like the longer European wren. The game draws it through `sculpted-bird.js`, `wren.js` (rig and coat) and the generated `wren-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`.
 
 The packet is `tools/release-output/wildlife/pnw/wren` in the main checkout (not in git). `./all.sh PACKET Wren-vNN` builds it, `./look.sh PACKET quick` is a coarse look. The review tools are the robin's, given `pnw:wren`.
 
@@ -15,4 +15,5 @@ This folder holds only what is the wren's own: `form.py` (every number), `face.p
 - The body tips only 15 degrees to fly. With no neck, a bigger tip pinches the nape, because the head stays level.
 - Keep the last `TRUNK` sections at nearly the same height. If they climb, the breast bulges and the dent under the chin shades like a frown.
 - `SEAT` must stay inside the body's half width (`TRUNK`, last number), or gaps open between the spread wing and the flank. Slimming the body also needs `THIGH` to reach up into it.
+- The throat runs straight from bill to breast: keep the two lower `HEAD` balls level with it, or a jowl shows. `NECK` (and `rig.neck`, change both) sits well forward: turning the head from further back drives the chin into the breast and leaves a step when it pecks. Check the pecking pose after any change here.
 - It is drawn at a little under half a robin's length (`K` in `form.py` and `wren.js`, change both). `sprite.size` stays 8: the simulation reads it.
