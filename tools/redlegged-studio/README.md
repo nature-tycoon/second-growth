@@ -1,6 +1,6 @@
 # Northern red-legged frog (PNW)
 
-`RedFrog-v05`, sculpted fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Awaiting Cole's approval. The game draws it through `js/render3d/animals/redlegged.js` (`redLegSculpt` in `js/data/animals-pnw.js`), the generated `redlegged-data.js` and the shared `sculpted-frog.js`.
+`RedFrog-v05`, sculpted fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Approved by Cole on 2026-12-23. The game draws it through `js/render3d/animals/redlegged.js` (`redLegSculpt` in `js/data/animals-pnw.js`), the generated `redlegged-data.js` and the shared `sculpted-frog.js`.
 
 The packet is `tools/release-output/wildlife/pnw/redlegged` in the main checkout (not in git). Only this frog's own numbers live here; the scripts are the chorus frog's ([treefrog-studio](../treefrog-studio/README.md), whose Rules apply):
 
