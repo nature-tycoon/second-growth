@@ -15,7 +15,7 @@ export const jay = {
 varying vec3 birdP; varying vec4 birdF;
 float jayLine(float x, vec2 a, vec2 b) { return mix(a.y, b.y, clamp((x - a.x) / (b.x - a.x), 0.0, 1.0)); }
 vec3 jayWing(vec3 base) {
-  ${feathers('#37517e', '#39527a')}
+  ${feathers('#41567a', '#435874')}
   return base;
 }
 // thin soft-edged black bars, one every whole number of 'at'; they melt into an even shade once too fine to draw
@@ -26,7 +26,7 @@ float jayBar(float at, float wide) {
 vec3 birdCoat(vec3 base) {
   float fine = abs(birdF.z);
   if (fine > 1.5) {
-    float blue = smoothstep(0.02, 0.10, base.b - base.r), v = birdF.y, u = birdF.x, bar = 0.0;
+    float blue = smoothstep(0.02, 0.08, base.b - base.r), v = birdF.y, u = birdF.x, bar = 0.0;
     bool under = birdF.z < 0.0 && birdF.w > 0.5;
     if (fine < 2.5) bar = jayBar(u * 8.0 + 0.16 * abs(v), 0.10) * smoothstep(0.25, 0.45, u) * (1.0 - 0.5 * smoothstep(0.7, 1.0, abs(v)));
     else if (fine < 3.5) bar = 0.6 * jayBar(v * 11.0 + 0.04 * sin(u * 34.0), 0.09) * smoothstep(0.62, 0.74, v) * smoothstep(0.10, 0.30, u);
