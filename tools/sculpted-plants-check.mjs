@@ -27,8 +27,8 @@ for (const [name, limits] of Object.entries(BLOOM_LIMIT)) for (const lo of [fals
   g.computeBoundingBox(); const b = g.boundingBox, plant = G.sculpted(name, 0, lo); plant.computeBoundingBox();
   assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < plant.boundingBox.max.y * 1.15, `${label}: from the ground, no taller than the leaves`);
 }
-// Whole shrubs: [close, play zoom, distant, far], against the coded bush's 1376, 452, 200 and 48.
-const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48] };
+// Whole shrubs: [close, play zoom, distant, far], against the coded bramble's 1376, 452, 200 and 48, and the coded salal's 640, 160, 160 and 48.
+const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48], salalbush: [640, 160, 160, 48] };
 for (const [name, limits] of Object.entries(SHRUB_LIMIT)) for (const seed of [210, 241]) [0, 2, 1, 3].forEach((lod, level) => {
   const g = G.shrub(name, seed, lod), n = tris(g), label = `${name} ${seed} level ${level}`;
   assert.ok(n > 0 && n <= limits[level], `${label}: ${n} triangles, limit ${limits[level]}`);
@@ -94,7 +94,7 @@ for (const [type, plain] of trees) for (const seed of [500, 501]) {
   assert.ok(limbs.every(l => l.length >= limbs[0].length && JSON.stringify(l.slice(0, limbs[0].length)) === JSON.stringify(limbs[0])), `${type}: the same limbs at every level and in winter`);
 }
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
-for (const name of ['swordfern', 'skunkcabbage', 'blackberry']) assert.ok(asked.has(name), `the ${name} asks for its model`);
+for (const name of ['swordfern', 'skunkcabbage', 'blackberry', 'salalbush']) assert.ok(asked.has(name), `the ${name} asks for its model`);
 for (const name of asked) assert.ok(LIMIT[name] || SHRUB_LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted shrubs pass:', Object.keys(SHRUB_LIMIT).map(k => `${k} ${[0, 2, 1, 3].map(l => tris(G.shrub(k, 210, l))).join(' / ')}`).join('; '));
