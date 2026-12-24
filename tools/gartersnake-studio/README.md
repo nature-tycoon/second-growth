@@ -8,4 +8,4 @@ Sculpted from scratch from six Gemini pictures (side, head, top, front, quarter,
 - `motion.mjs PACKET` films old and new. `board.mjs PACKET TAG` makes Review, InGame and Levels. Stills: `tools/cutthroat-studio/shots.sh PACKET TAG gartersnake`. Live map: `WALK=1 FLOATS=1 FRAME=640 PREY=treefrog FEED=6.2,2.2 node tools/treefrog-studio/live.mjs PACKET gartersnake`.
 - Length is the old snake's exactly (2.7 sizes); a real garter snake is about 29 times as long as thick, side.png only 16, so the breadth is not side.png's.
 
-State: Garter-v01, waiting for Cole's approval.
+State: Garter-v01, approved by Cole on 2026-12-24.
