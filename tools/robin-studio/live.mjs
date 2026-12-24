@@ -1,5 +1,5 @@
 // The bird on its live map: on the ground, flying, Watch, and drawn steps frame by frame. node tools/robin-studio/live.mjs map:key OUTDIR
-import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs';
+import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs'; import { SPOTS } from './spots.mjs';
 const [map, key] = process.argv[2].split(':'), out = process.argv[3] + '/', S = 'window.secondGrowth';
 const b = await openBrowser({ label: 'bird-live', software: false, width: 1200, height: 1100, pixelRatio: 2, ...(process.env.CLOSEUP_ROOT ? { root: process.env.CLOSEUP_ROOT } : {}) });
 const shot = async n => writeFileSync(out + n + '.png', Buffer.from((await b.send('Page.captureScreenshot', { format: 'png' }, b.sessionId)).data, 'base64'));
@@ -7,8 +7,8 @@ try {
   await b.evaluate(`localStorage.setItem('second-growth-settings', JSON.stringify({analytics:false,autosave:false,music:false,nature:false,quality:'high',qualityChosen:true,v:2})); sessionStorage.setItem('second-growth-pending', JSON.stringify({map:'${map}',mode:'free',fresh:true}))`);
   await b.navigate('/');
   await b.waitFor(`${S}?.game.map === '${map}' && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))`, 'boot');
-  console.log('setup', await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); { const d=g.catalog.animal[DEF.key]; d.suit=()=>1; g.wildlife.suit[d.index].fill(1); } /* the starting map is bare: without this a forest bird only leaves */ window.V=[];
-    const cx=w.w>>1, cy=w.h>>1; for(let k=0;k<14;k++){ const a=g.wildlife.spawn(ANIMAL.${key},cx+k%7*2-6,cy+(k/7|0)*3-2,{silent:true,age:3000}); if(a) V.push(a); }
+  console.log('setup', await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); { const d=g.catalog.animal[DEF.key]; d.suit=()=>1; d.req=()=>1; g.wildlife.suit[d.index].fill(1); } /* the starting map is bare: without this a forest bird only leaves */ window.V=[];
+    await ${SPOTS}; const [cx,cy]=MID; for(const [x,y] of window.SPOTS){ const a=g.wildlife.spawn(ANIMAL.${key},x,y,{silent:true,age:3000}); if(a) V.push(a); }
     r.target.x=cx; r.target.z=cy; r.zoom=5; r.updateCamera(); return V.length; })()`));
   await pause(1500); await shot('LiveWide');
   const drawn = test => `(() => { const {ui,renderer:r}=${S}, p=r.actors.fauna.pool(DEF); const hits=[p,p.far,p.close].filter(Boolean).flatMap(q=>Array.from({length:q.count},(_,i)=>({m:Array.from(q.mesh.instanceMatrix.array.slice(i*16,i*16+16)),fly:q.anim.getZ(i),dip:q.anim.getW(i),gait:q.anim.getY(i)}))).filter(o=>${test}); return hits; })()`;
