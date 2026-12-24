@@ -7,7 +7,7 @@ export const hawk = {
   key: 'hawk', levels,
   rig: {
     tilt: 36 * Math.PI / 180, pivot: at(700, 300), hip: at(705, 205), neck: at(866, 492), mouth: [...at(1009, 521), 0],
-    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(754, 15), tip: 0.8, legTuck: 0.95, legLift: 0, footFold: 1.15, legIn: 0.55, laden: 0.42, skyward: true, leg: [0.31, 8.28], toes: at(775, 9), wingSpan: 894 * K, flap: 1, tail: 0.04,
+    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(754, 15), tip: 0.8, legTuck: 0.95, legLift: 0, footFold: 1.15, legIn: 0.34, laden: 0.42, skyward: true, leg: [0.31, 8.28], toes: at(775, 9), wingSpan: 894 * K, flap: 1, tail: 0.04,
     thighFlat: { from: at(600, 0)[0], to: at(815, 0)[0], x: at(590, 0)[0], y: 190 * K, along: 0.0014 / K, across: 0.0115 / K },
   },
   // Adult, light western bird: streaked belly band, pale mottled shoulders, brick tail with one thin dark band, and from
