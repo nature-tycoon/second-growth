@@ -24,6 +24,19 @@ export function wadeOrSwim(A, c) {
   if (swimY > ground) { c.y = swimY; c.swimming = true; }
 }
 
+// A bird that walks in true steps (rig.step, animals/sculpted-bird.js): on the ground its legs turn with the
+// distance it covers, so a planted foot stays put. Its wings and legs share one clock (st.wing), so this keeps the
+// offset between them, eased back to whole wingbeats in the air. A dash is held to a cadence the eye can follow.
+const STEP_CADENCE = 24; // radians a second
+function birdStep(c) {
+  const { st, mo, sc, dx, dz, moving, flying, returning, frameDt } = c;
+  const wing = st.wing ?? 0, beat = Math.PI * 2 / (mo.flap || 1), clock = returning ? 0 : wing - (st.stepWing ?? wing);
+  st.stepWing = wing; st.stepOff ??= 0;
+  if (flying) { const off = Math.round(st.stepOff / beat) * beat - st.stepOff; st.stepOff += Math.max(-1, Math.min(1, off / Math.max(1e-6, frameDt * 2))) * frameDt * 2; return; }
+  const turn = moving && !returning ? Math.min(frameDt * STEP_CADENCE, Math.hypot(dx, dz) / (mo.stepReach * sc * Math.max(0.3, st.gait))) : 0;
+  st.stepOff += turn - clock;
+}
+
 // a longer stride at a sprint, a shorter one at a creep, and blend between standing, walking and flying
 export function gait(c) {
   const { game, a, def, st, mo, k, time, flying, swimming, dx, dz, moving, returning } = c;
@@ -61,6 +74,7 @@ export function gait(c) {
       : tick * (moving && stride ? stride.rate : 1);
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;
   }
+  if (mo.stepReach) birdStep(c);
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
   const birdWings = bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
   st.fly += ((flying ? 1 : birdWings) - st.fly) * k * 1.5;

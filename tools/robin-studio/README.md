@@ -6,7 +6,7 @@ The packet is `tools/release-output/wildlife/pnw/robin` in the main checkout (no
 
 - `./all.sh PACKET Robin-vNN` builds a new master, its PLY, the three game levels (1,600 / 3,000 / 7,400 triangles) and `Board.png`, in about 10 seconds. Never reuse a revision name.
 - `./look.sh PACKET quick` is a coarse build and board only.
-- `node tools/robin-studio/views.mjs pnw:robin OUT.jpg rest|motion|flight|wingbeat|levels` is one sheet of in-game review pictures; `motion,levels` puts several sets on one sheet, in one browser.
+- `node tools/robin-studio/views.mjs pnw:robin OUT.jpg rest|motion|flight|wingbeat|levels|walk|belly` is one sheet of in-game review pictures; `motion,levels` puts several sets on one sheet, in one browser. `walk` is six moments of a step, `belly` the tucked legs from four sides.
 - `node tools/robin-studio/live.mjs pnw:robin PACKET` finds the bird standing, flying, landing and feeding on the live map and measures its drawn steps. `CLOSEUP_ROOT=<checkout>` runs it on another checkout's model.
 - `node tools/robin-studio/film.mjs pnw:robin OUTDIR [seconds] [takes]` films birds on the live map, following one at a time; `frames.mjs CLIP OUT.jpg` is a contact sheet to check a clip by.
 - `node tools/robin-studio/board.mjs pnw:robin PACKET` draws the review boards (needs `animal-shots` pictures tagged `original`, taken before the change, and live.mjs first).
@@ -31,6 +31,7 @@ The film and live tools make the whole map suit the bird first: the starting map
 - Give every flight feather the same hand (`cross(ax, up)`), or some turn over as the wing folds and show black.
 - The wing must grow out of the flank: near the body it lies on the skin (`seat` in parts.py) and takes none of the wingbeat, easing to all of it by the arm (`beat` in reduce.py). A stiff sheet above the back looked like a separate piece (Cole, 2026-12-22).
 - The body tips level in flight and the head stays level with it (`rig.tilt`); a bird raising its wings on its feet stays upright.
+- Two optional rig fields, both off unless a bird sets them (the crow does): `rig.step` `{ lift, leg, swing }` for a bird that walks (`hops: false`), with flat feet and legs turned by the distance covered; `rig.thighFlat` to press the tucked thighs onto the belly in flight, where `thighUp` leaves lumps. `FACE_AT` in `form.py` moves the face picture for a bird whose head sits elsewhere.
 - The hood's edge and the throat are written twice, in `coat.py` (the Blender board) and `robin.js` (per pixel in the game). Change both. The levels carry the colours beneath the edge (`BASE`).
 - Eye, white arcs, throat streaks, bill line and feather edges are drawn per pixel, so all three levels share one face.
 - `billAt` puts a carried twig in the bill as the body tips.
