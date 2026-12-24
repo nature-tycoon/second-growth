@@ -633,6 +633,7 @@ const BROAD = {
 };
 BROAD.redalder = BROAD.alder;
 BROAD.bigleafmaple = BROAD.maple;
+BROAD.oregonoak = BROAD.oak;
 
 export function treeSprite(id, bucket, month, v, catalog = activeCatalog) {
   const p = catalog.plants[id];

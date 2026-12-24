@@ -139,7 +139,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'One of the few trees that can stand in seasonally flooded bottomlands.' });
   def({ key: 'oak', leafOut: 6, name: 'Oregon white oak', sci: 'Quercus garryana', layer: 2, cached: true, masting: true, heightM: 20, moist: [0.0, 0.5], light: [0.6, 1],
     grow: 0.0022, spread: 0.006, radius: 4, life: 250, mast: 1, cost: 26,
-    look: { type: 'oak', leaf: '#5b7f3f', fall: '#a8783a', deciduous: true, bark: '#6d6457' },
+    look: { type: 'oregonoak', leaf: '#5b7f3f', fall: '#a8783a', deciduous: true, bark: '#6d6457' },
     desc: 'Slow, gnarled, and long-lived. Its acorns and open savannas support hundreds of species.' });
   def({ key: 'fir', name: 'Douglas-fir', sci: 'Pseudotsuga menziesii', layer: 2, heightM: 60, moist: [0.1, 0.85], light: [0.42, 1], soil: 0.25, conifer: true, windfirm: 0.6,
     grow: 0.0028, spread: 0.009, radius: 5, life: 750, cost: 25,

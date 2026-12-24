@@ -16,4 +16,4 @@ Right: much wider than tall, short stout trunk, heavy crooked limbs near level a
 
 To fix when building: the clumps are separate mushroom caps with small knobs, so it reads a little as a bonsai or an acacia (join more of them into uneven masses, with fewer, broader round lobes); the outline is a nearly mirrored dome (make it flatter and lopsided); the limbs wave smoothly like rope (sharper elbows, clear taper, more forks, since they are the winter tree); the bark is nearly white (a mid grey).
 
-Status: awaiting Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.
