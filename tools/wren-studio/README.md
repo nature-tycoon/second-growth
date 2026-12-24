@@ -1,6 +1,6 @@
 # Pacific wren (PNW)
 
-`Wren-v16`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved v11 on 2026-12-23, then asked for the bump under the chin to go; v16 does that and waits for his approval. Six references (side, quarter, front, rear, top, flight) came from ChatGPT: Gemini failed once, and its second try looked like the longer European wren. The game draws it through `sculpted-bird.js`, `wren.js` (rig and coat) and the generated `wren-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`.
+`Wren-v20`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved v11 on 2026-12-23, then the wing hinge (v19) and the smooth chin (v16) on 2026-12-24; v20 is those two together. Six references (side, quarter, front, rear, top, flight) came from ChatGPT: Gemini failed once, and its second try looked like the longer European wren. The game draws it through `sculpted-bird.js`, `wren.js` (rig and coat) and the generated `wren-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`.
 
 The packet is `tools/release-output/wildlife/pnw/wren` in the main checkout (not in git). `./all.sh PACKET Wren-vNN` builds it, `./look.sh PACKET quick` is a coarse look. The review tools are the robin's, given `pnw:wren`.
 

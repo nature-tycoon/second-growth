@@ -1,11 +1,12 @@
 <!doctype html><meta charset="utf-8"><title>Frog motion</title><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script><style>body{margin:0;background:#2c4a4c}</style><canvas id="c" width="1280" height="800"></canvas>
 <script type="module">
-// A frog on the ground and in the water, drawn with the game's own model and material: ?key=treefrog (motion.mjs films it).
+// A frog on the ground and in the water, drawn with the game's own model and material: ?key=treefrog (motion.mjs films it; &walk=1 for a newt, which walks instead of hopping).
 // Sitting, hopping past and round, close beside it, then swimming. The shared frog does the same above it.
 // Its steps are advanced as actors-ground.js gait() does, by the ground it covers.
 import * as THREE from 'three';
 import { loadAnimals, ANIMALS } from '../../js/data/animals.js';
 import { buildSpecies, faunaMaterial } from '../../js/render3d/fauna.js';
+const walk = new URLSearchParams(location.search).get('walk') === '1', step1 = walk ? 'walking' : 'hopping', rest = walk ? 'resting' : 'sitting';
 const key = new URLSearchParams(location.search).get('key') || 'treefrog';
 loadAnimals((await import('../../js/data/animals-pnw.js')).default);
 const def = ANIMALS.find(d => d.key === key), sprite = { ...def.sprite };
@@ -25,7 +26,7 @@ const make = d => {
   return { scene, mesh, anim, motion, ground, grid, water, shade, x: 0, z: 0, yaw: 0, phase: 0, gait: 0, tuck: 0, s: 0 };
 };
 const old = make({ ...def, sprite }), now = make(def), cam = new THREE.PerspectiveCamera(24, 1, 1, 500);
-const SIT = 2.5, HOP = 7, CLOSE = 6, SWIM = 7, V = 27 * U; window.total = SIT + HOP + CLOSE + SWIM; // (V: units a second, its pace on the map at Normal speed: live.mjs)
+const SIT = 2.5, HOP = 7, CLOSE = 6, SWIM = 7, V = (walk ? 27 * def.speed / 0.6 : 27) * U; window.total = SIT + HOP + CLOSE + SWIM; // (V: units a second, its pace on the map at Normal speed: live.mjs)
 const pose = (f, phase, gait, fly, x = 0, yaw = 0, z = 0) => {
   const wet = fly > 0.5; f.water.visible = wet; f.ground.visible = f.grid.visible = !wet; f.shade.visible = !wet;
   f.scene.background.set(wet ? 0x3f6266 : 0x8d9a62); f.water.position.y = f.motion.sink;
@@ -48,9 +49,9 @@ let labels = [];
 const flush = () => { out.drawImage(gl.domElement, 0, 0, W, H); out.font = '500 24px system-ui'; out.fillStyle = '#fff'; for (const l of labels) out.fillText(...l); };
 window.draw = (t, dt) => {
   labels = []; step(old, t, dt); step(now, t, dt); const pair = [[old, 0, 'Before'], [now, H / 2, 'New']];
-  if (t < SIT) for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [9 * U, 7 * U, 22 * U], [0, 2.2 * U, 0], n + ' · sitting');
-  else if (t < SIT + HOP) for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [f.x + 3 * U, 9 * U, 36 * U], [f.x, 3.4 * U, 0], n + ' · hopping, game speed');
-  else if (t < SIT + HOP + CLOSE) view(now, 0, 0, W, H, [now.x + 9 * U, 7 * U, 27 * U], [now.x, 2.6 * U, 0], 'New · hopping at half speed, then stopping');
+  if (t < SIT) for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [9 * U, 7 * U, 22 * U], [0, 2.2 * U, 0], n + ' · ' + rest);
+  else if (t < SIT + HOP) for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [f.x + 3 * U, 9 * U, 36 * U], [f.x, 3.4 * U, 0], n + ' · ' + step1 + ', game speed');
+  else if (t < SIT + HOP + CLOSE) view(now, 0, 0, W, H, [now.x + 9 * U, 7 * U, 27 * U], [now.x, 2.6 * U, 0], 'New · ' + step1 + ' at half speed, then stopping');
   else for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [f.x + 4 * U, 21 * U, 22 * U], [f.x - U, U, 0], n + ' · swimming at half speed');
   flush();
 };

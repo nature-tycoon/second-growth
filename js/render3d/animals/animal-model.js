@@ -22,6 +22,9 @@ import { birdSkin, sculptedBird } from './sculpted-bird.js';
 import { cutthroat } from './cutthroat.js';
 import { coho } from './coho.js';
 import { treefrog } from './treefrog.js';
+import { roughNewt } from './rough-newt.js';
+import { garterSnake } from './garter-snake.js';
+import { redlegged } from './redlegged.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -88,16 +91,22 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     case 'monitor': monitor(m, s); if (m.tongueNod) { mo.tongue = 1; mo.tongueNod = m.tongueNod; } mo.leg = 0.55; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.3; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.1; mo.sprawl = true; break;
     case 'hippo': hippo(m, s); mo.leg = 0.28; mo.bob = 0.3; mo.tail = 0.5; mo.sink = s.leg + s.h * 0.55; break;
     case 'frog':
-      // (the sculpted chorus frog: leaps and kicks of its own, sculpted-frog.js)
+      // (the sculpted chorus and red-legged frogs: leaps and kicks of its own, sculpted-frog.js)
       if (s.chorusSculpt) { Object.assign(mo, treefrog(m, s)); break; }
+      if (s.redLegSculpt) { Object.assign(mo, redlegged(m, s)); break; }
       frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
-    case 'newt': newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
+    case 'newt':
+      // (the sculpted rough-skinned newt: a walk and a swim of its own, rough-newt.js)
+      if (s.roughSculpt) { Object.assign(mo, roughNewt(m, s)); break; }
+      newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
     case 'turtle':
       if (s.pondSculpt) { pondTurtle(m, s); mo.pondSkin = true; mo.sprawl = true; mo.paddles = true; mo.head = 0.95; mo.leg = 0.45; mo.stride = 2.7; mo.tail = 0.18; mo.sink = 3; break; }
       if (s.sea) { seaTurtle(m, s); mo.leg = 0.55; mo.bob = 0; } else turtle(m, s); mo.leg ??= 0.35; mo.sink = s.size * 0.2; break;
     case 'dugong': dugong(m, s); mo.leg = 0.32; mo.tail = 0; break; // (the flukes beat up and down: see dugong)
     // (a snake's S-curve rides back along its body as it crawls; see uSlither in the shader)
-    case 'snake': mo.slither = snake(m, s); mo.tongue = 1; mo.sink = s.size * (s.heavy ? .095 : .045); break;
+    case 'snake':
+      if (s.garterSculpt) { Object.assign(mo, garterSnake(m, s)); break; } // (the sculpted garter snake: garter-snake.js)
+      mo.slither = snake(m, s); mo.tongue = 1; mo.sink = s.size * (s.heavy ? .095 : .045); break;
     case 'person': person(m, s.look, !!s.snorkel); mo.leg = 0.5; mo.bob = 0.5; mo.len = 8; break;
     case 'butterflyfish': butterflyfish(m, s); mo.swims = 1; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.1; mo.waveLen = s.size * 0.6; mo.sink = s.size * 0.32; mo.tail = 0.5; break;
     // (a shark swims with its whole back half: about one wave along the body, the head almost
@@ -219,6 +228,7 @@ function birdModel(m, s, mo, wades, hops) {
     const rig = birdSkin(m, s);
     mo.birdSkin = sculptedBird(s); mo.hops = !!hops;
     mo.flap = rig.flap; mo.leg = 0.5; mo.tail = rig.tail ?? 0.065; mo.bird = 1; mo.wingSpan = rig.wingSpan;
+    if (rig.step && !hops) { mo.leg = rig.step.swing; mo.stepReach = rig.step.leg * rig.step.swing * 2 / Math.PI; } // (how far a planted foot carries it, in model units per radian of its step)
     if (wades) mo.wadeDepth = rig.hip[1] * 0.55;
     return;
   }

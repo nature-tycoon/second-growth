@@ -185,7 +185,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', iucn: 'LC', group: 'Birds', move: 'fly', caches: 30, eatsMast: 0.4,
       speed: 3, hr: 25, max: 10, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.conifer[i] || W.distForest[i] <= 1 ? 1 : 0.4),
-      sprite: { kind: 'songbird', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.58, tailGraduation: 0.15, size: 14, color: '#2a4a8a', breast: '#3a62a8', head: '#1c1c2a', crest: 'tall' },
+      sprite: { kind: 'songbird', birdSculpt: 'jay', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.58, tailGraduation: 0.15, size: 14, color: '#2a4a8a', breast: '#3a62a8', head: '#1c1c2a', crest: 'tall' },
       desc: 'A loud, crested blue jay of conifer forests. Buries seeds and forgets some, planting trees.',
       hint: 'Conifer forest.' });
   }
@@ -232,7 +232,7 @@ export default function buildPnwAnimals(def) {
       speed: 2.5, hr: 12, max: 4, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]] * Math.max(0, Math.min(1, (W.waterQ[i] - 0.25) / 0.35)) * (0.4 + 0.6 * Math.min(1, bedDrop(W, i) / 0.4)),
       req: g => Math.min(1, g.cleanWater / 15),
-      sprite: { kind: 'songbird', billShape: 'needle', posture: 0.3, legH: 0.27, headR: 0.17, bodyR: [0.36, 0.28, 0.26], size: 11, color: '#646a71', breast: '#6c7279', head: '#6e6964', bill: '#26241f', cocked: true },
+      sprite: { kind: 'songbird', billShape: 'needle', posture: 0.3, legH: 0.27, headR: 0.17, bodyR: [0.36, 0.28, 0.26], size: 11, color: '#646a71', breast: '#6c7279', head: '#6e6964', bill: '#26241f', cocked: true, birdSculpt: 'dipper' },
       desc: 'North America\'s only truly aquatic songbird. It bobs on splash rocks, then walks right under fast water to pick insect larvae off the stones.',
       hint: 'A clear, shaded, fast-flowing creek, best of all one with a waterfall.' });
   }
@@ -321,7 +321,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'redlegged', name: 'Northern red-legged frog', sci: 'Rana aurora', iucn: 'LC', group: 'Amphibians & reptiles', move: 'semi',
       speed: 0.6, hr: 6, max: 24, sources: ['N', 'E'], mig: 0.12, intro: 800, breed: [11, 0], litter: [2, 3], life: 8,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 3, 0.05) * (W.distForest[i] <= 4 ? 1 : 0.2),
-      sprite: { kind: 'frog', size: 10, color: '#8a6a4a', dark: '#b03a2a' },
+      sprite: { kind: 'frog', size: 10, color: '#8a6a4a', dark: '#b03a2a', redLegSculpt: true },
       desc: 'A declining native frog that breeds in shaded ponds and lives in damp forest.',
       hint: 'Ponds or marshes shaded by nearby forest.' });
   }
@@ -330,7 +330,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'newt', name: 'Rough-skinned newt', sci: 'Taricha granulosa', iucn: 'LC', group: 'Amphibians & reptiles', move: 'semi',
       speed: 0.35, hr: 5, max: 20, sources: ['N'], mig: 0.25, breed: [1, 2], litter: [2, 3], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 5, 0.05) * (W.distForest[i] <= 3 ? 1 : 0.3),
-      sprite: { kind: 'newt', size: 10, color: '#6a4a2e', belly: '#f08a2a' },
+      sprite: { kind: 'newt', size: 10, color: '#6a4a2e', belly: '#f08a2a', roughSculpt: true },
       desc: 'Toxic enough to deter almost every predator. Wanders forest floors on rainy days.',
       hint: 'Ponds inside or near forest.' });
   }
@@ -350,7 +350,7 @@ export default function buildPnwAnimals(def) {
       speed: 0.6, hr: 10, max: 12, sources: ['N', 'E', 'S', 'W'], mig: 0.35, breed: [4], litter: [3, 5], life: 6,
       prey: ['treefrog'], preyPer: 3, huntsAshore: true,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 5, 0.3) * (W.distRocks[i] <= 3 ? 1 : 0.6),
-      sprite: { kind: 'snake', size: 18, color: '#2a3a2a', stripe: '#e8d23a', side: '#b03a2a' },
+      sprite: { kind: 'snake', size: 18, color: '#2a3a2a', stripe: '#e8d23a', side: '#b03a2a', garterSculpt: true },
       desc: 'Harmless and colorful. Hunts frogs and slugs near water, warms up on rock piles.',
       hint: 'Meadows near water with frogs. Rock piles help.' });
   }
@@ -384,7 +384,7 @@ export default function buildPnwAnimals(def) {
       // (a crow walks rather than hops, and mobs a hawk rather than fleeing it)
       hops: false, restless: false, fearsHunters: false,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 8, 0.35),
-      sprite: { kind: 'songbird', billShape: 'corvid', posture: 0.22, legH: 0.3, headR: 0.17, headLong: 1.15, bodyR: [0.44, 0.24, 0.22], span: 0.78, size: 17, color: '#1c1c20', breast: '#1c1c20', head: '#18181c', bill: '#202024', beak: 0.24, legs: '#1c1c1e', tailLength: 0.45 },
+      sprite: { kind: 'songbird', birdSculpt: 'crow', billShape: 'corvid', posture: 0.22, legH: 0.3, headR: 0.17, headLong: 1.15, bodyR: [0.44, 0.24, 0.22], span: 0.78, size: 17, color: '#1c1c20', breast: '#1c1c20', head: '#18181c', bill: '#202024', beak: 0.24, legs: '#1c1c1e', tailLength: 0.45 },
       desc: 'Walks the fields in noisy family parties, eating grubs, grain, eggs and carrion. Old farmland\'s most familiar bird.',
       hint: 'Open fields and pasture with trees nearby to roost in.' });
   }
