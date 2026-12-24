@@ -8,7 +8,8 @@ This folder holds only what is the hawk's own: `form.py` (every number), `face.p
 
 ## Rules
 
-- Field marks: a stocky body, broad wings with open fingertips, a short brick-red tail with one thin dark band, pale flecks on each shoulder, a pale chest over a band of dark drops, a dark bar along the front of the inner wing from below, yellow cere and feet, a dark eye under a soft brow (not a scowl).
+- Field marks: a stocky body, broad wings with open fingertips, a short brick-red tail with one thin dark band, a pale chest over a band of dark drops, a dark bar along the front of the inner wing from below, yellow cere and feet, a dark eye under a soft brow (not a scowl).
+- The tops of the wings are plain brown: Cole asked for the pale shoulder flecks a real one (and the reference) has to come off (2026-12-24).
 - It must not read as an eagle (all dark or white-headed, huge bill) or an owl (upright, flat face).
 - The wings span about 2.07 body lengths: a fifth wider than the reference picture, nearer a real hawk's.
 - The markings are written twice, in `coat.py` (the Blender board) and `hawk.js` (per pixel in the game). Change both.

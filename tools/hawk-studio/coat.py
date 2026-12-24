@@ -1,4 +1,4 @@
-# Soft colour zones for the skin. The eye, belly band, shoulder mottling, bill and cere are finished per pixel in the game (hawk.js).
+# Soft colour zones for the skin. The eye, belly band, bill and cere are finished per pixel in the game (hawk.js).
 Y=abs(y);COL=np.ones((len(x),3))
 def paint(w,c):
     global COL

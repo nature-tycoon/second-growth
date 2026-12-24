@@ -10,7 +10,7 @@ export const hawk = {
     eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(754, 15), tip: 0.8, legTuck: 0.95, legLift: 0, footFold: 1.15, legIn: 0.34, laden: 0.42, skyward: true, leg: [0.31, 8.28], toes: at(775, 9), wingSpan: 894 * K, flap: 1, tail: 0.04,
     thighFlat: { from: at(600, 0)[0], to: at(815, 0)[0], x: at(590, 0)[0], y: 190 * K, along: 0.0014 / K, across: 0.0115 / K },
   },
-  // Adult, light western bird: streaked belly band, pale mottled shoulders, brick tail with one thin dark band, and from
+  // Adult, light western bird: streaked belly band, plain brown wings above (Cole's choice), brick tail with one thin dark band, and from
   // below the dark bar along the front of the inner wing, the dark wrist mark, barred pale flight feathers with dark tips.
   coat: (ink, feathers) => `
 varying vec3 birdP; varying vec4 birdF; varying float birdUp;
@@ -60,11 +60,6 @@ vec3 hawkWing(vec3 base) {
 vec3 hawkFeather(vec3 base) {
   vec3 c = hawkWing(base);
   if (birdF.z < -1.5 && birdF.z > -3.5) c *= mix(vec3(0.55, 0.44, 0.36), vec3(1.0), smoothstep(0.35, 0.9, birdF.w)); // (a folded wing's hidden face caught the sky and shone lavender)
-  if (birdF.z > 2.5 && birdF.z < 3.5) { // a loose pale patch over each shoulder
-    float fleck = 1.0 - smoothstep(0.45, 1.0, length((birdF.xy - vec2(0.17, 0.50)) / vec2(0.17, 0.38)));
-    float n = 0.65 * hawkNoise(vec2(birdF.x * 40.0, birdF.y * 17.0)) + 0.35 * hawkNoise(vec2(birdF.x * 95.0, birdF.y * 34.0) + 9.0);
-    c = mix(c, ${ink('#b39d84')}, 0.70 * smoothstep(0.54, 0.80, n + 0.42 * fleck - 0.20) * smoothstep(0.0, 0.25, fleck));
-  }
   return c;
 }
 vec3 birdCoat(vec3 base) {
