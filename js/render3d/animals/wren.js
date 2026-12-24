@@ -6,8 +6,8 @@ const EYE = [868.0, 513.5, 85.0];
 export const wren = {
   key: 'wren', levels,
   rig: {
-    tilt: 15 * Math.PI / 180, pivot: at(690, 268), hip: at(640, 150), neck: at(770, 425), mouth: [...at(1000, 515), 0],
-    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(680, 13), tip: 0.76, legTuck: 0.38, legLift: 60 * K, wingSpan: 505 * K, flap: 3, tail: 0.13, cocked: true,
+    tilt: 15 * Math.PI / 180, pivot: at(690, 268), hip: at(640, 150), neck: at(830, 415), mouth: [...at(1000, 515), 0],
+    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(680, 13), tip: 0.79, legTuck: 0.38, legLift: 60 * K, wingSpan: 505 * K, flap: 3, tail: 0.13, cocked: true,
   },
   // Fine dark bars on wings, tail, flanks and belly, a faint pale eyebrow, the eye and the bill, per pixel.
   coat: (ink, feathers) => `
