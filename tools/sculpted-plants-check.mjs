@@ -8,7 +8,8 @@ const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 
 // [close, light]: never above what the drawn-by-code model it replaced cost. The light one is what
 // players see at the usual zoom, by the thousand, so its limit matters most.
-const LIMIT = { swordfern: [192, 60] };
+const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52] };
+const BLOOM_LIMIT = { skunkcabbage: [120, 36] }; // (its flowers, against the coded blossom)
 const tris = g => g.attributes.position.count / 3;
 for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for (const lo of [false, true]) {
   const g = G.sculpted(name, v, lo), n = tris(g), label = `${name} ${v} ${lo ? 'light' : 'close'}`;
@@ -16,7 +17,15 @@ for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for 
   for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
   g.computeBoundingBox(); const b = g.boundingBox;
   assert.ok(b.min.y >= -0.01 && b.min.y < 0.03, `${label}: stands on the ground`);
-  assert.ok(b.max.y > 0.15 && b.max.y < 0.4 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) < 0.5, `${label}: fern sized`);
+  assert.ok(b.max.y > 0.15 && b.max.y < 0.4 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) < 0.5, `${label}: ground plant sized`);
+}
+for (const name of Object.keys(LIMIT)) assert.equal(G.hasSculptedBloom(name), !!BLOOM_LIMIT[name], `${name}: its flowers have a triangle limit here`);
+for (const [name, limits] of Object.entries(BLOOM_LIMIT)) for (const lo of [false, true]) {
+  const g = G.sculptedBloom(name, lo), n = tris(g), label = `${name} flowers ${lo ? 'light' : 'close'}`;
+  assert.ok(n > 0 && n <= limits[+lo], `${label}: ${n} triangles, limit ${limits[+lo]}`);
+  for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
+  g.computeBoundingBox(); const b = g.boundingBox, plant = G.sculpted(name, 0, lo); plant.computeBoundingBox();
+  assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < plant.boundingBox.max.y * 1.15, `${label}: from the ground, no taller than the leaves`);
 }
 // Whole shrubs: [close, play zoom, distant, far], against the coded bush's 1376, 452, 200 and 48.
 const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48] };
@@ -83,8 +92,7 @@ for (const [type, plain] of trees) for (const seed of [500, 501]) {
   assert.ok(limbs.every(l => l.length >= limbs[0].length && JSON.stringify(l.slice(0, limbs[0].length)) === JSON.stringify(limbs[0])), `${type}: the same limbs at every level and in winter`);
 }
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
-assert.ok(asked.has('swordfern'), 'the sword fern asks for its model');
-assert.ok(asked.has('blackberry'), 'the blackberry asks for its model');
+for (const name of ['swordfern', 'skunkcabbage', 'blackberry']) assert.ok(asked.has(name), `the ${name} asks for its model`);
 for (const name of asked) assert.ok(LIMIT[name] || SHRUB_LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted shrubs pass:', Object.keys(SHRUB_LIMIT).map(k => `${k} ${[0, 2, 1, 3].map(l => tris(G.shrub(k, 210, l))).join(' / ')}`).join('; '));

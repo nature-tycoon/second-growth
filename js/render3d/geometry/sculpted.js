@@ -2,19 +2,25 @@
 // lit from their dense masters, so they skip the baked shading other tufts get (bakeAO).
 import * as THREE from 'three';
 import swordfern from './swordfern-data.js';
+import skunkcabbage, { bloom as skunkcabbageBloom } from './skunkcabbage-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
 import redalder from './redalder-data.js';
 import blackberry from './blackberry-data.js';
 
-const MODELS = { swordfern };
+const MODELS = { swordfern, skunkcabbage };
+const BLOOMS = { skunkcabbage: skunkcabbageBloom };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */
 export function sculpted(name, variant, lo = false) {
   const kinds = MODELS[name];
   return unpack(kinds[variant % kinds.length][lo ? 1 : 0], 0.01);
 }
+
+/** The flowers a model wears in its bloom months, drawn at the plant's own place in the flower colour; null if it has none. */
+export const sculptedBloom = (name, lo = false) => BLOOMS[name] ? unpack(BLOOMS[name][lo ? 1 : 0], 0.01) : null;
+export const hasSculptedBloom = name => !!BLOOMS[name];
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();
