@@ -1,6 +1,6 @@
 # American dipper (PNW)
 
-`Dipper-v08`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's review. Six references: side, quarter, front, rear and top came from ChatGPT (Gemini was at its limit), then ChatGPT ran out too and flight came from Gemini. The game draws it through `sculpted-bird.js`, `dipper.js` (rig and coat) and the generated `dipper-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`.
+`Dipper-v08`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-23. Six references: side, quarter, front, rear and top came from ChatGPT (Gemini was at its limit), then ChatGPT ran out too and flight came from Gemini. The game draws it through `sculpted-bird.js`, `dipper.js` (rig and coat) and the generated `dipper-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`.
 
 The packet is `tools/release-output/wildlife/pnw/dipper` in the main checkout (not in git). `./all.sh PACKET Dipper-vNN` builds it, `./look.sh PACKET quick` is a coarse look. The review tools are the robin's, given `pnw:dipper`; `views.mjs ... quick` shows the dozen views that go wrong most, and `CROP=.3 film.mjs` films a small bird closer.
 
