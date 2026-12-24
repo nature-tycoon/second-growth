@@ -6,8 +6,9 @@ import { thrush } from './thrush.js';
 import { wren } from './wren.js';
 import { meadowlark } from './meadowlark.js';
 import { dipper } from './dipper.js';
+import { jay } from './jay.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
@@ -77,7 +78,8 @@ export const birdPose = rig => `
 export const birdFold = rig => `
   ${rig.cocked ? 'float open = tail ? birdLevel(aAnim.z) : fly;' : ''}
   p = mix(rotZ(position, ${at(...rig.pivot)}, -${f(rig.tilt)}), aExt, ${rig.cocked ? 'open' : 'fly'}); n = normalize(mix(rotZ(faunaNormal, vec3(0.0), -${f(rig.tilt)}), aExtN, ${rig.cocked ? 'open' : 'fly'}));`;
-export const birdNod = rig => `float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) + ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;`;
+// rig.crest: a raised crest lies back along the crown as the body levels out to fly, bending from its root, so it never tears.
+export const birdNod = rig => `${rig.crest ? `float lie = ${f(rig.crest.back)} * birdLevel(aAnim.z) * smoothstep(${f(rig.crest.from)}, ${f(rig.crest.to)}, position.y); p = rotZ(p, ${at(...rig.crest.root)}, lie); n = rotZ(n, zero, lie); ` : ''}float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) + ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;`;
 // Hopping, the feet leave and land together: they trail as it springs and reach ahead as it comes down.
 // In the air the toes close up.
 export const birdLeg = (rig, hops) => `
