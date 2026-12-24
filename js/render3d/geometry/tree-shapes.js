@@ -3,14 +3,14 @@
 export const CONIFER_HABITS = {
   fir:     { lobes: 7, profile: 0.95, sag: 0.18, curl: 0.12, drop: 1.9, gap: 0.16, base: 0.15, trunkR: 0.065 },
   cedar:   { lobes: 9, profile: 0.78, sag: 0.5, curl: 0.3, drop: 2.3, gap: 0.08, base: 0.1, trunkR: 0.09, topR: 0.052, foot: [1.65, 1.24, 0.16] },
-  hemlock: { lobes: 10, profile: 0.9, sag: 0.38, curl: 0.05, drop: 2.1, gap: 0.1, base: 0.13, trunkR: 0.06, nod: 0.5 },
+  hemlock: { lobes: 10, profile: 0.9, sag: 0.38, curl: 0.05, drop: 2.1, gap: 0.1, base: 0.13, trunkR: 0.06 },
 };
 
 export const TREE_SHAPES = {
   mangrove:   { kind: 'mangrove', height: 1.2, radius: 0.45 },
   fir:        { kind: 'conifer', height: 2.3, radius: 0.38, tiers: 8, habit: 'fir', model: 'douglasfir' }, // (model: its crown is built in Blender, geometry/sculpted.js)
   cedar:      { kind: 'conifer', height: 1.95, radius: 0.48, tiers: 7, droop: 0.14, habit: 'cedar', model: 'redcedar', crownShare: 0.8 },
-  hemlock:    { kind: 'conifer', height: 2.1, radius: 0.35, tiers: 9, droop: 0.09, lean: 0.65, habit: 'hemlock' },
+  hemlock:    { kind: 'conifer', height: 2.1, radius: 0.35, tiers: 9, habit: 'hemlock', model: 'hemlock' },
   alder:      { kind: 'broad', height: 1.6, rx: 0.36, ry: 0.5, blobs: 10, trunkH: 0.8, trunkR: 0.045 },
   redalder:   { kind: 'broad', height: 1.6, rx: 0.36, ry: 0.5, blobs: 10, trunkH: 0.667, trunkR: 0.045, model: 'redalder' }, // (leaves, limbs and winter twigs all built in Blender, forking at 0.6; birches and other alders keep the plain one above)
   cottonwood: { kind: 'broad', height: 2.35, rx: 0.38, ry: 0.85, blobs: 13, trunkH: 0.95, trunkR: 0.065 },

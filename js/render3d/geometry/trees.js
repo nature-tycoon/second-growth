@@ -37,8 +37,8 @@ function furrowed(h, r0, r1, close, [flare, swell, rise] = [1.55, 1.06, 0.09]) {
 // Evergreen crowns: a stack of dense, lobed branch tiers. Each tier is a skirt whose lobes are
 // branches of varied length (now and then a short one leaves a gap), sagging at their tips and,
 // for some species, curling up again at the very end; underneath, a darker belly closes it.
-// The habit sets the look: Douglas-fir narrow and spiky, redcedar broad with drooping, upturned
-// sprays, hemlock fine and soft with a nodding leader. Loblolly is a tall bare pole with tufts.
+// The habit sets the look. (The Northwest's fir, redcedar and hemlock are built in Blender instead:
+// shape.model, geometry/sculpted.js.) Loblolly is a tall bare pole with tufts.
 // lod: 0 close, 1 distant, MID the in-between model for the normal play zoom (the close model's
 // outline with fewer points; it draws the same random numbers so the two match exactly)
 function skirt(y, r, drop, h, rng, lod, bottom) {
@@ -130,10 +130,6 @@ export function conifer(opts, seed, lod = 0) {
   parts.push(soft(new THREE.ConeGeometry(R * 0.1, H * 0.16, lod ? 4 : 6, 1), { transform: g => g.translate(0, H * 0.91, 0) }));
   const crown = merge(parts);
   volumeNormals(crown, 0, 0, 0, 0.4, true);
-  if (h.nod) { // (a hemlock's leader droops over)
-    const p = crown.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), u = (y - H * 0.72) / (H * 0.28); if (u > 0) { p.setX(i, p.getX(i) + u * u * R * h.nod); p.setY(i, y - u * u * H * 0.035); } }
-  }
   return { crown, trunk: trunk(base + 0.35, h.trunkR, 0.035) };
 }
 

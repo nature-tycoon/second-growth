@@ -151,7 +151,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'The "tree of life" of Northwest Coast cultures. Loves wet feet and grows happily in deep shade.' });
   def({ key: 'hemlock', name: 'Western hemlock', sci: 'Tsuga heterophylla', layer: 2, heightM: 50, moist: [0.35, 0.9], light: [0.0, 0.7], soil: 0.35, conifer: true, nurse: true, decay: 0.85, windfirm: 0.3,
     grow: 0.0025, spread: 0.009, radius: 4, life: 500, cost: 26,
-    look: { type: 'hemlock', leaf: '#2c5446', bark: '#5d4a3e' },
+    look: { type: 'hemlock', leaf: '#2c5446', bark: '#665a50' },
     desc: 'The most shade-tolerant tree here: it takes over old forests, often starting life on a nurse log.' });
 
   // ---------- Seed mixes ----------

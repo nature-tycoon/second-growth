@@ -18,8 +18,8 @@ for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for 
   assert.ok(b.min.y >= -0.01 && b.min.y < 0.03, `${label}: stands on the ground`);
   assert.ok(b.max.y > 0.15 && b.max.y < 0.4 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) < 0.5, `${label}: fern sized`);
 }
-// Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir and 2604, 656 and 224 for the coded cedar.
-const CROWN_LIMIT = { douglasfir: [2200, 400, 150], redcedar: [2500, 480, 160] };
+// Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir 2604, 656 and 224 for the coded cedar, and 3532, 888 and 288 for the coded hemlock.
+const CROWN_LIMIT = { douglasfir: [2200, 400, 150], redcedar: [2500, 480, 160], hemlock: [2800, 500, 160] };
 const crowns = Object.values(G.TREE_SHAPES).filter(s => s.model && s.kind === 'conifer');
 assert.ok(crowns.some(s => s.model === 'douglasfir'), 'the Douglas-fir asks for its crown');
 for (const shape of crowns) for (const seed of [500, 501]) [0, 1, 2].forEach(level => {
