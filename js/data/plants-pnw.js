@@ -23,7 +23,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Its blue spring flowers once carpeted wet prairies; the bulbs were a staple food of Coast Salish peoples.' });
   def({ key: 'lupine', name: 'Large-leaf lupine', sci: 'Lupinus polyphyllus', layer: 0, moist: [0.2, 0.8], light: [0.5, 1],
     grow: 0.022, spread: 0.022, radius: 2, life: 6, nfix: true, graze: 0.3, cost: 4,
-    look: { type: 'forb', leaf: '#5f9152', flower: '#8b5fd0', bloom: [2, 3, 4] },
+    look: { type: 'forb', model: 'lupine', leaf: '#5f9152', flower: '#8b5fd0', bloom: [2, 3, 4] },
     desc: 'Fixes nitrogen and rebuilds worn-out farm soil. Bumblebees love it.' });
   def({ key: 'yarrow', name: 'Common yarrow', sci: 'Achillea millefolium', layer: 0, moist: [0.0, 0.6], light: [0.5, 1],
     grow: 0.022, spread: 0.025, radius: 2, life: 8, graze: 0.2, cost: 3,
