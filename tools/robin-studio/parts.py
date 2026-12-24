@@ -85,17 +85,21 @@ def plumage(o,p,n,detail):
         und=np.broadcast_to(rgb(C['tail'])*1.35,G.shape)+(rgb(C['white'])-rgb(C['tail'])*1.35)*(corner*.85)[...,None]
         if TAIL_WHITE and abs(f)>TAIL_WHITE:tone[:]=und=rgb(C['white'])*np.ones(G.shape)
         sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4,out=(dors,up),lit=COCK>0)
+    for a0,d0,y0 in globals().get('CURL',[])[:(1,2,2)[detail]]:                     # CURL: a drake's curled rump feathers, up and forward (kind 6, which a rig's omit leaves out)
+        u=np.linspace(0,1,(4,6,9)[detail]);U,V=np.meshgrid(u,np.linspace(-1,1,2),indexing='ij');th=.35+U*4.0
+        a=a0+30*U*(1-U)+25*np.sin(th);d=d0+25*(1-np.cos(th))*(1-.25*U);G=FRAME.world(a,d,y0*(1+.6*U)+V*8*np.interp(U,[0,.6,1],[1,.95,.35]))
+        sh.sheet(G,FRAME.level(G),rgb('1c201e')*np.ones(G.shape),rgb('1c201e')*np.ones(G.shape),np.stack([U,V],-1),5,6,out=(up,up),lit=1)
     return sh.arrays()
 def legs(detail):
     out=[[] for _ in range(6)];F=[];n=0
     for s in(1,-1):
-        for k,rows in enumerate([SHANK]+TOES):
+        for k,rows in enumerate([SHANK]+TOES+globals().get('WEB',[])):   # WEB: flat webs between the toes, no claw
             sides=((5,4),(6,4),(10,7))[detail][k>0];sub=(0,0,1)[detail]
             if detail==0 and k:rows=[rows[0],rows[2],rows[-1]]
             if detail==0 and not k:rows=[rows[0],rows[2],rows[-1]]
             R=loft(rows,s,sides,sub);c=np.array(refine(rows,sub))
             P=np.concatenate(R);ctr=np.repeat(np.stack([c[:,0],c[:,2]*s,c[:,1]],1),sides,0);N=P-ctr;N/=np.linalg.norm(N,axis=1)[:,None]+1e-9
-            claw=np.repeat(S((np.linspace(0,1,len(R))-.68)/.12)*(k>0),sides)[:,None];col=rgb(C['leg'])*(1-claw)+rgb(C['claw'])*claw
+            claw=np.repeat(S((np.linspace(0,1,len(R))-.68)/.12)*(0<k<=len(TOES)),sides)[:,None];col=rgb(C['leg'])*(1-claw)+rgb(C['claw'])*claw
             for lst,v in zip(out,(P,N,col)):lst.append(v)
             for i in range(len(R)-1):
                 for j in range(sides):
