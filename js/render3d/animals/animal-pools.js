@@ -114,6 +114,18 @@ export class Fauna {
     return s;
   }
   motion(def) { return this.pool(def).motion; }
+  // The tip of its snout at rest, in model units: the middle of its foremost points (a snake grips its
+  // catch there, actors-common.js preyInJaws). Measured once per model.
+  snout(def) {
+    const p = this.pool(def);
+    if (!p.snout) {
+      const pos = p.geo.attributes.position, box = p.motion.revealBounds, from = box.max.x - (box.max.x - box.min.x) * 0.03, sum = [0, 0, 0];
+      let n = 0;
+      for (let i = 0; i < pos.count; i++) if (pos.getX(i) >= from) { sum[0] += pos.getX(i); sum[1] += pos.getY(i); sum[2] += pos.getZ(i); n++; }
+      p.snout = sum.map(v => v / n);
+    }
+    return p.snout;
+  }
   // How far forward of its origin the model reaches with its head fully lowered (antler or horn
   // tips, in model units): two rivals stand so these just interlock. Measured once per model.
   headReach(def) {

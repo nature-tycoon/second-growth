@@ -69,14 +69,17 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
   psc = Math.min(psc, len(def) * sc * 0.85 / len(pdef));
   const lie = (pdef.sprite.h || 10) * psc * 0.32, fx = Math.cos(st.yaw), fz = -Math.sin(st.yaw);
   if (a.prey.whole && mo.slither) {
-    // A snake's catch (sim/animal-life.js swallow) lies on its side at its jaws, head to the snake's
-    // mouth, held while it stops breathing; then it goes in head first, drawn sliding into the mouth
-    // and shrinking away as the bulge behind the head grows (gulpBulge).
+    // A snake's catch (sim/animal-life.js swallow) lies on its side with its snout in the snake's jaws,
+    // held while it stops breathing; then it goes in head first, drawn sliding into the mouth and
+    // shrinking away as the bulge behind the head grows (gulpBulge). It is placed by its snout: tipping it
+    // over turns it about its feet, which on its own throws the body out beside the mouth.
     const u = swallowed(a);
     if (u >= 0.97) return;
-    const half = len(pdef) * psc * 0.5, k = 1 - 0.75 * u, f = mo.slither.nose * sc + half * k * (1 - u * 0.6);
-    held(st, pdef, st.x + fx * f, st.y + lie * k, st.z + fz * f, psc * k, tracked);
-    F.add(pdef, st.x + fx * f, st.y + lie * k, st.z + fz * f, st.yaw + Math.PI, psc * k, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
+    const p = preyInJaws(F.snout(pdef), F.motion(pdef).revealBounds, psc * (1 - 0.75 * u), mo.slither, sc, u);
+    const sx = -fz, sz = fx; // (the snake's own side)
+    const x = st.x + fx * p.ahead + sx * p.aside, y = st.y + p.up, z = st.z + fz * p.ahead + sz * p.aside;
+    held(st, pdef, st.x + fx * p.middle, y, st.z + fz * p.middle, p.scale, tracked);
+    F.add(pdef, x, y, z, st.yaw + Math.PI, p.scale, 0, 0, 0, 0.6, p.pitch, Math.PI / 2, null, tracked);
     return;
   }
   if (a.prey.gulp && a.state === 'feed' && mo.mouth && gulpU(a) >= GULP_GRIP) {
@@ -125,6 +128,17 @@ function held(st, pdef, x, y, z, psc, tracked) {
   if (!tracked) return;
   st.meal ||= { x: 0, y: 0, z: 0, r: 0 };
   Object.assign(st.meal, { x, y, z, r: (pdef.sprite.len || pdef.sprite.size || 10) * psc * 0.5 });
+}
+
+// Where a snake's catch goes so that its snout [x, y, z] (animal-pools.js) is held in the jaws, u of the
+// way down: its origin ahead of, aside from and above the snake's, and its nose tipped down from where its
+// body rests on the ground to the mouth. For a model turned to face the snake and rolled a quarter turn.
+const GRIP = 0.3, DEEPER = 0.4; // (how far inside the jaws the snout is, of the head's length: at first, and as it goes in)
+export function preyInJaws(snout, box, scale, slither, sc, u) {
+  const [nx, ny, nz] = snout, lip = slither.lip * sc, grip = (slither.nose - slither.head * (GRIP + DEEPER * u)) * sc;
+  const dip = Math.asin(clamp((box.max.z * scale - lip) / ((nx - box.min.x) * scale), 0, 0.6)), c = Math.cos(dip), s = Math.sin(dip);
+  const reach = (nx * c - nz * s) * scale;
+  return { scale, pitch: -dip, ahead: grip + reach, aside: ny * scale, up: lip + (nx * s + nz * c) * scale, middle: grip + (nx - box.min.x) * scale * 0.5 };
 }
 
 // How far a snake's meal has gone in, 0 to 1: the first third it holds its catch in its coils, the
