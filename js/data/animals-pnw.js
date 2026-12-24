@@ -350,7 +350,7 @@ export default function buildPnwAnimals(def) {
       speed: 0.6, hr: 10, max: 12, sources: ['N', 'E', 'S', 'W'], mig: 0.35, breed: [4], litter: [3, 5], life: 6,
       prey: ['treefrog'], preyPer: 3, huntsAshore: true,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 5, 0.3) * (W.distRocks[i] <= 3 ? 1 : 0.6),
-      sprite: { kind: 'snake', size: 18, color: '#2a3a2a', stripe: '#e8d23a', side: '#b03a2a' },
+      sprite: { kind: 'snake', size: 18, color: '#2a3a2a', stripe: '#e8d23a', side: '#b03a2a', garterSculpt: true },
       desc: 'Harmless and colorful. Hunts frogs and slugs near water, warms up on rock piles.',
       hint: 'Meadows near water with frogs. Rock piles help.' });
   }
