@@ -6,6 +6,7 @@ import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
 import redalder from './redalder-data.js';
+import blackberry from './blackberry-data.js';
 
 const MODELS = { swordfern };
 
@@ -23,6 +24,17 @@ function unpack([xyz, nor, rgb, tri], shade) {
     g.setAttribute(key, new THREE.BufferAttribute(a, 3));
   }
   g.userData.ao = true;
+  return g;
+}
+
+const SHRUBS = { blackberry };
+export const isSculptedShrub = name => name in SHRUBS;
+
+/** A whole bush (a shrub's look.model), by shrub()'s lods: 0 close, 2 play zoom, 1 distant, 3 the whole valley in view.
+ * userData.spots: where its flowers and berries sit, [x, y, z] each. */
+export function sculptedShrub(name, seed, lod) {
+  const kinds = SHRUBS[name], kind = kinds[seed % kinds.length], g = unpack(kind[[0, 2, 1, 3][lod]], 0.01), at = kind[4];
+  g.userData.spots = Array.from({ length: at.length / 3 }, (_, i) => [0, 1, 2].map(k => at[i * 3 + k] * 1e-4));
   return g;
 }
 

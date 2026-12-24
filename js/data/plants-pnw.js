@@ -109,7 +109,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'A sprawling understory maple that turns fire-red in autumn under the conifers.' });
   def({ key: 'blackberry', name: 'Himalayan blackberry', sci: 'Rubus armeniacus', layer: 1, native: false, invasive: true,
     moist: [0.15, 0.9], light: [0.45, 1], grow: 0.016, spread: 0.015, radius: 2, life: 40, compete: 0.8, browse: 0.2, cost: 0,
-    look: { type: 'bramble', leaf: '#44743a', flower: '#f4eee6', bloom: [2, 3], berry: '#1c1426', fruit: [4, 5] },
+    look: { type: 'bramble', model: 'blackberry', leaf: '#44743a', flower: '#f4eee6', bloom: [2, 3], berry: '#1c1426', fruit: [4, 5] },
     desc: 'INVASIVE. Impenetrable thorny thickets that smother everything. Birds spread the seeds. Cannot take shade.' });
   def({ key: 'broom', name: 'Scotch broom', sci: 'Cytisus scoparius', layer: 1, native: false, invasive: true, nfix: true,
     moist: [0.0, 0.6], light: [0.6, 1], grow: 0.014, spread: 0.016, radius: 3, life: 15, compete: 0.65, cost: 0,

@@ -26,4 +26,4 @@ Keep this same plant, grey studio, soft lighting, side view and landscape framin
 
 Still wrong: the leaves are as small, veined and saw-toothed as before, and bare stems show at the base (a further correction for these failed twice with an error). Build about half as many leaves, nearly twice as large, smooth-edged with one fold, over a solid dark mound that hides the stems.
 
-Status: awaiting Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.

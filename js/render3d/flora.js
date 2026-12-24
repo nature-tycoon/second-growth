@@ -133,7 +133,7 @@ export function climberSpot(w, catalog, i, hAt, tg = w.treeG[i]) {
 }
 // (look.habit on a bush: one of the habits above, so a species elsewhere borrows a habit the map already draws)
 const BUSH_HABITS = new Set(Object.values(SHRUB_HABIT));
-export const shrubShape = p => SHRUB_HABIT[p.key] || (BUSH_HABITS.has(p.look.habit) ? p.look.habit : SHRUB_SHAPES.includes(p.look.type) ? p.look.type : 'shrub');
+export const shrubShape = p => p.look.model || SHRUB_HABIT[p.key] || (BUSH_HABITS.has(p.look.habit) ? p.look.habit : SHRUB_SHAPES.includes(p.look.type) ? p.look.type : 'shrub');
 // Where a wallow's dish lies in its tile, and how big it is (sim/wallows.js): [x, z, scale].
 const wallowSpot = (w, x, y, i) => [x + 0.3 + hash2(x, y, 211) * 0.4, y + 0.3 + hash2(x, y, 212) * 0.4, 0.7 + Math.min(1, w.wallow[i] / 140) * 0.6];
 const STAR_LEAVES = new Set(['star', 'daisy', 'darkdaisy', 'aster', 'cone', 'crown', 'trumpet', 'puff', 'claw']); // (two stems, plain leaves: wildflowerParts)
@@ -257,6 +257,7 @@ export class Flora {
     let spots = this.geos.get(key + ':spots');
     if (!spots) {
       const g = this.geos.get(key), p = g.attributes.position, nor = g.attributes.normal;
+      if (g.userData.spots) { this.geos.set(key + ':spots', g.userData.spots); return g.userData.spots; } // (a Blender-built bush brings its own)
       let top = 0;
       for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
       const cy = top * 0.35, bin = (x, y, z) => Math.floor((Math.atan2(z, x) / Math.PI + 1) * 6) % 12 * 4 + Math.min(3, Math.max(0, Math.floor(Math.atan2(y - cy, Math.hypot(x, z)) / (Math.PI / 2) * 4)));
@@ -679,7 +680,7 @@ export class Flora {
           if (p.aquatic && crownLook.sat) col = saturate(col, crownLook.sat); // (sponges, sea fans: as the corals)
           if (inside && w.bleach && p.bleach && w.bleach[i] > 0) col = mixc(col, BLEACHED, w.bleach[i]);
           const sseed = 200 + v * 31 + shape.length;
-          this.pool(`shrub:${shape}:${v}`, () => G.shrub(shape, sseed), this.shrubs, { kind: 'shrub', far: G.FAR_SHRUBS.has(shape) ? () => G.shrub(shape, sseed, 3) : true }, () => G.shrub(shape, sseed, 1), () => G.shrub(shape, sseed, 2)).add(sx, sy, sz, sc, sc, sc, rot, col);
+          this.pool(`shrub:${shape}:${v}`, () => G.shrub(shape, sseed), this.shrubs, { kind: 'shrub', far: G.FAR_SHRUBS.has(shape) || G.isSculptedShrub(shape) ? () => G.shrub(shape, sseed, 3) : true }, () => G.shrub(shape, sseed, 1), () => G.shrub(shape, sseed, 2)).add(sx, sy, sz, sc, sc, sc, rot, col);
           if (!aquaticTile && !SEA_SHAPES.has(shape)) this.contactShadow(hAt, sx, sz, 0.34 * sc);
           // a giant clam's shells are pale and chalky, whatever colour its mantle is
           if (shape === 'clam') this.pool(`clamshell:${v}`, () => G.clamShell(sseed), this.shrubs, { kind: 'shrub', far: () => G.clamShell(sseed, 3) }, () => G.clamShell(sseed, 1), 'lo').add(sx, sy, sz, sc, sc, sc, rot, vary([0.86, 0.84, 0.76].map(c => c * dim), x, y, 10, 0.05));
