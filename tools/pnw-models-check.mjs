@@ -28,6 +28,7 @@ const caps = {
   robin: [1600, 3000, 7400],
   thrush: [1600, 3000, 7400],
   wren: [1600, 3000, 7400],
+  meadowlark: [1600, 3000, 7400],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {

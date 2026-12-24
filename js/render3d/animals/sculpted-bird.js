@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { robin } from './robin.js';
 import { thrush } from './thrush.js';
 import { wren } from './wren.js';
+import { meadowlark } from './meadowlark.js';
 
-const SCULPTED = { robin, thrush, wren };
+const SCULPTED = { robin, thrush, wren, meadowlark };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.

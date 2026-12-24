@@ -176,7 +176,7 @@ export default function buildPnwAnimals(def) {
       nestType: 'ground', // (a domed grass cup on the ground)
       speed: 3, hr: 20, max: 10, minK: 2, sources: ['S', 'W'], mig: 0.35, breed: [1, 2, 3], litter: [2, 3], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] >= 4 ? 1 : 0.25),
-      sprite: { kind: 'songbird', billShape: 'spike', posture: 0.16, legH: 0.3, headR: 0.17, headLong: 1.18, bodyR: [0.42, 0.27, 0.26], tailLength: 0.26, tailWidth: 0.17, size: 13, color: '#8a6e4a', breast: '#f0c83a', head: '#7a6040', vee: true },
+      sprite: { kind: 'songbird', birdSculpt: 'meadowlark', billShape: 'spike', posture: 0.16, legH: 0.3, headR: 0.17, headLong: 1.18, bodyR: [0.42, 0.27, 0.26], tailLength: 0.26, tailWidth: 0.17, size: 13, color: '#8a6e4a', breast: '#f0c83a', head: '#7a6040', vee: true },
       desc: 'Its flute-like song was once the sound of every Puget lowland prairie. Now rare west of the Cascades.',
       hint: 'Big, open native meadows away from trees.' });
   }
