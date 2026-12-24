@@ -8,6 +8,7 @@ export const SETS = {
   flight: [fit('above', 'pose=fly&phase=0', 'gliding, above'), fit('side', 'pose=fly&phase=0', 'gliding, side'), fit('below', 'pose=fly&phase=0', 'from below'), fit('quarter', 'pose=fly&phase=0.785', 'wingbeat'), fit('quarter', 'pose=fly&phase=2.356', 'wingbeat'), fit('rear', 'pose=fly&phase=0', 'behind'),
     fit('side', 'fly=3.05', 'bounding, wings shut'), fit('side', 'fly=0.5', 'opening'), fit('side', 'fly=1.8', 'legs down to land'), fit('quarter', 'fly=1.8&pitch=0.5', 'landing, braking'), fit('side', 'fly=0.15', 'just off'), fit('quarter', 'fly=5.8', 'wings up, standing')],
   wingbeat: [0, 0.785, 1.571, 2.356].flatMap(p => ['quarter', 'rear', 'below'].map(v => fit(v, `fly=1&phase=${p}`, `${v}, beat ${p}`))),
+  quick: [fit('side'), fit('quarter'), fit('rear'), fit('quarter', 'fly=1&phase=0'), fit('rear', 'fly=1&phase=0'), fit('below', 'fly=1&phase=0'), fit('quarter', 'fly=1&phase=1.571'), fit('rear', 'fly=1&phase=1.571'), fit('side', 'fly=3.05'), fit('above', 'fly=1&phase=0'), fit('quarter', 'fly=3.05'), fit('quarter', 'pose=crop')], // the views that go wrong most, in one look
   levels: ['', 'model=close&'].flatMap(m => [fit('side', m, (m ? 'close' : 'usual') + ' side'), fit('quarter', m, 'quarter'), ['face', 'view=quarter&framing=head&' + m]]),
 };
 const b = await openBrowser({ label: 'bird-views', software: false, width: 1600, height: 1200, pixelRatio: 2 }), pics = [];

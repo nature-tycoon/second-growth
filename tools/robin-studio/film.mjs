@@ -1,17 +1,17 @@
-// Film the bird on its live map, the camera following one bird at a time: node tools/robin-studio/film.mjs map:key OUTDIR [seconds=16] [takes=3]
-import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs';
+// Film the bird on its live map, the camera following one bird at a time: [CROP=.42] node tools/robin-studio/film.mjs map:key OUTDIR [seconds=16] [takes=3] (a smaller CROP for a small bird)
+import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs'; import { SPOTS } from './spots.mjs';
 const [map, key] = process.argv[2].split(':'), out = process.argv[3] + '/', secs = +(process.argv[4] || 16), takes = +(process.argv[5] || 3), S = 'window.secondGrowth';
 const b = await openBrowser({ label: 'bird-film', software: false, width: 1280, height: 960, pixelRatio: 1.5 });
 try {
   await b.evaluate(`localStorage.setItem('second-growth-settings', JSON.stringify({analytics:false,autosave:false,music:false,nature:false,quality:'high',qualityChosen:true,v:2})); sessionStorage.setItem('second-growth-pending', JSON.stringify({map:'${map}',mode:'free',fresh:true}))`);
   await b.navigate('/');
   await b.waitFor(`${S}?.game.map === '${map}' && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))`, 'boot');
-  await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); { const d=g.catalog.animal[DEF.key]; d.suit=()=>1; g.wildlife.suit[d.index].fill(1); } /* the starting map is bare: without this a forest bird only leaves */
-    for(let k=0;k<14;k++) g.wildlife.spawn(DEF,(w.w>>1)+k%7*2-6,(w.h>>1)+(k/7|0)*3-2,{silent:true,age:3000}); r.target.x=w.w>>1; r.target.z=w.h>>1; r.zoom=14; r.updateCamera(); })()`);
+  await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'), w=g.world; window.DEF=ANIMAL.${key}; if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); { const d=g.catalog.animal[DEF.key]; d.suit=()=>1; d.req=()=>1; g.wildlife.suit[d.index].fill(1); } /* the starting map is bare: without this a forest bird only leaves */
+    await ${SPOTS}; for(const [x,y] of window.SPOTS) g.wildlife.spawn(DEF,x,y,{silent:true,age:3000}); r.target.x=MID[0]; r.target.z=MID[1]; r.zoom=14; r.updateCamera(); })()`);
   await pause(1500);
   // take 1: a bird hopping; take 2: one flying; and so on
   for (let t = 1; t <= takes; t++) {
-    await b.evaluate(`(() => { const r=${S}.renderer, w=${S}.game.world; r.target.x=w.w>>1; r.target.z=w.h>>1; r.zoom=4; r.updateCamera(); })()`); await pause(700);
+    await b.evaluate(`(() => { const r=${S}.renderer; r.target.x=MID[0]; r.target.z=MID[1]; r.zoom=4; r.updateCamera(); })()`); await pause(700);
     if (t % 2) await b.waitFor(`(() => { const q=${S}.renderer.actors.fauna.pool(DEF); return [q,q.far,q.close].filter(Boolean).some(p=>Array.from({length:p.count},(_,i)=>i).some(i=>p.anim.getZ(i)<.05&&p.anim.getY(i)>.5)); })()`, 'a hopping bird', 30000); // back out, so every bird is drawn
     const res = await b.evaluate(`new Promise(done => { const {renderer:r}=${S}, p=r.actors.fauna.pool(DEF);
       const list=()=>[p,p.far,p.close].filter(Boolean).flatMap(q=>Array.from({length:q.count},(_,i)=>({x:q.mesh.instanceMatrix.array[i*16+12],y:q.mesh.instanceMatrix.array[i*16+13],z:q.mesh.instanceMatrix.array[i*16+14],fly:q.anim.getZ(i),dip:q.anim.getW(i),gait:q.anim.getY(i)})));
@@ -25,7 +25,7 @@ try {
         r.camera.updateMatrixWorld(); v.set(me.x,me.y+.12,me.z).project(r.camera);
         { const C=r.camera, e=C.matrixWorld.elements, hy=(C.top-C.bottom)/C.zoom/2, hx=(C.right-C.left)/C.zoom/2, up=Math.hypot(e[4],e[6])||1, gain=t0?.16:.4; // slide over the ground until the bird itself, however high, is mid-screen
           r.target.x+=(e[0]*v.x*hx+e[4]/up*v.y*hy/up)*gain; r.target.z+=(e[2]*v.x*hx+e[6]/up*v.y*hy/up)*gain; r.updateCamera(); C.updateMatrixWorld(); v.set(me.x,me.y+.12,me.z).project(C); }
-        const w=src.width*.42, h=w*.75, X=(v.x+1)/2*src.width, Y=(1-v.y)/2*src.height; cx=cx==null?X:cx+(X-cx)*.2; cy=cy==null?Y:cy+(Y-cy)*.2;
+        const w=src.width*${+(process.env.CROP || .42)}, h=w*.75, X=(v.x+1)/2*src.width, Y=(1-v.y)/2*src.height; cx=cx==null?X:cx+(X-cx)*.2; cy=cy==null?Y:cy+(Y-cy)*.2;
         x.drawImage(src,Math.max(0,Math.min(src.width-w,cx-w/2)),Math.max(0,Math.min(src.height-h,cy-h/2)),w,h,0,0,960,720);
         if(!t0&&performance.now()-begin>350){ t0=performance.now(); rec.start(); }
         if(t0&&n++%15===0) log.push(me.fly>4.4?'S':me.fly>2.4?'b':me.fly>1.02?'L':me.fly>.05?'F':me.dip>.2?'p':me.gait>.2?'h':'.');

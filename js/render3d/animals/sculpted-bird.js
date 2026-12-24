@@ -5,8 +5,9 @@ import { robin } from './robin.js';
 import { thrush } from './thrush.js';
 import { wren } from './wren.js';
 import { meadowlark } from './meadowlark.js';
+import { dipper } from './dipper.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
@@ -30,7 +31,7 @@ export function birdSkin(m, s) {
   attr('aPivot', 3, i => three(pivots, i, 1 / 100));
   attr('aExt', 3, i => feather(i) ? three(spread, i - first, 1 / 1000) : three(xyz, i, 1 / 1000));
   attr('aExtN', 3, i => feather(i) ? unit(spreadNor, i - first) : unit(nor, i));
-  attr('aBird', 4, i => feather(i) ? [...three(vane, i - first, 1 / 100), 1] : [0, 0, 0, weights[i] / 100]); // along, across, kind (minus: its underside), joint weight
+  attr('aBird', 4, i => feather(i) ? [...three(vane, i - first, 1 / 100), 1] : [0, 0, 0, rig.thighUp && i < first && parts[i] < 3 ? Math.min(0.98, weights[i] / 100) : weights[i] / 100]); // along, across, kind (minus: its underside), joint weight
   geo.userData.gloss = [];
   m.mouthAt = rig.mouth;
   m.eyeSpot = rig.eye;
@@ -96,7 +97,8 @@ export const birdBlend = rig => `
       float tuck = -${f(rig.legTuck)} * lay * (1.0 - reach);
       vec3 joint = rotZ(aPivot, body, -${f(rig.tilt)} * lay);
       vec3 l = rotZ(faunaPosition, aPivot, tuck) + joint - aPivot + vec3(0.0, ${f(rig.legLift)} * lay * (1.0 - reach), 0.0);
-      q = mix(q, l, aBird.w); m = normalize(mix(m, rotZ(objectNormal, zero, tuck), aBird.w));
+      ${rig.thighUp ? `if (aBird.w < 0.99) { l = mix(l, q + vec3(0.0, ${f(rig.thighUp)}, 0.0), lay * (1.0 - reach)); tuck = 0.0; } // (a deep thigh draws up into the belly in flight, not back with the shank, which crumpled it)
+      ` : ''}q = mix(q, l, aBird.w); m = normalize(mix(m, rotZ(objectNormal, zero, tuck), aBird.w));
     }
     faunaPosition = q; objectNormal = m;
   }`;

@@ -232,7 +232,7 @@ export default function buildPnwAnimals(def) {
       speed: 2.5, hr: 12, max: 4, groupSize: [1, 2], sources: ['N', 'E'], mig: 0.3, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]] * Math.max(0, Math.min(1, (W.waterQ[i] - 0.25) / 0.35)) * (0.4 + 0.6 * Math.min(1, bedDrop(W, i) / 0.4)),
       req: g => Math.min(1, g.cleanWater / 15),
-      sprite: { kind: 'songbird', billShape: 'needle', posture: 0.3, legH: 0.27, headR: 0.17, bodyR: [0.36, 0.28, 0.26], size: 11, color: '#646a71', breast: '#6c7279', head: '#6e6964', bill: '#26241f', cocked: true },
+      sprite: { kind: 'songbird', billShape: 'needle', posture: 0.3, legH: 0.27, headR: 0.17, bodyR: [0.36, 0.28, 0.26], size: 11, color: '#646a71', breast: '#6c7279', head: '#6e6964', bill: '#26241f', cocked: true, birdSculpt: 'dipper' },
       desc: 'North America\'s only truly aquatic songbird. It bobs on splash rocks, then walks right under fast water to pick insect larvae off the stones.',
       hint: 'A clear, shaded, fast-flowing creek, best of all one with a waterfall.' });
   }
