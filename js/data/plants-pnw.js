@@ -89,7 +89,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: "Oregon's state flower. Evergreen holly-like leaves and early flowers for queen bumblebees." });
   def({ key: 'salal', name: 'Salal', sci: 'Gaultheria shallon', layer: 1, clonal: true, moist: [0.25, 0.85], light: [0.0, 0.9], soil: 0.3,
     grow: 0.006, spread: 0.012, radius: 2, life: 60, browse: 0.4, cost: 9,
-    look: { type: 'salal', leaf: '#335f36', flower: '#f1d9df', bloom: [2, 3], berry: '#2a2340', fruit: [4, 5, 6] },
+    look: { type: 'salal', model: 'salalbush', leaf: '#335f36', flower: '#f1d9df', bloom: [2, 3], berry: '#2a2340', fruit: [4, 5, 6] },
     desc: 'Glossy evergreen understory shrub that forms dense cover. Its berries feed bears and birds.' });
   def({ key: 'huckleberry', name: 'Red huckleberry', sci: 'Vaccinium parvifolium', layer: 1, moist: [0.3, 0.85], light: [0.0, 0.7], soil: 0.45, nurse: true,
     grow: 0.005, spread: 0.012, radius: 4, life: 40, cost: 12,

@@ -7,6 +7,7 @@ import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
 import redalder from './redalder-data.js';
 import blackberry from './blackberry-data.js';
+import salalbush from './salalbush-data.js';
 
 const MODELS = { swordfern };
 
@@ -27,7 +28,7 @@ function unpack([xyz, nor, rgb, tri], shade) {
   return g;
 }
 
-const SHRUBS = { blackberry };
+const SHRUBS = { blackberry, salalbush }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
 export const isSculptedShrub = name => name in SHRUBS;
 
 /** A whole bush (a shrub's look.model), by shrub()'s lods: 0 close, 2 play zoom, 1 distant, 3 the whole valley in view.

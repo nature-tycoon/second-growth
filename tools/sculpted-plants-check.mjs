@@ -18,8 +18,8 @@ for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for 
   assert.ok(b.min.y >= -0.01 && b.min.y < 0.03, `${label}: stands on the ground`);
   assert.ok(b.max.y > 0.15 && b.max.y < 0.4 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) < 0.5, `${label}: fern sized`);
 }
-// Whole shrubs: [close, play zoom, distant, far], against the coded bush's 1376, 452, 200 and 48.
-const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48] };
+// Whole shrubs: [close, play zoom, distant, far], against the coded bramble's 1376, 452, 200 and 48, and the coded salal's 640, 160, 160 and 48.
+const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48], salalbush: [640, 160, 160, 48] };
 for (const [name, limits] of Object.entries(SHRUB_LIMIT)) for (const seed of [210, 241]) [0, 2, 1, 3].forEach((lod, level) => {
   const g = G.shrub(name, seed, lod), n = tris(g), label = `${name} ${seed} level ${level}`;
   assert.ok(n > 0 && n <= limits[level], `${label}: ${n} triangles, limit ${limits[level]}`);
@@ -85,6 +85,7 @@ for (const [type, plain] of trees) for (const seed of [500, 501]) {
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
 assert.ok(asked.has('swordfern'), 'the sword fern asks for its model');
 assert.ok(asked.has('blackberry'), 'the blackberry asks for its model');
+assert.ok(asked.has('salalbush'), 'the salal asks for its model');
 for (const name of asked) assert.ok(LIMIT[name] || SHRUB_LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted shrubs pass:', Object.keys(SHRUB_LIMIT).map(k => `${k} ${[0, 2, 1, 3].map(l => tris(G.shrub(k, 210, l))).join(' / ')}`).join('; '));
