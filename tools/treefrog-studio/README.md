@@ -1,6 +1,6 @@
 # Pacific chorus frog (PNW), and the way to build the next frog
 
-`Frog-v05`, built fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Waiting for Cole's approval. The game draws it through `js/render3d/animals/treefrog.js` (`chorusSculpt` in `js/data/animals-pnw.js`), the generated `treefrog-data.js`, and `sculpted-frog.js`, which any sculpted frog can share. Every other frog keeps the shared `frog()` model.
+`Frog-v05`, built fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Approved by Cole on 2026-12-23. The game draws it through `js/render3d/animals/treefrog.js` (`chorusSculpt` in `js/data/animals-pnw.js`), the generated `treefrog-data.js`, and `sculpted-frog.js`, which any sculpted frog can share. Every other frog keeps the shared `frog()` model.
 
 The packet is `tools/release-output/wildlife/pnw/treefrog` in the main checkout (not in git): references (side, top, front, rear, quarter), packed masters, PLYs, boards. Needs only Blender.
 
