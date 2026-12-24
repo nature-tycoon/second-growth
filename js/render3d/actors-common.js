@@ -304,7 +304,7 @@ export function turnBody(c) {
 export function bodyPhase(c) {
   const { a, st, mo, sc, dx, dz, walker, eating } = c;
   // (a bird's wings beat on its own wing clock: faster to land and take off, held still in a glide: actors-fly.js flightPose)
-  const phase = st.wing != null ? st.wing : mo.primate === 2 || mo.primate === 1 && !st.branch && a.move === 'ground' || st.branch && (mo.primate || mo.canopyFeet) ? st.branchPhase || 0 : mo.swims ? st.swimPhase : walker && st.legPhase != null ? st.legPhase : a.phase * Math.PI;
+  const phase = st.wing != null ? st.wing + (st.stepOff || 0) : mo.primate === 2 || mo.primate === 1 && !st.branch && a.move === 'ground' || st.branch && (mo.primate || mo.canopyFeet) ? st.branchPhase || 0 : mo.swims ? st.swimPhase : walker && st.legPhase != null ? st.legPhase : a.phase * Math.PI;
   if (eating) st.graze = 0;
   // A crawling snake's bends advance by the distance it covers, so they stay put on the ground
   // (one full bend per body length; see uSlither in animals/animal-material.js, which reads it from the fly slot).

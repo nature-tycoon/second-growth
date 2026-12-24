@@ -228,6 +228,7 @@ function birdModel(m, s, mo, wades, hops) {
     const rig = birdSkin(m, s);
     mo.birdSkin = sculptedBird(s); mo.hops = !!hops;
     mo.flap = rig.flap; mo.leg = 0.5; mo.tail = rig.tail ?? 0.065; mo.bird = 1; mo.wingSpan = rig.wingSpan;
+    if (rig.step && !hops) { mo.leg = rig.step.swing; mo.stepReach = rig.step.leg * rig.step.swing * 2 / Math.PI; } // (how far a planted foot carries it, in model units per radian of its step)
     if (wades) mo.wadeDepth = rig.hip[1] * 0.55;
     return;
   }

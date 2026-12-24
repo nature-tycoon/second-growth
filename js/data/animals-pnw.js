@@ -384,7 +384,7 @@ export default function buildPnwAnimals(def) {
       // (a crow walks rather than hops, and mobs a hawk rather than fleeing it)
       hops: false, restless: false, fearsHunters: false,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 8, 0.35),
-      sprite: { kind: 'songbird', billShape: 'corvid', posture: 0.22, legH: 0.3, headR: 0.17, headLong: 1.15, bodyR: [0.44, 0.24, 0.22], span: 0.78, size: 17, color: '#1c1c20', breast: '#1c1c20', head: '#18181c', bill: '#202024', beak: 0.24, legs: '#1c1c1e', tailLength: 0.45 },
+      sprite: { kind: 'songbird', birdSculpt: 'crow', billShape: 'corvid', posture: 0.22, legH: 0.3, headR: 0.17, headLong: 1.15, bodyR: [0.44, 0.24, 0.22], span: 0.78, size: 17, color: '#1c1c20', breast: '#1c1c20', head: '#18181c', bill: '#202024', beak: 0.24, legs: '#1c1c1e', tailLength: 0.45 },
       desc: 'Walks the fields in noisy family parties, eating grubs, grain, eggs and carrion. Old farmland\'s most familiar bird.',
       hint: 'Open fields and pasture with trees nearby to roost in.' });
   }
