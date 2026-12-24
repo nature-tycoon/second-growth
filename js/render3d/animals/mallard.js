@@ -2,13 +2,13 @@
 import levels from './mallard-data.js';
 
 const K = 0.028, at = (x, h) => [(x - 700) * K, h * K]; // game units per reference pixel
-const EYE = [927.2, 555.8, 39.8], CURL = 6; // CURL: the kind number of the drake's curled tail feathers
+const EYE = [927.4, 549.8, 44.2], CURL = 6; // CURL: the kind number of the drake's curled tail feathers
 const line = (x, pts) => pts.slice(1).reduce((s, [b, v], i) => `mix(${s}, ${v.toFixed(1)}, clamp((${x} - ${pts[i][0].toFixed(1)}) / ${(b - pts[i][0]).toFixed(1)}, 0.0, 1.0))`, pts[0][1].toFixed(1));
 const rig = {
   tilt: 10 * Math.PI / 180, pivot: at(700, 235), hip: at(672, 122), neck: at(862, 360), mouth: [...at(1062, 482), 0],
-  eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(674, 13), tip: 0.52, legTuck: 0.2, legLift: 40 * K, wingSpan: 722 * K, flap: 2, cocked: 1,
+  eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(674, 13), tip: 0.52, legTuck: 0.24, legLift: 34 * K, wingSpan: 722 * K, flap: 2, cocked: 1,
   sink: 182 * K, step: { lift: 26 * K, leg: 148 * K, swing: 0.5 },
-  stretch: { root: at(846, 335), nape: at(862, 462), neck: [-25 * K, 62 * K], head: [50 * K, 130 * K], turn: 0.95 },
+  stretch: { root: at(846, 335), nape: at(862, 462), neck: [-25 * K, 62 * K], head: [50 * K, 130 * K], turn: 1.1, reach: 62 * K }, footBack: 1.25, thighUp: 36 * K,
 };
 // Shared by both: where a pixel lies on the resting bird, the blue wing patch, the eye and the bill.
 const common = ink => `
@@ -49,8 +49,8 @@ vec3 duckFace(vec3 coat, vec3 q, float px, vec3 bill, vec3 ridge) {
   coat = mix(coat, b, face);
   if (q.z > 20.0) {
     vec2 e = q.xy - vec2(${EYE[0].toFixed(1)}, ${EYE[1].toFixed(1)}); float d = length(e);
-    coat = mix(coat, vec3(0.012, 0.009, 0.007), 1.0 - smoothstep(9.6, 11.2, d));
-    coat = mix(coat, vec3(0.055, 0.026, 0.014), (1.0 - smoothstep(8.0, 9.4, d)) * smoothstep(4.8, 6.2, d));
+    coat = mix(coat, vec3(0.012, 0.009, 0.007), 1.0 - smoothstep(9.0, 10.6, d));
+    coat = mix(coat, vec3(0.030, 0.015, 0.009), (1.0 - smoothstep(7.0, 8.6, d)) * smoothstep(4.8, 6.2, d));
     coat = mix(coat, vec3(0.85), 1.0 - smoothstep(1.5, 2.9, length(e - vec2(2.8, 3.8))));
   }
   return coat;
@@ -70,7 +70,7 @@ vec3 birdCoat(vec3 base) {
   if (fine > 1.5) {
     bool under = birdF.z < 0.0 && birdF.w > 0.5;
     vec3 wing = mix(drakeWing(base), base, 0.35);
-    if (under) return base;
+    if (under) return base * 2.1; // (the pale underwing hangs in its own shade)
     if (fine > 2.5) wing = mix(wing, ${ink('#a19c93')} * (1.0 + 0.10 * sin(birdF.x * 26.0 + 2.0 * sin(birdF.y * 5.0))), (1.0 - birdF.w) * 0.75 * (1.0 - smoothstep(0.35, 0.95, birdF.x))); // folded, the long pale shoulder feathers lie over it
     return duckWing(wing, fine, under);
   }
@@ -80,7 +80,7 @@ vec3 birdCoat(vec3 base) {
   // pale grey, with waves too fine to count, browner on the back
   vec3 coat = ${ink('#a7a59f')} * (1.0 + 0.05 * sin(q.y * 0.9 + 2.0 * sin(q.x * 0.11)) * clamp(1.5 / px, 0.0, 1.0));
   coat = mix(coat, ${ink('#7c746a')}, smoothstep(300.0, 345.0, q.y + 0.08 * (q.x - 700.0)));
-  coat = mix(coat, ${ink('#55382f')} * (1.0 + 0.05 * sin(q.y * 0.21 + 1.6 * sin(q.z * 0.13))), EDGE(q.x - (${line('q.y', [[110, 842], [152, 858], [230, 876], [330, 860], [378, 833]])}) + rag));
+  coat = mix(coat, ${ink('#543731')} * (1.0 + 0.05 * sin(q.y * 0.21 + 1.6 * sin(q.z * 0.13))), EDGE(q.x - (${line('q.y', [[110, 842], [152, 858], [230, 876], [330, 860], [378, 833]])}) + rag));
   float rump = max(412.0 + 0.6 * (q.y - 160.0) - q.x, (560.0 - q.x) * 0.34 - q.z - 40.0 * step(q.y, 250.0)); // black under the tail and in a wedge up the back
   coat = mix(coat, ${ink('#1c201f')}, EDGE(rump + rag));
   float ring = q.y - 380.0 - 0.24 * (q.x - 835.0) + 0.5 * rag, neck = step(800.0, q.x);
@@ -97,19 +97,19 @@ vec3 henWing(vec3 base) {
 }
 // rows of round-tipped feathers, dark in the middle with buff edges; they melt into one brown once too fine to draw
 vec3 henScale(vec2 at, vec3 dark, vec3 buff, float keep) {
-  float row = floor(at.x), px = max(max(fwidth(at.x), fwidth(at.y)), 0.001), s = fract(at.y + 0.5 * row + 0.12 * sin(row * 2.4)) - 0.5, r = fract(at.x) - 1.0 + 1.5 * s * s;
+  float row = floor(at.x), px = max(max(fwidth(at.x), fwidth(at.y)), 0.001), y = at.y + 0.5 * row + 0.22 * sin(row * 2.4), s = fract(y) - 0.5, own = fract(sin(row * 12.99 + floor(y) * 78.23) * 437.5), r = fract(at.x) - 1.0 + 1.5 * s * s;
   float rim = max(smoothstep(-0.34, -0.20, r) * (1.0 - smoothstep(0.02, 0.10, r)), 0.0), inner = 0.55 * (1.0 - smoothstep(0.05, 0.12, abs(r + 0.62)));
-  return mix(mix(dark, buff, 0.52), mix(dark, buff, max(rim, inner)), keep * (1.0 - smoothstep(0.22, 0.55, px)));
+  return mix(mix(dark, buff, 0.52), mix(dark, buff, max(rim * (0.70 + 0.45 * own), inner * own)) * (0.84 + 0.30 * own), keep * (1.0 - smoothstep(0.22, 0.55, px)));
 }
 vec3 birdCoat(vec3 base) {
-  float fine = abs(birdF.z); vec3 q = duckAt(), dark = ${ink('#3f3225')}, buff = ${ink('#a08864')};
+  float fine = abs(birdF.z); vec3 q = duckAt(), dark = ${ink('#493a2b')}, buff = ${ink('#957d5b')};
   if (fine > 3.5) { // the tail: brown, its outer feathers pale
     float out0 = smoothstep(14.0, 44.0, q.z);
     return mix(mix(dark, buff, 0.35 + 0.45 * smoothstep(0.35, 0.9, abs(birdF.y))), ${ink('#bfb29a')}, 0.7 * out0);
   }
   if (fine > 1.5) {
     bool under = birdF.z < 0.0 && birdF.w > 0.5;
-    if (under) return base;
+    if (under) return base * 2.0;
     vec3 wing = mix(henWing(base), base, 0.25);
     if (fine < 2.5) wing = mix(wing, buff, 0.55 * (1.0 - birdF.w) * smoothstep(0.62, 0.80, birdF.y));
     else wing = mix(wing, henScale(vec2(birdF.y * 4.2, birdF.x * 8.0), dark, buff, 0.85), 1.0 - 0.6 * birdF.w);
@@ -118,10 +118,11 @@ vec3 birdCoat(vec3 base) {
   if (q.y < 104.0 && base.r > base.b * 3.0) return base; // the feet
   float px = max(length(fwidth(q)), 0.001), soft = max(2.5, px * 0.7);
   // mottled all over, the feathers smaller up the breast and neck
-  float up = q.y - 380.0 - 0.24 * (q.x - 835.0), high = step(800.0, q.x) * smoothstep(-90.0, 10.0, up);
+  float up = q.y - 380.0 - 0.24 * (q.x - 835.0), high = smoothstep(795.0, 835.0, q.x) * smoothstep(-80.0, 20.0, up);
   float around = atan(q.z, q.y - 235.0) * 104.0;
   vec2 lie = vec2(-(q.x * 0.86 + q.y * 0.34) / 27.0, around / 23.0) + 0.16 * vec2(sin(around * 0.09), sin(q.x * 0.07));
   vec3 coat = henScale(lie, dark, buff, 0.95);
+  coat = mix(coat, henScale(vec2(-(q.y + 0.25 * q.x) / 23.0, (q.z - 0.85 * q.x) / 21.0) + 0.14 * vec2(sin(q.z * 0.08), sin(q.y * 0.07)), dark, buff, 0.95), smoothstep(800.0, 846.0, q.x)); // (the breast, its rows across the front)
   coat = mix(coat, mix(dark, buff, 0.72), 0.45 * smoothstep(170.0, 120.0, q.y)); // paler, plainer below
   // neck and head: buff with fine dark streaks
   float streak = smoothstep(0.1, 0.9, sin(q.z * 0.62 + q.x * 0.36 + 2.2 * sin(q.y * 0.06)) * sin(q.y * 0.21 + q.x * 0.13)) * clamp(1.4 / px, 0.0, 1.0);
@@ -133,7 +134,7 @@ vec3 birdCoat(vec3 base) {
     float brow = 571.0 - 0.0016 * (q.x - 925.0) * (q.x - 925.0), wob = 1.4 * sin(q.x * 0.19);
     coat = mix(coat, ${ink('#403124')}, 0.88 * EDGE(q.y - brow + wob) );
     float mid = 552.0 - 0.0010 * (q.x - 940.0) * (q.x - 940.0), wide = 5.6 * smoothstep(838.0, 875.0, q.x);
-    coat = mix(coat, ${ink('#3b2c20')}, 0.9 * (1.0 - smoothstep(wide - 1.0, wide + 2.0 + px * 0.5, abs(q.y - mid + wob))) * smoothstep(836.0, 868.0, q.x));
+    coat = mix(coat, ${ink('#3b2c20')}, 0.9 * (1.0 - smoothstep(wide - 1.0, wide + 2.0 + px * 0.5, abs(q.y - mid + wob))) * smoothstep(836.0, 868.0, q.x) * smoothstep(20.0, 30.0, q.z)); // (not across the forehead)
   }
   return duckFace(coat, q, px, ${ink('#a9652f')}, ${ink('#4a3a2c')});
 }`;

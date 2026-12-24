@@ -6,8 +6,8 @@ smooth('skin',keep*np.where((h>470)&(x>850),.4,1),.8,int(90*(2.5/VOX)**2));smoot
 p=co();n=nrm();x,y,h=p.T;Y=abs(y);g=lambda a:np.exp(-a*a)
 i=np.argmin((x-EYE[0])**2+(h-EYE[1])**2+1e6*(Y<20));E=p[i].copy();E[1]=abs(E[1])
 e=np.sqrt((x-E[0])**2+(.8*(Y-E[1]))**2+(h-E[2])**2)
-d=-2.6*g((e-13)/6)+np.where(e<11,3.4*np.sqrt(np.clip(1-(e/11)**2,0,1)),0)
-d+=1.8*g((e-17)/6)                                    # lids, level above and below
+d=-2.6*g((e-12)/6)+np.where(e<10,3.0*np.sqrt(np.clip(1-(e/10)**2,0,1)),0)
+d+=2.2*g((e-16)/6)*(1+.4*np.clip((h-E[2])/14,-1,1))                                    # lids, level above and below
 d+=3.2*g((x-896)/32)*g((h-520)/26)*S((Y-24)/14)       # full cheek
 d-=1.8*g((h-540)/10)*g((x-952)/14)*S((Y-10)/10)        # the hollow between eye and bill
 bill=S((x-968)/10)*S((h-460)/8)

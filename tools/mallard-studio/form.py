@@ -4,10 +4,10 @@ from bird import *
 FRAME=Frame((800,310),m.radians(10),(700,235))   # laid level, a point on the axis comes to x 811-a, h 291+d
 HIP=(672.,122.)                   # where the body tips from when it feeds
 NECK=(862.,360.)                  # where the neck bends
-EYE=(928.,556.,40.)
+EYE=(927.,549.,46.)
 FACE_AT=(255,525)
 TRUNK=[(330,198,0,8,22),(352,204,0,22,42),(390,212,0,33,64),(440,218,0,50,88),(510,226,0,78,112),(590,235,0,107,130),(680,241,0,119,138),(760,248,0,115,132),(822,266,0,103,114),(866,304,0,86,94),(878,352,0,69,72),(872,394,0,48,50),(864,424,0,42,43),(859,456,0,39.5,40),(857,490,0,42,42)]
-HEAD=[((893,0,531),(74,57,48)),((931,0,522),(38,38,37)),((862,0,506),(48,48,46)),((904,0,507),(42,32,41))]
+HEAD=[((893,0,533),(74,55,51)),((931,0,528),(38,36,42)),((862,0,506),(48,48,46)),((904,0,507),(42,32,41))]
 BILL=[(948,517,0,25,24),(972,514,0,24,22),(995,503,0,18.5,22),(1018,494,0,13,24),(1038,488,0,9.5,25.5),(1052,485.5,0,7,21.5),(1061,484,0,4,13),(1066,483,0,1.2,4)]
 THIGH=[(690,176,58,48,36),(679,140,64,30,25),(671,110,69,15.5,14),(669,97,69,11.5,10.8)]
 SHANK=[(669,106,69,11,10),(668,66,70,9.6,8.4),(672,30,72,11,10),(676,12,73,9,11.5)]
@@ -33,7 +33,7 @@ FEATHERS=[tuple(map(tuple,r[:4]))+(r[4],) for r in zip(
  _i([0,.2,.5,.6,.75,.88,1],[27,26,27,28,25,19,14]))]
 LEAD=([30,60,110,180,215,250],[722,723,733,751,762,776])                # leading edge under the coverts, by distance out
 COVER=([30,60,100,145,190,215,250],[640,648,657,677,700,718,752])       # where the coverts end
-FEATHER_ID=True
+FEATHER_ID=.4
 TAIL_ROOT=(388,-22);TAIL_TIP=524
 # --- the folded wing on the body, the wing's seat on the flank, the tail (parts.py)
 _t=np.array([(x-800,h-310) for x,h,*_ in TRUNK[:9]][::-1],float)       # the middle of the body that the wing wraps round: the trunk's own
@@ -50,4 +50,4 @@ KEEP=lambda w,x,Y,h:[w.__setitem__(h>420,.3),w.__setitem__((x>965)&(h>470),.62),
 THIGH_JOINT=(670,69,160);BEAT=(34,72);ARM_ROOT=(700,11)
 NECK_EASE=(25,150);THIGH_EASE=(134,36,24,16,606,28)
 C=dict(back='8a7355',crown='6d5a44',breast='8d7252',belly='96805f',rump='7a654b',thigh='96805f',bill='b9a13f',leg='c4702e',claw='4a3524',white='e4e0d4',
-       covert='7d6c58',flight='6d6054',edge='a89273',tail='8f7d63',shoulder='826c50',lining='d0cbc0',under='a8a49c')
+       covert='7d6c58',flight='6d6054',edge='80715f',tail='8f7d63',shoulder='826c50',lining='d0cbc0',under='a8a49c')
