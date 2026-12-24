@@ -9,6 +9,7 @@ import hemlock from './hemlock-data.js';
 import redalder from './redalder-data.js';
 import blackberry from './blackberry-data.js';
 import bigleafmaple from './bigleafmaple-data.js';
+import cottonwood from './cottonwood-data.js';
 
 const MODELS = { swordfern, skunkcabbage };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom };
@@ -69,7 +70,7 @@ export function sculptedCrown(name, seed, level, height) {
   return g;
 }
 
-const TREES = { redalder, bigleafmaple };
+const TREES = { redalder, bigleafmaple, cottonwood };
 const limb = ([x, y, z, X, Y, Z, r0, r1]) => ({ from: [x, y, z], to: [X, Y, Z], r0, r1 });
 
 /** A whole broadleaf (shape.model in tree-shapes.js): its crown, and the trunk and limbs that carry it, with the

@@ -127,7 +127,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Chalk-white bark that peels in papery curls. A pioneer of moist stream banks, bottomlands and burns, and a beaver favourite.' });
   def({ key: 'cottonwood', name: 'Black cottonwood', sci: 'Populus trichocarpa', layer: 2, heightM: 40, moist: [0.6, 1], light: [0.6, 1],
     grow: 0.006, spread: 0.01, radius: 7, life: 40, browse: 0.3, beaverFood: true, cost: 18,
-    look: { type: 'cottonwood', leaf: '#5f8d4a', fall: '#e4c64a', deciduous: true, bark: '#9a968a' },
+    look: { type: 'blackcottonwood', leaf: '#5f8d4a', fall: '#e4c64a', deciduous: true, bark: '#94958f' },
     desc: 'The tallest broadleaf tree in the PNW. Fluffy seeds drift along rivers each June. Bald eagles nest in it.' });
   def({ key: 'maple', name: 'Bigleaf maple', sci: 'Acer macrophyllum', layer: 2, heightM: 30, moist: [0.3, 0.85], light: [0.42, 1], soil: 0.2,
     grow: 0.0038, spread: 0.008, radius: 4, life: 90, mast: 0.3, cost: 22,
