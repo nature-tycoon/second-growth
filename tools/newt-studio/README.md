@@ -1,6 +1,6 @@
 # Rough-skinned newt (PNW)
 
-`Newt-v07`, sculpted fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Waiting for Cole's approval. The game draws it through `js/render3d/animals/rough-newt.js` (`roughSculpt` in `js/data/animals-pnw.js`), the generated `rough-newt-data.js` and the frogs' `sculptedFrog` builder. The Weald's great crested newt shares the key `newt` but keeps the old `newt()` model.
+`Newt-v07`, sculpted fresh by Claude Code at Cole's request (2026-12-22) from five Gemini (Nano Banana) references. Approved by Cole on 2026-12-23. The game draws it through `js/render3d/animals/rough-newt.js` (`roughSculpt` in `js/data/animals-pnw.js`), the generated `rough-newt-data.js` and the frogs' `sculptedFrog` builder. The Weald's great crested newt shares the key `newt` but keeps the old `newt()` model.
 
 The packet is `tools/release-output/wildlife/pnw/newt` in the main checkout (not in git): references, packed masters, PLYs, boards.
 
