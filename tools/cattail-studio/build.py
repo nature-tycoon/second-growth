@@ -50,7 +50,7 @@ class Leaf:
 def tone(f, t):
     """Colour as a multiplier of the leaf colour: blue-green, pale at the foot, yellower at the tip."""
     foot, tip, v = 1 - ramp(.02, .3, t), ramp(.66, 1, t), .80 + .24 * t
-    c = [v * .76, v * .86, v * 1.45]
+    c = [v * .82, v * .92, v * .98]    # (nearly neutral: the green is look.leaf and the winter straw look.dry, which a bluer model would turn steel blue)
     return [c[0] * (1 + .55 * foot + .55 * tip), c[1] * (1 + .28 * foot + .16 * tip), c[2] * (1 + .4 * foot - .18 * tip)]
 
 # ---- stalks. Their colours multiply the head colour (brown): the stem is an olive that suits winter too.
