@@ -6,7 +6,7 @@ The packet is `tools/release-output/wildlife/pnw/robin` in the main checkout (no
 
 - `./all.sh PACKET Robin-vNN` builds a new master, its PLY, the three game levels (1,600 / 3,000 / 7,400 triangles) and `Board.png`, in about 10 seconds. Never reuse a revision name.
 - `./look.sh PACKET quick` is a coarse build and board only.
-- `node tools/robin-studio/views.mjs pnw:robin OUT.jpg rest|motion|flight|wingbeat|levels` is one sheet of in-game review pictures.
+- `node tools/robin-studio/views.mjs pnw:robin OUT.jpg rest|motion|flight|wingbeat|levels` is one sheet of in-game review pictures; `motion,levels` puts several sets on one sheet, in one browser.
 - `node tools/robin-studio/live.mjs pnw:robin PACKET` finds the bird standing, flying, landing and feeding on the live map and measures its drawn steps. `CLOSEUP_ROOT=<checkout>` runs it on another checkout's model.
 - `node tools/robin-studio/film.mjs pnw:robin OUTDIR [seconds] [takes]` films birds on the live map, following one at a time; `frames.mjs CLIP OUT.jpg` is a contact sheet to check a clip by.
 - `node tools/robin-studio/board.mjs pnw:robin PACKET` draws the review boards (needs `animal-shots` pictures tagged `original`, taken before the change, and live.mjs first).
@@ -19,7 +19,7 @@ Units are side.png pixels: x forward, h up from row 668, y the bird's left.
 
 ## The next bird
 
-Make `tools/<bird>-studio` with its own `form.py`, `face.py`, `coat.py` and a README, then `BIRD=$PWD/tools/<bird>-studio tools/robin-studio/all.sh PACKET REV` writes `<bird>-data.js`. Add `<bird>.js` beside `robin.js` (rig and coat; `feathers()` is the shared feather shading) and list it in `SCULPTED`. Add its triangle limits to `caps` in `tools/pnw-models-check.mjs`. A bird that holds its tail up at rest sets `TAIL_COCK`, `TAIL_ROOF` and `TAIL_ROUND` in `form.py` and `cocked` in its rig (see the wren). A bird that glides, swims or wades may need more in `sculpted-bird.js`: ask its trait there, never its name.
+Make `tools/<bird>-studio` with its own `form.py`, `face.py`, `coat.py` and a README, then `BIRD=$PWD/tools/<bird>-studio tools/robin-studio/all.sh PACKET REV` writes `<bird>-data.js`. Add `<bird>.js` beside `robin.js` (rig and coat; `feathers()` is the shared feather shading) and list it in `SCULPTED`. Add its triangle limits to `caps` in `tools/pnw-models-check.mjs`. A bird that holds its tail up at rest sets `TAIL_COCK`, `TAIL_ROOF` and `TAIL_ROUND` in `form.py` and `cocked` in its rig (see the wren). A crested bird lists its lobes in `CREST` and may lay them back in flight with `rig.crest` (see the jay). A bird that glides, swims or wades may need more in `sculpted-bird.js`: ask its trait there, never its name.
 After changing a shared script, rebuild the robin into a temporary folder and `cmp` it with `robin-data.js`: the build is deterministic, so it must come out byte-identical.
 Never save a review board under a reference's name in other capitals: Mac file names ignore case (`Flight.png` replaced the robin's `flight.png`).
 

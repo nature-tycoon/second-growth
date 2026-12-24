@@ -113,7 +113,8 @@ const ACORN_LEN = 0.13; // (of the animal's length: drawn a little big, like the
 const mouthAt = new THREE.Vector3();
 function drawAcorn(A, a, def, st, sc, mo, ground) {
   const c = a.acorn, len = (def.sprite.len || def.sprite.size || 10) * sc * ACORN_LEN;
-  mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+  if (mo.birdSkin) billAt(mo.birdSkin.rig, st.fly, mouthAt); else mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]); // (a sculpted bird's body tips level to fly, and its bill moves with it)
+  mouthAt.applyMatrix4(A.fauna.m);
   if (carrying(a)) { A.acorns.add(mouthAt.x, mouthAt.y - len * 0.15, mouthAt.z, st.yaw, len); return; }
   if (c.phase !== 'bury' || !(c.T > 0)) return;
   const u = 1 - c.t / c.T;

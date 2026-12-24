@@ -31,6 +31,7 @@ const caps = {
   wren: [1600, 3000, 7400],
   meadowlark: [1600, 3000, 7400],
   dipper: [1600, 3000, 7400],
+  jay: [1700, 3200, 7600],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {

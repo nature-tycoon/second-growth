@@ -52,6 +52,8 @@ def plumage(o,p,n,detail):
             G,rad=at(ra+U*(ta-ra),rt+(tt-rt)*U**.8+V*ang[:,None],(2.5+(N-i)*.6)*(1-.85*np.clip(-V,0,1)*(i<3))-V*1.2+1.2*(1-V**2),side)
             Hh=Hh*[1,side,1]
             tone=rgb(C['flight'])*(1+.10*(1-i/N));lead=rgb(C['edge'])
+            if 'outer' in C:                                                          # dusky outer flight feathers, their tips most
+                dusk=S((i/N-.45)/.4)*S((U+.15)/.7)[...,None];tone=tone+(rgb(C['outer'])-tone)*dusk;lead=lead+(rgb(C['outer'])*1.25-lead)*dusk
             top=tone+(lead-tone)*(.42*S((V+.1)/1.1))[...,None]*(1-.4*U[...,None]);top=top*(1-.20*S((-V-.2)/.8))[...,None]
             sh.sheet(G,Hh,top,rgb(C['under'])*(1-.12*U[...,None]),np.stack([U,V],-1),part,2,soft=(rad,.55),out=(rad,up))
         # coverts: one softly domed sheet over the feather roots, orange beneath
@@ -62,6 +64,7 @@ def plumage(o,p,n,detail):
         turn=COVERT['turn'][0]+s*COVERT['turn'][1];a0=np.interp(s,*COVERT['front']);a1=np.interp(s,*COVERT['back'])
         G,rad=at(a0+(a1-a0)*t,turn+4*t*(s-.5),np.interp(t,*COVERT['off'])*(1 if detail else COVERT['far'])*np.interp(s,[0,.12,.9,1],[.1,1,1,.3]),side)
         top=rgb(C['covert'])*(1.06-.16*t)[...,None]
+        if 'shoulder' in C:top=top+(rgb(C['shoulder'])-top)*(S((.34-s)/.24)*S((.95-t)/.5))[...,None]    # the back's colour runs out over the wing root
         sh.sheet(G,Hh,np.broadcast_to(top,G.shape),rgb(C['lining'])+(rgb(C['under'])-rgb(C['lining']))*(S((t-.5)/.3)*S((.45-s)/.3))[...,None],np.stack([s,t],-1),part,3,thick=2.4,arm=arm,soft=(rad,.45),out=(rad,up))
     # tail: overlapping feathers, narrow at rest and fanned in flight, the middle pair on top
     num=(5,9,11)[detail];seg=(1,2,3)[detail]

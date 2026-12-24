@@ -10,6 +10,7 @@ M.rings(loft(TRUNK,n=56),0)
 for c,r in HEAD:M.rings(ball(c,r),1)
 M.rings(loft(BILL,n=24),1)
 for s in(-1,1):M.rings(loft(THIGH,s,24),2)
+for r in globals().get('CREST',[]):M.rings(loft(r,n=24),1)      # a crest: feather lobes that fuse into the head
 me=b.data.meshes.new('Bird');me.from_pydata([((x-690)/100,y/100,h/100) for x,y,h in M.V],[],M.F);me.update()
 o=b.data.objects.new('Master',me);b.context.scene.collection.objects.link(o);b.context.view_layer.objects.active=o;o.select_set(True)
 b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT');b.ops.mesh.normals_make_consistent();b.ops.object.mode_set(mode='OBJECT')
