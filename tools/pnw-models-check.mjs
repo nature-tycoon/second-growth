@@ -23,6 +23,7 @@ const caps = {
   turtle: [1250, 1800, 5000],
   cutthroat: [700, 1500, 4500],
   coho: [700, 1500, 4500],
+  treefrog: [600, 1400, 4200],
   robin: [1600, 3000, 7400],
   thrush: [1600, 3000, 7400],
 };
@@ -72,10 +73,22 @@ for (const [key, limits] of Object.entries(caps)) {
       }
       assert.equal(paws.size, 4, id + ' missing paw');
     }
-    if (motion.townsendSkin || motion.rabbitSkin || motion.pondSkin || motion.troutSkin || motion.birdSkin) {
+    if (motion.townsendSkin || motion.rabbitSkin || motion.pondSkin || motion.troutSkin || motion.frogSkin || motion.birdSkin) {
       // Coat at the vertices, no atlas. Its own skin at each level, never a simplified stand-in.
       const { aExt, aExtN, color } = geo.attributes;
       assert.ok(geo.index.count > 3 * limits[i] * .9, id + ' not its own mesh');
+      if (motion.frogSkin) {
+        // Sitting with every hand and foot down, each held whole by its own leg, so a leap or a kick never tears one.
+        const { aPart } = geo.attributes, down = new Set();
+        for (let j = 0; j < position.count; j++) {
+          if (position.getY(j) > motion.len * .025) continue;
+          const leg = aPart.getX(j), side = position.getZ(j) > 0 ? 1 : 0, share = aExt.getX(j);
+          assert.ok(leg >= P.LEG_FL && leg <= P.LEG_BR && leg % 2 === side, id + ' foot off its leg');
+          assert.ok(leg < P.LEG_BL ? share < -.95 : share > .95 && aExt.getY(j) > .95, id + ' loose foot');
+          down.add(leg);
+        }
+        assert.equal(down.size, 4, id + ' missing foot');
+      }
       for (const a of [aExt, aExtN, color]) assert.ok(a.count === position.count && a.array.every(Number.isFinite), id);
       continue;
     }

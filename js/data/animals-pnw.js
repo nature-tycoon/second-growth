@@ -312,7 +312,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'treefrog', name: 'Pacific chorus frog', sci: 'Pseudacris regilla', iucn: 'LC', group: 'Amphibians & reptiles', move: 'semi',
       speed: 0.5, hr: 3, max: 40, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [0, 1], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 4, 0.05),
-      sprite: { kind: 'frog', size: 7, color: '#5a9a3a', dark: '#2a4a1e' },
+      sprite: { kind: 'frog', size: 7, color: '#5a9a3a', dark: '#2a4a1e', chorusSculpt: true },
       desc: 'The "ribbit" of Hollywood movies. Breeds in shallow, fishless wetlands.',
       hint: 'Shallow marshes and ponds with vegetation.' });
   }
