@@ -8,7 +8,7 @@ const rig = {
   tilt: 10 * Math.PI / 180, pivot: at(700, 235), hip: at(672, 122), neck: at(862, 360), mouth: [...at(1062, 482), 0],
   eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(674, 13), tip: 0.52, legTuck: 0.24, legLift: 34 * K, wingSpan: 722 * K, flap: 2, cocked: 1,
   sink: 182 * K, step: { lift: 26 * K, leg: 148 * K, swing: 0.5 },
-  stretch: { root: at(846, 335), nape: at(862, 462), neck: [-25 * K, 62 * K], head: [50 * K, 130 * K], turn: 1.1, reach: 62 * K }, footBack: 1.25, thighUp: 36 * K,
+  stretch: { root: at(846, 335), nape: at(862, 462), neck: [-25 * K, 62 * K], head: [50 * K, 130 * K], turn: 1.1, reach: 62 * K }, footBack: 1.25, thighFlat: { from: at(590, 0)[0], to: at(770, 0)[0], x: at(668, 0)[0], y: 123 * K, along: 0.0012 / K, across: 0.0033 / K },
 };
 // Shared by both: where a pixel lies on the resting bird, the blue wing patch, the eye and the bill.
 const common = ink => `

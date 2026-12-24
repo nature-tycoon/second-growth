@@ -29,11 +29,12 @@ try {
     console.log(name, 'not seen');
   };
   await b.evaluate(`(() => { const st=document.createElement('style'); st.textContent='#ui,#hud,.hud,[class*=toast],[class*=panel]{visibility:hidden!important}'; document.head.append(st); })()`);
-  await near('LiveGround', 'o.fly<.05 && o.dip<.1');
+  await near('LiveGround', 'Math.abs(o.fly)<.05 && o.dip<.1');
+  if (await b.evaluate(`import('/js/data/animal-kinds.js').then(m => !!m.trait(DEF, 'floats'))`)) { await near('LiveFloat', 'o.fly<-.9 && o.dip<.1'); await near('LivePaddle', 'o.fly<-.9 && o.gait>.5'); await near('LiveDabble', 'o.fly<0 && o.dip>.95', 90); }
   await near('LiveFly', 'o.fly>.9 && o.fly<1.02');
   await near('LiveBound', 'o.fly>2.9 && o.fly<4.2');
   await near('LiveLand', 'o.fly>1.3 && o.fly<2.1');
-  await near('LiveFeed', 'o.fly<.05 && o.dip>.4');
+  await near('LiveFeed', 'Math.abs(o.fly)<.05 && o.dip>.4');
   await b.evaluate(`(() => { const r=${S}.renderer; r.zoom=2.5; r.updateCamera(); })()`); await pause(800);
   console.log('motion', await b.evaluate(`new Promise(done => { const r=${S}.renderer, last=new Map(); let turn=0, jump=0, slow=0, was=performance.now(), n=0, bad=0, flew=0, hop=0; const t0=performance.now();
     (function f(){ const now=performance.now(); slow=Math.max(slow,now-was); was=now; for(const a of V){ const s=r.actors.pose.get(a.id); if(!s?.visible){ last.delete(a.id); continue; } n++; if((s.fly||0)>.5) flew++; if((s.gait||0)>.3) hop++; if(![s.x,s.y,s.z,s.yaw].every(Number.isFinite)) bad++; const p=last.get(a.id); if(p){ let d=Math.abs(s.yaw-p[0])%6.2832; d=Math.min(d,6.2832-d); turn=Math.max(turn,d); jump=Math.max(jump,Math.hypot(s.x-p[1],s.z-p[2])); } last.set(a.id,[s.yaw,s.x,s.z]); }
