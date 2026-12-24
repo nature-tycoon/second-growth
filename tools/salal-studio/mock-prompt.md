@@ -22,4 +22,4 @@ The correction covered the stem bases and pointed the leaves a little, but kept 
 
 Proposed build: the second picture's leafy skirt and colours with the first one's reddish stems, and about half as many leaves, nearly twice as large, egg-shaped with a clear point, on zigzag stems leaning different ways, with an uneven top.
 
-Status: approved by Cole (2026-12-24), to be built with those fixes.
+Status: approved by Cole (2026-12-24), built with those fixes; Cole approved the finished plant the same day.
