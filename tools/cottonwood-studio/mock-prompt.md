@@ -18,4 +18,4 @@ Keep this same tree, style, grey studio, soft lighting, side view and portrait f
 
 Still wrong, to fix in the build if Cole agrees: furrows too shallow and faint; bark a little warm; masses too few, too even in size and paired left and right, so the crown needs a few more, larger ones, staggered; surfaces a little lumpy.
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.
