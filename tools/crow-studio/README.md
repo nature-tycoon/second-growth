@@ -1,6 +1,6 @@
 # American crow (PNW)
 
-`Crow-v08`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Waiting for Cole's approval. Six references (side, quarter, front, rear, top, flight) came from Gemini 3.1 inside Adobe Firefly. The game draws it through `sculpted-bird.js`, `crow.js` (rig and coat) and the generated `crow-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' crows and ravens keep their own models.
+`Crow-v08`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-24. Six references (side, quarter, front, rear, top, flight) came from Gemini 3.1 inside Adobe Firefly. The game draws it through `sculpted-bird.js`, `crow.js` (rig and coat) and the generated `crow-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' crows and ravens keep their own models.
 
 The packet is `tools/release-output/wildlife/pnw/crow` in the main checkout (not in git). `./all.sh PACKET Crow-vNN` builds it, `./look.sh PACKET quick` is a coarse look. The review tools are the robin's, given `pnw:crow`.
 
