@@ -312,7 +312,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'treefrog', name: 'Pacific chorus frog', sci: 'Pseudacris regilla', iucn: 'LC', group: 'Amphibians & reptiles', move: 'semi',
       speed: 0.5, hr: 3, max: 40, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [0, 1], litter: [2, 4], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 4, 0.05),
-      sprite: { kind: 'frog', size: 7, color: '#5a9a3a', dark: '#2a4a1e' },
+      sprite: { kind: 'frog', size: 7, color: '#5a9a3a', dark: '#2a4a1e', chorusSculpt: true },
       desc: 'The "ribbit" of Hollywood movies. Breeds in shallow, fishless wetlands.',
       hint: 'Shallow marshes and ponds with vegetation.' });
   }
@@ -371,7 +371,7 @@ export default function buildPnwAnimals(def) {
       speed: 1.8, hr: 3, max: 30, sources: ['S'], mig: 0, breed: [], life: 3, special: 'salmon',
       // coho need cool water: streamside shade matters
       suit: (W, i) => w[W.habitat[i]] * (W.connected[i] ? 1 : 0) * Math.max(0, Math.min(1, (W.waterQ[i] - 0.34) / 0.35)),
-      sprite: { kind: 'fish', size: 20, color: '#c8403a', coho: true, spots: '#2a2a1a', head: '#3a5a3a' },
+      sprite: { kind: 'fish', cohoSculpt: true, size: 20, color: '#c8403a', coho: true, spots: '#2a2a1a', head: '#3a5a3a' },
       desc: 'Returns each fall from the Pacific to spawn in the creek of its birth, then dies, feeding the whole forest.',
       hint: 'A shaded creek with open fish passage to the river. Watch for them in October.' });
   }

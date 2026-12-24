@@ -20,6 +20,8 @@ import { brushRabbit } from './brush-rabbit.js';
 import { pondTurtle } from './pond-turtle.js';
 import { birdSkin, sculptedBird } from './sculpted-bird.js';
 import { cutthroat } from './cutthroat.js';
+import { coho } from './coho.js';
+import { treefrog } from './treefrog.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
 import { cougarSkin } from './cougar.js';
@@ -85,7 +87,10 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     case 'beetle': beetle(m, s); mo.leg = 0.7; mo.tail = 0; break;
     case 'monitor': monitor(m, s); if (m.tongueNod) { mo.tongue = 1; mo.tongueNod = m.tongueNod; } mo.leg = 0.55; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.3; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.1; mo.sprawl = true; break;
     case 'hippo': hippo(m, s); mo.leg = 0.28; mo.bob = 0.3; mo.tail = 0.5; mo.sink = s.leg + s.h * 0.55; break;
-    case 'frog': frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
+    case 'frog':
+      // (the sculpted chorus frog: leaps and kicks of its own, sculpted-frog.js)
+      if (s.chorusSculpt) { Object.assign(mo, treefrog(m, s)); break; }
+      frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
     case 'newt': newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
     case 'turtle':
       if (s.pondSculpt) { pondTurtle(m, s); mo.pondSkin = true; mo.sprawl = true; mo.paddles = true; mo.head = 0.95; mo.leg = 0.45; mo.stride = 2.7; mo.tail = 0.18; mo.sink = 3; break; }
@@ -102,8 +107,8 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     case 'idol': idol(m, s); mo.swims = 1; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.1; mo.waveLen = s.size * 0.6; mo.sink = s.size * 0.32; mo.tail = 0.5; break;
     // (a fish swims like the shark, with a stiffer front: a bit over a body length per wave, the head
     // nearly still and the sweep growing toward the tail, whose fin turns in step with it: animatePart)
-    // (the sculpted cutthroat keeps that swim, curves into its turns and works its paired fins)
-    case 'fish': if (s.troutSculpt) { cutthroat(m, s); mo.troutSkin = true; mo.bend = s.size * 0.14; } else fish(m, s);
+    // (the sculpted cutthroat and coho keep that swim, curve into their turns and work their paired fins)
+    case 'fish': if (s.troutSculpt) Object.assign(mo, cutthroat(m, s)); else if (s.cohoSculpt) Object.assign(mo, coho(m, s)); else fish(m, s);
       mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
     // (every other four-legged mammal and every bird: the shared builders, from each kind's options)
     default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades'), trait(def, 'hops')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
@@ -121,11 +126,11 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
   }
   const geo = m.sculpt || m.build();
   // (how far a swimmer's body reaches above and below its origin, so actors.js keeps it under the surface)
-  if (mo.swims) { geo.computeBoundingBox(); mo.top = geo.boundingBox.max.y; mo.bottom = geo.boundingBox.min.y; }
+  if (mo.swims) { geo.computeBoundingBox(); mo.top = geo.boundingBox.max.y; mo.bottom = mo.belly ?? geo.boundingBox.min.y; } // (belly: where a deep fish may touch the bed, its fin tips brushing it, or shallow water holds it up out of the surface)
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin || mo.troutSkin || mo.birdSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin || mo.troutSkin || mo.frogSkin || mo.birdSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge
