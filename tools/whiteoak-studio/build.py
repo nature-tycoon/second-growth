@@ -14,10 +14,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 H, TRUNK_R, FORK = 1.85, .085, .42     # height, trunkR (both as in tree-shapes.js), the fork. The game stretches all
                                       # below FORK about 1.5 times for the species' real height (liftTree in trees.js)
 # Leafy masses by tier: height, distance from the middle, how many, size
-TIERS = [(.92, .72, 5, .225), (1.15, .56, 5, .250), (1.42, .37, 4, .265), (1.55, .10, 2, .260)]
+TIERS = [(.90, .88, 5, .240), (1.13, .70, 5, .270), (1.42, .52, 4, .285), (1.52, .16, 2, .290)]
 # Leaf colour multiples, deep cool shade to warm sunlit top; stored as shares of GAIN (see crownTint).
-GAIN = [1.12, 1.06, .84]
-SHADE, BODY, TIP = [.33, .41, .44], [.71, .77, .64], GAIN   # (warmer than the alder's, or its autumn gold turns mustard)
+GAIN = [1.03, .97, .80]
+SHADE, BODY, TIP = [.33, .41, .44], [.66, .71, .60], GAIN   # (warmer than the alder's, or its autumn gold turns mustard)
 RIDGE, FURROW = [1.36, 1.36, 1.36], [.50, .50, .52]   # (multiples of the bark colour)
 
 def clamp(x): return min(1, max(0, x))
@@ -34,7 +34,7 @@ class Tree:
             for j in range(n):
                 az = a + (j + r.uniform(-.2, .2)) / n * 2 * math.pi; far = d * r.uniform(.80, 1.08) * (1.16 if k == 0 and j == 1 else 1)
                 c = self.off * ramp(.6, 1.3, z) + turned(az) * far + Vector((0, 0, z + r.uniform(-.09, .09) * (1 if k else .7)))
-                self.masses.append(Mass(c, az, s * r.uniform(.84, 1.16), min(.34, .34 * far / .40), r.random() * 6.28, (j * 3 + k * 2) % n + k * .1)); self.masses[-1].tier = k
+                self.masses.append(Mass(c, az, s * r.uniform(.84, 1.16), min(.34, .34 * far / .52), r.random() * 6.28, (j * 3 + k * 2) % n + k * .1)); self.masses[-1].tier = k
         top = max(m.at(0, 0).z for m in self.masses)
         for m in self.masses: m.c.z += (H - .004 - top) * ramp(.7, 1.3, m.c.z)   # (exactly as tall as the species)
         a0 = r.random() * 6.28; self.mains = []; low = [m for m in self.masses if m.tier < 3]; heads = [m for m in self.masses if m.tier == 3]
@@ -57,7 +57,7 @@ class Tree:
                 a = p[k].lerp(p[k + 1], t); v = foot - a; cost = v.length + (.6 * max(0, .10 - v.z)) + .07 * (k + t) + sum(max(0, .16 - (a - q).length) for q in main.setdefault('used', [])) * 1.5
                 if best is None or cost < best[0]: best = (cost, a, w[k] + (w[k + 1] - w[k]) * t)
         _, a, ra = best; main['used'].append(a); v = foot - a; reach = v.length; kink = v.cross(Vector((0, 0, 1))); kink = kink.normalized() if kink.length > .01 else turned(m.turn)
-        b = a.lerp(foot, .50) + kink * reach * (.25 if math.sin(m.turn) > 0 else -.25) + turned(m.az, -.35 if m.tier < 2 else .1) * reach * .13 + Vector((0, 0, -.10 * reach)); b.z = max(b.z, a.z + .01); r0 = min(ra * .85, .009 + .048 * m.s); twigs = []
+        b = a.lerp(foot, .50) + kink * reach * (.19 if math.sin(m.turn) > 0 else -.19) + turned(m.az, -.35) * reach * .04 + Vector((0, 0, -.06 * reach)); b.z = max(b.z, a.z + .01); r0 = min(ra * .85, .009 + .048 * m.s); twigs = []
         for k in range(5):
             th = k * 2.4 + m.turn; q = .34 + .15 * k; tip = foot.lerp(m.at(th, q), .97); at = a.lerp(b, .72) if k == 0 else b.lerp(foot, -.10 + .27 * k); twigs.append((at, tip, r0 * .38))
         for k in range(4): p, q, r = twigs[k + 1]; mid = p.lerp(q, .5); d = q - p; twigs.append((mid, mid + d * .46 + d.cross(m.axis) * (.75 if k % 2 else -.75), r * .7))
@@ -149,8 +149,9 @@ def leaves(tree, bvh, level):
             me.between(mid, rim, heart, m); tips = [low(me.pos[i].copy(), 1.5) for i in rim[::2]]    # (closed below: Fast graphics shows this model at eye level)
             for k in (1, 2): me.face(tips[0], tips[k], tips[k + 1], heart)
             continue
-        def knobs(n, phi, off, lit, deep=.19): return [top((k + .5 * j) / n * two + off, phi + (0 if j else -7), .09 if j else .09 - deep, lit * (1.06 if j else .60)) for k in range(n) for j in (0, 1)]
-        a = [top((k + .5) / 5 * two + m.turn, 34, .05) for k in range(5)]; b = knobs(6, 62, m.turn, 1); rim = knobs(9, 96, m.turn + .5, .86)
+        def knobs(n, phi, off, lit):                                       # (three points to a lobe: a notch, then a broad blunt end)
+            return [top((k + at) / n * two + off, phi - 8 * (at == 0), .07 if at else -.09, lit * (1.05 if at else .60)) for k in range(n) for at in (0, .34, .66)]
+        a = [top((k + .5) / 5 * two + m.turn, 34, .05) for k in range(5)]; b = knobs(4, 62, m.turn, 1); rim = knobs(6, 96, m.turn + .5, .86)
         for k in range(5): me.face(crest, a[k], a[(k + 1) % 5], heart)
         me.between(a, b, heart, m); me.between(b, rim, heart, m)
         # underneath, a rounded belly, paler toward the leaf ends, so it looks full from the ground
@@ -161,7 +162,7 @@ def leaves(tree, bvh, level):
     n, zs = (4, (1.30,)) if level == 2 else (5, (1.14, 1.42)) if level else (8, (1.09, 1.26, 1.46)); rings = []
     def core(p): return me.put(p, turned(math.atan2(p.y, p.x), .3), [x * (.62 + .30 * ramp(.9, 1.5, p.z)) for x in SHADE])
     mid = tree.off * .6 + Vector((0, 0, 1.28)); at = lambda z: tree.off * ramp(.8, 1.5, z) + Vector((0, 0, z))
-    for i, z in enumerate(zs): rings.append([core(at(z) + turned((k + .5 * i) / n * two) * ((.28 if z < 1.3 else .20) * (.8 if level == 2 else 1))) for k in range(n)])
+    for i, z in enumerate(zs): rings.append([core(at(z) + turned((k + .5 * i) / n * two) * ((.36 if z < 1.3 else .27) * (.8 if level == 2 else 1))) for k in range(n)])
     ends = [core(at(zs[0] - .08)), core(at(zs[-1] + .13))]
     for k in range(n): me.face(ends[0], rings[0][k], rings[0][(k + 1) % n], mid); me.face(ends[1], rings[-1][k], rings[-1][(k + 1) % n], mid)
     for lo, hi in zip(rings, rings[1:]):

@@ -13,7 +13,7 @@ import { snowCrown } from '../js/render3d/snow.js';
 const big = location.search === '?close', W = big ? 720 : 380, H = big ? 860 : 400;
 const gl = new THREE.WebGLRenderer({ antialias: true }), main = document.querySelector('main');
 gl.setPixelRatio(2); gl.setSize(W, H); gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true;
-const leaf = new THREE.Color('#5b7f3f'), bark = new THREE.Color('#6d6457'), tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const leaf = new THREE.Color('#557a3e'), bark = new THREE.Color('#8c8270'), tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 if (big) main.style.gridTemplateColumns = `repeat(3,${W}px)`;
 const VIEWS = [['close', 0], ['play zoom', G.MID], ['distant', 1], ['farthest', 3], ['eye level', 0, true], ['winter', 'bare', true]];
 for (const [who, type] of [['Today', 'oak'], ['Rebuilt', 'oregonoak']]) for (const [name, lod, eye] of VIEWS) {

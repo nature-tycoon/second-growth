@@ -18,7 +18,7 @@ export const TREE_SHAPES = {
   bigleafmaple: { kind: 'broad', height: 1.7, rx: 0.6, ry: 0.52, blobs: 14, trunkH: 0.6, trunkR: 0.075, model: 'bigleafmaple' }, // (whole tree built in Blender, forking at 0.54; the Atlanta and Weald maples keep the plain one above)
   ash:        { kind: 'broad', height: 1.55, rx: 0.42, ry: 0.46, blobs: 11, trunkH: 0.72, trunkR: 0.055 },
   oak:        { kind: 'broad', height: 1.35, rx: 0.64, ry: 0.38, blobs: 14, trunkH: 0.5, trunkR: 0.085, lobes: 4, habit: 'spread' },
-  oregonoak:  { kind: 'broad', height: 1.85, rx: 0.8, ry: 0.42, blobs: 14, trunkH: 0.56, trunkR: 0.085, habit: 'spread', model: 'oregonoak' }, // (whole tree built in Blender, forking at 0.42, which a spread takes as 0.75 of trunkH; the Atlanta, Chinandega and Weald trees keep the plain oak above)
+  oregonoak:  { kind: 'broad', height: 1.85, rx: 0.9, ry: 0.42, blobs: 14, trunkH: 0.56, trunkR: 0.085, habit: 'spread', model: 'oregonoak' }, // (whole tree built in Blender, forking at 0.42, which a spread takes as 0.75 of trunkH; the Atlanta, Chinandega and Weald trees keep the plain oak above)
   // Amazon
   inga:       { kind: 'broad', height: 1.55, rx: 0.56, ry: 0.4, blobs: 12, trunkH: 0.65, trunkR: 0.06, lobes: 2 },
   balsa:      { kind: 'broad', height: 1.95, rx: 0.46, ry: 0.5, blobs: 10, trunkH: 1.0, trunkR: 0.065 },
