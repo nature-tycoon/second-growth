@@ -330,7 +330,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'newt', name: 'Rough-skinned newt', sci: 'Taricha granulosa', iucn: 'LC', group: 'Amphibians & reptiles', move: 'semi',
       speed: 0.35, hr: 5, max: 20, sources: ['N'], mig: 0.25, breed: [1, 2], litter: [2, 3], life: 10,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPond[i], 5, 0.05) * (W.distForest[i] <= 3 ? 1 : 0.3),
-      sprite: { kind: 'newt', size: 10, color: '#6a4a2e', belly: '#f08a2a' },
+      sprite: { kind: 'newt', size: 10, color: '#6a4a2e', belly: '#f08a2a', roughSculpt: true },
       desc: 'Toxic enough to deter almost every predator. Wanders forest floors on rainy days.',
       hint: 'Ponds inside or near forest.' });
   }

@@ -22,6 +22,7 @@ import { birdSkin, sculptedBird } from './sculpted-bird.js';
 import { cutthroat } from './cutthroat.js';
 import { coho } from './coho.js';
 import { treefrog } from './treefrog.js';
+import { roughNewt } from './rough-newt.js';
 import { redlegged } from './redlegged.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
@@ -93,7 +94,10 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
       if (s.chorusSculpt) { Object.assign(mo, treefrog(m, s)); break; }
       if (s.redLegSculpt) { Object.assign(mo, redlegged(m, s)); break; }
       frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
-    case 'newt': newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
+    case 'newt':
+      // (the sculpted rough-skinned newt: a walk and a swim of its own, rough-newt.js)
+      if (s.roughSculpt) { Object.assign(mo, roughNewt(m, s)); break; }
+      newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
     case 'turtle':
       if (s.pondSculpt) { pondTurtle(m, s); mo.pondSkin = true; mo.sprawl = true; mo.paddles = true; mo.head = 0.95; mo.leg = 0.45; mo.stride = 2.7; mo.tail = 0.18; mo.sink = 3; break; }
       if (s.sea) { seaTurtle(m, s); mo.leg = 0.55; mo.bob = 0; } else turtle(m, s); mo.leg ??= 0.35; mo.sink = s.size * 0.2; break;
