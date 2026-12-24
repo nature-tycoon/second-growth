@@ -301,7 +301,7 @@ export default function buildPnwAnimals(def) {
     def({ key: 'wren', name: 'Pacific wren', sci: 'Troglodytes pacificus', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2, hr: 10, max: 12, sources: ['N'], mig: 0.35, breed: [1, 2], litter: [2, 3], life: 3,
       suit: (W, i) => w[W.habitat[i]] * near(W.distLog[i], 3, 0.3),
-      sprite: { kind: 'songbird', billShape: 'needle', posture: 0.3, legH: 0.18, headR: 0.18, bodyR: [0.33, 0.27, 0.25], size: 8, color: '#6a4a30', breast: '#8a6a48', head: '#6a4a30', cocked: true },
+      sprite: { kind: 'songbird', birdSculpt: 'wren', billShape: 'needle', posture: 0.3, legH: 0.18, headR: 0.18, bodyR: [0.33, 0.27, 0.25], size: 8, color: '#6a4a30', breast: '#8a6a48', head: '#6a4a30', cocked: true },
       desc: 'A tiny brown bird with an enormous song, flitting among mossy logs and ferns.',
       hint: 'Mature forest with fallen logs.' });
   }

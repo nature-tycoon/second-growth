@@ -3,6 +3,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from form import *
+COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest
 def folder(o,p):
     # a point on the folded wing: a tailward, turn (degrees from the spine), and how far it stands off the skin
     pts=[Vector(v) for v in p];tree=BVHTree.FromPolygons(pts,[tuple(f.vertices) for f in o.data.polygons])
@@ -67,17 +68,19 @@ def plumage(o,p,n,detail):
     for i in range(num):
         f=(i-(num-1)/2)/((num-1)/2);u=np.linspace(0,1,seg+1);v=np.linspace(-1,1,across);U,V=np.meshgrid(u,v,indexing='ij')
         def tail(root,tip,wide,level):
-            L=TAIL_TIP-TAIL_ROOT[0]-(12 if level else 9)*f*f
+            L=TAIL_TIP-TAIL_ROOT[0]-TAIL_ROUND[1 if level else 0]*f*f
             y=f*(root+(tip-root)*U)+V*wide*np.interp(U,[0,.7,.92,1],[.75,1,.95,.62])
-            a=TAIL_ROOT[0]+U*L;d=TAIL_ROOT[1]+(7-13*abs(f)**1.5+1.5*(1-V**2)*(across>2)-V*f*1.5)*(.4+.6*U)-(0 if level else 0)
+            if COCK:L=TAIL_TIP-TAIL_ROOT[0]-TAIL_ROUND[1 if level else 0]*(y/(tip+wide))**2*1.6   # one rounded tip, not steps
+            a=TAIL_ROOT[0]+U*L;d=TAIL_ROOT[1]+(7-13*abs(f)**1.5+1.5*(1-V**2)*(across>2)-V*f*1.5)*(.4+.6*U)-(0 if level else TAIL_ROOF*(np.abs(y)/(tip+wide))**1.4*(.3+.7*U))
+            if COCK and not level:a,d=a-TAIL_ROOT[0],d-TAIL_ROOT[1];a,d=TAIL_ROOT[0]+a*m.cos(COCK)-d*m.sin(COCK),TAIL_ROOT[1]+a*m.sin(COCK)+d*m.cos(COCK)
             P=FRAME.world(a,d,y)
             return FRAME.level(P) if level else P
         G,Hh=tail(*TAIL_REST[:2],TAIL_REST[2]*9/num,0),tail(*TAIL_FAN[:2],TAIL_FAN[2]*9/num,1)
-        dors=FRAME.world(np.array(0.),np.array(1.),0.)-FRAME.world(np.array(0.),np.array(0.),0.)
+        dors=FRAME.world(np.array(-m.sin(COCK) if COCK else 0.),np.array(m.cos(COCK) if COCK else 1.),0.)-FRAME.world(np.array(0.),np.array(0.),0.)
         tone=np.broadcast_to(rgb(C['tail'])*(1+.25*(1-abs(f))),G.shape).copy()
         corner=TAIL_CORNER*(abs(f)>.7)*S((U-.86)/.1);tone+=(rgb(C['white'])-tone)*(corner*.85)[...,None]
         und=np.broadcast_to(rgb(C['tail'])*1.35,G.shape)+(rgb(C['white'])-rgb(C['tail'])*1.35)*(corner*.85)[...,None]
-        sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4,out=(dors,up))
+        sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4,out=(dors,up),lit=COCK>0)
     return sh.arrays()
 def legs(detail):
     out=[[] for _ in range(6)];F=[];n=0
