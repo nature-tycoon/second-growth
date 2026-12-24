@@ -43,5 +43,5 @@ TAIL_REST=(24,40,16);TAIL_FAN=(26,88,19);TAIL_CORNER=1              # root and t
 # --- the levels (reduce.py)
 CAPS=(1600,3000,7400);K=.0205;X0=700
 KEEP=lambda w,x,Y,h:[w.__setitem__(h>420,.3),w.__setitem__(x>872,.62),w.__setitem__(h<140,.3)]   # hold triangles at the head, bill and thighs
-THIGH_JOINT=(655,62,175);BEAT=(58,80);ARM_ROOT=(745,44)            # thigh pivot; where the wingbeat starts, and over how far; where the wing turns
+THIGH_JOINT=(655,62,175);BEAT=(0,34);ARM_ROOT=(745,11)            # thigh pivot; where the wingbeat starts, and over how far; where the wing turns
 NECK_EASE=(18,105);THIGH_EASE=(178,62,20,24,560,50)

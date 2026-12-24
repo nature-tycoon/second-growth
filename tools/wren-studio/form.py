@@ -44,7 +44,7 @@ TAIL_REST=(24,44,19);TAIL_FAN=(28,78,20);TAIL_CORNER=0;TAIL_COCK=97;TAIL_ROOF=48
 # --- the levels (reduce.py). K: how large the bird is drawn
 CAPS=(1600,3000,7400);K=.0115;X0=700
 KEEP=lambda w,x,Y,h:[w.__setitem__(h>450,.3),w.__setitem__((x>928)&(h>490),.62),w.__setitem__((h<186)&(Y>78),.3)]
-THIGH_JOINT=(645,104,188);BEAT=(135,95);ARM_ROOT=(745,95)
+THIGH_JOINT=(645,104,188);BEAT=(40,80);ARM_ROOT=(745,40)
 NECK_EASE=(70,200);THIGH_EASE=(196,44,76,20,570,34)
 C=dict(back='70563f',crown='654c38',breast='987a5c',throat='a58768',belly='7f6750',flank='765d48',thigh='745b46',bill='3b302b',base='6d5342',leg='a3705c',claw='5a453d',white='9c7350',
        covert='70563f',flight='5f4735',edge='8a6b52',tail='785a42',lining='b8987a',under='a68a6e')
