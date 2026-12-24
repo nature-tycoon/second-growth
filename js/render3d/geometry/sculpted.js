@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import swordfern from './swordfern-data.js';
 import douglasfir from './douglasfir-data.js';
+import redcedar from './redcedar-data.js';
 import redalder from './redalder-data.js';
 
 const MODELS = { swordfern };
@@ -24,7 +25,7 @@ function unpack([xyz, nor, rgb, tri], shade) {
   return g;
 }
 
-const CROWNS = { douglasfir };
+const CROWNS = { douglasfir, redcedar };
 
 /** A conifer's crown (shape.model in tree-shapes.js), stretched to the height its species is drawn at.
  * @param {number} level 0 close, 1 play zoom, 2 distant (and every shadow) */

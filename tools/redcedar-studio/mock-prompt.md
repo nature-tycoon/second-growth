@@ -18,4 +18,4 @@ Keep this same tree, style, studio, lighting and framing, with the same draped h
 
 It came out a little slimmer than asked (about three times as tall as wide). If approved, build the crown slightly fuller and lower, between the two pictures, to keep it apart from the Douglas-fir.
 
-Status: awaiting Cole's approval.
+Status: approved by Cole (2026-12-23), to be built slightly fuller and lower, with softer curls.

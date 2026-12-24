@@ -147,7 +147,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'The iconic giant of Cascadia. Needs sun to get started (an open field or a burn), then towers for centuries while hemlock and redcedar grow up in its shade.' });
   def({ key: 'cedar', name: 'Western redcedar', sci: 'Thuja plicata', layer: 2, heightM: 50, moist: [0.42, 1], light: [0.0, 0.85], soil: 0.3, conifer: true, nurse: true, decay: 0.35, windfirm: 0.35,
     grow: 0.0024, spread: 0.007, radius: 4, life: 1000, cost: 28, // (0028 raised redcedar and hemlock seeding 1.5–2× to beat dry ground; 0027's damp forest floor does that, so back to their own)
-    look: { type: 'cedar', leaf: '#46763b', bark: '#8a4f35' },
+    look: { type: 'cedar', leaf: '#46763b', bark: '#7c4d3c' },
     desc: 'The "tree of life" of Northwest Coast cultures. Loves wet feet and grows happily in deep shade.' });
   def({ key: 'hemlock', name: 'Western hemlock', sci: 'Tsuga heterophylla', layer: 2, heightM: 50, moist: [0.35, 0.9], light: [0.0, 0.7], soil: 0.35, conifer: true, nurse: true, decay: 0.85, windfirm: 0.3,
     grow: 0.0025, spread: 0.009, radius: 4, life: 500, cost: 26,

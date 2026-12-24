@@ -4,7 +4,7 @@
 
 - Each tree species carries its mature height in metres (`heightM` in `js/data/plants-*.js`); `js/render3d/tree-stature.js` turns it into drawn height on one curve for every map (`statureTiles`), never shorter than the shape (`treeStature`). A species without `heightM` draws as before.
 - Read a tree's height only through `treeHeight` / `treeStature`, never `TREE_SHAPES[...].height` or `boundingBox.max.y`.
-- Taller, not wider: the extra height is a lift after building (`liftTree` in `geometry/trees.js`, `shape.lift`); crowns keep their shape and spacing. Don't stretch the whole tree (`sy`) or raise `trunkH` (both broke the climbing checks). Conifers put half into `height`, half into `lift`.
+- Taller, not wider: the extra height is a lift after building (`liftTree` in `geometry/trees.js`, `shape.lift`); crowns keep their shape and spacing. Don't stretch the whole tree (`sy`) or raise `trunkH` (both broke the climbing checks). Conifers put half into `height`, half into `lift` (a shape's `crownShare` changes the split: the redcedar's low crown takes 0.8).
 - Any height picked as a fraction of a tree goes through `treeLevel(geo, t)`, measured on the tree as built before the lift (`userData.lift = { at, by }`).
 - Flower and fruit positions on a crown are in shape units: add `shapeDef.lift`.
 - Geometry is cached by `type:key:variant:lift`; `setStature(false)` plus `flora.rebuild(game, true)` draws the old heights.
