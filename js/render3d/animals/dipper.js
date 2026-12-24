@@ -13,7 +13,7 @@ export const dipper = {
   coat: (ink, feathers) => `
 varying vec3 birdP; varying vec4 birdF;
 vec3 dipperWing(vec3 base) {
-  ${feathers('#636363', '#787776')}
+  ${feathers('#606266', '#757779')}
   return base;
 }
 vec3 birdCoat(vec3 base) {
