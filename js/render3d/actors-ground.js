@@ -54,9 +54,10 @@ export function gait(c) {
     const tick = Math.max(0, Math.min(3, clock)) * Math.PI;
     // The planted foot travels back one stride per cycle. Follow actual travel, including
     // a shortened grazing step. Limit catch-up on tiny young, spacing shoves and starts.
+    // (mo.cadence: a small animal that keeps up on quicker steps, the sculpted newt)
     // A sprint already accelerates the clock. Never add catch-up on top of it.
     const advance = mo.stride && moving && stride
-      ? Math.min(a.run > 1 ? tick : tick * 1.35, travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait) * (mo.coyoteSkin ? gallopScale(st.gait) : 1)))
+      ? Math.min(a.run > 1 ? tick : tick * 1.35 * (mo.cadence || 1), travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait) * (mo.coyoteSkin ? gallopScale(st.gait) : 1)))
       : tick * (moving && stride ? stride.rate : 1);
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;
   }
