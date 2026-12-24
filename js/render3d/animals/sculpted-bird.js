@@ -95,7 +95,8 @@ export const birdLeg = (rig, hops) => `
     p = rotZ(p, ankle, -turn * foot); n = rotZ(n, zero, -turn * foot);
     p += rotZ(vec3(0.0, down * (${f(rig.step.lift)} * max(0.0, cos(ph + off)) * amount - reachDown * (1.0 - cos(turn)) - (ankle.x - aPivot.x) * sin(turn)), 0.0), zero, -swing);
   }` : ''}
-  p = mix(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), 0.55 * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)));`;
+  ${rig.footFold ? `{ float trail = -${f(rig.footFold)} * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2.2)}, position.y)); p = rotZ(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), trail); n = rotZ(n, zero, trail); } // (rig.footFold: big feet trail back in line with the leg in the air, not hanging from it)
+  ` : ''}p = mix(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), 0.55 * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)));`;
 // After the shared part motion: legs folded up under the vent in flight, then the body's own tilt.
 export const birdBlend = rig => `
   birdP = position; birdF = vec4(aBird.xyz, birdOpen(aAnim.z));
@@ -110,7 +111,8 @@ export const birdBlend = rig => `
       float tuck = -${f(rig.legTuck)} * lay * (1.0 - reach);
       vec3 joint = rotZ(aPivot, body, -${f(rig.tilt)} * lay);
       vec3 l = rotZ(faunaPosition, aPivot, tuck) + joint - aPivot + vec3(0.0, ${f(rig.legLift)} * lay * (1.0 - reach), 0.0);
-      ${rig.thighUp ? `if (aBird.w < 0.99) { l = mix(l, q + vec3(0.0, ${f(rig.thighUp)}, 0.0), lay * (1.0 - reach)); tuck = 0.0; } // (a deep thigh draws up into the belly in flight, not back with the shank, which crumpled it)
+      ${rig.legIn ? `l.z -= aPivot.z * ${f(rig.legIn)} * lay * (1.0 - reach); // (rig.legIn: wide-set legs draw in under the narrow rump in the air)
+      ` : ''}      ${rig.thighUp ? `if (aBird.w < 0.99) { l = mix(l, q + vec3(0.0, ${f(rig.thighUp)}, 0.0), lay * (1.0 - reach)); tuck = 0.0; } // (a deep thigh draws up into the belly in flight, not back with the shank, which crumpled it)
       ` : ''}q = mix(q, l, aBird.w); m = normalize(mix(m, rotZ(objectNormal, zero, tuck), aBird.w));
     }
     ${rig.thighFlat ? `if (aPart < 2.5 && aBird.w < 0.99 && position.x > ${f(rig.thighFlat.from)} && position.x < ${f(rig.thighFlat.to)}) { // (rig.thighFlat, the belly's own surface: in the air a long thigh presses flat against it)
