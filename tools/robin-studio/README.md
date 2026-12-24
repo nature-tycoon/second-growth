@@ -1,6 +1,6 @@
 # American robin (PNW), and the method for sculpted birds
 
-`Robin-v09`, built fresh by Claude Code at Cole's request (2026-12-22) from six Gemini references (side, quarter, front, rear, top, flight). Cole approved it on 2026-12-22. The game draws it through `js/render3d/animals/sculpted-bird.js` (shared by every sculpted bird), `robin.js` (its rig and coat) and the generated `robin-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' birds keep their own models. The approved model was Robin-v06; Robin-v09 moves only the wing hinge (2026-12-24, waiting for Cole's approval).
+`Robin-v09`, built fresh by Claude Code at Cole's request (2026-12-22) from six Gemini references (side, quarter, front, rear, top, flight). Cole approved it on 2026-12-22. The game draws it through `js/render3d/animals/sculpted-bird.js` (shared by every sculpted bird), `robin.js` (its rig and coat) and the generated `robin-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' birds keep their own models. The approved model was Robin-v06; Robin-v09 moves only the wing hinge (approved by Cole, 2026-12-24).
 
 The packet is `tools/release-output/wildlife/pnw/robin` in the main checkout (not in git): references, packed masters, PLYs and review boards. Needs only Blender.
 

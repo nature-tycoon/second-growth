@@ -1,6 +1,6 @@
 # Steller's jay (PNW)
 
-`Jay-v11`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-23. Six references (side, quarter, front, rear, top, flight) came from Gemini in one chat. The game draws it through `sculpted-bird.js`, `jay.js` (rig and coat) and the generated `jay-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' jays keep their own models. The approved model was Jay-v09; Jay-v11 moves only the wing hinge (2026-12-24, waiting for Cole's approval).
+`Jay-v11`, built fresh by Claude Code (2026-12-23) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-23. Six references (side, quarter, front, rear, top, flight) came from Gemini in one chat. The game draws it through `sculpted-bird.js`, `jay.js` (rig and coat) and the generated `jay-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' jays keep their own models. The approved model was Jay-v09; Jay-v11 moves only the wing hinge (approved by Cole, 2026-12-24).
 
 The packet is `tools/release-output/wildlife/pnw/jay` in the main checkout (not in git). `./all.sh PACKET Jay-vNN` builds it, `./look.sh PACKET quick` is a coarse look. The review tools are the robin's, given `pnw:jay`.
 
