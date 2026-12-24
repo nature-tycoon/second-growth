@@ -8,7 +8,6 @@ import levels, { RIG } from './garter-snake-data.js';
 
 const k = RIG.k, LENGTH = RIG.length * k, NOSE = LENGTH * 0.49, HEAD = 560 * k; // (560: from the snout to the back of the skull, in the pictures' pixels)
 const LEN = 43.2, AMP = 6.84; // one full bend's length and how far it swings out, in model units (snake() in aquatic-reptiles.js: 2.4 and .38 sizes)
-const TONGUE = -9000; // (in place of a point's distance from the nose)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const rest = x => { const t = (NOSE - x) / LEN; return AMP * smooth(0.09, 0.22, t) * Math.sin(t * Math.PI * 2); };
 
@@ -21,12 +20,13 @@ export function garterSnake(m, sprite) {
     pos.push(x + fore * cos - side * sin, xyz[i * 3 + 1] * k, z + fore * sin + side * cos);
     normal.push(...new THREE.Vector3(nx * cos - nz * sin, nor[i * 3 + 1], nx * sin + nz * cos).normalize().toArray());
     pivot.push(x, axisAt(ring[i]) * k, z);
-    ext.push(xyz[i * 3], tall[i], xyz[i * 3 + 2]); part.push(P.SPINE);
+    ext.push(NOSE - xyz[i * 3] * k, tall[i] * k, xyz[i * 3 + 2] * k); // (where it is on the straight snake, in model units: shadows and portraits read aExt too)
+    part.push(P.SPINE);
     color.push(...c.setRGB(rgb[i * 3] / 255, rgb[i * 3 + 1] / 255, rgb[i * 3 + 2] / 255, THREE.SRGBColorSpace).toArray());
   }
   // the forked tongue, drawn in to nothing between flicks
   const root = [NOSE - 26 * k, (170 - RIG.drop * 160) * k, 0], long = HEAD * 0.75, dark = c.set('#4a2228').toArray();
-  const point = (x, y, z) => { pos.push(root[0] + x, root[1] + y, z); normal.push(...new THREE.Vector3(0, y >= 0 ? 1 : -1, Math.sign(z)).normalize().toArray()); color.push(...dark); pivot.push(...root); ext.push(TONGUE, 0, 0); part.push(P.TONGUE); return part.length - 1; };
+  const point = (x, y, z) => { pos.push(root[0] + x, root[1] + y, z); normal.push(...new THREE.Vector3(0, y >= 0 ? 1 : -1, Math.sign(z)).normalize().toArray()); color.push(...dark); pivot.push(...root); ext.push(root[0], -2, 0); part.push(P.TONGUE); return part.length - 1; };
   const rim = (x, r) => [point(x, r, 0), point(x, -r, r), point(x, -r, -r)], A = rim(0, 0.085), B = rim(long * 0.62, 0.06);
   for (let j = 0; j < 3; j++) { const q = (j + 1) % 3; index.push(A[j], B[j], A[q], A[q], B[j], B[q]); }
   for (const side of [1, -1]) { const tip = point(long, 0.05, side * 0.3); for (let j = 0; j < 3; j++) index.push(B[j], tip, B[(j + 1) % 3]); }
@@ -63,8 +63,8 @@ vec3 garterAxis(float d) { vec3 a = ${body(RIG.axis[0])}; ${line(RIG.axis, body,
 float garterLip(float d) { float a = ${f(RIG.lip[0][1])}; ${line(RIG.lip, p => f(p[1]), 'd')} return a; }
 float garterSeam(float at, float wide, float px) { return (1.0 - smoothstep(wide, wide + max(2.0, px), abs(at))) * clamp(7.0 / px - 0.4, 0.0, 1.0); }
 vec3 garterSnakeCoat(vec3 base) {
-  if (frogW.x < -1000.0) return base; // (the tongue)
-  vec3 q = vec3(frogW.xy, abs(frogW.z)), ax = garterAxis(q.x);
+  if (frogW.y < -1.0) return base; // (the tongue)
+  vec3 q = vec3(${f(NOSE)} - frogW.x, frogW.y, abs(frogW.z)) / ${f(k)}, ax = garterAxis(q.x);
   float px = max(length(fwidth(q)), 0.01), a = atan(q.z / ax.z, (q.y - ax.x) / ax.y), thin = px / ax.z, e = clamp(thin, 0.035, 0.22);
   vec3 dark = ${lin('#302e22')}, yellow = ${lin('#dfcc7a')}, red = ${lin('#a83c28')}, belly = ${lin('#a9ad95')};
   // the body: a stripe down the back, red bars on dark flanks, a stripe low on each side with dark flecks under it
