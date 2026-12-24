@@ -102,7 +102,7 @@ vec3 henScale(vec2 at, vec3 dark, vec3 buff, float keep) {
   return mix(mix(dark, buff, 0.52), mix(dark, buff, max(rim * (0.70 + 0.45 * own), inner * own)) * (0.84 + 0.30 * own), keep * (1.0 - smoothstep(0.22, 0.55, px)));
 }
 vec3 birdCoat(vec3 base) {
-  float fine = abs(birdF.z); vec3 q = duckAt(), dark = ${ink('#493a2b')}, buff = ${ink('#957d5b')};
+  float fine = abs(birdF.z); vec3 q = duckAt(), dark = ${ink('#574634')}, buff = ${ink('#ab9270')};
   if (fine > 3.5) { // the tail: brown, its outer feathers pale
     float out0 = smoothstep(14.0, 44.0, q.z);
     return mix(mix(dark, buff, 0.35 + 0.45 * smoothstep(0.35, 0.9, abs(birdF.y))), ${ink('#bfb29a')}, 0.7 * out0);
