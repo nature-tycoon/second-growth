@@ -1,6 +1,6 @@
 # American robin (PNW), and the method for sculpted birds
 
-`Robin-v06`, built fresh by Claude Code at Cole's request (2026-12-22) from six Gemini references (side, quarter, front, rear, top, flight). Cole approved it on 2026-12-22. The game draws it through `js/render3d/animals/sculpted-bird.js` (shared by every sculpted bird), `robin.js` (its rig and coat) and the generated `robin-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' birds keep their own models.
+`Robin-v09`, built fresh by Claude Code at Cole's request (2026-12-22) from six Gemini references (side, quarter, front, rear, top, flight). Cole approved it on 2026-12-22. The game draws it through `js/render3d/animals/sculpted-bird.js` (shared by every sculpted bird), `robin.js` (its rig and coat) and the generated `robin-data.js`, chosen by `sprite.birdSculpt` in `js/data/animals-pnw.js`. Other maps' birds keep their own models. The approved model was Robin-v06; Robin-v09 moves only the wing hinge (2026-12-24, waiting for Cole's approval).
 
 The packet is `tools/release-output/wildlife/pnw/robin` in the main checkout (not in git): references, packed masters, PLYs and review boards. Needs only Blender.
 
@@ -29,7 +29,7 @@ The film and live tools make the whole map suit the bird first: the starting map
 
 - The skin is one mesh. Feathers are separate closed sheets with two poses, folded (`position`) and spread (`aExt`). The spread pose is stored in the level, flying frame.
 - Give every flight feather the same hand (`cross(ax, up)`), or some turn over as the wing folds and show black.
-- The wing must grow out of the flank: near the body it lies on the skin (`seat` in parts.py) and takes none of the wingbeat, easing to all of it by the arm (`beat` in reduce.py). A stiff sheet above the back looked like a separate piece (Cole, 2026-12-22).
+- The wing must grow out of the flank: near the body it lies on the skin (`seat` in parts.py) and turns about a hinge close to the spine (`ARM_ROOT`, with `BEAT` easing the wingbeat in, `beat` in reduce.py). A stiff sheet above the back looked like a separate piece (Cole, 2026-12-22). With the hinge out by the arm, the strip inside it stayed up as a ledge over the back on the downbeat (Cole, 2026-12-24). Too close in, the wing leaves the body low on the flank. Look at the full downbeat, phase 1.5*PI / `rig.flap`, from side, rear and quarter.
 - The body tips level in flight and the head stays level with it (`rig.tilt`); a bird raising its wings on its feet stays upright.
 - Two optional rig fields, both off unless a bird sets them (the crow does): `rig.step` `{ lift, leg, swing }` for a bird that walks (`hops: false`), with flat feet and legs turned by the distance covered; `rig.thighFlat` to press the tucked thighs onto the belly in flight, where `thighUp` leaves lumps. `FACE_AT` in `form.py` moves the face picture for a bird whose head sits elsewhere.
 - The hood's edge and the throat are written twice, in `coat.py` (the Blender board) and `robin.js` (per pixel in the game). Change both. The levels carry the colours beneath the edge (`BASE`).
