@@ -158,7 +158,7 @@ def master(name, m, shoots, leaves):                # everything smooth, and eve
 
 def cut(m, shoots, leaves, tree, level, seed):
     M = Mesh(); light = lambda p, n: sky(tree, p, n)
-    if level == 0: dome(M, m, 9, [-.02, .6, 1.1], .84, lambda e, r: deep(.62 + .5 * e))
+    if level == 0: dome(M, m, 9, [-.02, .6, 1.1], .78, lambda e, r: deep(.62 + .5 * e))
     elif level == 1: dome(M, m, 7, [-.02, .75], .88, lambda e, r: deep(.8 + .6 * e))
     elif level == 2: dome(M, m, 7, [-.02, .75], .92, lambda e, r: deep(1.1 + .7 * e))
     else:                                           # the whole valley in view: a leafy lump, mottled light and dark
