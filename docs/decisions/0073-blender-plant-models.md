@@ -19,7 +19,6 @@
 - No textures, alpha or new materials: light and colour are baked from the dense master into the vertices, as multipliers of the leaf colour. The model sets `userData.ao`, so `bakeAO` doesn't darken it twice.
 - Build from the studio script (`tools/swordfern-studio/build.py`, command at its top), never by editing the data file. Masters (.blend, .ply) go in the studio's untracked `master/` and rebuild from the script.
 - Checks: `node tools/sculpted-plants-check.mjs`, `node tools/vegetation-check.mjs`, `node tools/perf-guard-check.mjs`; look at `http://localhost:8347/tools/swordfern-review.html` (or `douglasfir-`, `redalder-`, `redcedar-`, `hemlock-`, `blackberry-`, `skunkcabbage-`, `bigleafmaple-`, `cottonwood-`) (today's model beside the new one) and a real PNW forest.
-- Crown colours are stored 0..1 as shares of `userData.gain`, because the zoomed-out tree pictures clip above 1. Anything that tints a crown goes through `G.crownTint`. Judge the green in the game: its sun is far stronger than Blender's or the review page's. Judge the close model from eye level in the game too (watch mode), where its undersides fill the view; `tools/douglasfir-review.html?close` shows it large.
 
 ## History
 
