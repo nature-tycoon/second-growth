@@ -47,7 +47,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'A tough evergreen sedge that binds wet soil along creeks and ponds.' });
   def({ key: 'cattail', name: 'Broadleaf cattail', sci: 'Typha latifolia', layer: 0, moist: [0.88, 1], light: [0.5, 1], aquatic: true,
     grow: 0.025, spread: 0.035, radius: 2, life: 15, cost: 4,
-    look: { type: 'cattail', leaf: '#6b8f45', head: '#6a4a2c' },
+    look: { type: 'cattail', model: 'cattail', leaf: '#6b8f45', head: '#6a4a2c' },
     desc: 'Shallow-water plant whose dense stands shelter red-winged blackbirds, frogs, and ducklings.' });
   def({ key: 'tule', name: 'Hardstem bulrush', sci: 'Schoenoplectus acutus', layer: 0, moist: [0.88, 1], light: [0.5, 1], aquatic: true,
     grow: 0.022, spread: 0.028, radius: 2, life: 20, cost: 4,

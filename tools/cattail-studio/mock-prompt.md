@@ -12,6 +12,6 @@ Gives `mock-side.jpg` (first try, not corrected). Right: flat blue-green straps 
 
 To fix in the build: leaves narrower, straighter and nearly as tall as the heads (these are wide and short, more like an iris or agave); stalks upright, not splayed; heads slimmer, a darker brown; leaves less mint, nearer the game's marsh green; leaves all the way round, not in a flat fan; fewer leaves at play zoom.
 
-Status: awaiting Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.
 
 Today's plant, for the build: `G.tuft('cattail')` leaves 24 triangles close, 6 at play zoom, plus either a brown dot on every other tuft (`flora.js`, not in spring) or, with the "Wetland plants" setting on (`wetStems`), a swaying stem and head of 36 close and 22 at play zoom. `tools/wet-stems-check.mjs` holds that contract. The Weald's yellow iris shares the type and keeps the coded shape.
