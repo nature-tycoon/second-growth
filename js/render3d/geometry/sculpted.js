@@ -16,6 +16,7 @@ import salalbush from './salalbush-data.js';
 import oregonoak from './oregonoak-data.js';
 import paperbirch from './paperbirch-data.js';
 import oregongrape from './oregongrape-data.js';
+import vinemaplebush from './vinemaple-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom };
@@ -46,7 +47,7 @@ function unpack([xyz, nor, rgb, tri], shade) {
   return g;
 }
 
-const SHRUBS = { blackberry, salalbush, oregongrape }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
+const SHRUBS = { blackberry, salalbush, oregongrape, vinemaplebush }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
 export const isSculptedShrub = name => name in SHRUBS;
 
 /** A whole bush (a shrub's look.model), by shrub()'s lods: 0 close, 2 play zoom, 1 distant, 3 the whole valley in view.
@@ -56,6 +57,11 @@ export function sculptedShrub(name, seed, lod) {
   g.userData.spots = Array.from({ length: at.length / 3 }, (_, i) => [0, 1, 2].map(k => at[i * 3 + k] * 1e-4));
   return g;
 }
+
+/** Does this model bring its own winter wood? A deciduous one should: the same stems, bare. */
+export const hasBareShrub = name => !!SHRUBS[name]?.[0][5];
+/** A deciduous bush in winter, on the stems it has in leaf (give it sculptedShrub's seed), by the same lods. */
+export const sculptedBareShrub = (name, seed, lod) => unpack(SHRUBS[name][seed % SHRUBS[name].length][5][[0, 2, 1, 3][lod]], 0.01);
 
 const CROWNS = { douglasfir, redcedar, hemlock };
 
