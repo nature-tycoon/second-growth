@@ -241,8 +241,8 @@ export default function buildPnwAnimals(def) {
     def({ key: 'woodduck', eatsMast: 0.3, nestHole: true, name: 'Wood duck', sci: 'Aix sponsa', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 20, max: 10, groupSize: [1, 2], sources: ['S'], mig: 0.4, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]] * (W.distForest[i] <= 2 || W.distNest[i] <= 3 ? 1 : 0.2),
-      sprite: { kind: 'duck', size: 15, woodduck: true, color: '#786958', head: '#777873', breast: '#ada18a', mottled: true, eyePatch: true, bill: '#575a53', speculum: '#2a5aa0',
-        male: { color: '#9d8866', head: '#2a6a4a', breast: '#8a3a2a', fancy: true, eye: '#b44736', mottled: false, eyePatch: false }, maleName: 'adult drake' },
+      sprite: { kind: 'duck', birdSculpt: 'woodduck', size: 15, woodduck: true, color: '#786958', head: '#777873', breast: '#ada18a', mottled: true, eyePatch: true, bill: '#575a53', speculum: '#2a5aa0',
+        male: { birdSculpt: 'woodduckDrake', color: '#9d8866', head: '#2a6a4a', breast: '#8a3a2a', fancy: true, eye: '#b44736', mottled: false, eyePatch: false }, maleName: 'adult drake' },
       desc: 'The most ornate duck in North America. Nests in tree cavities or nest boxes near wooded ponds.',
       hint: 'Ponds with trees or nest boxes close by.' });
   }
