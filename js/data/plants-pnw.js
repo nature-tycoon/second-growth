@@ -105,7 +105,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Fast-growing shrub with clusters of red berries relished by thrushes and band-tailed pigeons.' });
   def({ key: 'vinemaple', name: 'Vine maple', sci: 'Acer circinatum', layer: 1, moist: [0.35, 0.9], light: [0.0, 0.85], soil: 0.3,
     grow: 0.007, spread: 0.01, radius: 3, life: 60, browse: 0.6, cost: 12,
-    look: { type: 'vinemaple', leaf: '#6ea24a', fall: '#d6432a', deciduous: true },
+    look: { type: 'vinemaple', model: 'vinemaplebush', leaf: '#6ea24a', fall: '#d6432a', deciduous: true },
     desc: 'A sprawling understory maple that turns fire-red in autumn under the conifers.' });
   def({ key: 'blackberry', name: 'Himalayan blackberry', sci: 'Rubus armeniacus', layer: 1, native: false, invasive: true,
     moist: [0.15, 0.9], light: [0.45, 1], grow: 0.016, spread: 0.015, radius: 2, life: 40, compete: 0.8, browse: 0.2, cost: 0,

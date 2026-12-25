@@ -10,6 +10,7 @@ import redalder from './redalder-data.js';
 import blackberry from './blackberry-data.js';
 import bigleafmaple from './bigleafmaple-data.js';
 import cottonwood from './cottonwood-data.js';
+import vinemaplebush from './vinemaple-data.js';
 
 const MODELS = { swordfern, skunkcabbage };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom };
@@ -35,7 +36,7 @@ function unpack([xyz, nor, rgb, tri], shade) {
   return g;
 }
 
-const SHRUBS = { blackberry };
+const SHRUBS = { blackberry, vinemaplebush };
 export const isSculptedShrub = name => name in SHRUBS;
 
 /** A whole bush (a shrub's look.model), by shrub()'s lods: 0 close, 2 play zoom, 1 distant, 3 the whole valley in view.
@@ -45,6 +46,11 @@ export function sculptedShrub(name, seed, lod) {
   g.userData.spots = Array.from({ length: at.length / 3 }, (_, i) => [0, 1, 2].map(k => at[i * 3 + k] * 1e-4));
   return g;
 }
+
+/** Does this model bring its own winter wood? A deciduous one should: the same stems, bare. */
+export const hasBareShrub = name => !!SHRUBS[name]?.[0][5];
+/** A deciduous bush in winter, on the stems it has in leaf (give it sculptedShrub's seed), by the same lods. */
+export const sculptedBareShrub = (name, seed, lod) => unpack(SHRUBS[name][seed % SHRUBS[name].length][5][[0, 2, 1, 3][lod]], 0.01);
 
 const CROWNS = { douglasfir, redcedar, hemlock };
 

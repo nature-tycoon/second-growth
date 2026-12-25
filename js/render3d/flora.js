@@ -107,7 +107,7 @@ export function leafColor(p, phase) {
   return paletteLeafColor(p, phase, p.mapId || 'pnw');
 }
 
-const STEM = { dogwood: '#b0302a', willow: '#c8923a' };
+const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c' };
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
@@ -676,7 +676,10 @@ export class Flora {
         const rot = hash2(x, y, 7) * 6.28;
         if (p.look.deciduous && phase === 'winter') {
           const stem = rgb(STEM[p.key] || '#7a6a52');
-          this.pool(`twig:${v}`, () => G.twigs(300 + v), this.bark).add(sx, sy, sz, sc, sc * (p.key === 'willow' ? 1.6 : 1), sc, rot, stem.map(c => c * dim));
+          const model = p.look.model, own = G.hasBareShrub(model), tseed = 200 + v * 31 + (model || '').length; // (a sculpted bush keeps its stems through the year: the seed its leaves have below)
+          const twigs = own ? this.pool(`twig:${model}:${v}`, () => G.sculptedBareShrub(model, tseed, 0), this.bark, { far: () => G.sculptedBareShrub(model, tseed, 3) }, () => G.sculptedBareShrub(model, tseed, 1), () => G.sculptedBareShrub(model, tseed, 2))
+            : this.pool(`twig:${v}`, () => G.twigs(300 + v), this.bark);
+          twigs.add(sx, sy, sz, sc, sc * (p.key === 'willow' ? 1.6 : 1), sc, rot, stem.map(c => c * dim));
         } else {
           const type = p.look.type;
           const shape = shrubShape(p);

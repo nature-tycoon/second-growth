@@ -14,4 +14,4 @@ Right: no trunk, bare arching green stems seen from the ground up, level leaf la
 
 Wrong, to fix in the build: nearly twice as wide as tall (make it about as tall as wide); the stems fan out as evenly as a vase (lean, cross and vary their thickness); about a hundred small leaves, too many for the triangle limits and too thin a cover to show from above (fewer, larger, rounder leaves in fuller layers).
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.
