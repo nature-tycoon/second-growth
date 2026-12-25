@@ -14,4 +14,4 @@ Right: stiff, upright green stems from one small foot, a ragged top, yellow all 
 
 Wrong, to fix in the build: it looks like a bunch of about a dozen thick flower spikes (more, thinner stems, gathered into flat tapering sprays, denser like a brush); the stems pinch into a tidy vase at the foot (a wider, rougher foot, a few low stems leaning out); the flowers are far too big for the bush (smaller and closer, single dots at play zoom); the yellow leans orange (clear golden yellow, as the game has now); too even left to right (one side taller).
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-25), built with those fixes (`game-close.jpg`, `game-views.jpg`); the finished plant is waiting for Cole's approval.

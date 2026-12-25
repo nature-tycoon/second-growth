@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import { prep, merge } from './geometry/primitives.js';
+import { wands as BROOM_WANDS } from './geometry/broom-data.js';
 
 function stem(a, b, radius, color = 0xffffff, lo = false) {
   const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), delta = end.clone().sub(start);
@@ -81,6 +82,41 @@ export function foamDot(color, far = false) {
   return foamLit(merge([tail(4, 0.05, 0.05, 0.17, 0.022, 0, 0.28), tail(3, 0.038, 0.035, 0.105, 0.026, 0.05, 0.4), tail(3, 0.038, 0.035, 0.115, 0.014, -0.05, 0.2)]));
 }
 
+// Scotch broom in flower: a spray of five wands (the model's own, broom-data.js), from where its stem forks, outward along +x.
+const wandAt = ([a, b], t) => a.map((x, k) => x + (b[k] - x) * t);
+/** The same spray at play zoom, and zoomed right out: no more triangles than the plain dot (G.blob) other heads use. */
+export function broomDot(color, far = false) {
+  // (each wand two crossed slips, thickest a third of the way up; lit from above and outward, as one mass)
+  const pos = [], nor = [], slip = (a, b, r) => {
+    const m = wandAt([a, b], 0.38);
+    for (const [c, d] of [[1, 0.3], [-0.3, 1]]) for (const side of [-1, 1]) for (const p of [a, [m[0] + c * r * side, m[1], m[2] + d * r * side], b]) {
+      pos.push(...p); const n = new THREE.Vector3(p[0] - m[0] + 0.02, 0, p[2] - m[2]).normalize().multiplyScalar(0.6); n.y = p === a ? 0.45 : 0.8; n.normalize(); nor.push(n.x, n.y, n.z);
+    }
+  };
+  if (far) for (const [w, r] of [[1, 0.055], [2, 0.055]]) slip([0.01, 0.02, 0], BROOM_WANDS[w][1], r);
+  else for (const w of BROOM_WANDS) slip(wandAt(w, 0.1), w[1], 0.026);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  prep(g, color); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+}
+// Small pea flowers, four triangles each: an upright, folded banner behind a keel that points away from the wand.
+function broomFlowers(color) {
+  const pos = [], nor = [], col = [], base = new THREE.Color(color), long = w => Math.hypot(...w[1].map((x, k) => x - w[0][k])), all = BROOM_WANDS.reduce((s, w) => s + long(w), 0);
+  let made = 0;
+  BROOM_WANDS.forEach((wand, w) => {
+    const n = w === BROOM_WANDS.length - 1 ? 42 - made : Math.round(42 * long(wand) / all); made += n;
+    for (let j = 0; j < n; j++) {
+      const t = 0.14 + 0.84 * (j + 0.5) / n, [x, y, z] = wandAt(wand, t), a = j * 2.39996 + w * 1.3, s = 0.026 * (1.12 - 0.5 * t * t), c = Math.cos(a), d = Math.sin(a);
+      const put = (out, up, side) => [x + c * out * s - d * side * s, y + up * s, z + d * out * s + c * side * s];
+      const foot = put(0.1, 0, 0), top = put(0.42, 1.05, 0), l = put(0.62, 0.62, 0.62), r = put(0.62, 0.62, -0.62), nose = put(1.15, 0.12, 0), kl = put(0.5, 0.3, 0.26), kr = put(0.5, 0.3, -0.26);
+      for (const [f, k, up] of [[[foot, l, top], 1, 0.75], [[foot, top, r], 1, 0.75], [[foot, nose, kl], 0.84, 0.6], [[foot, kr, nose], 0.84, 0.6]]) for (const p of f) {
+        pos.push(...p); nor.push(c * (1 - up), up, d * (1 - up)); const m = p === foot ? k * 0.72 : k; col.push(base.r * m, base.g * m, base.b * m);
+      }
+    }
+  });
+  const g = prep(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), color);
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+}
+
 function heads(form, points, color, lo) {
   const parts = [];
   for (const [x, y, z] of points) {
@@ -129,6 +165,8 @@ function heads(form, points, color, lo) {
       // red elderberry: an upright, lumpy cone of tiny creamy flowers on a branch tip (its foot is the point)
       parts.push(stem([x, y - 0.012, z], [x, y + 0.05, z], 0.004, '#9aa864', true), coneHeart(x, y, z, '#cfc79a'));
       for (const [a, rr, yy, r] of coneSpots(lo ? 14 : 44)) parts.push(prep(new THREE.ConeGeometry(r * 1.15, r * 0.9, 5, 1, true), color).rotateX(Math.PI * 0.32 * (1 - yy / 0.15)).rotateY(Math.PI / 2 - a).translate(x + Math.cos(a) * rr, y + yy, z + Math.sin(a) * rr));
+    } else if (form === 'broom') {
+      parts.push(broomFlowers(color).translate(x, y, z));
     } else if (form === 'foam') {
       // oceanspray: a big, loose, hanging plume of tiny cream flowers on side sprigs that droop from a bending stalk
       parts.push(stem([0, 0.004, 0], foamRachis(0.4), 0.003, '#a8a070', true), stem(foamRachis(0.4), foamRachis(0.8), 0.002, '#a8a070', true));

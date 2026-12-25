@@ -113,7 +113,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'INVASIVE. Impenetrable thorny thickets that smother everything. Birds spread the seeds. Cannot take shade.' });
   def({ key: 'broom', name: 'Scotch broom', sci: 'Cytisus scoparius', layer: 1, native: false, invasive: true, nfix: true,
     moist: [0.0, 0.6], light: [0.6, 1], grow: 0.014, spread: 0.016, radius: 3, life: 15, compete: 0.65, cost: 0,
-    look: { type: 'broom', leaf: '#4f7a2e', flower: '#f5d31f', bloom: [1, 2] },
+    look: { type: 'broom', model: 'scotchbroom', flowerHead: 'broom', leaf: '#4f7a2e', flower: '#f5d31f', bloom: [1, 2] },
     desc: 'INVASIVE. Takes over dry meadows and prairies. Seeds stay viable in soil for decades.' });
 
   // ---------- Trees ----------
