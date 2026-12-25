@@ -146,7 +146,7 @@ export const birdLeg = (rig, hops) => `
   }` : ''}
   ${rig.footFold ? `{ float trail = -${f(rig.footFold)} * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2.2)}, position.y)); p = rotZ(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), trail); n = rotZ(n, zero, trail); } // (rig.footFold: big feet trail back in line with the leg in the air, not hanging from it)
   ` : ''}${rig.footBack ? `{ float back = -${f(rig.footBack)} * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)); vec3 ankle = vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z); p = rotZ(p, ankle, back); n = rotZ(n, zero, back); } // (rig.footBack: big webbed feet trail behind in the air, soles up)
-  ` : ''}p = mix(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), ${f(rig.toesOut ?? 0.55)} * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)));`;
+  ` : ''}p = mix(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), ${rig.toesOut ?? 0.55} * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)));`;
 // rig.step.hock: a long leg lifts its foot by folding at the hock, knee forward and shank back, the toes hanging, not by drawing up shorter.
 const hockFold = ({ step: { hock, fold } }) => `{ float lift = ${f(fold)} * max(0.0, cos(ph + off)) * amount; vec3 hock = vec3(${f(hock[0])}, ${f(hock[1])}, aPivot.z);
       float shank = 1.0 - smoothstep(${f(hock[1] * 0.94)}, ${f(hock[1] * 1.06)}, position.y);

@@ -47,13 +47,13 @@ vec3 heronWing(vec3 base) {
   }
   if (birdF.z < 0.0) return base * mix(vec3(0.35), vec3(1.0), smoothstep(0.35, 0.9, open));
   if (sheet > 2.5) { // the coverts: rows of long round-tipped feathers, barely parted; chestnut at the wrist
-    float rows = wide * 4.2 + 0.3, row = floor(rows), many = 13.0 + row * 2.0, s = fract(along * many + row * 0.5) - 0.5, r = fract(rows) - 0.80 + s * s * 0.75, w = max(fwidth(rows), 0.001), v = max(fwidth(along * many), 0.001);
+    float rows = wide * 4.2 + 0.3, row = floor(rows), many = 13.0 + row * 2.0, s = fract(along * many + row * 0.5) - 0.5, r = fract(rows) - 0.80 + s * s * 0.45, w = max(fwidth(rows), 0.001), v = max(fwidth(along * many), 0.001);
     float on = smoothstep(0.10, 0.36, wide) * smoothstep(0.02, 0.12, along) * min(1.0, 0.14 / w) * min(1.0, 0.35 / v);
     base *= 1.0 - 0.13 * on * smoothstep(-0.04, 0.05 + w, r) * (1.0 - smoothstep(0.05 + w, 0.34, r));
     base = mix(base, base * 1.25, 0.35 * on * smoothstep(-0.30, -0.03, r) * (1.0 - smoothstep(-0.03, 0.04, r)));
-float soft = 0.03 * sin(along * 60.0) + 0.02 * sin(along * 37.0), wrist = smoothstep(0.52, 0.66, along) * smoothstep(1.0, 0.86, along) * smoothstep(0.17, 0.05, wide + soft);
+float soft = 0.02 * sin(along * 19.0), wrist = smoothstep(0.50, 0.70, along) * smoothstep(1.0, 0.82, along) * smoothstep(0.19, 0.02, wide + soft);
     base = mix(base, ${ink('#7f4c3a')}, wrist * mix(0.35, 0.9, folded));
-    base = mix(base, ${ink('#2b333e')}, 0.9 * folded * smoothstep(0.10, 0.22, along) * smoothstep(0.60, 0.48, along) * smoothstep(0.11, 0.04, wide + 0.4 * soft)); // (the dark shoulder ahead of it)
+    base = mix(base, ${ink('#2b333e')}, 0.6 * folded * smoothstep(0.10, 0.26, along) * smoothstep(0.60, 0.48, along) * smoothstep(0.13, 0.02, wide + 0.4 * soft)); // (the dark shoulder ahead of it)
   }
   return base;
 }
