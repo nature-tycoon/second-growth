@@ -14,4 +14,4 @@ Right: see-through, thin green stems and twigs seen from the ground up, flat ope
 
 Wrong, to fix in the build: the stems stand in a tidy bundle, thick at the foot (thinner, uneven, leaning, a few crossing); twigs curve smoothly (angular, a small zigzag at each leaf); about 130 small leaves, which would be specks at play zoom and too many triangles (fewer, larger leaves in about a dozen clear sprays, gaps kept); the lower third is bare (one or two sprays lower down).
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-25), built with those fixes (`game-close.jpg`, `game-views.jpg`).

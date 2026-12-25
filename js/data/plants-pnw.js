@@ -93,7 +93,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Glossy evergreen understory shrub that forms dense cover. Its berries feed bears and birds.' });
   def({ key: 'huckleberry', name: 'Red huckleberry', sci: 'Vaccinium parvifolium', layer: 1, moist: [0.3, 0.85], light: [0.0, 0.7], soil: 0.45, nurse: true,
     grow: 0.005, spread: 0.012, radius: 4, life: 40, cost: 12,
-    look: { type: 'shrub', leaf: '#6fa048', berry: '#e2332c', fruit: [3, 4, 5], fall: '#c1502f', deciduous: true, airy: true },
+    look: { type: 'shrub', model: 'huckleberrybush', fruitHead: 'beads', leaf: '#659a44', berry: '#e2332c', fruit: [3, 4, 5], fall: '#b8432c', deciduous: true, airy: true },
     desc: 'Often sprouts from rotting logs and stumps. Needs a real forest to be happy.' });
   def({ key: 'oceanspray', name: 'Oceanspray', sci: 'Holodiscus discolor', layer: 1, moist: [0.0, 0.6], light: [0.3, 1],
     grow: 0.008, spread: 0.012, radius: 3, life: 30, browse: 0.5, cost: 8,

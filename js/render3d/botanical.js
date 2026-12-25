@@ -296,6 +296,12 @@ export function fruitHead(form, color) {
       const g = prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0075, 5, false), color);
       g.scale(1, 1, 0.38).rotateY(j * 1.2566 + 0.3); parts.push(g);
     }
+  } else if (form === 'beads') {
+    // red huckleberry: three single round berries, each on its own fine stalk, held apart under a spray of leaves
+    for (let j = 0; j < 3; j++) {
+      const a = j * 2.0944, x = Math.cos(a) * 0.028, z = Math.sin(a) * 0.028, y = -0.012 - 0.009 * j;
+      parts.push(stem([x * 0.9, 0.012, z * 0.9], [x, y + 0.012, z], 0.0013, '#6f9440', true), ball(x, y, z, 0.0135, color));
+    }
   } else if (form === 'figs') {
     // figs: round, in twos and threes along a twig
     parts.push(stem([-0.03, 0.004, 0], [0.03, -0.004, 0], 0.0026, twig, true));
