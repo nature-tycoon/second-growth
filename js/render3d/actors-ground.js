@@ -6,7 +6,8 @@ import { LEVEL, BORDER } from '../config.js';
 import { trait } from '../data/animal-kinds.js';
 import { cougarStep, bankLift, lipReach } from './animals/cougar.js';
 import { strideFollowsGround } from './stride.js';
-import { mealHead, nibbles, fruitHead } from './eating-pose.js';
+import { reachTo } from './animals/sculpted-bird.js';
+import { mealHead, nibbles, fruitHead, swallowHead } from './eating-pose.js';
 import { grazeWalking } from '../sim/graze-walk.js';
 import { waterSurfaceY } from './terrain.js';
 import { DIP_SLOT, DIP_ONE, DIP_STRIDE, dipRamp, reachFor } from './animals/neck-dip.js';
@@ -86,6 +87,14 @@ export function gait(c) {
   c.walker = walker; c.bathing = bathing; c.preening = preening;
 }
 
+// How far down a long-necked wader (rig.sneck) must reach for the tip of its bill to dip into the water it stands in or beside, or touch the
+// ground: the head slot, remembered on the rig by height, to half a model unit.
+function neckReach({ mo, sc, surf, y }) {
+  const rig = mo.birdSkin.rig, up = Math.round(Math.max(0, surf != null ? (surf - y) / sc - 1 : 0) * 2) / 2, seen = rig.sneck.reach ||= new Map();
+  if (!seen.has(up)) seen.set(up, reachTo(rig, up));
+  return seen.get(up);
+}
+
 // heads down to graze, and for everyone drinking at the water's edge or feeding at a kill;
 // low while stalking, sniffing at a neighbour or locking horns, up when something's wrong
 export function headPose(A, c) {
@@ -133,7 +142,11 @@ export function headPose(A, c) {
     st.dipMode ??= want;
     if (st.dipMode !== want) { if (Math.abs(st.graze) < 0.05) st.dipMode = want; else aim = 0; }
   }
-  st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight || plucking ? 3 : 0.5); // (a raptor's pluck is a sharp tug: eating-pose.js pluckHead)
+  const reach = mo.birdSkin?.rig.sneck ? neckReach(c) : 0; // (a long neck stops where its bill's tip meets the water or the ground)
+  const gulping = reach ? swallowHead(st, a, c.frameDt, !moving && !a.flying && !swimming, reach) : null;
+  if (reach) aim = plucking ? 0 : a.bird?.kind === 'nest' ? 0.06 : aim > 0 ? aim * reach : aim; // (it swallows its catch whole and never plucks it; on its nest it sits with its neck drawn in)
+  if (gulping != null) st.graze = gulping;
+  else st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight || plucking ? 3 : 0.5); // (a raptor's pluck is a sharp tug: eating-pose.js pluckHead)
   if (fight) st.gait += (fight.gait - st.gait) * k;
   // stalking cats sink low to the ground, and a frozen rabbit a little. A walker's legs fold under
   // it so its paws stay on the ground (it sank them by a third of a leg: f3.md question 2): the fly
