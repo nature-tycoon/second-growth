@@ -77,8 +77,13 @@ export function gait(c) {
   }
   if (mo.stepReach) birdStep(c);
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
-  const birdWings = bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
-  st.fly += ((flying || st.sinking ? 1 : birdWings) - st.fly) * k * 1.5;
+  const airborne = flying || st.sinking;
+  st.fly += ((airborne ? 1 : 0) - st.fly) * k * 1.5;
+  // (wings opened on its feet, to splash or preen, are no part of st.fly: any fly between 0 and 1 lifts the
+  // legs. They wait for a landing to finish. actors-fly.js splashPose draws them)
+  const settled = !airborne && st.fly < 0.02 && !(st.flare > 0.02);
+  const birdWings = !settled ? 0 : bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
+  st.splash = (st.splash || 0) + (birdWings - (st.splash || 0)) * k * 1.5;
   c.walker = walker; c.bathing = bathing; c.preening = preening;
 }
 

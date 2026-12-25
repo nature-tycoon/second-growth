@@ -32,9 +32,14 @@ try {
   const go = async (name, js, wait = 1600, up) => { if (only && !only.split(',').includes(name)) return; await b.evaluate(js); await pause(wait); await shot(name, up); };
   await go('Eat1', `ME.H=.4; POSE(AT.open, ${eat})`, 2200); if (!only) { await pause(450); await shot('Eat2'); }
   await go('Eat3', `ME.H=2.4; POSE(AT.open, ${eat})`, 2000);
+  if (await b.evaluate(`import('/js/data/animal-kinds.js').then(m => !!m.trait(${S}.game.catalog.animal['${key}'], 'gulps'))`)) { // (swallowing light prey whole, three moments of it: trait gulps)
+    for (const [n, left] of [['Gulp1', 5.4], ['Gulp2', 3.3], ['Gulp3', 0.7]]) await go(n, `ME.H=.1; POSE(AT.open, a=>{ a.state='feed'; a.feedT=${left}; a.prey=window.PG||=Object.assign(${PREY},{gulp:true}); a.feedAt=[a.x,a.y]; })`, 1500);
+  }
   await go('Stand', `ME.H=.4; POSE(AT.open, a=>{})`);
   await go('StandFar', `${S}.renderer.zoom=5; ${S}.renderer.updateCamera()`, 700);
+  await go('Bathe', `ME.H=.4; POSE(AT.open, a=>{ a.state='bird'; a.bird={kind:'bathe',t:9}; a.birdGround=true; })`, 2200);
   if (await b.evaluate('AT.snag>=0')) await go('Perch', `ME.H=.5; POSE(AT.snag, a=>{ a.perchedAt=a.x+','+a.y; a.state='bird'; a.bird={kind:'perch',t:9}; })`, 1800, .02);
   if (await b.evaluate('AT.nest>=0')) await go('Nest', `ME.H=.5; window.NE=MAKE(); NE.side=0; NE.n=2; POSE(AT.nest, a=>{ a.nest=NE; a.state='bird'; a.bird={kind:'nest',t:9,nest:a.nest}; })`, 2000, .06);
+  if (await b.evaluate('AT.snag>=0')) await go('Preen', `ME.H=.5; POSE(AT.snag, a=>{ a.perchedAt=a.x+','+a.y; a.state='bird'; a.bird={kind:'preen',t:9}; })`, 1800, .02);
   console.log('errors', b.errors.length, b.errors.slice(0, 2).join(' | ').slice(0, 400));
 } finally { await b.close(); }
