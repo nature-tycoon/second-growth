@@ -17,8 +17,9 @@ import { mallard, mallardDrake } from './mallard.js';
 import { woodduck, woodduckDrake } from './woodduck.js';
 import { heron } from './heron.js';
 import { hummingbird, hummingbirdMale } from './hummingbird.js';
+import { barn_swallow } from './barn_swallow.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, owl, mallard, mallardDrake, woodduck, woodduckDrake, heron, hummingbird, hummingbirdMale };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, owl, mallard, mallardDrake, woodduck, woodduckDrake, heron, hummingbird, hummingbirdMale, barn_swallow };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.

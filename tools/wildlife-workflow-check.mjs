@@ -288,6 +288,11 @@ try {
       assert.deepEqual(JSON.parse(readFileSync(file)),review);
     }
   }
+  // A bird that only flies over (data/bird-passage.js) can have a packet, and stays out of the queue.
+  assert.equal(queue.length,36);
+  assert.ok(!queue.some(x=>x.key==='canada_goose'));
+  const passage=await prepare('canada_goose',join(root,'canada_goose'));
+  assert.ok(passage.variants.length===1&&passage.variants[0].triangles.every(n=>n>0));
   console.log('Wildlife packets OK',queue.length,'species',variants,'looks');
 }finally{rmSync(root,{recursive:true,force:true});}
 

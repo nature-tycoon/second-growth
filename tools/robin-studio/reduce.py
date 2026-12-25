@@ -28,7 +28,7 @@ b.ops.object.modifier_apply(modifier='Pre');me=o.data;total=sum(len(f.vertices)-
 mod=o.modifiers.new('LOD','DECIMATE');mod.use_collapse_triangulate=True;mod.vertex_group='Keep';mod.invert_vertex_group=True
 CREST_AT=globals().get('CREST_AT')                       # a crest hanging lower than the neck's bend still goes with the head
 NP,LP=(NECK[0],0,NECK[1]),THIGH_JOINT;t0,t1,t2,t3,t4,t5=THIGH_EASE
-NECK_LINE=globals().get('NECK_LINE')
+NECK_LINE=globals().get('NECK_LINE');NECK_FROM=globals().get('NECK_FROM')   # NECK_FROM: how much of the neck's motion the skin takes here, 0 to 1, for a thick neck: the back behind it stays with the body
 def along(p):
     if SKULL(p[0],p[2]):return 1.                          # SKULL: what goes with the head whole, a long bill above all
     L=np.array(NECK_LINE);q=np.array([p[0],p[2]]);a,b=L[:-1],L[1:];l=np.linalg.norm(b-a,axis=1);t=np.clip(((q-a)*(b-a)).sum(1)/l**2,0,1);d=np.linalg.norm(a+(b-a)*t[:,None]-q,axis=1);i=int(np.argmin(d))
@@ -36,7 +36,7 @@ def along(p):
 def joint(p):
     # part, pivot, how much of its motion the skin takes: the head from the neck up, the thigh into its leg
     if NECK_LINE:                                         # NECK_LINE: a long neck bends all along its own middle line, so its skin is numbered by how far along that it lies (rig.sneck)
-        s=along(p)
+        s=along(p)*(float(NECK_FROM(p[0],p[2])) if NECK_FROM else 1.)
         if s>.004:return 8,NP,s
         w=0.
     x,y,h=p;w=0. if NECK_LINE else float(S(((x-NECK[0])*.45+(h-NECK[1])*.89+NECK_EASE[0])/NECK_EASE[1]))

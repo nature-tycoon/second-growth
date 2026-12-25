@@ -9,6 +9,7 @@ const { P } = await import('../js/render3d/animals/model-core.js');
 const { Fauna } = await import('../js/render3d/animals/animal-pools.js');
 const { createAnimals } = await import('../js/data/animals.js');
 const { animal } = createAnimals((await import('../js/data/animals-pnw.js')).default, 'pnw');
+const { PASSAGE_SPECIES } = await import('../js/data/bird-passage.js');
 const fauna = new Fauna(new Scene());
 const caps = {
   otter: [4600, 14600, 35900],
@@ -44,10 +45,11 @@ const caps = {
   eagle: [1700, 3200, 7600],
   owl: [1700, 3200, 7600],
   hummingbird: [1200, 2400, 6400],
+  barn_swallow: [1500, 3000, 7200], // (only flies over, on every map)
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {
-  const pool = fauna.pool(animal[key]);
+  const pool = fauna.pool(animal[key] || PASSAGE_SPECIES[key]);
   const levels = [pool.distant(), pool, pool.closeUp()];
   for (const [i, { geo, motion, mat }] of levels.entries()) {
     const level = ['Far', 'Usual', 'Close'][i], id = key + '/' + level;

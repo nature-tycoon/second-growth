@@ -3,7 +3,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from form import *
-COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0);TAIL_WHITE=globals().get('TAIL_WHITE',0);FEATHER_ID=globals().get('FEATHER_ID',0);FINGERS=globals().get('FINGERS');TAIL_POINT=globals().get('TAIL_POINT',.62)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest; the feathers from this far out are white, all along; FEATHER_ID (under .5): each flight feather's kind carries its place in the wing, inner to outer, for a coat that marks some of them; TAIL_POINT: how wide a tail feather still is at its tip, small for a stiff pointed tail
+COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0);TAIL_WHITE=globals().get('TAIL_WHITE',0);FEATHER_ID=globals().get('FEATHER_ID',0);FINGERS=globals().get('FINGERS');TAIL_POINT=globals().get('TAIL_POINT',.62);TAIL_FORK=globals().get('TAIL_FORK');TAIL_ID=globals().get('TAIL_ID',0);WING_EDGE=globals().get('WING_EDGE',0)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest; the feathers from this far out are white, all along; FEATHER_ID (under .5): each flight feather's kind carries its place in the wing, inner to outer, for a coat that marks some of them; TAIL_POINT: how wide a tail feather still is at its tip, small for a stiff pointed tail; TAIL_FORK, a forked tail: how much longer a feather is by its place out from the middle (0 to 1), and the outermost one's width along its length, a streamer's; TAIL_ID (under .5): each tail feather's kind carries its place across the tail, as FEATHER_ID does in the wing; WING_EDGE: the spread feathers' ends are cut to one smooth trailing edge, this wide at the tip, instead of each rounded off
 def folder(o,p):
     # a point on the folded wing: a tailward, turn (degrees from the spine), and how far it stands off the skin
     pts=[Vector(v) for v in p];tree=BVHTree.FromPolygons(pts,[tuple(f.vertices) for f in o.data.polygons])
@@ -40,11 +40,15 @@ def plumage(o,p,n,detail):
             (ra,rt),(ta,tt),(rc,rv),(tc,tv),wid=FEATHERS[i]
             u=np.linspace(0,1,seg+1);v=np.linspace(-1,1,across);U,V=np.meshgrid(u,v,indexing='ij')
             blade=np.interp(u,[0,.25,.75,.92,1],[.7,1,1,.86,.5])                    # broad, then rounded off
+            if WING_EDGE and i<N-1:blade=np.interp(u,[0,.25,.75,1],[.7,1,1,WING_EDGE])
             if FINGERS and i/N>FINGERS[0]:blade=np.interp(u,[0,.25,FINGERS[1]-.08,FINGERS[1]+.1,.92,1],[.7,1,1,FINGERS[2],FINGERS[2]*.95,FINGERS[2]*.5])   # slotted wingtips: (from this share of the way out, narrowed from here along, to this share of its width)
             w=wid*(1.35 if detail else 2.3)
             # spread: from the root under the coverts to its own tip, the vane across it
             r0,t0=open_wing(rc,rv),open_wing(tc,tv);ax=t0-r0;L=np.linalg.norm(ax);ax/=L;cr=np.cross(ax,up);cr/=np.linalg.norm(cr)       # +v is the leading edge spread, the outer edge folded: one hand for all, or a feather turns over as it folds
             Hh=r0+U[...,None]*L*ax+(V*w*blade[:,None])[...,None]*cr
+            if WING_EDGE and 0<i<N-1:                                                  # the end is cut along the line of its neighbours' tips
+                line=open_wing(*FEATHERS[i+1][3])-open_wing(*FEATHERS[i-1][3]);cut=np.clip((line@ax)/(line@cr),-1.8,1.8)
+                Hh=Hh+(V*w*blade[:,None]*cut*U**4)[...,None]*ax
             Hh[...,2]+=3.0*(1-V**2)*(across>2)-V*2.2-6*U**2*(i/N)-.35*i
             Hh=on(Hh)
             # folded: laid along the flank, the inner feathers over the outer ones
@@ -70,11 +74,14 @@ def plumage(o,p,n,detail):
     # tail: overlapping feathers, narrow at rest and fanned in flight, the middle pair on top
     num=(5,9,11)[detail];seg=(1,2,3)[detail]
     for i in range(num):
-        f=(i-(num-1)/2)/((num-1)/2);u=np.linspace(0,1,seg+1);v=np.linspace(-1,1,across);U,V=np.meshgrid(u,v,indexing='ij')
+        f=(i-(num-1)/2)/((num-1)/2);u=np.linspace(0,1,seg+1+(2 if TAIL_FORK and abs(f)==1 else 0));v=np.linspace(-1,1,across);U,V=np.meshgrid(u,v,indexing='ij')
         def tail(root,tip,wide,level):
             L=TAIL_TIP-TAIL_ROOT[0]-TAIL_ROUND[1 if level else 0]*f*f
             y=f*(root+(tip-root)*U)+V*wide*np.interp(U,[0,.7,.92,1],[.75,1,.95,TAIL_POINT])
             if COCK:L=TAIL_TIP-TAIL_ROOT[0]-TAIL_ROUND[1 if level else 0]*(y/(tip+wide))**2*1.6   # one rounded tip, not steps
+            if TAIL_FORK:                                                             # each feather runs out along its own line of the fan, however long it is
+                more,streamer=TAIL_FORK;far=L+more[1][-1];L=L+(np.interp(np.minimum(np.abs(f+V*wide*.9/tip),.93),*more) if abs(f)<1 else more[1][-1]);W=np.interp(U,*streamer) if abs(f)==1 else np.interp(U,[0,.7,.92,1],[.75,1,.95,TAIL_POINT])
+                y=f*(root+(tip-root)*U*L/far)+V*wide*W
             a=TAIL_ROOT[0]+U*L;d=TAIL_ROOT[1]+(7-13*abs(f)**1.5+1.5*(1-V**2)*(across>2)-V*f*1.5)*(.4+.6*U)-(0 if level else TAIL_ROOF*(np.abs(y)/(tip+wide))**1.4*(.3+.7*U))
             if COCK and not level:a,d=a-TAIL_ROOT[0],d-TAIL_ROOT[1];a,d=TAIL_ROOT[0]+a*m.cos(COCK)-d*m.sin(COCK),TAIL_ROOT[1]+a*m.sin(COCK)+d*m.cos(COCK)
             P=FRAME.world(a,d,y)
@@ -85,7 +92,7 @@ def plumage(o,p,n,detail):
         corner=TAIL_CORNER*(abs(f)>.7)*S((U-.86)/.1);tone+=(rgb(C['white'])-tone)*(corner*.85)[...,None]
         und=np.broadcast_to(rgb(C['tail'])*1.35,G.shape)+(rgb(C['white'])-rgb(C['tail'])*1.35)*(corner*.85)[...,None]
         if TAIL_WHITE and abs(f)>TAIL_WHITE:tone[:]=und=rgb(C['white'])*np.ones(G.shape)
-        sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4,out=(dors,up),lit=COCK>0)
+        sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4+TAIL_ID*(f+1)/2,out=(dors,up),lit=COCK>0)
     for a0,d0,y0 in globals().get('CURL',[])[:(1,2,2)[detail]]:                     # CURL: a drake's curled rump feathers, up and forward (kind 6, which a rig's omit leaves out)
         u=np.linspace(0,1,(4,6,9)[detail]);U,V=np.meshgrid(u,np.linspace(-1,1,2),indexing='ij');th=.35+U*4.0
         r=14+V*5*np.interp(U,[0,.5,1],[1,.9,.3]);a=a0+20*U*(1-U)+r*np.sin(th);d=d0+14-r*np.cos(th);G=FRAME.world(a,d,y0*(1+.6*U)+V*5)
