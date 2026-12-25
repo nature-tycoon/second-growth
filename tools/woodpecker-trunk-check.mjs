@@ -104,8 +104,13 @@ check('pnw: a sculpted climber stays below a fork, and comes down to its hold wi
     for (let f = 0; f < 90; f++) actors.update(g, right, side * 10 + f / 30);
     const st = actors.pose.get(a.id), t = treeTrunk(w, 40, 30);
     assert.ok(st.bark.site === flora.treeSites.get(i) && st.bark.r > 0 && st.bark.r < t[2] * 1.3, `side ${side}: holds the trunk itself, not the air beside a limb (${st.bark.r.toFixed(3)} from the middle, trunk ${t[2].toFixed(3)})`);
+    assert.ok(st.bark.lean > -0.06, `side ${side}: the bark it holds does not lean out over it (${st.bark.lean.toFixed(3)})`);
     assert.ok(st.bark.hold <= st.bark.y && Math.abs(st.bark.shown - st.bark.hold) < 0.01, `side ${side}: settled at its hold`);
   }
+  // resting in the tree, it stays holding the trunk, its bill still
+  a.bird = { kind: 'perch', t: 99 }; for (let f = 0; f < 90; f++) actors.update(g, right, 70 + f / 30);
+  const rest = actors.pose.get(a.id);
+  assert.ok(rest.cling > 0.97 && rest.pitch > 1 && rest.graze < 0.05, `at rest it clings quietly (hold ${rest.cling.toFixed(2)}, pitch ${rest.pitch.toFixed(2)}, bill ${rest.graze.toFixed(2)})`);
   // left to itself, it never hangs in its cling (wings shut, feet out) well above the place it is coming to, and it does settle
   const before = forcedSimRandom(); let high = 0, settled = 0, sinking = 0, longest = 0;
   forceSimRandom(mulberry32(5));

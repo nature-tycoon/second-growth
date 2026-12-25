@@ -17,8 +17,8 @@ export const SPOTS = `(async () => { const w = window.secondGrowth.game.world, {
     for (let y = -7; y < 8; y++) for (let x = -7; x < 8; x++) { const c = [mid[0] + x, mid[1] + y], t = w.terrain[(c[1] | 0) * w.w + (c[0] | 0)]; if (t === T.PASTURE || t === T.MUD) bank.push(c); }
     at = [...pond.sort(near).filter((_, i) => i % 3 === 0).slice(0, 7), ...bank.sort(near).filter((_, i) => i % 3 === 0).slice(0, 6)];
   }
-  else if (trait(window.DEF, 'trunkFeed')) { // (the starting map has few big trees: a small stand of grown ones, open enough to see the trunks)
-    const g = window.secondGrowth.game, kinds = ['fir', 'cedar', 'alder', 'maple'].map(k => g.catalog.plant[k]).filter(Boolean); let n = 0;
+  else if (trait(window.DEF, 'trunkFeed')) { // (the starting map has few big trees: a small stand of grown ones, bare below the crown, to see the trunks)
+    const g = window.secondGrowth.game, kinds = ['alder', 'maple'].map(k => g.catalog.plant[k]).filter(Boolean); let n = 0;
     window.TREES = []; for (const [x, y] of at) { const i = w.idx(x | 0, y | 0); if (kinds.length && !w.feature[i] && [T.CREEK, T.POND].every(q => w.terrain[i] !== q)) { w.setPlant(i, kinds[n++ % kinds.length], 1); window.TREES.push(i); } }
   }
   window.SPOTS = at; window.MID = mid;

@@ -27,7 +27,7 @@ import { roarPose } from './howler-roar.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { earPose } from './animals/ear-mood.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
-import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
+import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
 
 const NONE = [];
@@ -61,7 +61,7 @@ function drawnHeight(A, c) {
   else if ((def.move === 'ground' || def.move === 'semi') && !def.reef && mo.eye && inside && w.distWater[i] <= 2) wadeOrSwim(A, c);
   else if (def.move === 'fly' && (a.bird?.kind === 'trunk' || a.bird?.cling) && inside && (c.cling = A.trunkCling(game, w, i, a, def, sc, mo.birdSkin?.rig.cling, c.st))) c.y = c.cling.y; // (a woodpecker on a trunk, a hole nester at its hole)
   else if (def.move === 'fly' && a.bird?.nest && a.nest && inside && a.nest.i === i && (c.nestAt = nestSpot(A.flora, game, w, a.nest, def))?.sitY != null) c.y = c.nestAt.sitY; // (sitting in its nest: bird-nests.js)
-  else if (def.move === 'fly' && !a.birdGround && inside && w.tree[crownTile(A, c)] && w.treeG[crownTile(A, c)] > 0.5 && (a.bird?.kind === 'nest' || trait(def, 'sitsInCrowns') !== false)) crownPerch(A, c);
+  else if (def.move === 'fly' && !a.birdGround && inside && w.tree[crownTile(A, c)] && w.treeG[crownTile(A, c)] > 0.5 && (a.bird?.kind === 'nest' || trait(def, 'sitsInCrowns') !== false)) { if (!restCling(A, c)) crownPerch(A, c); }
   else if (def.move === 'fly' && !a.birdGround && inside && w.feature[crownTile(A, c)] === FEAT.SNAG) snagPerch(A, c);
   else if (def.move === 'fly' && a.bird?.kind === 'nest' && inside && w.feature[i] === FEAT.NESTBOX) c.y += 0.65;
   else if (def.move === 'tree' && inside && a.move !== 'ground') crownHeight(A, c); // (a squirrel down foraging is on the ground: sim/climbers.js)
