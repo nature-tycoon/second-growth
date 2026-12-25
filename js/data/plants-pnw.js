@@ -135,7 +135,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Giant leaves, mossy limbs draped in licorice fern. Its fallen leaves enrich the soil.' });
   def({ key: 'ash', leafOut: 6, name: 'Oregon ash', sci: 'Fraxinus latifolia', layer: 2, heightM: 20, moist: [0.65, 1], light: [0.3, 1], soil: 0.15, wetOK: true,
     grow: 0.0032, spread: 0.008, radius: 4, life: 90, cost: 22,
-    look: { type: 'ash', leaf: '#6c9a4c', fall: '#d9c55a', deciduous: true, bark: '#8a8174' },
+    look: { type: 'oregonash', leaf: '#639a4a', fall: '#d9c55a', deciduous: true, bark: '#8a8174' },
     desc: 'One of the few trees that can stand in seasonally flooded bottomlands.' });
   def({ key: 'oak', leafOut: 6, name: 'Oregon white oak', sci: 'Quercus garryana', layer: 2, cached: true, masting: true, heightM: 20, moist: [0.0, 0.5], light: [0.6, 1],
     grow: 0.0022, spread: 0.006, radius: 4, life: 250, mast: 1, cost: 26,
