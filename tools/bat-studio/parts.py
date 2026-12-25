@@ -36,5 +36,5 @@ def wings(level):
                         z=np.cross(R[tr[1]]-R[tr[0]],R[tr[2]]-R[tr[0]]);f.append(tr if z@(NN[tr[0]]+NN[tr[1]]+NN[tr[2]])>0 else tr[::-1])
             if level and first==0 or level==2:
                 f+=[(k*m_,k*m_+j,k*m_+j+1) for j in range(1,m_-1)] if s*1>0 else [(k*m_,k*m_+j+1,k*m_+j) for j in range(1,m_-1)]
-            leg=pts[0] in(HIP,KNEE,ANKLE);push(R,NN,bon,np.stack([np.zeros(len(R)),np.ones(len(R))],1),5 if leg or mid else 6 if s>0 else 7,f)
+            leg=pts[0] in(HIP,KNEE,ANKLE,TOE);push(R,NN,bon,np.stack([np.zeros(len(R)),np.ones(len(R))],1),5 if leg or mid else 6 if s>0 else 7,f)
     return dict(p=np.concatenate(P),n=np.concatenate(N),c=np.concatenate(Cc),w=np.concatenate(W),part=np.concatenate(PART),F=np.concatenate(F))
