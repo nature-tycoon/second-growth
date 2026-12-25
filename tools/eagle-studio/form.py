@@ -48,7 +48,7 @@ FEATHER_ID=.4                     # each flight feather carries its number (eagl
 CAPS=(1700,3200,7600);K=.0525;X0=700
 KEEP=lambda w,x,Y,h:[w.__setitem__(h>490,.3),w.__setitem__((x>962)&(h>492),.62),w.__setitem__(h<140,.3)]
 THIGH_JOINT=(690,48,215);BEAT=(34,96);ARM_ROOT=(100,24)
-NECK_EASE=(20,115);THIGH_EASE=(212,60,26,16,575,40)
+NECK_EASE=(20,115);THIGH_EASE=(212,60,26,16,594,30)
 C=dict(back='51453e',head='dedad1',breast='4d413a',belly='4a3f38',thigh='4a3f38',bill='d9a531',leg='cf9f38',claw='262422',white='dedad1',
        covert='54473f',flight='453a34',edge='6b5d52',tail='dcd8cf',shoulder='51453e',lining='4b403a',under='7d736b')
 HOOD=([760,789,811,834,854,890,912],[501,484,468,456,444,419,411])   # the white head's edge, by x, half way down its points
