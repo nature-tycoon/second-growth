@@ -12,10 +12,11 @@ import { kingfisher } from './kingfisher.js';
 import { woodpecker } from './woodpecker.js';
 import { hawk } from './hawk.js';
 import { eagle } from './eagle.js';
+import { owl } from './owl.js';
 import { mallard, mallardDrake } from './mallard.js';
 import { woodduck, woodduckDrake } from './woodduck.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, mallard, mallardDrake, woodduck, woodduckDrake };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, owl, mallard, mallardDrake, woodduck, woodduckDrake };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
