@@ -8,9 +8,9 @@ const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 
 // [close, light]: never above what the drawn-by-code model it replaced cost. The light one is what
 // players see at the usual zoom, by the thousand, so its limit matters most.
-const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12], wildrye: [52, 12], camas: [184, 64], yarrow: [184, 64] };
-const BLOOM_LIMIT = { skunkcabbage: [120, 36], lupine: [336, 224], fireweed: [336, 224], camas: [336, 224], yarrow: [640, 320] }; // (its flowers, against the coded blossom)
-const BLOOM_TALL = { lupine: 2.4, camas: 2.4, yarrow: 2.5 }; // (spires stand clear of the leaves; other flowers stay within 1.15 of them)
+const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12], wildrye: [52, 12], camas: [184, 64], yarrow: [184, 64], oregonsunshine: [184, 64] };
+const BLOOM_LIMIT = { skunkcabbage: [120, 36], lupine: [336, 224], fireweed: [336, 224], camas: [336, 224], yarrow: [640, 320], oregonsunshine: [304, 80] }; // (its flowers, against the coded blossom)
+const BLOOM_TALL = { lupine: 2.4, camas: 2.4, yarrow: 2.5, oregonsunshine: 1.6 }; // (spires stand clear of the leaves; other flowers stay within 1.15 of them)
 const SEED_LIMIT = { fireweed: [128, 16] }; // (its down in autumn, against the coded seed heads)
 const TOPS = { fireweed: 0.52 }; // (spires that carry on the leafy stems instead of rising from the ground: the tallest tip allowed)
 const HEADS_LIMIT = { cattail: [22, 20], fescue: [18, 9], wildrye: [26, 12] }; // (its stalks and heads: the coded head was a loose 20-triangle dot at every zoom, so close up the leaves give back the 2 over)
@@ -160,7 +160,7 @@ for (const [type, plain] of trees) for (const seed of [500, 501]) {
   assert.equal(lupine[0], 1, 'a plant without a rest underground keeps standing');
 }
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
-for (const name of ['swordfern', 'skunkcabbage', 'lupine', 'cattail', 'fireweed', 'camas', 'fescue', 'wildrye', 'yarrow', 'blackberry', 'salalbush', 'oregongrape', 'vinemaplebush', 'salmonberrybush', 'redosier', 'sitkawillow', 'huckleberrybush', 'redelder']) assert.ok(asked.has(name), `the ${name} asks for its model`);
+for (const name of ['swordfern', 'skunkcabbage', 'lupine', 'cattail', 'fireweed', 'oregonsunshine', 'camas', 'fescue', 'wildrye', 'yarrow', 'blackberry', 'salalbush', 'oregongrape', 'vinemaplebush', 'salmonberrybush', 'redosier', 'sitkawillow', 'huckleberrybush', 'redelder']) assert.ok(asked.has(name), `the ${name} asks for its model`);
 for (const name of asked) assert.ok(LIMIT[name] || SHRUB_LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted shrubs pass:', Object.keys(SHRUB_LIMIT).map(k => `${k} ${[0, 2, 1, 3].map(l => tris(G.shrub(k, 210, l))).join(' / ')}`).join('; '));

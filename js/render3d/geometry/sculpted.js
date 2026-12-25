@@ -6,6 +6,7 @@ import skunkcabbage, { bloom as skunkcabbageBloom } from './skunkcabbage-data.js
 import lupine, { bloom as lupineBloom } from './lupine-data.js';
 import cattail, { heads as cattailHeads } from './cattail-data.js';
 import fireweed, { bloom as fireweedBloom, seed as fireweedSeed } from './fireweed-data.js';
+import oregonsunshine, { bloom as oregonsunshineBloom } from './oregonsunshine-data.js';
 import fescue, { heads as fescueHeads } from './fescue-data.js';
 import wildrye, { heads as wildryeHeads } from './wildrye-data.js';
 import camas, { bloom as camasBloom } from './camas-data.js';
@@ -29,8 +30,8 @@ import sitkawillow from './sitkawillow-data.js';
 import huckleberrybush from './huckleberry-data.js';
 import redelder from './redelder-data.js';
 
-const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow };
-const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom };
+const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine };
+const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
 const HEADS = { cattail: cattailHeads, fescue: fescueHeads, wildrye: wildryeHeads };
 const SEEDS = { fireweed: fireweedSeed };
 
