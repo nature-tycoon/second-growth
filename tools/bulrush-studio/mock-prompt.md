@@ -12,4 +12,4 @@ Gives `mock-side.jpg` (Gemini, 2026-12-25, first try, not corrected; the two dar
 
 To fix in the build: stems slimmer and straighter, fewer leaning (these are thick and fan out like a vase); feet further apart, so it is an open stand and not a clump from one spot; the green point shorter and the same dark green as the stem, not a pale separate piece; tufts tighter, closer to the stem and a duller brown (these are orange, on long stalks, like berries); no soil patch, as it stands in water; at play zoom a tuft is one small brown shape.
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-25), to be built with those fixes. Built the same day; pictures `game-views.jpg` and `game-close.jpg`.

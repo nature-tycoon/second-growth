@@ -51,7 +51,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Shallow-water plant whose dense stands shelter red-winged blackbirds, frogs, and ducklings.' });
   def({ key: 'tule', name: 'Hardstem bulrush', sci: 'Schoenoplectus acutus', layer: 0, moist: [0.88, 1], light: [0.5, 1], aquatic: true,
     grow: 0.022, spread: 0.028, radius: 2, life: 20, cost: 4,
-    look: { type: 'tule', leaf: '#476f3c' },
+    look: { type: 'tule', model: 'bulrush', leaf: '#1f4f3c', dry: '#a08858', head: '#604630' },
     desc: 'Tall round-stemmed tule of marsh edges. Traditionally woven into mats and canoes.' });
   def({ key: 'skunk', name: 'Western skunk cabbage', sci: 'Lysichiton americanus', layer: 0, moist: [0.75, 1], light: [0.0, 0.75], soil: 0.35, wetOK: true,
     grow: 0.012, spread: 0.012, radius: 2, life: 40, cost: 7,

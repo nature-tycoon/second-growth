@@ -8,20 +8,20 @@ const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 
 // [close, light]: never above what the drawn-by-code model it replaced cost. The light one is what
 // players see at the usual zoom, by the thousand, so its limit matters most.
-const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12] };
+const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12], bulrush: [128, 64] };
 const BLOOM_LIMIT = { skunkcabbage: [120, 36], lupine: [336, 224], fireweed: [336, 224] }; // (its flowers, against the coded blossom)
 const BLOOM_TALL = { lupine: 2.4 }; // (spires stand clear of the leaves; other flowers stay within 1.15 of them)
 const SEED_LIMIT = { fireweed: [128, 16] }; // (its down in autumn, against the coded seed heads)
 const TOPS = { fireweed: 0.52 }; // (spires that carry on the leafy stems instead of rising from the ground: the tallest tip allowed)
-const HEADS_LIMIT = { cattail: [22, 20], fescue: [18, 9] }; // (its stalks and heads: the coded head was a loose 20-triangle dot at every zoom, so close up the leaves give back the 2 over)
-const TALL = { cattail: [0.35, 0.6] }; // (lowest and highest top; the others 0.15 to 0.4)
+const HEADS_LIMIT = { cattail: [22, 20], fescue: [18, 9], bulrush: [32, 16] }; // (its stalks and heads: the coded head was a loose 20-triangle dot at every zoom, so close up the leaves give back the 2 over)
+const TALL = { cattail: [0.35, 0.6], bulrush: [0.45, 0.7] }; // (lowest and highest top; the others 0.15 to 0.4)
 const tris = g => g.attributes.position.count / 3;
 for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for (const lo of [false, true]) {
   const g = G.sculpted(name, v, lo), n = tris(g), label = `${name} ${v} ${lo ? 'light' : 'close'}`;
   assert.ok(n > 0 && n <= limits[+lo], `${label}: ${n} triangles, limit ${limits[+lo]}`);
   for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
   g.computeBoundingBox(); const b = g.boundingBox;
-  assert.ok(b.min.y >= -0.01 && b.min.y < 0.03, `${label}: stands on the ground`);
+  assert.ok(b.min.y >= (name === 'bulrush' ? -0.05 : -0.01) && b.min.y < 0.03, `${label}: stands on the ground`); // (the bulrush's feet run on into a sloping pond bed)
   assert.ok(b.max.y > (TALL[name]?.[0] ?? 0.15) && b.max.y < (TALL[name]?.[1] ?? 0.4) && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) < 0.5, `${label}: ground plant sized`);
 }
 for (const name of Object.keys(LIMIT)) assert.equal(G.hasSculptedBloom(name), !!BLOOM_LIMIT[name], `${name}: its flowers have a triangle limit here`);
@@ -70,14 +70,18 @@ const { blossomHead, fruitHead } = await import('../js/render3d/botanical.js');
 assert.ok(tris(blossomHead('racemes', '#f8e03c')) <= 168, 'Oregon grape flowers cost no more than the coded ones');
 assert.ok(tris(blossomHead('cyme', '#f1ecd2')) <= 104 && tris(fruitHead('cyme', '#e7eef2')) <= 240, 'red-osier dogwood flowers and berries cost no more than the coded star and berries');
 for (const map of BIOME_LIST) for (const p of mapCatalog(map.id).plants) if (p?.look.model === 'redosier') assert.equal(map.id, 'pnw', 'only the Northwest dogwood is rebuilt');
+for (const map of BIOME_LIST) for (const p of mapCatalog(map.id).plants) if (p?.look.type === 'tule') assert.equal(p.look.model === 'bulrush', map.id === 'pnw', 'only the Northwest bulrush is rebuilt; the Weald reed keeps the coded rods');
 for (const name of Object.keys(LIMIT)) assert.equal(G.hasSculptedHeads(name), !!HEADS_LIMIT[name], `${name}: its seed heads have a triangle limit here`);
 for (const [name, limits] of Object.entries(HEADS_LIMIT)) for (const lo of [false, true]) {
   const g = G.sculptedHeads(name, lo), n = tris(g), label = `${name} heads ${lo ? 'light' : 'close'}`;
   assert.ok(n > 0 && n <= limits[+lo], `${label}: ${n} triangles, limit ${limits[+lo]}`);
-  for (const v of [0, 1]) assert.ok(n + tris(G.sculpted(name, v, lo)) <= LIMIT[name][+lo] + 20, `${label}: a clump with heads costs no more than the coded one with its dot`);
+  for (const v of [0, 1]) assert.ok(n + tris(G.sculpted(name, v, lo)) <= LIMIT[name][+lo] + (name === 'bulrush' ? 0 : 20), `${label}: a clump with heads costs no more than the coded one with its dot`);
   for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
   g.computeBoundingBox(); const b = g.boundingBox;
-  assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < 0.7, `${label}: stalks from the ground`);
+  if (G.isSingleSculpt(name)) { // (tufts on the plant's own stems, under their points)
+    const plant = G.sculpted(name, 0, lo); plant.computeBoundingBox();
+    assert.ok(b.min.y > 0.25 && b.max.y < plant.boundingBox.max.y - 0.02, `${label}: hang below the points of the stems`);
+  } else assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < 0.7, `${label}: stalks from the ground`);
 }
 // Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir 2604, 656 and 224 for the coded cedar, and 3532, 888 and 288 for the coded hemlock.
 const CROWN_LIMIT = { douglasfir: [2200, 400, 150], redcedar: [2500, 480, 160], hemlock: [2800, 500, 160] };
