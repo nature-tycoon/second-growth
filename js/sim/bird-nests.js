@@ -29,8 +29,8 @@ import { trait, NEST_TYPES } from '../data/animal-kinds.js';
 import { isMale, preyFor } from '../data/animals.js';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, F, isWater, lifeAge } from '../config.js';
 import { passable } from './animal-terrain.js';
-import { treeTrunk, shrubSpot, snagPose, snagTop } from './ground-obstacles.js';
-import { visibleLevel } from './waterline.js';
+import { treeTrunk, shrubSpot, dryPoint, snagPose, snagTop } from './ground-obstacles.js';
+import { visibleLevel, groundAt } from './waterline.js';
 import { simRandom } from './sim-random.js';
 import { hold, flyTo, nearby, isBird, birdAlarm } from './bird-behavior.js';
 import { huntHunger } from '../data/animal-activity.js';
@@ -120,6 +120,47 @@ export function nester(game, a, def) {
     a.state !== 'dormant' && lifeAge(a) >= (def.mature || 0) * DAYS_PER_YEAR && !isMale(def, a);
 }
 
+// A burrow on a bank tile: { x, y } where its bird stands and `face`, the way to the water (radians),
+// with the burrow's mouth MOUTH further on. The drawn water covers most of a bank tile (waterline.js),
+// so both are kept above it, as near the water as is dry, on a steep side for choice and out from under
+// the tile's bush, which would hide them. null when no spot is dry; with `any`, the highest ground
+// then (an old save's nest on a tile with no dry bank).
+export const MOUTH = 0.12;
+const LIP = 0.08; // (how far above the drawn water the mouth is, in height levels)
+export function bankLip(w, i, any = false) {
+  const x = i % w.w, y = i / w.w | 0, L = visibleLevel(w, x, y) ?? -Infinity;
+  const bush = w.shrub[i] ? dryPoint(w, x, y, ...shrubSpot(x, y, w.catalog.plants[w.shrub[i]], false)) : null; // (as flora.js draws it)
+  let best = null, score = -Infinity, high = null, top = -Infinity;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (!w.inb(x + dx, y + dy) || !isWater(w.terrain[w.idx(x + dx, y + dy)])) continue;
+    const face = Math.atan2(dy, dx);
+    for (const s of [0, 0.15, -0.15, 0.3, -0.3]) for (let t = 0.44; t >= -0.32; t -= 0.04) { // (t: the mouth, from the water back)
+      const mx = x + 0.5 + dx * t + dy * s, my = y + 0.5 + dy * t + dx * s, bx = mx - dx * MOUTH, by = my - dy * MOUTH;
+      const gm = Math.min(groundAt(w, mx, my), w.heightAt(mx, my)), gb = Math.min(groundAt(w, bx, by), w.heightAt(bx, by)), low = Math.min(gm, gb);
+      if (low > top) { top = low; high = { x: bx, y: by, face }; }
+      if (low < L + LIP) continue;
+      const v = t * 0.5 + gb - gm - Math.abs(s) * 0.05 - (bush ? 2 * Math.max(0, 0.45 - Math.hypot(mx - bush[0], my - bush[1])) : 0);
+      if (v > score) { score = v; best = { x: bx, y: by, face }; }
+      break; // (the first dry spot from the water on this line)
+    }
+  }
+  return best || (any ? high : null);
+}
+// Can a bird start a nest here: nestSiteOk and, for a burrow, a dry bank to dig in. (A nest already
+// there asks only nestSiteOk, so an old one is never lost for want of a dry lip.)
+export const nestStartOk = (w, i, type, def) => nestSiteOk(w, i, type, def) && (type !== 'bank' || !!bankLip(w, i));
+// A nest dug before burrows kept above the drawn water (no `face`) moves to its tile's dry lip when
+// the save loads, and its bird with it if it is there or on the way.
+export function settleBurrow(w, a) {
+  const old = a.nest;
+  if (old?.type !== 'bank' || old.face != null) return;
+  const lip = bankLip(w, old.i, true);
+  if (!lip) return; // (its water is gone)
+  a.nest = { ...old, ...lip };
+  if (a.state === 'bird' && a.bird?.nest && atNest(a, w)) { a.x = lip.x; a.y = lip.y; }
+  else if (a.state === 'fly' && a.birdGoal?.kind === 'nest' && a.birdGoal.i === old.i) { a.tx = lip.x; a.ty = lip.y; }
+}
+
 // Where on the tile the bird stands at its nest: just off a tree's trunk for a cup (in a fork) or a
 // hole (on the bark), on the trunk's top for a platform, a little off the middle on the ground.
 function nestSpot(w, i, type, side, slot = 0) {
@@ -140,12 +181,6 @@ function nestSpot(w, i, type, side, slot = 0) {
     const [bx, by] = shrubSpot(x, y, w.catalog.plants[w.shrub[i]], false);
     return [bx + Math.cos(side) * 0.2, by + Math.sin(side) * 0.2]; // (at its edge, so it shows from one side)
   }
-  if (type === 'bank') { // (on the bank's lip, toward the water)
-    let bx = 0, by = 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (w.inb(x + dx, y + dy) && isWater(w.terrain[w.idx(x + dx, y + dy)])) { bx += dx; by += dy; }
-    const l = Math.hypot(bx, by) || 1;
-    return [x + 0.5 + bx / l * 0.3, y + 0.5 + by / l * 0.3];
-  }
   return [x + 0.3 + (Math.sin(side * 3.1) + 1) * 0.2, y + 0.3 + (Math.cos(side * 2.3) + 1) * 0.2];
 }
 
@@ -154,11 +189,12 @@ function nestSpot(w, i, type, side, slot = 0) {
 // a little lower, render3d colonyUp) and it stands till next spring (stay).
 function makeNest(w, def, a, i, start, slot = null) {
   const type = nestType(def), side = slot != null ? (i * 0.7 + slot * 2.4) % (Math.PI * 2) : ((a.id * 2.399) % (Math.PI * 2));
-  const [x, y] = nestSpot(w, i, type, side, slot || 0);
+  const lip = type === 'bank' ? bankLip(w, i, true) : null, [x, y] = lip ? [lip.x, lip.y] : nestSpot(w, i, type, side, slot || 0);
   const [l0, l1] = def.litter || [2, 3];
   // (a duck's brood is drawn at 5-8 ducklings, as real broods are big; her litter, and births, are as before)
   const n = trait(def, 'leadsBrood') ? 5 + a.id % 4 : Math.min(4, Math.max(1, l0 + (a.id % (l1 - l0 + 1))));
   const nest = { i, type, start, x, y, side, n };
+  if (lip) nest.face = lip.face;
   if (slot != null) { nest.k = slot; nest.stay = COLONY_STAY; }
   return nest;
 }
@@ -256,7 +292,7 @@ export function nestChoose(wl, a, def) {
       a.nestSite = site[0];
       nest = a.nest = makeNest(w, def, a, site[0], start, site[1]);
     } else {
-      const ok = j => nestSiteOk(w, j, type, def) && suit[j] > 0.05;
+      const ok = j => suit[j] > 0.05 && nestStartOk(w, j, type, def);
       const i = a.nestSite != null && a.nestSite >= 0 && ok(a.nestSite) ? a.nestSite : nearby(wl, a, ok);
       if (i < 0) return false;
       a.nestSite = i;
@@ -338,7 +374,8 @@ function gatherTile(w, i, load) {
   return load === 'twig' ? !w.tree[i] || w.shrub[i] > 0 : true;
 }
 function toNest(wl, a, w, nest, here, t, load, inside) {
-  if (here) { holdNest(wl, a, t, load, inside, nest); return true; }
+  // (at a burrow, on its lip: not wherever on the tile it was, which can be in the water)
+  if (here && !(nest.type === 'bank' && Math.hypot(a.x - nest.x, a.y - nest.y) > 0.1)) { holdNest(wl, a, t, load, inside, nest); return true; }
   flyTo(a, w, nest.i, 'nest', ...landing(nest, nestPhase(nest, calendar(wl.game))?.phase));
   a.birdGoal.load = load; a.birdGoal.stay = t; a.birdGoal.inside = inside;
   return true;
