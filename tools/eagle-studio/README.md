@@ -1,6 +1,6 @@
 # Bald eagle (PNW), adult
 
-`Eagle-v09`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), starting from the hawk's numbers. Waiting for Cole's approval.
+`Eagle-v09`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), starting from the hawk's numbers. Cole approved it on 2026-12-24.
 
 The packet is `tools/release-output/wildlife/pnw/eagle` in the main checkout (not in git). References are from Adobe Firefly (7 images, 70 credits): side, front, rear, quarter, flight and below. `look.sh` stops with "Cannot read 'top.png'" after everything is built. `./all.sh PACKET Eagle-vNN` builds it.
 
