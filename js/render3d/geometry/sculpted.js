@@ -9,6 +9,7 @@ import fireweed, { bloom as fireweedBloom, seed as fireweedSeed } from './firewe
 import fescue, { heads as fescueHeads } from './fescue-data.js';
 import wildrye, { heads as wildryeHeads } from './wildrye-data.js';
 import camas, { bloom as camasBloom } from './camas-data.js';
+import yarrow, { bloom as yarrowBloom } from './yarrow-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
@@ -28,8 +29,8 @@ import sitkawillow from './sitkawillow-data.js';
 import huckleberrybush from './huckleberry-data.js';
 import redelder from './redelder-data.js';
 
-const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas };
-const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom };
+const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow };
+const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom };
 const HEADS = { cattail: cattailHeads, fescue: fescueHeads, wildrye: wildryeHeads };
 const SEEDS = { fireweed: fireweedSeed };
 

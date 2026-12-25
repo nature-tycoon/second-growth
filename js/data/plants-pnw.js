@@ -27,7 +27,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Fixes nitrogen and rebuilds worn-out farm soil. Bumblebees love it.' });
   def({ key: 'yarrow', name: 'Common yarrow', sci: 'Achillea millefolium', layer: 0, moist: [0.0, 0.6], light: [0.5, 1],
     grow: 0.022, spread: 0.025, radius: 2, life: 8, graze: 0.2, cost: 3,
-    look: { type: 'forb', leaf: '#7fa060', flower: '#f3f0dc', bloom: [3, 4, 5] },
+    look: { type: 'forb', model: 'yarrow', leaf: '#8a9f7c', flower: '#f3f0dc', bloom: [3, 4, 5] },
     desc: 'Flat white flower heads that feed a huge range of small native bees and hoverflies.' });
   def({ key: 'sunshine', name: 'Oregon sunshine', sci: 'Eriophyllum lanatum', layer: 0, moist: [0.0, 0.42], light: [0.65, 1],
     grow: 0.02, spread: 0.02, radius: 2, life: 6, cost: 4,
