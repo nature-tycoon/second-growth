@@ -77,7 +77,7 @@ vec3 birdCoat(vec3 base) {
   vec2 e = q.xy - vec2(${EYE[0].toFixed(1)}, ${EYE[1].toFixed(1)});
   if (q.z > 24.0) {
     float d = length(e), brow = e.y - 5.4 + 0.19 * e.x, under = smoothstep(0.5 + px * 0.5, -0.5 - px * 0.5, brow);
-    base *= 1.0 - 0.62 * under * smoothstep(-13.0, 0.0, brow) * smoothstep(-40.0, -14.0, e.x) * (1.0 - smoothstep(26.0, 40.0, e.x)) * (1.0 - max(horn, lip)); // (its shadow, from behind the eye to the bill)
+    base *= 1.0 - 0.62 * under * smoothstep(-13.0, 0.0, brow) * smoothstep(-40.0, -14.0, e.x) * (1.0 - smoothstep(26.0, 40.0, e.x)) * (1.0 - max(horn, lip)) * smoothstep(24.0, 38.0, q.z); // (its shadow, from behind the eye to the bill)
     vec3 eye = mix(${ink('#cbbd86')}, base, smoothstep(12.2, 13.6, d)); // (a thin pale lid)
     eye = mix(eye, vec3(0.040, 0.030, 0.020), 1.0 - smoothstep(10.4, 11.4, d));
     eye = mix(eye, ${ink('#ded3a0')} * (1.0 - 0.5 * smoothstep(-2.0, 7.0, e.y)), 1.0 - smoothstep(9.2, 10.2, d));
