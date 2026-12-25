@@ -19,7 +19,7 @@ import { animalViewRadius } from './actor-view.js';
 import { carrying } from '../sim/acorn-caching.js';
 import { insideNest, nestLoad } from '../sim/bird-nests.js';
 import { wingsOpen } from './actors-fly.js';
-import { gulpU, GULP_GRIP, GULP_TOSS } from './eating-pose.js';
+import { gulpU, GULP_GRIP, GULP_TOSS, SWALLOW } from './eating-pose.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
 // Every drawn animal and visitor turns through turnToward, and only once a frame (0025): kinds
@@ -53,7 +53,7 @@ export function salmonLeap(a, time) {
 
 // A raptor's or owl's catch (sim/bird-behavior.js carryCatch): hanging limp below its feet in
 // flight (a fish carried level, back up) and lying under its feet while it eats.
-const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4, BILL_CATCH = 0.45, FISH_FORWARD = 0.15; // (BILL_CATCH: a fish across a bill, of the bird's length; FISH_FORWARD: how far ahead of its feet a landed fish lies)
+const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4, BILL_CATCH = 0.45, BILL_SWALLOW = 0.42, FISH_FORWARD = 0.15; // (BILL_CATCH: a fish across a bill, of the bird's length, BILL_SWALLOW: a sculpted heron's; FISH_FORWARD: how far ahead of its feet a landed fish lies)
 const GULP_BACK = 0.25, GULP_RISE = 0.3; // (how far back and up an owl's bill goes, of its height, with its head thrown back)
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
@@ -128,6 +128,24 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked, k) {
     held(st, pdef, st.x + fx * f, st.y + lie, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, st.y + lie, st.z + fz * f, st.yaw + 0.5, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
   }
+}
+
+// A sculpted heron's catch (eating-pose.js swallowHead), from the moment its bill comes up: held crosswise, then tossed round head first
+// and drawn down the throat, along the bill.
+const throatAt = new THREE.Vector3();
+function drawSwallow(F, game, def, st, sc, mo, tracked) {
+  const { prey, t } = st.swallow, { hit, held: tossing, tossed, down } = SWALLOW, pdef0 = game.catalog.animals[prey.sp];
+  if (!pdef0 || t < hit || t >= down) return;
+  const pdef = drawDef(pdef0, prey, game.month, game.day), long = pdef.sprite.len || pdef.sprite.size || 10, rig = mo.birdSkin.rig;
+  const size = Math.min(adultAnimalScale(pdef.sprite) * (prey.juvenile ? pdef.sprite.juv ?? 0.5 : 1), (def.sprite.size || 10) * sc * BILL_SWALLOW / long);
+  const turn = Math.min(1, Math.max(0, (t - tossing) / 0.3)), g = Math.max(0, (t - tossed) / (down - tossed)), ps = size * (1 - 0.6 * g);
+  billAt(rig, st.drawFly, mouthAt, st.graze).applyMatrix4(F.m);
+  billAt(rig.throat ||= { ...rig, mouth: rig.gullet }, st.drawFly, throatAt, st.graze).applyMatrix4(F.m);
+  const dx = mouthAt.x - throatAt.x, dy = mouthAt.y - throatAt.y, dz = mouthAt.z - throatAt.z, bill = Math.hypot(dx, dy, dz) || 1, rise = Math.asin(dy / bill);
+  const along = 0.82 + turn * (0.08 + long * ps * 0.32 / bill) - 1.0 * g, tall = (pdef.sprite.h || 8) * ps * 0.5; // (its middle, in bill lengths from the gape: across the bill near its tip, then past the tip, then in)
+  const x = throatAt.x + dx * along, y = throatAt.y + dy * along - tall * (1 - turn * 0.6), z = throatAt.z + dz * along;
+  held(st, pdef, x, y, z, ps, tracked);
+  F.add(pdef, x, y, z, st.yaw + Math.PI / 2 * (1 + turn), ps, 0, 0, 0, 0.6, -rise * turn, 0, null, tracked); // (nose down the throat)
 }
 
 // A jay's or squirrel's acorn (sim/acorn-caching.js): in the bill or the teeth while it's carried
@@ -371,7 +389,8 @@ export function finishAnimal(A, c) {
     A.nests.bit(mouthAt.x, mouthAt.y, mouthAt.z, st.yaw, (def.sprite.len || def.sprite.size || 10) * sc * (load === 'twig' ? 0.45 : 0.12), load);
   }
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)
-  if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent, c.k);
+  if (st.swallow) drawSwallow(F, game, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
+  else if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent, c.k);
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)
   if (!st.branch && def.move !== 'swim' && !swimming && c.fl == null && !(surf != null && trait(def, 'floats'))) {
     // (a shaped shadow fades and softens a little the higher the animal is above the ground)

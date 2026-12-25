@@ -205,7 +205,7 @@ export default function buildPnwAnimals(def) {
       speed: 2.5, hr: 60, max: 4, sources: ['S'], mig: 0.4, breed: [1, 2], litter: [1, 2], life: 15,
       suit: (W, i) => w[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]),
       req: g => Math.min(1, (g.fishIndex + g.frogIndex) / 5),
-      sprite: { scale: 0.72, kind: 'heron', size: 26, color: '#7c8ea0', breast: '#b9c3cc', head: '#e8ecee', flight: '#2a2e38' },
+      sprite: { scale: 0.72, kind: 'heron', birdSculpt: 'heron', size: 26, color: '#7c8ea0', breast: '#b9c3cc', head: '#e8ecee', flight: '#2a2e38' },
       desc: 'Stands motionless in the shallows, then strikes. Hunts fish, frogs, and voles.',
       hint: 'Shallow marshes with fish and frogs.' });
   }
