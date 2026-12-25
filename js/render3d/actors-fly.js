@@ -182,9 +182,9 @@ export function birdHeight(c) {
   // (a sculpted hunter with its catch, landed in the sim but still sinking to its perch: its wings stay out and the prey in
   // its feet until it is down, or it folded, flared open and folded again)
   // (and a sculpted climber come to a trunk high up flutters down beside it, and takes hold once it is level with its hold; from
-  // the trunk up to a perch in the crown it flutters too)
+  // one hold to another far along the trunk it flutters too)
   const climber = !!c.mo.birdSkin?.rig.cling;
-  st.sinking = (!!c.mo.birdSkin?.rig.laden && !!a.prey && !a.prey.fish || climber && !(c.cling && st.cling > 0.5)) && !flying && (climber ? Math.abs(st.birdY - st.restY) : st.birdY - st.restY) > (st.sinking ? 0.02 : 0.08);
+  st.sinking = (!!c.mo.birdSkin?.rig.laden && !!a.prey && !a.prey.fish || climber && (st.sinking || !(c.cling && st.cling > 0.5) || Math.abs(st.birdY - st.restY) > 0.2)) && !flying && (climber ? Math.abs(st.birdY - st.restY) : st.birdY - st.restY) > (st.sinking ? 0.02 : 0.08);
   // standing, a dipper (bobs) dips on its legs about once a second; feeding in the creek (its head
   // down: a.drinkT) it goes right under the water, easing in and out (fastWater)
   // (both ease in and out, so taking off mid-dunk or walking off mid-bob is a rise, not a jump)

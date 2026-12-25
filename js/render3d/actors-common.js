@@ -305,7 +305,7 @@ export function turnBody(c) {
   // clings to, or the starfish it eats. Climbers on a branch and an orangutan on the ground
   // re-take this turn below with their own target and pace.
   const heading = a.heading;
-  const body = cling ? { target: cling.yaw, ease: TURN.cling }
+  const body = cling ? { target: cling.yaw, ease: cling.grip ? TURN.canopy : TURN.cling }
     : munch >= 0 && st.munch > 0.01 && !returning ? { target: Math.atan2(-(st.munchAt[2] - a.y), st.munchAt[0] - a.x), ease: TURN.body }
     : heading != null ? { target: -heading, ease: TURN.body }
     : dx * dx + dz * dz > 1e-6 ? { target: Math.atan2(-dz, dx), ease: TURN.body } : null;
