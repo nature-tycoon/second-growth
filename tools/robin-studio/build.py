@@ -4,6 +4,7 @@ from mathutils.kdtree import KDTree
 H=os.path.dirname(os.path.abspath(__file__));BIRD=os.environ.get('BIRD',H);sys.path[:0]=[BIRD,H];sys.dont_write_bytecode=True   # BIRD: the folder with this bird's form, face and coat
 from form import *
 A=sys.argv[sys.argv.index('--')+1:];D,REV=A[0]+'/',A[1];VOX=float(A[2]) if len(A)>2 else 2.5
+VOX*=globals().get('FINE',1)                      # FINE: a finer sculpt, for a bill or neck too thin for the usual one
 b.ops.wm.read_factory_settings(use_empty=True)
 M=Mesh()                                            # labels: 0 trunk, 1 head and bill, 2 thigh
 M.rings(loft(TRUNK,n=56),0)
