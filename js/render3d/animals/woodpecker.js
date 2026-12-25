@@ -21,12 +21,13 @@ export const woodpecker = {
   coat: (ink, feathers) => `
 varying vec3 birdP; varying vec4 birdF;
 vec3 peckerWing(vec3 base) {
-  ${feathers('#3b3b3f', '#434347')}
+  ${feathers('#3a3938', '#4d4b49')}
   return base;
 }
 vec3 birdCoat(vec3 base) {
   float fine = abs(birdF.z);
-  vec3 white = ${ink('#d2d0c8')}, red = ${ink('#b03226')};
+  vec3 white = ${ink('#d2d0c8')}, red = ${ink('#a3292a')}, warm = vec3(0.98, 0.94, 0.87); // (warm: the sky turns a neutral black navy)
+  base *= warm;
   if (birdF.z < -3.5) return base * 0.6; // (the tail's underside, turned to the ground, or it shines pale from below)
   if (fine > 1.5) {
     float u = birdF.x, v = birdF.y, id = (fine - 2.0) / 0.4; bool under = birdF.z < 0.0 && birdF.w > 0.5;
@@ -43,7 +44,7 @@ vec3 birdCoat(vec3 base) {
   #define EDGE(d) smoothstep(-soft, soft, d)
   float ragX = 2.6 * sin(q.y * 0.16 + 1.9 * sin(q.y * 0.057)) + 1.6 * sin(q.y * 0.41 + 1.3 * sin(q.y * 0.09)); // (frayed like feather tips, never a regular saw)
   float ragY = 1.8 * sin(q.x * 0.15 + 1.7 * sin(q.x * 0.061)) + 1.1 * sin(q.x * 0.37 + 1.2 * sin(q.x * 0.11));
-  vec3 coat = mix(${ink('#5d5b59')}, ${ink('#454549')}, smoothstep(870.0, 820.0, q.x));
+  vec3 coat = mix(${ink('#5d5b59')}, ${ink('#454549')}, smoothstep(870.0, 820.0, q.x)) * warm;
   if (q.y < 480.0) coat = base;
   // the white stripe down the side of the neck
   float left = ${line('q.y', [[300, 838], [350, 842], [395, 850], [425, 836], [440, 832], [500, 834], [540, 828], [560, 826]])};
@@ -59,7 +60,7 @@ vec3 birdCoat(vec3 base) {
   // the dark mask, the thin white line over the eye, a creamy tuft at the bill, and the red cap above it all
   float cap = ${line('q.x', [[780, 540], [815, 552], [835, 560], [850, 570], [870, 583], [895, 597], [920, 602], [950, 595], [975, 578], [998, 570]])};
   float mask = EDGE(q.y - top) * EDGE(cap - q.y) * EDGE(q.x - 822.0);
-  coat = mix(coat, ${ink('#3c3c40')}, mask);
+  coat = mix(coat, ${ink('#3c3c40')} * warm, mask);
   float brow = ${line('q.x', [[842, 571], [880, 584], [915, 593.5], [945, 590]])};
   coat = mix(coat, white, mask * (1.0 - smoothstep(5.0 - soft, 5.0 + soft, abs(q.y - brow))) * smoothstep(838.0, 850.0, q.x) * smoothstep(952.0, 938.0, q.x) * clamp(9.0 / px, 0.0, 1.0));
   coat = mix(coat, ${ink('#cfc7a4')}, 0.7 * (1.0 - smoothstep(0.35, 1.0, length((q.xy - vec2(985.0, 562.0 + 0.6 * ragY)) / vec2(17.0, 6.5)))));

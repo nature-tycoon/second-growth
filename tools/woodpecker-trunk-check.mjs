@@ -65,15 +65,31 @@ for (const [map, tree] of [['pnw', 'fir'], ['atlanta', 'whiteoak']]) {
     for (const [h, side] of [[0.1, 0], [0.3, 2], [0.42, 4]]) {
       Object.assign(a, { x: 40.5, y: 30.5, state: 'bird', flying: false, alt: 0, wait: 99, bird: { kind: 'trunk', t: 99, h, side }, heading: Math.atan2(-Math.sin(side), -Math.cos(side)) });
       for (let f = 0; f < 90; f++) actors.update(g, right, f / 30 + h);
-      const st = actors.pose.get(a.id), d = Math.hypot(st.x - t[0], st.z - t[1]);
+      const st = actors.pose.get(a.id), pool = actors.fauna.pool(W), grip = actors.fauna.motion(W).birdSkin?.rig.cling;
+      // (a sculpted climber hangs off its own feet, so its model's origin lies inside the trunk: measure its body, then its feet and tail on the drawn bark)
+      const at = grip ? st.center : st, d = Math.hypot(at.x - t[0], at.z - t[1]);
       const ground = w.heightAt(t[0], t[1]) * LEVEL;
       site.crown.geo.computeBoundingBox();
       const crownLow = site.transform[1] + site.crown.geo.boundingBox.min.y * site.transform[4];
       assert.ok(d > t[2] * 0.5 && d < t[2] + 0.12, `${map} h ${h}: against the bark (${d.toFixed(3)} from the middle, trunk ${t[2].toFixed(3)})`);
       assert.ok(st.y > ground + 0.1 && st.y < crownLow, `${map} h ${h}: on the trunk under the crown (${(st.y - ground).toFixed(2)} up, crown from ${(crownLow - ground).toFixed(2)})`);
       assert.ok(st.pitch > 1, 'upright');
-      const facing = [Math.cos(st.yaw), -Math.sin(st.yaw)], toTrunk = [(t[0] - st.x) / d, (t[1] - st.z) / d];
+      const facing = [Math.cos(st.yaw), -Math.sin(st.yaw)], toTrunk = [(t[0] - at.x) / d, (t[1] - at.z) / d];
       assert.ok(facing[0] * toTrunk[0] + facing[1] * toTrunk[1] > 0.9, 'facing the trunk');
+      if (map === 'pnw') assert.ok(grip, 'the PNW bird has a clinging pose of its own');
+      if (!grip) continue;
+      const drawn = [pool, pool.far, pool.close].filter(q => q?.count); assert.equal(drawn.length, 1, 'drawn once');
+      const hold = -drawn[0].anim.getY(0) % 2, m = new THREE.Matrix4(), sink = new THREE.Raycaster(); drawn[0].mesh.getMatrixAt(0, m);
+      assert.ok(hold > 0.99 && drawn[0].anim.getZ(0) < 0.05, `${map} h ${h}: settled in its cling (${hold.toFixed(3)})`);
+      const bark = new THREE.Mesh(site.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), [tx, ty, tz, sx, sy, sz, turn, lx = 0, lz = 0] = site.transform;
+      bark.position.set(tx, ty, tz); bark.rotation.set(lx, turn, lz); bark.scale.set(sx, sy, sz); bark.updateMatrixWorld();
+      const into = [Math.cos(grip.pitch), -Math.sin(grip.pitch)], up = [Math.sin(grip.pitch), Math.cos(grip.pitch)], inward = new THREE.Vector3(facing[0], 0, facing[1]);
+      for (const [part, along] of [['feet', grip.foot[0]], ['tail', -grip.brace]]) {
+        const p = new THREE.Vector3(into[0] * grip.bark + up[0] * along, into[1] * grip.bark + up[1] * along, 0).applyMatrix4(m);
+        sink.set(p.clone().addScaledVector(inward, -0.3), inward); const hit = sink.intersectObject(bark)[0];
+        assert.ok(hit && Math.abs(hit.distance - 0.3) < 0.02, `${map} h ${h}: ${part} on the bark (${hit ? (hit.distance - 0.3).toFixed(3) : 'no bark there'})`);
+        assert.ok(p.y > ground, `${map} h ${h}: ${part} above the ground (${(p.y - ground).toFixed(3)})`);
+      }
     }
     const peck = new Set(); for (let f = 0; f < 60; f++) { actors.update(g, right, 10 + f / 60); peck.add(Math.round(actors.pose.get(a.id).graze * 10)); }
     assert.ok(peck.size > 1, 'the head moves as it pecks');
