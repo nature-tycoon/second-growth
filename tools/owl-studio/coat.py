@@ -6,6 +6,7 @@ def paint(w,c):
 ax,ah=x-FRAME.o[0],h-FRAME.o[1];ta=-(ax*FRAME.c+ah*FRAME.s);td=-ax*FRAME.s+ah*FRAME.c   # tailward, dorsal
 paint(1,'belly');paint(S((40-ta)/110),'breast')
 paint(np.maximum(S((td-20)/46),S((td+22)/40)*S((ta+90)/50)*S((300-ta)/80)*(1-S((x-588)/14)*S((222-h)/30))),'back')
+paint(S((td-6)/12)*S((ta-225)/40),'back')                                              # the rump, down to the tail
 paint(S((150-h)/50)*S((Y-20)/16)*S((x-590)/30),'thigh')
 paint(S((h-446)/30)*S((812-x+.35*(h-530))/26),'head');paint(S((h-572)/18),'head')
 paint(S((1.15-np.hypot(Y/74,(h-440)/26))/.35)*S((x-780)/20),'white')

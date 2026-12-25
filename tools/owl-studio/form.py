@@ -41,6 +41,7 @@ TAIL_ROOT=(296,32);TAIL_TIP=490
 CENTRE=([-150,-110,-60,0,80,160,230,300,380,460],[34,20,6,-2,-4,6,18,28,34,34])   # the middle of the body that the wing wraps round, tailward
 FLOOR=([215,285,350,440],[0,62,58,50])                              # how close the wing tips come to it
 SEAT=(66,104,64,16)               # the spread wing lies on the flank to here, eases off over this, looks for skin no wider than this, and climbs no higher
+FAR_SINK=9                         # the far level's simpler back lies lower than the master's: seat its wings that much deeper
 FOLD_WIDE=([0,3,8,16],[27,28,24,18]);FOLD_ROUND=([85,210,290,390,500],[134,108,82,62,50])
 COVERT=dict(near=36,span=455,lift=(9,22),arm=30,turn=(22,100),front=([0,.15,.3,.45,.6,.75,.9,1],[18,-20,-44,-54,-54,-46,-22,14]),back=([0,.3,.7,1],[200,236,252,226]),off=([0,.12,.6,1],[5,15,22,18]),far=1.6)
 TAIL_REST=(40,50,28);TAIL_FAN=(48,112,38);TAIL_ROUND=(12,34);TAIL_ROOF=16;TAIL_CORNER=0   # a short broad tail, fanned round

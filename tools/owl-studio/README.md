@@ -1,0 +1,29 @@
+# Great horned owl (PNW), adult, dark coastal form
+
+`Owl-v11`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's approval. The first bird whose eyes face forward.
+
+The packet is `tools/release-output/wildlife/pnw/owl` in the main checkout (not in git). References are six free pictures from Google Gemini: side, quarter, front, rear, flight (from above) and below. There is no folded top view, so `look.sh` stops with "Cannot read 'top.png'" after everything is built. `./all.sh PACKET Owl-vNN` builds it.
+
+This folder holds only what is the owl's own: `form.py` (every number), `face.py`, `coat.py`.
+
+## Rules
+
+- Field marks: a big upright barrel of a body, wide-set ear tufts, two shallow tawny dishes with dark rims, big yellow eyes facing forward, a short dark hooked bill half hidden in bristles, a white bib, dark blotches on the breast turning to fine bars on the belly, legs feathered to the claws, broad rounded barred wings, a short barred tail. Coastal birds are dark and grey, not tawny: keep the browns grey, the sun warms them.
+- The face is not a flat plate. It slopes back about 42 degrees either side of a narrow keel (`HEAD`), so each eye shows from the side too.
+- Each eye is a real ball (`HEAD`, `BALL` in `owl.js`, the same numbers in `face.py`: change all three). The iris is drawn as rings round the way it looks (`LOOK`), so it stays round from every side.
+- The dish's shape (`rim`) is written three times, in `face.py`, `coat.py` and `owl.js`. Change all three.
+- From the side the tawny must stay behind and below the eye, grey bristles in front of it, and the dark rim must fade before the bill. Running forward they made a laughing mouth.
+- The tufts are mostly dark. With a broad buff inner side they read as cow horns from the game's camera. They lie back in flight (`rig.crest`).
+- Bars on the flight feathers are slanted (`owlBars`). Square across each feather, neighbours sat half a step apart and the wing looked like a checkerboard.
+- The shared `feathers()` text returns early, so it sits in its own function (`owlVane`): anything after it in the same function never shows.
+- The feet stand close (z 38), or they hang either side of a snag's top.
+- The body lies down 48 degrees to fly, more than any other bird, so the neck (`NECK`) turns near the nape and `legTuck` is small: with the hawk's the feet came up through the tail.
+- Judge the underwing's lift on the live map (record in `owl.js`): the eagle's numbers went purple here.
+- `K` is in both `form.py` and `owl.js`: change both. `sprite.size` stays 20: the simulation reads it. It stands a little taller than the hawk and well under the eagle, with a span just short of the hawk's.
+- Young owls are the adult at a smaller size, as before; downy chicks in the nest are drawn by `render3d/bird-nests.js`.
+
+## Checking it
+
+- `views.mjs pnw:owl OUT.jpg faces` is the face at all three distances in one browser. Lay it beside the reference.
+- `pose.mjs pnw:owl vole OUTDIR` also stages three moments of a gulp (any bird with the trait `gulps`); `hunt.mjs pnw:owl vole OUTDIR` films a real hunt.
+- `views.mjs pnw:owl OUT.jpg beats,legs`, with `MODEL=far` too.

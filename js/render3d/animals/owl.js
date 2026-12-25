@@ -44,7 +44,7 @@ vec3 owlWing(vec3 base) {
       base = mix(base, dark, 0.8 * smoothstep(0.60, 0.74, curl) * (1.0 - smoothstep(0.98, 1.10, curl)) * smoothstep(0.865, 0.895, along));
       base *= 1.0 - 0.14 * smoothstep(0.45, 0.75, owlNoise(vec2(along * 22.0, wide * 10.0)));
     }
-    base = mix(base * mix(vec3(4.2, 2.7, 4.6), vec3(3.0, 2.6, 2.2), smoothstep(-1.0, -0.5, birdUp)), min(base * vec3(1.6, 1.5, 1.5), vec3(0.42, 0.37, 0.30)), smoothstep(-0.55, 0.0, birdUp)); // (the underwing hangs in its own shade and drew nearly black unlifted; a raised one turned to the sun needs no lift)
+    base = mix(base * mix(vec3(3.5, 2.6, 3.1), vec3(3.0, 2.6, 2.2), smoothstep(-1.0, -0.5, birdUp)), min(base * vec3(1.6, 1.5, 1.5), vec3(0.42, 0.37, 0.30)), smoothstep(-0.55, 0.0, birdUp)); // (the underwing hangs in its own shade and drew nearly black unlifted; a raised one turned to the sun needs no lift. Judged on the live map: redder and bluer than this went purple, less went olive)
     return mix(${ink('#4f463e')}, base, smoothstep(0.35, 0.95, open));
   }
   if (sheet > 3.5) { // the short tail: soft dark bars on both faces
@@ -52,7 +52,7 @@ vec3 owlWing(vec3 base) {
     base = mix(base, ${ink('#7a6d5d')}, 0.36);
     base *= 1.0 - 0.45 * smoothstep(0.16, 0.32, abs(fract(along * 5.0 + 0.35 + 0.06 * abs(wide)) - 0.5)) * clamp(0.09 / w, 0.0, 1.0);
     base *= 1.0 - 0.18 * smoothstep(0.6, 1.0, abs(wide));
-    if (birdF.z < 0.0) base *= mix(1.0, 2.0, open) * mix(vec3(1.7, 1.3, 1.6), vec3(0.85), smoothstep(-0.8, 0.0, birdUp));
+    if (birdF.z < 0.0) base *= mix(1.0, 2.0, open) * mix(vec3(1.6, 1.4, 1.2), vec3(0.85), smoothstep(-0.8, 0.0, birdUp));
     return base;
   }
   base = mix(base, owlVane(base), sheet < 2.5 ? 0.25 : 0.6);
