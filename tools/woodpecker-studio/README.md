@@ -1,6 +1,6 @@
 # Pileated woodpecker (PNW), male
 
-`Woodpecker-v09`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), from six Gemini references. It is waiting for Cole's approval. The game draws it through `sculpted-bird.js`, `woodpecker.js` (rig and coat) and the generated `woodpecker-data.js`. Atlanta's woodpecker keeps its old model.
+`Woodpecker-v09`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), from six Gemini references. Cole approved it on 2026-12-24. The game draws it through `sculpted-bird.js`, `woodpecker.js` (rig and coat) and the generated `woodpecker-data.js`. Atlanta's woodpecker keeps its old model.
 
 The packet is `tools/release-output/wildlife/pnw/woodpecker` in the main checkout (not in git). `./all.sh PACKET Woodpecker-vNN` builds it and `./look.sh PACKET quick` is a coarse look. The `.jpeg` references are as downloaded; `fit.py` scales and places them on the drawing canvas. `top.png` shows the bird from below (its underwing) and `flight.png` from above.
 
