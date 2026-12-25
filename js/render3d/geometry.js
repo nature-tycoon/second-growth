@@ -5,5 +5,5 @@ export { staghorn, tableCoral, boulderCoral, brainCoral, platingCoral, clamShell
 export { shadeCloth, reefStar, snag, log, floorLitter, stump, rocks, brushPile, nestbox, treeGuard, treeGuardFar, barkStrip, blind, fencePost, fenceRail, picketPost, picketRail, boardwalk, dam, canalBlock, culvert, contactShadow, blob, hummock, wallowDish, wallowWater } from './geometry/features.js';
 export { FAR_SHRUBS, shrub, twigs } from './geometry/shrubs.js';
 export { tuft, accent } from './geometry/groundcover.js';
-export { sculpted, sculptedBloom, hasSculptedBloom, sculptedCrown, sculptedShrub, isSculptedShrub, crownTint, sculptedHeads, hasSculptedHeads, hasBareShrub, sculptedBareShrub, sculptedSeed, hasSculptedSeed } from './geometry/sculpted.js';
+export { sculpted, sculptedBloom, hasSculptedBloom, sculptedCrown, sculptedShrub, isSculptedShrub, crownTint, sculptedHeads, hasSculptedHeads, hasBareShrub, sculptedBareShrub, sculptedSeed, hasSculptedSeed, isSingleSculpt } from './geometry/sculpted.js';
 export { JETTY_BOAT, diveBoat, building } from './geometry/buildings.js';

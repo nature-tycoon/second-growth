@@ -568,7 +568,8 @@ export class Flora {
         // (a model has its stalks joined on already, so the wetland setting changes nothing in it)
         const joins = type === 'cattail' && !p.look.model, wet = joins && this.wetStems;
         if (joins && rec) { rec.wet = true; this.wetTufts.set(tk, this.activeChunk); }
-        const variant = wet ? 0 : v;
+        const single = G.isSingleSculpt(p.look.model); // (one shape, its heads on its own stems: the bulrush)
+        const variant = wet || single ? 0 : v;
         const tseed = 100 + variant * 17 + (leafForm || drawType).length;
         const bloomT = titan && phase === 'bloom' ? 'titanbloom' : type; // (in its rare flowering, the corpse flower is a spathe instead of a leaf)
         // (a Blender-built plant brings its own leaves, and its own flowers in its bloom months: sculpted.js)
@@ -626,7 +627,7 @@ export class Flora {
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
           const turn = hash2(x, y, 80 + k) * 6.28;
           (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
-          if (stalks && k % 2 === 0) stalks.add(px, py, pz, sc, sc, sc, turn, vary(rgb(p.look.head).map(c => c * dim), x, y, k, 0.035));
+          if (stalks && (single || k % 2 === 0)) stalks.add(px, py, pz, sc, sc, sc, turn, vary(rgb(p.look.head).map(c => c * dim), x, y, k, 0.035));
           if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035));
           if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);

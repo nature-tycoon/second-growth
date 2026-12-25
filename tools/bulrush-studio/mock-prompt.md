@@ -1,0 +1,15 @@
+# Hardstem bulrush mock prompt
+
+For Gemini in Cole's Chrome, sent with the approved cougar (`tools/release-output/cougar-studio/style-source.png` in the main checkout) attached for style only. Kept short, because Gemini fails on long prompts. Side view, because a bulrush is read by its upright outline, as the cattail is.
+
+Form checked against: firm, round stems 1-3 m tall and only 1-10 mm thick ([Go Botany](https://gobotany.nativeplanttrust.org/species/schoenoplectus/acutus/), [Pennsylvania Natural Heritage](https://naturalheritage.dcnr.pa.gov/factsheets/15235.pdf)); three or four short leaves, mostly sheaths at the foot; one erect bract that looks like the stem carrying on past a cluster of 3 to 40 reddish to orange-brown spikelets ([Minnesota Wildflowers](https://www.minnesotawildflowers.info/grass-sedge-rush/hard-stem-bulrush)). Stems and tufts are asked for thicker than life so they show at play zoom.
+
+## Side view, late summer
+
+Create an image: a polished 3D game model of one loose stand of hardstem bulrush (Schoenoplectus acutus), a wild marsh plant, in late summer. Use the attached cougar only for art style: its soft rounding, simplification, matte finish and gentle colour changes. Do not show the cougar or copy its colour. About twelve tall, smooth, round, completely leafless stems, like slim green rods, rise separately from a small patch of ground with gaps between them. They are nearly straight and upright, of uneven heights; two lean outward and one is bent over sharply partway up. Each stem narrows to a sharp point. Just below the point, on one side, hangs one small, loose tuft of five or six little rusty-brown egg-shaped spikelets, so the green tip stands above it. Colour: dark blue-green stems, slightly paler at the foot. Simple enough for a very economical game model, readable from its outline at 40 pixels tall. No leaves, no flat blades, no cattail sausage heads. Not photorealistic, not faceted low-poly, no glossy plastic. Square image, straight side view, the whole plant with comfortable margins, plain neutral grey studio, soft light from the upper left, soft contact shadow. No water, pot, scenery, text or border.
+
+Gives `mock-side.jpg` (Gemini, 2026-12-25, first try, not corrected; the two dark buttons in its corner are Gemini's page, not the picture). Right: bare round rods with gaps between them, uneven heights, one folded over, a loose rusty tuft on one side with the green point standing above it, dark blue-green fading paler at the foot, nothing like the cattail.
+
+To fix in the build: stems slimmer and straighter, fewer leaning (these are thick and fan out like a vase); feet further apart, so it is an open stand and not a clump from one spot; the green point shorter and the same dark green as the stem, not a pale separate piece; tufts tighter, closer to the stem and a duller brown (these are orange, on long stalks, like berries); no soil patch, as it stands in water; at play zoom a tuft is one small brown shape.
+
+Status: approved by Cole (2026-12-25) and built with those fixes; Cole approved the plant in the game the same day; pictures `game-views.jpg` and `game-close.jpg`.

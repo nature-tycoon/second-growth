@@ -5,6 +5,7 @@ import swordfern from './swordfern-data.js';
 import skunkcabbage, { bloom as skunkcabbageBloom } from './skunkcabbage-data.js';
 import lupine, { bloom as lupineBloom } from './lupine-data.js';
 import cattail, { heads as cattailHeads } from './cattail-data.js';
+import bulrush, { heads as bulrushHeads } from './bulrush-data.js';
 import fireweed, { bloom as fireweedBloom, seed as fireweedSeed } from './fireweed-data.js';
 import oregonsunshine, { bloom as oregonsunshineBloom } from './oregonsunshine-data.js';
 import fescue, { heads as fescueHeads } from './fescue-data.js';
@@ -31,9 +32,9 @@ import sitkawillow from './sitkawillow-data.js';
 import huckleberrybush from './huckleberry-data.js';
 import redelder from './redelder-data.js';
 
-const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge };
+const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
-const HEADS = { cattail: cattailHeads, fescue: fescueHeads, wildrye: wildryeHeads, sloughsedge: sloughsedgeHeads };
+const HEADS = { cattail: cattailHeads, fescue: fescueHeads, wildrye: wildryeHeads, sloughsedge: sloughsedgeHeads, bulrush: bulrushHeads };
 const SEEDS = { fireweed: fireweedSeed };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */
@@ -41,6 +42,9 @@ export function sculpted(name, variant, lo = false) {
   const kinds = MODELS[name];
   return unpack(kinds[variant % kinds.length][lo ? 1 : 0], 0.01);
 }
+
+/** A model with one shape instead of two: its heads sit on its own stems, so every plant wears them (the draw call of the second shape pays for theirs). */
+export const isSingleSculpt = name => MODELS[name]?.length === 1;
 
 /** The flowers a model wears in its bloom months, drawn at the plant's own place in the flower colour; null if it has none. */
 export const sculptedBloom = (name, lo = false) => BLOOMS[name] ? unpack(BLOOMS[name][lo ? 1 : 0], 0.01) : null;
