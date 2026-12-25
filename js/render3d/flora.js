@@ -713,8 +713,8 @@ export class Flora {
               const wx = ox * cr + oz * sr, wz = -ox * sr + oz * cr, fx = sx + wx * sc, fy = sy + oy * sc, fz = sz + wz * sc;
               // (a bell spray arches along the bush's surface, not out into the air; its spray points 0.6 rad round in its own frame)
               const yaw = headShape === 'bells' ? 0.6 - Math.atan2(wz, wx) - (hash2(x, y, 130 + k) < 0.5 ? 1.4 : -1.4) : hash2(x, y, 130 + k) * 6.28;
-              if (heads) heads.add(fx, fy, fz, sc, sc, sc, yaw, [dim, dim, dim]);
               if (flowering && inside) this.keepBloom(i, fx, fy, fz, wx, wz);
+              if (heads) heads.add(fx, fy, fz, sc, sc, sc, yaw, [dim, dim, dim]);
               else dots.add(fx, fy, fz, 1, 1, 1, 0, dotCol);
             }
           }

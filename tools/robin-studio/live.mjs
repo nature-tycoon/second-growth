@@ -33,6 +33,7 @@ try {
   await near('LiveGround', 'Math.abs(o.fly)<.05 && o.dip<.1 && o.gait>=0');
   if (await b.evaluate(`import('/js/data/animal-kinds.js').then(m => !!m.trait(DEF, 'floats'))`)) { await near('LiveFloat', 'o.fly<-.9 && o.dip<.1'); await near('LivePaddle', 'o.fly<-.9 && o.gait>.5'); await near('LiveDabble', 'o.fly<0 && o.dip>.95', 90); }
   if (await b.evaluate(`import('/js/data/animal-kinds.js').then(m => !!m.trait(DEF, 'trunkFeed'))`)) { await near('LiveTrunk', '-o.gait%2>.98 && o.dip<.1'); await near('LiveStrike', '-o.gait%2>.98 && o.dip>.7', 90); }
+  if (await b.evaluate(`!!window.FLOWERS`)) await near('LiveHover', 'o.gait<-.98 && o.gait>=-1 && o.fly>.9', 90);
   await near('LiveFly', 'o.fly>.9 && o.fly<1.02', 90);
   await near('LiveBound', 'o.fly>2.9 && o.fly<4.2', 90);
   await near('LiveLand', 'o.fly>1.3 && o.fly<2.1');

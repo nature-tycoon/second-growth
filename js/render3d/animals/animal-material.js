@@ -845,8 +845,7 @@ export function faunaMaterial(motion, geo) {
             // with distance; a point r out turns by a, the surface there by a + atan(a))
             float a = beat * max(0.0, side * (p.z - aPivot.z) - uWingRoot) / (uWingSpan - uWingRoot);
             p = rotX(p, aPivot + vec3(0.0, 0.0, side * uWingRoot), a); n = rotX(n, zero, a + atan(a));
-          } else { p = rotX(p, aPivot, beat); n = rotX(n, zero, beat); }
-          ${motion.birdSkin?.rig.hover ? birdHover(motion.birdSkin.rig) : ''}
+          } else { p = rotX(p, aPivot, beat); n = rotX(n, zero, beat); }${motion.birdSkin?.rig.hover ? birdHover(motion.birdSkin.rig) : ''}
         } else if (aPart > 0.5 && aPart < 4.5) {
           if (uPrimate > 0.5) {
             ${motion.primate === 3 ? `if (uPrimate > 2.5) {

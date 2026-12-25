@@ -1,6 +1,6 @@
 # Rufous hummingbird (PNW)
 
-Built fresh by Claude Code from Gemini references (side, hover, top, quarter, front, rear, female), for Cole's review. Female and male share one body (`hummingbird-data.js`) and wear two coats (`js/render3d/animals/hummingbird.js`). The method, the shared scripts and the build commands are in [the robin's README](../robin-studio/README.md); the packet is `tools/release-output/wildlife/pnw/hummingbird` in the main checkout.
+`Hummingbird-v07`, built fresh by Claude Code from Gemini references (side, hover, top, quarter, front, rear, female), for Cole's review. Female and male share one body (`hummingbird-data.js`) and wear two coats (`js/render3d/animals/hummingbird.js`). The method, the shared scripts and the build commands are in [the robin's README](../robin-studio/README.md); the packet is `tools/release-output/wildlife/pnw/hummingbird` in the main checkout.
 
 - `./all.sh PACKET Hummingbird-vNN` builds the master, its PLY, the three levels (1,200 / 2,400 / 6,400 triangles) and `Board.png` (the male; `SEX=hen` for the female). `K` is in `form.py` and `hummingbird.js`: change both, then rebuild. About 9.6 units long against the old model's 13.3, so its body is smaller than a wren's; the bill is drawn thicker than life to show from the play camera.
 - `views.mjs pnw:hummingbird[:male] OUT.jpg hover` is the wing sweep at four moments, from three sides. `HOVER=1 [SPEED=1..4] film.mjs` follows birds at flowers on the live map, at any game speed; `REST=1` films it perched (it never hops).

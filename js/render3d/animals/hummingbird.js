@@ -8,7 +8,7 @@ const line = (x, pts) => pts.slice(1).reduce((s, [b, v], i) => `mix(${s}, ${v.to
 const rig = {
   tilt: TILT, pivot: at(690, 290), hip: at(662, 130), neck: at(792, 404), mouth: [...at(1130, 482), 0], cocked: true,
   eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(663, 42), tip: 0.62, legTuck: 0.3, legLift: 44 * K, wingSpan: 590 * K, flap: 2, tail: 0.08,
-  thighFlat: { from: at(560, 0)[0], to: at(760, 0)[0], x: at(610, 0)[0], y: at(0, 98)[1], along: 0.0016 / K, across: 0.0050 / K },
+  thighFlat: { from: at(560, 0)[0], to: at(760, 0)[0], x: at(610, 0)[0], y: at(0, 126)[1], along: 0.0016 / K, across: 0.0050 / K },
   facing: true,
   // At a flower: the body hangs at pitch with the bill level, and the wings sweep forward and back in a level plane (sweep each way),
   // turning over at each end (attack: the blade's angle to the air), with a small rise and fall twice a stroke (eight) that draws the
