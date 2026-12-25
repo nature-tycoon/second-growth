@@ -596,7 +596,8 @@ export class Flora {
             () => G.tuft(drawType, tseed + 17, true, p.look)) : null;
         const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedBloom(model, true))
           : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
-        const stalks = G.hasSculptedHeads(model) && phase !== 'spring' && !(bunch && (stub || phase === 'winter')) ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
+        const stalksUp = p.look.evergreen ? month > 0 && month < 8 : phase !== 'spring' && !(bunch && phase === 'winter'); // (an evergreen has no spring or winter phase: its stalks stand April to October)
+        const stalks = G.hasSculptedHeads(model) && stalksUp && !(bunch && stub) ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
         const petals = ownBloom ? rgb(p.look.flower).map(c => c * dim) : [dim, dim, dim]; // (its flowers take the flower colour here; the others carry theirs)
         const seedHeads = G.hasSculptedSeed(model) ? (phase === 'late' || phase === 'fall' ? this.pool(`seed:${model}`, () => G.sculptedSeed(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedSeed(model, true)) : null)
           : flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;

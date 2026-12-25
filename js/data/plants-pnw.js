@@ -43,7 +43,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'The signature evergreen fern of the PNW forest floor. Needs shade and good soil.' });
   def({ key: 'sedge', name: 'Slough sedge', sci: 'Carex obnupta', layer: 0, moist: [0.68, 1], light: [0.2, 1], wetOK: true,
     grow: 0.02, spread: 0.022, radius: 2, life: 20, graze: 0.4, cost: 4,
-    look: { type: 'sedge', leaf: '#557d3a' },
+    look: { type: 'sedge', model: 'sloughsedge', bunch: true, evergreen: true, leaf: '#376017', head: '#6b6a44' }, // (bunch: one model is a whole clump)
     desc: 'A tough evergreen sedge that binds wet soil along creeks and ponds.' });
   def({ key: 'cattail', name: 'Broadleaf cattail', sci: 'Typha latifolia', layer: 0, moist: [0.88, 1], light: [0.5, 1], aquatic: true,
     grow: 0.025, spread: 0.035, radius: 2, life: 15, cost: 4,
