@@ -51,6 +51,9 @@ for (const map of ['pnw', 'sumatra', 'serengeti', 'amazon', 'atlanta', 'chinande
           }
         }
         Object.assign(view,state);
+        // (send the restored buffers to the GPU now: the game uploads only what each repack changed, on
+        // the promise that every earlier write was drawn, so a restore left undrawn would be lost)
+        gl.shadowMap.needsUpdate=false;gl.render(scene,camera);
       }
     };
     {
