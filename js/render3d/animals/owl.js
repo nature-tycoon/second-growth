@@ -107,12 +107,12 @@ vec3 birdCoat(vec3 base) {
   base = mix(base, ${ink('#7a5f45')}, 0.7 * ahead * (1.0 - smoothstep(484.0, 494.0, q.y)) * (1.0 - smoothstep(26.0, 60.0, q.z)) * smoothstep(456.0, 464.0, q.y));
   base = mix(base, ${ink('#c4bcae')}, 0.55 * under * (1.0 - smoothstep(66.0, 72.0, rim)) * smoothstep(22.0, 56.0, q.z));
   // the dark rim, open over the brow and fading out toward the bill
-  float ring = smoothstep(48.5 - px, 51.5, rim) * (1.0 - smoothstep(58.5, 61.5 + px, rim)) * smoothstep(56.0, 78.0, q.z) * (1.0 - smoothstep(806.0, 832.0, q.x)) * (1.0 - smoothstep(-2.0, 8.0, over));
+  float ring = smoothstep(48.5 - px, 51.5, rim) * (1.0 - smoothstep(58.5, 61.5 + px, rim)) * smoothstep(44.0, 66.0, q.z) * (1.0 - smoothstep(816.0, 842.0, q.x)) * (1.0 - smoothstep(-2.0, 8.0, over));
   base = mix(base, ${ink('#241c17')}, 0.92 * ahead * ring);
-  // the brow: a pale line from over the bill out toward the tuft, dark above it
+  // the brow: a pale line from over the bill out toward the tuft, dark above it (lifted, and less green: it faces down at the grass)
   float reach = smoothstep(3.0, 8.0, q.z) * (1.0 - smoothstep(54.0, 72.0, q.z)) * smoothstep(780.0, 795.0, q.x);
   base = mix(base, ${ink('#2e2620')}, 0.70 * smoothstep(14.0, 30.0, q.z) * (1.0 - smoothstep(76.0, 92.0, q.z)) * smoothstep(1.0, 5.0, over) * (1.0 - smoothstep(12.0, 22.0, over)) * smoothstep(770.0, 785.0, q.x));
-  base = mix(base, ${ink('#d8d1c4')}, 0.92 * reach * smoothstep(-7.0 - px, -4.0, over) * (1.0 - smoothstep(0.0, 3.0 + px, over)));
+  base = mix(base, ${ink('#d8d1c4')} * vec3(1.75, 1.5, 1.6), 0.92 * reach * smoothstep(-7.0 - px, -4.0, over) * (1.0 - smoothstep(0.0, 3.0 + px, over)));
   // the tufts: nearly black, tawny along the inner edge
   float tuft = smoothstep(606.0, 622.0, q.y) * smoothstep(34.0, 48.0, q.z);
   base = mix(base, mix(${ink('#30271f')}, ${ink('#8b7860')}, 0.75 * smoothstep(-4.0, -12.0, q.z - 50.0 - 0.75 * (q.y - 576.0) + 14.0 * (owlNoise(q.xy / 7.0) - 0.4)) * smoothstep(-6.0, 6.0, q.x - 806.0 + 1.02 * (q.y - 574.0))), tuft);
