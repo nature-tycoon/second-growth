@@ -230,7 +230,7 @@ export function anchorPose(c) {
     if (snagTop) [ax, az] = snagTop;
     if (def.move === 'fly' && st.pitch) st.pitch += (0 - st.pitch) * Math.min(1, k * 2);
   }
-  const grips = c.mo.birdSkin?.rig.cling;
+  const grips = c.mo?.birdSkin?.rig.cling;
   if (grips) {
     st.cling = (st.cling || 0) + ((cling ? 1 : 0) - (st.cling || 0)) * Math.min(1, k * (cling ? 2 : 3));
     if (st.cling > 0.004) c.gaitSlot = clingSlot(cling && st.cling > 0.99 ? 1 : st.cling, (st.bark?.r || 0.05) / c.sc);
