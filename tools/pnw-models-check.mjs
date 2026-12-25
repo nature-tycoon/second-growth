@@ -35,6 +35,7 @@ const caps = {
   jay: [1700, 3200, 7600],
   crow: [1700, 3200, 7600],
   mallard: [1500, 3100, 7600],
+  woodduck: [1500, 3100, 7600],
   kingfisher: [1700, 3200, 7600],
 };
 const programs = new Set();
