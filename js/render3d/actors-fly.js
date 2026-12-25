@@ -477,3 +477,9 @@ export function mantlePose(c) {
   c.posePitch -= MANTLE_PITCH * m;
   if (c.poseFly == null && st.fly < MANTLE_OPEN * m) c.poseFly = STAND + MANTLE_OPEN * m; // (wings out, legs standing)
 }
+
+// Bathing or preening (st.splash, how far its wings are open: actors-ground.js gait): both feet stay planted.
+export function splashPose(c) {
+  const { st, mo } = c;
+  if (mo.bird && c.poseFly == null && st.splash > 0.002 && st.fly < st.splash) c.poseFly = STAND + st.splash;
+}

@@ -27,7 +27,7 @@ import { roarPose } from './howler-roar.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { earPose } from './animals/ear-mood.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
-import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
+import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, splashPose, perchLimb } from './actors-fly.js';
 import { sipPose } from './actors-hover.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
 
@@ -219,6 +219,7 @@ export class Actors {
       dabblePose(c);
       flightPose(c);
       mantlePose(c);
+      splashPose(c);
       sipPose(this, c);
       munchPose(c);
       perchLimb(this, c);
