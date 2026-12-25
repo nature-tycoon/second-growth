@@ -2,7 +2,7 @@
 // Stills: NAME-day/dusk/night at the closest and usual zoom. Film: NAME-dusk and NAME-day clips, following one bat. (Day: the day cycle switched off, when bats fly in daylight.)
 import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs';
 const [out, name, what = 'stills', secs = '8'] = process.argv.slice(2), S = 'window.secondGrowth';
-const b = await openBrowser({ label: 'bat-live', software: false, width: 1280, height: 960, pixelRatio: 1.5 });
+const b = await openBrowser({ label: 'bat-live', ...(process.env.CLOSEUP_ROOT && { root: process.env.CLOSEUP_ROOT }), software: false, width: 1280, height: 960, pixelRatio: 1.5 });
 const save = (file, data) => { writeFileSync(`${out}/${name}-${file}`, Buffer.from(data, 'base64')); console.log(`${name}-${file}`); };
 try {
   await b.evaluate(`localStorage.setItem('second-growth-settings', JSON.stringify({analytics:false,autosave:false,music:false,nature:false,quality:'high',qualityChosen:true,v:2})); sessionStorage.setItem('second-growth-pending', JSON.stringify({map:'pnw',mode:'free',fresh:true}))`);
