@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — Red-osier dogwood review</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:16px;background:#eef0e8;color:#27392d;font:15px system-ui}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 12px}
+main{display:grid;grid-template-columns:repeat(3,440px);gap:12px}canvas,img{width:440px;height:250px;display:block;border-radius:6px;object-fit:cover}figure{margin:0}figcaption{padding:4px 0 6px}</style>
+<h1>Red-osier dogwood: today and rebuilt</h1><p>The game's own materials, leaf colours for the season (add ?fall or ?winter) and camera angle.</p><main></main>
+<script type="module">
+import * as THREE from 'three';
+import * as G from '../js/render3d/geometry.js';
+import { createPlantMaterials } from '../js/render3d/plant-materials.js';
+import { mulberry32 } from '../js/rng.js';
+const W = 440, H = 250, gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(2); gl.setSize(W, H); gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true;
+const { leafColor } = await import('../js/render3d/flora.js'), { mapCatalog } = await import('../js/biome.js');
+const winter = location.search === '?winter', fall = location.search === '?fall', plant = mapCatalog('pnw').plants.find(p => p?.key === 'dogwood');
+const make = (who, lod) => [0, 1].map(v => winter ? who === 'Today' ? G.bakeAO(G.twigs(300 + v), 'base') : G.sculptedBareShrub('redosier', 208 + v * 31, lod)
+  : who === 'Today' ? G.bakeAO(G.shrub('vase', 204 + v * 31, lod), 'crown') : G.shrub('redosier', 208 + v * 31, lod));
+const today = new THREE.Color('#b0302a'), stem = new THREE.Color('#b0302a'), leaf = new THREE.Color().setRGB(...leafColor(plant, fall ? 'fall' : 'green')), tris = g => g.attributes.position.count / 3, main = document.querySelector('main');
+const add = (el, text) => { const f = document.createElement('figure'), t = document.createElement('figcaption'); t.textContent = text; f.append(el, t); main.append(f); };
+for (const [name, lod, hh, patch, eye] of [['close', 0, .46], ['close, eye level', 0, .42, 0, true], ['play zoom model, enlarged', 2, .42], ['play zoom, a thicket', 2, 1.5, 1], ['distant, a thicket', 1, 2.6, 1], ['distant model, enlarged', 1, .46], ['play zoom model, eye level', 2, .42, 0, true], ['whole valley, a thicket', 3, 4, 1]])
+  for (const who of ['Today', 'Rebuilt', 'Rebuilt 2']) {
+    if (patch && who === 'Rebuilt 2') { add(document.createElement('span'), ''); continue; }
+    const models = make(who, lod), scene = new THREE.Scene(), mats = createPlantMaterials({ value: 0 }), r = mulberry32(5), one = who === 'Rebuilt 2' ? 1 : 0;
+    scene.background = new THREE.Color(eye ? '#b9cbd6' : '#6d8a3c');
+    scene.add(new THREE.HemisphereLight('#dfeaff', '#6b5a40', 1.5)); const sun = new THREE.DirectionalLight('#fff2d8', 2.6); sun.position.set(-3, 5.5, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .01;
+    Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); scene.add(sun);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#6d8a3c' })); ground.receiveShadow = true; scene.add(ground);
+    const spots = [[], []]; if (!patch) spots[one].push([0, 0, 1, .6]);
+    else for (let x = -6; x < 7; x++) for (let z = -6; z < 7; z++) { const q = r(), a = r(), b = r(), c = r(), d = r(); if (q < .7) spots[(x + z) & 1].push([x + b * .4, z + c * .4, .75 + a * .4, d * 6.28]); }
+    for (const v of [0, 1]) { const m = new THREE.InstancedMesh(models[v], winter ? mats.bark : mats.shrubs, Math.max(1, spots[v].length)), o = new THREE.Object3D(); m.count = spots[v].length;
+      spots[v].forEach(([x, z, s, a], k) => { o.position.set(x, 0, z); o.scale.setScalar(s); o.rotation.y = a; o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, winter ? who === 'Today' ? today : stem : leaf); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+    const hw = hh * W / H, el = eye ? .06 : THREE.MathUtils.degToRad(34), cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, .1, 60);
+    cam.position.set(Math.SQRT1_2 * Math.cos(el), Math.sin(el), Math.SQRT1_2 * Math.cos(el)).multiplyScalar(20).add(new THREE.Vector3(0, .26, 0)); cam.lookAt(0, .26, 0); gl.render(scene, cam);
+    const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.getContext('2d').drawImage(gl.domElement, 0, 0); add(c, `${who} · ${name} · ${tris(models[one])} triangles`);
+  }
+const im = new Image(); im.src = 'dogwood-studio/mock-side.jpg'; await im.decode(); add(im, 'The approved mock');
+document.title += ' ready';
+</script></html>

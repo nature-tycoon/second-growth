@@ -14,4 +14,4 @@ Right: many bright red stems, bare at the foot and showing through the leaves; p
 
 Wrong, to fix in the build: almost a mirror image (vary height, lean and spacing); the stems stand in a tight bunch (spread the foot into a wider patch) and are too thick for this shrub (thinner, more of them, as far as they still read at play zoom); the crown is more a fan than a rounded, lumpy bush; far too many small leaves for the triangle limits (fewer, larger ones).
 
-Status: waiting for Cole's approval. Nothing is built.
+Status: approved by Cole (2026-12-24), built with those fixes.
