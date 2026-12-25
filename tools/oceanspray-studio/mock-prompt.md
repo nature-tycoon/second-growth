@@ -16,4 +16,4 @@ Right: slender grey-brown stems, bare at the foot, that rise and bow over; small
 
 Wrong, to fix in the build: the plumes look like firm bunches of beads or grapes (looser, airier and more feathery, a little longer); nearly a mirror image (vary the heights and leans, one side fuller); the stems stand in a tight bunch (spread the feet); wider than tall and gappy (nearer as tall as wide, with a fuller crown and a few more plumes across the top, where the game's camera looks from); more leaves than the triangle limits allow (fewer, larger, one lobed shape each at play zoom).
 
-Status: approved by Cole (2026-12-25), built with those fixes (`game-close.jpg`, `game-views.jpg`); the finished plant awaits Cole's approval.
+Status: approved by Cole (2026-12-25), built with those fixes (`game-close.jpg`, `game-views.jpg`); Cole approved the finished plant the same day.
