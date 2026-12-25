@@ -5,7 +5,7 @@ import { COYOTE_STEP, COYOTE_BODY, COYOTE_TAIL } from './coyote-gait.js';
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { TOWNSEND_BLEND, TOWNSEND_COAT } from './townsend.js';
-import { birdFeathers, birdLeg, birdBlend, birdFold, birdNod, birdPose, ink } from './sculpted-bird.js';
+import { birdFeathers, birdLeg, birdBlend, birdFold, birdHover, birdNod, birdPose, ink } from './sculpted-bird.js';
 import { FROG_VERTEX } from './sculpted-frog.js';
 import { POND_TURTLE_BLEND, POND_TURTLE_COAT, POND_TURTLE_PADDLE } from './pond-turtle.js';
 import { FISH_FINS } from './cutthroat.js';
@@ -577,7 +577,7 @@ export function faunaMaterial(motion, geo) {
       ${motion.townsendSkin ? 'varying vec3 townsendP;' : ''}
       ${motion.rabbitSkin ? 'varying vec3 rabbitP;' : ''}
       ${motion.pondSkin ? 'varying vec4 pondP;' : ''}
-      ${motion.birdSkin ? 'attribute vec4 aBird; varying vec3 birdP; varying vec4 birdF;' + (motion.birdSkin.rig.skyward ? ' varying float birdUp;' : '') : ''}
+      ${motion.birdSkin ? 'attribute vec4 aBird; varying vec3 birdP; varying vec4 birdF;' + (motion.birdSkin.rig.skyward ? ' varying float birdUp;' : '') + (motion.birdSkin.rig.hover ? ' varying float birdFace, birdBlur, birdTick;' : '') : ''}
       ${motion.troutSkin ? 'varying vec4 troutP; varying vec2 troutF;' : ''}
       ${motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' : ''}
       ${coats ? 'attribute vec4 aCoat; varying vec4 vCoat; varying vec3 vCoatP;' : ''}
@@ -802,7 +802,7 @@ export function faunaMaterial(motion, geo) {
       void animateRest(inout vec3 p, inout vec3 n) {
         if (aPart > 10.5) return; // (a snake's spine: see slither)
         if (aPart < 0.5 && aAnim.w > 1.5 && aAnim.w - 3.0 > 0.0 && uDipB.w > 0.0) dipBend(p, n, aAnim.w - 3.0, true); // (the body: a grazer's shoulders, in its dip)
-        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = aAnim.z;
+        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling || motion.birdSkin?.rig.hover ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = aAnim.z;
         // (below -1.5 the fly slot carries a crouching walker's drop instead, + 2: actors-ground.js headPose)
         // (further below, a resting grazer: lying, each end folded by its own amount, or dozing on three legs: lie-pose.js)
         float lieF = 0.0, lieH = 0.0, cock = 0.0, cockSide = 0.0;
@@ -845,7 +845,7 @@ export function faunaMaterial(motion, geo) {
             // with distance; a point r out turns by a, the surface there by a + atan(a))
             float a = beat * max(0.0, side * (p.z - aPivot.z) - uWingRoot) / (uWingSpan - uWingRoot);
             p = rotX(p, aPivot + vec3(0.0, 0.0, side * uWingRoot), a); n = rotX(n, zero, a + atan(a));
-          } else { p = rotX(p, aPivot, beat); n = rotX(n, zero, beat); }
+          } else { p = rotX(p, aPivot, beat); n = rotX(n, zero, beat); }${motion.birdSkin?.rig.hover ? birdHover(motion.birdSkin.rig) : ''}
         } else if (aPart > 0.5 && aPart < 4.5) {
           if (uPrimate > 0.5) {
             ${motion.primate === 3 ? `if (uPrimate > 2.5) {
@@ -1053,7 +1053,7 @@ export function faunaMaterial(motion, geo) {
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)
       .replace('#include <begin_vertex>', `
-        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = min(aAnim.z, 1.0), graze = aAnim.w; // (over 1: a landing bird's legs, animatePart)
+        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling || motion.birdSkin?.rig.hover ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = min(aAnim.z, 1.0), graze = aAnim.w; // (over 1: a landing bird's legs, animatePart)
         vec3 transformed = faunaPosition;
         if (uPrimate > 2.5) {
           transformed -= (siamangHold(siamangWeights(ph, gait, fly)) - vec3(.14, 1.38, .02)) * uLength;
