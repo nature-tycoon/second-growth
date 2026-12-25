@@ -107,7 +107,7 @@ export function leafColor(p, phase) {
   return paletteLeafColor(p, phase, p.mapId || 'pnw');
 }
 
-const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c' };
+const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', redelder: '#97897a' };
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
@@ -679,7 +679,7 @@ export class Flora {
           * (aquaticTile ? 1 : bushStature(w, x, y, i, inside, sid)); // (patches of big old bushes and young ones; a thicket's heart grows into one mass)
         const rot = hash2(x, y, 7) * 6.28;
         if (p.look.deciduous && phase === 'winter') {
-          const stem = rgb(STEM[p.key] || '#7a6a52');
+          const stem = rgb(STEM[p.look.model] || STEM[p.key] || '#7a6a52');
           const model = p.look.model, own = G.hasBareShrub(model), tseed = 200 + v * 31 + (model || '').length; // (a sculpted bush keeps its stems through the year: the seed its leaves have below)
           const twigs = own ? this.pool(`twig:${model}:${v}`, () => G.sculptedBareShrub(model, tseed, 0), this.bark, { far: () => G.sculptedBareShrub(model, tseed, 3) }, () => G.sculptedBareShrub(model, tseed, 1), () => G.sculptedBareShrub(model, tseed, 2))
             : this.pool(`twig:${v}`, () => G.twigs(300 + v), this.bark);
@@ -709,7 +709,7 @@ export class Flora {
             const fruit = fruiting && p.key !== 'piper' ? fruitForm(p) : null; // (spiked pepper's fruit is a curved spike, not a berry)
             const headShape = flowering ? flowerShape : p.key === 'piper' ? 'catkin' : fruit;
             const headCol = flowering ? p.look.flower : p.look.berry;
-            const heads = headShape ? this.pool(`${fruit ? 'shrubfruit' : 'shrubflower'}:${headShape}:${headCol}`, () => fruit ? Botanical.fruitHead(fruit, headCol) : Botanical.blossomHead(headShape, headCol), this.grass, { shadow: false, kind: 'shrub', far: () => G.blob(headCol, 0.035, 3) }, () => G.blob(headCol, 0.035), 'lo') : null; // (from afar, and at play zoom, a dot of colour is all a flower head or berry cluster shows)
+            const heads = headShape ? this.pool(`${fruit ? 'shrubfruit' : 'shrubflower'}:${headShape}:${headCol}`, () => fruit ? Botanical.fruitHead(fruit, headCol) : Botanical.blossomHead(headShape, headCol), this.grass, { shadow: false, kind: 'shrub', far: () => headShape === 'cone' ? Botanical.coneDot(headCol, true) : G.blob(headCol, 0.035, 3) }, () => headShape === 'cone' ? Botanical.coneDot(headCol) : G.blob(headCol, 0.035), 'lo') : null; // (from afar, and at play zoom, a dot of colour is all a flower head or berry cluster shows, or a red elderberry's cone)
             // flowers and fruit sit on the bush's own outer surface, wherever its leaves actually are
             const spots = this.shrubSpots(`shrub:${shape}:${v}`);
             const cr = Math.cos(rot), sr = Math.sin(rot);

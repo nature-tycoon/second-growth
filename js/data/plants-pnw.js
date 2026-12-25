@@ -101,7 +101,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Cascades of creamy flowers in early summer. Handles dry, sunny slopes.' });
   def({ key: 'elderberry', name: 'Red elderberry', sci: 'Sambucus racemosa', layer: 1, moist: [0.4, 0.9], light: [0.2, 1],
     grow: 0.01, spread: 0.014, radius: 4, life: 20, browse: 0.3, cost: 9,
-    look: { type: 'shrub', leaf: '#5a9a4a', flower: '#f1ead0', bloom: [1, 2], berry: '#e2262a', fruit: [3, 4], fall: '#a8a24a', deciduous: true },
+    look: { type: 'shrub', model: 'redelder', flowerHead: 'cone', fruitHead: 'cone', leaf: '#5a9a4a', flower: '#f1ead0', bloom: [1, 2], berry: '#e2262a', fruit: [3, 4], fall: '#a8a24a', deciduous: true },
     desc: 'Fast-growing shrub with clusters of red berries relished by thrushes and band-tailed pigeons.' });
   def({ key: 'vinemaple', name: 'Vine maple', sci: 'Acer circinatum', layer: 1, moist: [0.35, 0.9], light: [0.0, 0.85], soil: 0.3,
     grow: 0.007, spread: 0.01, radius: 3, life: 60, browse: 0.6, cost: 12,
