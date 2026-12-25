@@ -49,6 +49,22 @@ function radial(parts, x, y, z, radius, petals, color, lo, drop = 0, centreColor
   parts.push(centre(x, y + (cone ? radius * 0.14 : 0), z, radius * 0.26, radius * (cone ? 0.48 : 0.13), centreColor, lo));
 }
 
+// A red elderberry's cone, foot at 0: where its flowers or berries sit, [angle, reach, height, size] each. Uneven, in
+// lumps, widest low down, so it is a loose bunch and not a sumac's smooth club.
+function coneSpots(n) {
+  return Array.from({ length: n }, (_, j) => {
+    const t = (j + 0.5) / n, a = j * 2.39996, lump = 0.9 + 0.13 * Math.sin(a * 3 + t * 9);
+    return [a, 0.052 * Math.min(1, 0.55 + t * 3) * Math.pow(1 - t, 0.72) * lump, 0.012 + 0.128 * t, 0.0165 - 0.004 * t];
+  });
+}
+function coneHeart(x, y, z, color) { return prep(new THREE.ConeGeometry(0.036, 0.12, 5, 1, true), color).translate(x, y + 0.066, z); }
+/** The same cone at play zoom, and zoomed right out: no more triangles than the plain dot (G.blob) other heads use. */
+export function coneDot(color, far = false) {
+  if (far) return prep(new THREE.OctahedronGeometry(1), color).scale(0.054, 0.076, 0.054).translate(0, 0.07, 0);
+  const ring = (top, foot, y0, y1) => prep(new THREE.CylinderGeometry(top, foot, y1 - y0, 5, 1, true), color).translate(0, (y0 + y1) / 2, 0);
+  return merge([ring(0.05, 0, 0, 0.034), ring(0.035, 0.05, 0.034, 0.096), ring(0, 0.035, 0.096, 0.146)]);
+}
+
 function heads(form, points, color, lo) {
   const parts = [];
   for (const [x, y, z] of points) {
@@ -93,6 +109,10 @@ function heads(form, points, color, lo) {
         const a = j * 2.39996, rr = 0.046 * Math.sqrt((j + 0.3) / n);
         parts.push(prep(new THREE.ConeGeometry(0.0155, 0.012, 5, 1, true), color).rotateY(a).translate(x + Math.cos(a) * rr, y + 0.008 * (1 - j / n), z + Math.sin(a) * rr));
       }
+    } else if (form === 'cone') {
+      // red elderberry: an upright, lumpy cone of tiny creamy flowers on a branch tip (its foot is the point)
+      parts.push(stem([x, y - 0.012, z], [x, y + 0.05, z], 0.004, '#9aa864', true), coneHeart(x, y, z, '#cfc79a'));
+      for (const [a, rr, yy, r] of coneSpots(lo ? 14 : 44)) parts.push(prep(new THREE.ConeGeometry(r * 1.15, r * 0.9, 5, 1, true), color).rotateX(Math.PI * 0.32 * (1 - yy / 0.15)).rotateY(Math.PI / 2 - a).translate(x + Math.cos(a) * rr, y + yy, z + Math.sin(a) * rr));
     } else if (form === 'bells') {
       // an arching spray of small urn-shaped flowers hanging on short stalks (salal, heaths)
       const n = lo ? 3 : 4, a = 0.6, L = 0.09, fx = Math.cos(a), fz = Math.sin(a);
@@ -235,6 +255,10 @@ export function fruitHead(form, color) {
       const a = j * 2.39996, rr = 0.044 * Math.sqrt((j + 0.3) / 13);
       parts.push(prep(new THREE.OctahedronGeometry(0.0115), color).rotateY(a).translate(Math.cos(a) * rr, 0.008 * (1 - j / 13), Math.sin(a) * rr));
     }
+  } else if (form === 'cone') {
+    // red elderberry: a heavy, lumpy cone of small round berries standing on a branch tip
+    parts.push(stem([0, -0.012, 0], [0, 0.05, 0], 0.004, '#8a5a3a', true), coneHeart(0, 0, 0, '#8a1a1c'));
+    for (const [a, rr, yy, r] of coneSpots(36)) parts.push(prep(new THREE.OctahedronGeometry(r), color).rotateX(0.7).rotateY(a * 1.7).rotateZ(0.5).translate(Math.cos(a) * rr, yy, Math.sin(a) * rr));
   } else if (form === 'whorl') {
     // beautyberry: dense rings of small berries clasping the stem at each leaf node
     parts.push(stem([-0.04, -0.012, 0], [0.04, 0.012, 0], 0.0022, twig, true));
