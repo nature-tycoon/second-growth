@@ -16,6 +16,8 @@ Right: the chalk-white, slender, straight trunk with dark marks, notches and a f
 
 Wrong, to fix in the build or a corrected picture: the leafy masses hang in long tails, like a weeping willow. The birch wants about twice as many, smaller, rounded tufts, wider than tall, with only a short droop at the edge, and a less mirrored outline.
 
+Cole approved building from it with those fixes (2026-12-24).
+
 ## Correction (not made)
 
 Gemini ran out of free images before this could be drawn. It goes in the opened picture's edit box:
