@@ -53,7 +53,7 @@ export function salmonLeap(a, time) {
 
 // A raptor's or owl's catch (sim/bird-behavior.js carryCatch): hanging limp below its feet in
 // flight (a fish carried level, back up) and lying under its feet while it eats.
-const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4, BILL_CATCH = 0.45; // (BILL_CATCH: a fish across a bill, of the bird's length)
+const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4, BILL_CATCH = 0.45, FISH_FORWARD = 0.15; // (BILL_CATCH: a fish across a bill, of the bird's length; FISH_FORWARD: how far ahead of its feet a landed fish lies)
 const GULP_BACK = 0.25, GULP_RISE = 0.3; // (how far back and up an owl's bill goes, of its height, with its head thrown back)
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
@@ -102,7 +102,15 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked, k) {
     mouthAt.y -= (pdef.sprite.h || 8) * ps * 0.5;
     held(st, pdef, mouthAt.x, mouthAt.y, mouthAt.z, ps, tracked);
     F.add(pdef, mouthAt.x, mouthAt.y, mouthAt.z, yaw, ps, 0, 0, 0, 0.6, 0, 0, null, tracked);
-  } else if (mo.birdSkin?.rig.laden && !a.prey.fish) { // (in a sculpted hunter's feet, hung limp under them, or lying under them as it mantles; once it has settled to eat, laid out under its bill)
+  } else if (mo.birdSkin?.rig.laden && a.prey.fish) { // (a fish in a sculpted hunter's feet: gripped by the back, head forward as it flies; landed, it lies on its side pinned under them)
+    gripAt(mo.birdSkin.rig, st.drawFly, mouthAt).applyMatrix4(F.m);
+    const tall = (pdef.sprite.h || 8) * psc;
+    st.laid = a.state === 'feed' ? Math.min(1, (st.laid || 0) + (st.drawFly > 0.05 && st.drawFly < 4.5 ? 0 : k * 2)) : 0;
+    const u = st.laid * st.laid * (3 - 2 * st.laid), f = len(def) * sc * FISH_FORWARD * u;
+    const x = mouthAt.x + fx * f, z = mouthAt.z + fz * f, y = Math.max(mouthAt.y - tall * 0.9 * (1 - u), st.y + lie * u);
+    held(st, pdef, x, y, z, psc, tracked);
+    F.add(pdef, x, y, z, st.yaw + 0.5 * u, psc, 0, 0, 0, 0.6, 0, Math.PI / 2 * u, null, tracked);
+  } else if (mo.birdSkin?.rig.laden) { // (in a sculpted hunter's feet, hung limp under them, or lying under them as it mantles; once it has settled to eat, laid out under its bill)
     gripAt(mo.birdSkin.rig, st.drawFly, mouthAt).applyMatrix4(F.m);
     const y = Math.max(mouthAt.y - lie * 1.3, st.y + lie), f = len(def) * sc * MEAL_FORWARD;
     st.laid = a.state === 'feed' ? Math.min(1, (st.laid || 0) + (st.drawFly > 0.05 && st.drawFly < 4.5 ? 0 : k * 2)) : 0;

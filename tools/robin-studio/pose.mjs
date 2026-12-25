@@ -27,7 +27,7 @@ try {
     window.POSE=(i,hold)=>{ window.HOLD=a=>{ if(!wl.agents.includes(a)) wl.agents.push(a); a.flying=false; a.alt=0; a.path=null; a.wait=9; a.prey=null; a.bird=null; a.birdGoal=null; a.carry=null; a.state='idle'; a.x=i%w.w+.5; a.y=(i/w.w|0)+.5; a.leaving=false; a.heading=a.H??.6; hold(a); }; HOLD(ME); r.target.x=ME.x; r.target.z=ME.y; r.zoom=16; r.updateCamera(); };
     window.AT={open,snag,nest}; window.T=0; window.MAKE=()=>{ const n={i:nest,start:N.calendar(g)-5,type:N.nestType(d),x:nest%w.w+.5,y:(nest/w.w|0)+.5,k:null}; return n; }; return JSON.stringify([AT, Object.keys(wl.agents.find(a=>a.nest)?.nest||{})]); })()`));
   const only = process.argv[5]; // (just these pictures: Perch,Nest)
-  const PREY = `{id:-5,sp:${S}.game.catalog.animal['${prey}'].index,age:400,juvenile:false,fish:false,T:8}`;
+  const PREY = `{id:-5,sp:${S}.game.catalog.animal['${prey}'].index,age:400,juvenile:false,fish:${S}.game.catalog.animal['${prey}'].move==='swim',T:8}`;
   const eat = `a=>{ a.state='feed'; a.feedT=a.feedT>1&&a.feedT<8?a.feedT:7; a.prey=window.PR||=${PREY}; a.feedAt=[a.x,a.y]; }`;
   const go = async (name, js, wait = 1600, up) => { if (only && !only.split(',').includes(name)) return; await b.evaluate(js); await pause(wait); await shot(name, up); };
   await go('Eat1', `ME.H=.4; POSE(AT.open, ${eat})`, 2200); if (!only) { await pause(450); await shot('Eat2'); }
