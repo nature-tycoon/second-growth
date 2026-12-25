@@ -16,4 +16,4 @@ Right: upright canes arching at the tips, seen from the ground up; light green l
 
 Wrong, to fix in the build: the canes leave the ground in one tight bunch, like a cut bouquet (spread their feet into a loose thicket, vary their lean and thickness); they are plain brown (golden brown); they hardly zigzag (kink them at each leaf, so the winter canes show it); some flowers have six petals (five); too many small leaves for the triangle limits (fewer and larger).
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-24), built with those fixes (`game-close.jpg`, `game-views.jpg`); the finished plant awaits Cole's approval.

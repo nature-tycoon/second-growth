@@ -65,7 +65,7 @@ export default function buildPnwPlants(def, mix, get) {
   // ---------- Shrubs ----------
   def({ key: 'salmonberry', name: 'Salmonberry', sci: 'Rubus spectabilis', layer: 1, clonal: true, moist: [0.5, 0.95], light: [0.15, 1], soil: 0.15,
     grow: 0.007, spread: 0.015, radius: 3, life: 30, browse: 0.5, cost: 10,
-    look: { type: 'shrub', leaf: '#5f9a4a', flower: '#e0508a', bloom: [0, 1], berry: '#f29a2e', fruit: [3, 4], fall: '#b3a13f', deciduous: true },
+    look: { type: 'shrub', model: 'salmonberrybush', leaf: '#7ab356', flower: '#f55fd0', bloom: [0, 1], berry: '#f29a2e', fruit: [3, 4], fall: '#b3a13f', deciduous: true },
     desc: 'Magenta flowers feed returning hummingbirds; salmon-colored berries feed everything else.' });
   def({ key: 'dogwood', name: 'Red-osier dogwood', sci: 'Cornus sericea', layer: 1, clonal: true, moist: [0.6, 1], light: [0.35, 1], wetOK: true,
     grow: 0.008, spread: 0.012, radius: 3, life: 30, browse: 0.8, beaverFood: true, cost: 10,
