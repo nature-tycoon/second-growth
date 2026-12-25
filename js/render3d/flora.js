@@ -107,7 +107,7 @@ export function leafColor(p, phase) {
   return paletteLeafColor(p, phase, p.mapId || 'pnw');
 }
 
-const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a', huckleberry: '#86ad4a', redelder: '#97897a', oceanspray: '#8b7c69' };
+const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a', huckleberry: '#86ad4a', redelder: '#97897a', oceanspray: '#8b7c69', nootkarose: '#8b5847' };
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
@@ -715,15 +715,15 @@ export class Flora {
             const fruit = fruiting && p.key !== 'piper' ? fruitForm(p) : null; // (spiked pepper's fruit is a curved spike, not a berry)
             const headShape = flowering ? flowerShape : p.key === 'piper' ? 'catkin' : fruit;
             const headCol = flowering ? p.look.flower : p.look.berry;
-            const heads = headShape ? this.pool(`${fruit ? 'shrubfruit' : 'shrubflower'}:${headShape}:${headCol}`, () => fruit ? Botanical.fruitHead(fruit, headCol) : Botanical.blossomHead(headShape, headCol), this.grass, { shadow: false, kind: 'shrub', far: () => headShape === 'cone' ? Botanical.coneDot(headCol, true) : headShape === 'foam' ? Botanical.foamDot(headCol, true) : G.blob(headCol, 0.035, 3) }, () => headShape === 'cone' ? Botanical.coneDot(headCol) : headShape === 'foam' ? Botanical.foamDot(headCol) : G.blob(headCol, 0.035), 'lo') : null; // (from afar, and at play zoom, a dot of colour is all a flower head or berry cluster shows, or a red elderberry's cone, or an oceanspray's hanging plume)
+            const heads = headShape ? this.pool(`${fruit ? 'shrubfruit' : 'shrubflower'}:${headShape}:${headCol}`, () => fruit ? Botanical.fruitHead(fruit, headCol) : Botanical.blossomHead(headShape, headCol), this.grass, { shadow: false, kind: 'shrub', far: () => headShape === 'cone' ? Botanical.coneDot(headCol, true) : headShape === 'foam' ? Botanical.foamDot(headCol, true) : headShape === 'wildrose' ? Botanical.roseDot(headCol, true) : G.blob(headCol, headShape === 'rosehips' ? 0.05 : 0.035, 3) }, () => headShape === 'cone' ? Botanical.coneDot(headCol) : headShape === 'foam' ? Botanical.foamDot(headCol) : headShape === 'wildrose' ? Botanical.roseDot(headCol) : G.blob(headCol, headShape === 'rosehips' ? 0.05 : 0.035), 'lo') : null; // (from afar, and at play zoom, a dot of colour is all a flower head or berry cluster shows, or a red elderberry's cone, or an oceanspray's hanging plume, or a rose's open face)
             // flowers and fruit sit on the bush's own outer surface, wherever its leaves actually are
             const spots = this.shrubSpots(`shrub:${shape}:${v}`);
             const cr = Math.cos(rot), sr = Math.sin(rot);
             for (let k = 0; k < n; k++) {
-              const foam = headShape === 'foam', [ox, oy, oz] = spots[foam ? (Math.floor(hash2(x, y, 110) * spots.length) + k) % spots.length : Math.floor(hash2(x, y, 110 + k) * spots.length)]; // (one plume to a branch tip, never two)
+              const foam = headShape === 'foam' || headShape === 'wildrose' || headShape === 'rosehips', [ox, oy, oz] = spots[foam ? (Math.floor(hash2(x, y, 110) * spots.length) + k) % spots.length : Math.floor(hash2(x, y, 110 + k) * spots.length)]; // (one plume, rose or bunch of hips to a branch tip, never two)
               const wx = ox * cr + oz * sr, wz = -ox * sr + oz * cr, fx = sx + wx * sc, fy = sy + oy * sc, fz = sz + wz * sc;
               // (a bell spray arches along the bush's surface, not out into the air; its spray points 0.6 rad round in its own frame)
-              const yaw = headShape === 'bells' ? 0.6 - Math.atan2(wz, wx) - (hash2(x, y, 130 + k) < 0.5 ? 1.4 : -1.4) : foam ? -Math.atan2(wz, wx) + (hash2(x, y, 130 + k) - 0.5) : hash2(x, y, 130 + k) * 6.28; // (a plume carries on its branch's arch, outward and down)
+              const yaw = headShape === 'bells' ? 0.6 - Math.atan2(wz, wx) - (hash2(x, y, 130 + k) < 0.5 ? 1.4 : -1.4) : foam ? -Math.atan2(wz, wx) + (hash2(x, y, 130 + k) - 0.5) : hash2(x, y, 130 + k) * 6.28; // (a plume carries on its branch's arch, outward and down; a rose faces outward)
               if (heads) heads.add(fx, fy, fz, sc, sc, sc, yaw, [dim, dim, dim]);
               else dots.add(fx, fy, fz, 1, 1, 1, 0, dotCol);
             }

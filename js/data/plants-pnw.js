@@ -77,7 +77,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: "Beavers' favorite food. Grows back from the stump after being chewed, so beaver and willow thrive together." });
   def({ key: 'rose', name: 'Nootka rose', sci: 'Rosa nutkana', layer: 1, clonal: true, moist: [0.2, 0.85], light: [0.4, 1],
     grow: 0.008, spread: 0.014, radius: 3, life: 25, browse: 0.4, cost: 8,
-    look: { type: 'shrub', leaf: '#628f4c', flower: '#f07aa8', bloom: [2, 3], berry: '#d23a2a', fruit: [6, 7, 8, 9], fall: '#b7663a', deciduous: true, small: true },
+    look: { type: 'shrub', model: 'nootkarose', flowerHead: 'wildrose', fruitHead: 'rosehips', leaf: '#628f4c', flower: '#f07aa8', bloom: [2, 3], berry: '#d23a2a', fruit: [6, 7, 8, 9], fall: '#b7663a', deciduous: true, small: true },
     desc: 'Wild rose whose hips hang on into winter, feeding birds when little else is left.' });
   def({ key: 'snowberry', name: 'Common snowberry', sci: 'Symphoricarpos albus', layer: 1, clonal: true, moist: [0.1, 0.75], light: [0.35, 1],
     grow: 0.009, spread: 0.014, radius: 3, life: 30, browse: 0.5, cost: 8,
