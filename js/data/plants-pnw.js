@@ -35,7 +35,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'A woolly silver plant with bright yellow daisies. Thrives on the driest, rockiest ground.' });
   def({ key: 'fireweed', name: 'Fireweed', sci: 'Chamaenerion angustifolium', layer: 0, moist: [0.2, 0.8], light: [0.6, 1],
     grow: 0.03, spread: 0.04, radius: 4, life: 5, browse: 0.3, cost: 3,
-    look: { type: 'tallforb', leaf: '#5c8a45', flower: '#dd4f9c', bloom: [4, 5], fall: '#b8452f' },
+    look: { type: 'tallforb', model: 'fireweed', leaf: '#5c8a45', flower: '#dd4f9c', bloom: [4, 5], fall: '#b8452f' },
     desc: 'A fast pioneer that colonizes open, disturbed ground. Its seeds ride the wind.' });
   def({ key: 'swordfern', name: 'Western sword fern', sci: 'Polystichum munitum', layer: 0, moist: [0.35, 0.9], light: [0.0, 0.65], soil: 0.3,
     grow: 0.012, spread: 0.012, radius: 3, life: 60, cost: 6,
