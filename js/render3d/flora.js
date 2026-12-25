@@ -107,7 +107,7 @@ export function leafColor(p, phase) {
   return paletteLeafColor(p, phase, p.mapId || 'pnw');
 }
 
-const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a' };
+const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a', huckleberry: '#86ad4a' };
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
