@@ -11,7 +11,7 @@ d=front*(4.2*g((r-60)/8)*S((Y-34)/22)*S((842-x)/26)-2.2*g((r-34)/17)*S((Y-14)/14
 brow=538+.78*(Y-8)                                                  # the brow: a ridge from over the bill out to the tuft. It pushes forward, never up
 d+=front*6.0*np.where(h>brow,g((h-brow-5)/11),g((h-brow-5)/6))*S((Y-4)/8)*S((84-Y)/16)*np.clip((e-23)/4,0,1)
 d+=front*3.0*g((Y-15)/10)*g((h-508)/20)                             # bristles either side of the bill
-L=np.array([.86,0,.51]);side=np.c_[x,Y,h]-E;fore=side@np.array([L[0],L[2],0]);out=np.sqrt(np.maximum(e*e-fore*fore,0));flat=S((e-23.4)/2)*S((44-out)/20)*S((brow+1-h)/9)*S((Y-20)/14)*(fore>-14)
+L=np.array([.86,0,.51]);side=np.c_[x,Y,h]-E;fore=side@np.array([L[0],L[2],0]);out=np.sqrt(np.maximum(e*e-fore*fore,0));flat=S((e-23.4)/2)*S((44-out)/20)*S((brow+1-h)/9)*S((Y-20)/14)*S((fore+30)/18)
 face=n[:,0]*L[0]+np.sign(y)*n[:,1]*L[2]
 d=d*(1-flat)+flat*np.clip((10-fore)/np.maximum(face,.35),-16,16)     # the socket: flat round the ball, square to the way it looks, so the eye shows as a true circle
 d-=front*(1-flat)*2.2*g((Y-24)/7)*g((h-530)/16)                              # the crease between them and the eye

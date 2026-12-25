@@ -1,6 +1,6 @@
 # Great horned owl (PNW), adult, dark coastal form
 
-`Owl-v18`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's approval. The first bird whose eyes face forward.
+`Owl-v22`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's approval. The first bird whose eyes face forward.
 
 The packet is `tools/release-output/wildlife/pnw/owl` in the main checkout (not in git). References are six free pictures from Google Gemini: side, quarter, front, rear, flight (from above) and below. There is no folded top view, so `look.sh` stops with "Cannot read 'top.png'" after everything is built. `./all.sh PACKET Owl-vNN` builds it.
 
@@ -12,7 +12,7 @@ This folder holds only what is the owl's own: `form.py` (every number), `face.py
 - The face is not a flat plate. It slopes back about 42 degrees either side of a narrow keel (`HEAD`), so each eye shows from the side too.
 - Each eye is a real ball (`HEAD`, `BALL` in `owl.js`, the same numbers in `face.py`: change all three). The iris is drawn as rings round the way it looks (`LOOK`), so it stays round from every side.
 - The eye sits in a flat socket, square to the way the eyeball faces (`L` in `face.py`, `LOOK` in `owl.js`: the same direction). Without it the skin cut the ball into a tall angular shape and it stared (Cole: "the eyes look crazy"). A dark lid hoods the top, and the pupil looks further ahead than the ball (`ahead3`), or the two stare apart.
-- The head is as wide as the dishes (half-width about 100) and its crown is low (h 615). Too narrow and tall, the discs wrapped out of sight and the face looked wrong.
+- The head is as wide as the dishes (half-width about 100) and its crown is low (h 615). The crown peaks over the eyes (x about 790) and falls away behind. Big balls stacked on the midline swell where they blend: the back of the head stood 25 to 40 too high and showed from the front as a bump behind the forehead, so keep the rear balls' half-heights near 70 to 80. Too narrow and tall, the discs wrapped out of sight and the face looked wrong.
 - The folded wing tips lie down onto the tail and the rump runs on under it as a wedge (`CENTRE`, `FLOOR`, `TAIL_ROOT`, the first rows of `TRUNK`). Before, the tail hung below as a separate stick.
 - `thighFlat` in `owl.js` is the belly's own lower outline. Refit it when `TRUNK` changes, or a step shows under the belly in flight.
 - The dish's shape (`rim`) is written three times, in `face.py`, `coat.py` and `owl.js`. Change all three.
