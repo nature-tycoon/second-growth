@@ -48,6 +48,7 @@ const MOTION = `
     vec3 zero = vec3(0.0);
     float ph = animPhase() * uFlap, air = clamp(aAnim.z, 0.0, 1.0), up = sin(ph), rise = cos(ph); // (rise: over 0 on the way up)
     p = mix(position, aExt, air); n = faunaNormal;
+    float back = max(${f(RIG.hip[0])} - aExt.x, 0.0) * ${f(1 / (400 * k))}, tail = (0.10 - 0.16 * sin(ph - 1.1)) * smoothstep(0.0, 0.6, back) * air;
     if (aPart > 5.5 && aPart < 7.5) {
       float side = aPart < 6.5 ? 1.0 : -1.0, r = abs(aExt.z), held = r - 0.95 * max(${f(RIG.hip[0])} - aExt.x, 0.0);
       float out1 = smoothstep(${f(74 * k)}, ${f(275 * k)}, held); // (the skin along the leg stays with the leg)
@@ -60,9 +61,10 @@ const MOTION = `
       p = rotX(p, wrist, bend); n = rotX(n, zero, bend);
       float beat = -side * (up * 0.74 + 0.10) * out1 * air;
       p = rotX(p, vec3(0.0, ${f(RIG.shoulder[1] - 8 * k)}, side * ${f(78 * k)}), beat); n = rotX(n, zero, beat);
+      tail *= 1.0 - out1; // (and dips with it)
+      p = rotZ(p, ${v([RIG.hip[0], RIG.hip[1], 0])}, tail); n = rotZ(n, zero, tail);
     } else if (aPart > 4.5) {
-      float t = max(${f(RIG.hip[0])} - aExt.x, 0.0) * ${f(1 / (400 * k))}, a = (0.10 - 0.16 * sin(ph - 1.1)) * smoothstep(0.0, 0.6, t) * air;
-      p = rotZ(p, ${v([RIG.hip[0], RIG.hip[1], 0])}, a); n = rotZ(n, zero, a);
+      p = rotZ(p, ${v([RIG.hip[0], RIG.hip[1], 0])}, tail); n = rotZ(n, zero, tail);
     } else {
       float nod = (0.05 * sin(ph - 0.4) * air - 0.5 * clamp(aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w, 0.0, 1.0) * (1.0 - air)) * aBat.x;
       p = rotZ(p, ${v(RIG.neck)}, nod); n = rotZ(n, zero, nod);

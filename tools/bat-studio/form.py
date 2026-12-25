@@ -37,6 +37,8 @@ def fan(A,B,bow,s,t):
     # the skin between two fingers from the wrist: rows along the fingers, columns from A to B
     a,b=bone(A,t),bone(B,t);E=edge(A[-1],B[-1],bow,WRIST,s)
     G=a[:,None]*(1-s)[None,:,None]+b[:,None]*s[None,:,None];return G+(np.asarray(t)**2)[:,None,None]*(E-(np.array(A[-1])*(1-s)[:,None]+np.array(B[-1])*s[:,None]))
+# with few points, the wing's skin and the tail's must share the leg's own joints or a gap opens beside it
+LEGSIDE={2:[SHOULDER,HIP,ANKLE],4:[SHOULDER,FLANK[1],HIP,KNEE,ANKLE]};TAILSIDE={2:[HIP,ANKLE,CALCAR],4:[HIP,KNEE,ANKLE,tuple((a+c)/2 for a,c in zip(ANKLE,CALCAR)),CALCAR]}
 def patches(n):
     # every piece of the left wing's skin as a grid of points, with how freely each point billows
     out=[];g=lambda k:np.linspace(0,1,k+1)
@@ -44,18 +46,20 @@ def patches(n):
         w=(4*s*(1-s))[None,:]*np.sqrt(np.clip(t,0,1))[:,None]*free;G=G.copy();G[...,2]+=BILLOW*w*np.clip(np.linalg.norm(G[:,-1]-G[:,0],axis=1)/300,.2,1)[:,None];out.append((G,w))
     # flank to little finger: a four-sided patch between arm, finger, free edge and body
     s=g(n['arm']);s=s if n['arm']%2 else s;t=g(n['chord']);top=hard([SHOULDER,ELBOW,WRIST],s)
-    body=bone(FLANK+[KNEE,ANKLE],t);f=bone(F5,t);low=edge(ANKLE,F5[-1],HOLLOW['arm'],ELBOW,s)
+    body=np.array(LEGSIDE[n['chord']],float) if n['chord'] in LEGSIDE else bone(FLANK+[KNEE,ANKLE],t);f=bone(F5,t);low=edge(ANKLE,F5[-1],HOLLOW['arm'],ELBOW,s)
     s_,t_=s[None,:,None],t[:,None,None];c=lambda p:np.array(p,float)
     G=(1-t_)*top[None]+t_*low[None]+(1-s_)*body[:,None]+s_*f[:,None]-((1-s_)*(1-t_)*c(SHOULDER)+s_*(1-t_)*c(WRIST)+(1-s_)*t_*c(ANKLE)+s_*t_*c(F5[-1]))
     add(G,s,t)
     s=g(n['hand']);t=g(n['chord']);add(fan(F5,F4,HOLLOW['hand'],s,t),s,t)
     s=g(n['tip']);add(fan(F4,F3,HOLLOW['tip'],s,t),s,t,.7)
     # the narrow leading strip between second and third finger, and the skin ahead of the arm
-    u=g(n['chord']);a=bone(F3[:2]+[F3[2]],u);b_=bone(F2+[F3[2]],u);out.append((np.stack([a,b_],1),np.zeros((len(u),2))))
+    u=g(n['chord']);a=bone(F3[:2]+[F3[2]],u);b_=bone(F2+[F3[2]],u);
+    if n['chord']==2:a=bone(F3,u);b_=a+[[0,0,0],[18,0,0],[0,0,0]]          # (far: on the finger's own points, so no sliver shows)
+    out.append((np.stack([a,b_],1),np.zeros((len(u),2))))
     s=g(n['arm']);lead=edge(NECK,WRIST,HOLLOW['lead'],ELBOW,s);arm=hard([SHOULDER,ELBOW,WRIST],s);k=n['fore'];r=g(k)
     G=arm[None]*(1-r)[:,None,None]+lead[None]*r[:,None,None];G[...,2]-=10*(r**2)[:,None]*np.sin(m.pi*s)[None];out.append((G,np.zeros(G.shape[:2])))
     # tail skin, half of it: from the leg to the tail in the middle
-    s=g(n['tail']);t=g(n['tailw']);leg=bone([HIP,KNEE,ANKLE,CALCAR],s);tail=bone([(-262,0,0),(-400,0,2),TAIL_TIP],s);G=tail[None]*(1-t)[:,None,None]+leg[None]*t[:,None,None]
+    s=g(n['tail']);t=g(n['tailw']);leg=np.array(TAILSIDE[n['tail']],float) if n['tail'] in TAILSIDE else bone([HIP,KNEE,ANKLE,CALCAR],s);tail=bone([(-262,0,0),(-400,0,2),TAIL_TIP],s);G=tail[None]*(1-t)[:,None,None]+leg[None]*t[:,None,None]
     e=edge(TAIL_TIP,CALCAR,HOLLOW['tail'],(-300,0,0),t);G+=((s**3)[None,:,None])*(e-G[:,-1])[:,None];out.append((G,np.zeros(G.shape[:2])))
     return out
 GRID=(dict(arm=4,chord=2,hand=2,tip=2,fore=1,tail=2,tailw=1),dict(arm=6,chord=4,hand=3,tip=3,fore=1,tail=4,tailw=2),dict(arm=12,chord=7,hand=6,tip=5,fore=2,tail=7,tailw=4))
