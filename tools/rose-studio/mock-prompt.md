@@ -16,4 +16,4 @@ Right: a low, wide, rounded thicket; reddish-brown thorny canes seen from the gr
 
 Wrong, to fix in the build: the canes are too thick and fan out as evenly as a vase (slimmer, uneven, some crossing, a few short ones between); some flowers have six petals (five); far too many small leaflets for the triangle limits (fewer, larger leaves); the patch of soil is not part of the plant. Winter hips are not in the picture and are designed in the build.
 
-Status: approved by Cole (2026-12-25), built with those fixes (`game-views.jpg`, `game-close.jpg`); finished plant awaiting approval.
+Status: approved by Cole (2026-12-25), built with those fixes (`game-views.jpg`, `game-close.jpg`); Cole approved the finished plant the same day.
