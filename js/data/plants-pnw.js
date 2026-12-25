@@ -73,7 +73,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Bright red winter stems along streambanks. Its roots stitch creek banks together.' });
   def({ key: 'willow', name: 'Sitka willow', sci: 'Salix sitchensis', layer: 1, moist: [0.65, 1], light: [0.5, 1], wetOK: true,
     grow: 0.012, spread: 0.014, radius: 4, life: 25, browse: 1, beaverFood: true, cost: 9,
-    look: { type: 'willow', leaf: '#8aa872', fall: '#d6c24a', deciduous: true },
+    look: { type: 'willow', model: 'sitkawillow', leaf: '#8ea886', fall: '#a2ab54', deciduous: true },
     desc: "Beavers' favorite food. Grows back from the stump after being chewed, so beaver and willow thrive together." });
   def({ key: 'rose', name: 'Nootka rose', sci: 'Rosa nutkana', layer: 1, clonal: true, moist: [0.2, 0.85], light: [0.4, 1],
     grow: 0.008, spread: 0.014, radius: 3, life: 25, browse: 0.4, cost: 8,

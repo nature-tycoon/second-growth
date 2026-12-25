@@ -683,7 +683,7 @@ export class Flora {
           const model = p.look.model, own = G.hasBareShrub(model), tseed = 200 + v * 31 + (model || '').length; // (a sculpted bush keeps its stems through the year: the seed its leaves have below)
           const twigs = own ? this.pool(`twig:${model}:${v}`, () => G.sculptedBareShrub(model, tseed, 0), this.bark, { far: () => G.sculptedBareShrub(model, tseed, 3) }, () => G.sculptedBareShrub(model, tseed, 1), () => G.sculptedBareShrub(model, tseed, 2))
             : this.pool(`twig:${v}`, () => G.twigs(300 + v), this.bark);
-          twigs.add(sx, sy, sz, sc, sc * (p.key === 'willow' ? 1.6 : 1), sc, rot, stem.map(c => c * dim));
+          twigs.add(sx, sy, sz, sc, sc * (p.key === 'willow' && !own ? 1.6 : 1), sc, rot, stem.map(c => c * dim));
         } else {
           const type = p.look.type;
           const shape = shrubShape(p);

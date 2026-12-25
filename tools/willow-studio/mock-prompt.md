@@ -14,4 +14,4 @@ Right: taller than wide, upright, many yellow-brown stems and no trunk; narrow l
 
 Wrong, to fix in the build: about 150 small leaves, too many for the triangle limits (fewer, larger ones, grouped into plumes that still read at play zoom); the stems are too thick and rise from one tight bunch, spreading like a vase (thinner, from a wider patch, steeper); the leaves are too short and round, a little like an olive or a sage (longer and narrower at the base); the silver is on only a few leaves (more of it, on the undersides). Leave out the soil and stones.
 
-Status: awaiting Cole's approval.
+Status: approved by Cole (2026-12-25), built with those fixes.
