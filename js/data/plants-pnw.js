@@ -85,7 +85,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Tough, thicket-forming shrub with white berries that persist through winter.' });
   def({ key: 'oregongrape', name: 'Tall Oregon grape', sci: 'Mahonia aquifolium', layer: 1, clonal: true, moist: [0.1, 0.7], light: [0.1, 1], soil: 0.2,
     grow: 0.006, spread: 0.01, radius: 3, life: 40, cost: 10,
-    look: { type: 'holly', leaf: '#2f5e34', flower: '#f3cf2a', bloom: [0, 1], berry: '#40508f', fruit: [4, 5] },
+    look: { type: 'holly', model: 'oregongrape', leaf: '#2f5e34', flower: '#fdee45', flowerHead: 'racemes', bloom: [0, 1], berry: '#8296d6', fruit: [4, 5] },
     desc: "Oregon's state flower. Evergreen holly-like leaves and early flowers for queen bumblebees." });
   def({ key: 'salal', name: 'Salal', sci: 'Gaultheria shallon', layer: 1, clonal: true, moist: [0.25, 0.85], light: [0.0, 0.9], soil: 0.3,
     grow: 0.006, spread: 0.012, radius: 2, life: 60, browse: 0.4, cost: 9,

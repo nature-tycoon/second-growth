@@ -75,6 +75,16 @@ function heads(form, points, color, lo) {
         parts.push(stem([x, y - 0.02, z], tip, form === 'crown' ? 0.004 : 0.0018, color, true));
         if (!lo) parts.push(centre(...tip, 0.004, 0.003, '#f7d3a4', true));
       }
+    } else if (form === 'racemes') {
+      // Oregon grape: a tight bunch of upright spires, each of round florets getting smaller to its tip
+      const n = lo ? 3 : 5;
+      for (let j = 0; j < 4; j++) {
+        const a = j * 2.0944, lean = j < 3 ? 0.034 : 0, high = j < 3 ? 0.075 : 0.112;
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.4) / n, r = 0.0165 * (1 - t * 0.55), b = k * 2.4 + j;
+          parts.push(centre(x + Math.cos(a) * lean * (0.35 + t * 0.65) + Math.cos(b) * 0.005, y - 0.04 + high * t, z + Math.sin(a) * lean * (0.35 + t * 0.65) + Math.sin(b) * 0.005, r, r * 1.1, color, true));
+        }
+      }
     } else if (form === 'bells') {
       // an arching spray of small urn-shaped flowers hanging on short stalks (salal, heaths)
       const n = lo ? 3 : 4, a = 0.6, L = 0.09, fx = Math.cos(a), fz = Math.sin(a);

@@ -20,4 +20,4 @@ It only deepened the green and removed the bronze leaves; the leaf shapes, droop
 
 Proposed build: the first picture's stems, flowers and few bronze leaves with the second one's deeper green, plus larger, clearly separate spiny leaflets on straight ribs held out and slightly up, more leaves lower down, and thinner stems.
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-24), built with those fixes (`game-close.jpg`, `game-views.jpg`).

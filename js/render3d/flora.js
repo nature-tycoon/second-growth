@@ -698,7 +698,7 @@ export class Flora {
             const flowerShape = p.look.flowerHead || (p.key === 'buttonbush' ? 'puff' : shape === 'heliconia' ? 'claw' : p.key === 'hydrangea' || p.look.plume ? 'plume'
               : p.key === 'elderberry' || p.key === 'lantana' || p.key === 'oceanspray' ? 'umbel'
               : p.key === 'salal' ? 'bells'
-              : p.key === 'broom' || p.key === 'oregongrape' || p.key === 'aloe' || p.key === 'sweetspire' ? 'spike' : 'star'); // (look.flowerHead: a bush's own head form)
+              : p.key === 'broom' || p.key === 'aloe' || p.key === 'sweetspire' ? 'spike' : 'star'); // (look.flowerHead: a bush's own head form)
             const fruit = fruiting && p.key !== 'piper' ? fruitForm(p) : null; // (spiked pepper's fruit is a curved spike, not a berry)
             const headShape = flowering ? flowerShape : p.key === 'piper' ? 'catkin' : fruit;
             const headCol = flowering ? p.look.flower : p.look.berry;
