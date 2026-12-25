@@ -272,7 +272,7 @@ export default function buildPnwAnimals(def) {
       speed: 2.5, hr: 220, max: 2, sources: ['N', 'E'], mig: 0.3, breed: [11, 0], litter: [1, 2], life: 13,
       prey: ['vole', 'rabbit', 'squirrel'], preyPer: 8,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'owl', size: 20, color: '#6a5238', breast: '#c9b08a', head: '#6a5238' },
+      sprite: { kind: 'owl', birdSculpt: 'owl', size: 20, color: '#6a5238', breast: '#c9b08a', head: '#6a5238' },
       desc: 'The tiger of the sky. Hoots through winter nights and nests before anything else.',
       hint: 'Forest next to open hunting ground with rodents.' });
   }
