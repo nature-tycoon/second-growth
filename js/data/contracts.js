@@ -42,6 +42,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {boolean} [airy]
  * @property {boolean} [small]
  * @property {boolean} [crownBloom]
+ * @property {boolean} [bunch]
  * @property {boolean} [hangFruit]
  * @property {boolean} [fruitOnWood] hung fruit grows on the trunk and main limbs (cauliflory), not round the crown
  * @property {boolean} [climbs]
@@ -319,7 +320,7 @@ const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverF
 const PLANT_NUMBERS = 'compete soil spread radius life cost graze browse mast fuel fireSurvival matureAge soilK pioneer bleach seedSpacing smother fruitFood harvest heightM cndd windfirm decay farSeed grassFireKill floodDays leafOut weakensGrass barkStrip';
 const PLANT_FIELDS = keys(`key name sci desc layer moist light grow look mapId id host disperser seedTravel kindName tab was nectar dormant ${PLANT_BOOLEANS} ${PLANT_NUMBERS}`);
 const LOOK_HABITS = new Set(['round', 'spread', 'spire', 'vase', 'layered', 'arching', 'airy', 'sprawl', 'bigleaf']);
-const LOOK_FIELDS = keys('type leaf bloom fruit deciduous evergreen tropical savanna dryForest scale flower berry fall dry bark head stem seed plume bloomTint fruitSize airy small crownBloom hangFruit fruitOnWood climbs morphs habit flowerHead model');
+const LOOK_FIELDS = keys('type leaf bloom fruit deciduous evergreen tropical savanna dryForest scale flower berry fall dry bark head stem seed plume bloomTint fruitSize airy small crownBloom hangFruit fruitOnWood climbs morphs habit flowerHead model bunch');
 
 /** @param {PlantSpec} p */
 export function assertPlantSpec(p, path = 'plant') {
@@ -334,7 +335,7 @@ export function assertPlantSpec(p, path = 'plant') {
   object(p.look, `${path}.look`); fields(p.look, `${path}.look`, LOOK_FIELDS);
   text(p.look.type, `${path}.look.type`); text(p.look.leaf, `${path}.look.leaf`);
   optional(p.look, 'bloom fruit', `${path}.look`, months);
-  optional(p.look, 'deciduous evergreen tropical savanna dryForest airy small crownBloom hangFruit fruitOnWood climbs plume', `${path}.look`, boolean);
+  optional(p.look, 'deciduous evergreen tropical savanna dryForest airy small crownBloom hangFruit fruitOnWood climbs plume bunch', `${path}.look`, boolean);
   optional(p.look, 'scale fruitSize bloomTint', `${path}.look`, (v, q) => number(v, q, Number.MIN_VALUE));
   optional(p.look, 'flower berry fall dry bark head stem seed flowerHead model', `${path}.look`, text);
   // (a tree's habit, render3d/geometry/trees.js broadleaf, or a bush's, flora.js SHRUB_HABIT)

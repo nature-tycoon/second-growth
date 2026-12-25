@@ -533,7 +533,8 @@ export class Flora {
         // (lush: on maps whose wildflower gardens are the payoff, a mature bed is drawn thick and full)
         const lush = game.catalog.definition.look.lush && (type === 'forb' || type === 'tallforb') && g >= 0.3;
         const titan = type === 'titan'; // (one to a tile, a little tree of a leaf, so drawn with the shrubs)
-        const n0 = titan ? 1 : lush ? (g < 0.65 ? 4 : 6) : g < 0.3 ? 4 : g < 0.65 ? (grassy ? 4 : 3) : (type === 'fern' || type === 'skunk' || type === 'tallforb' ? 3 : grassy ? 7 : 4); // a healthy sward fills its tile
+        const bunch = !!p.look.bunch; // (a bunchgrass whose model is a whole bunch: fewer of them, apart, with ground between)
+        const n0 = titan ? 1 : bunch ? (g < 0.65 ? 3 : 4) : lush ? (g < 0.65 ? 4 : 6) : g < 0.3 ? 4 : g < 0.65 ? (grassy ? 4 : 3) : (type === 'fern' || type === 'skunk' || type === 'tallforb' ? 3 : grassy ? 7 : 4); // a healthy sward fills its tile
         // meadow patches: thicker, taller and deeper green in some places, thinner and more golden in others
         const pt = meadowPatch(x + 0.5, y + 0.5), aquaticT = type === 'lily' || type === 'cattail' || type === 'tule';
         // wildflowers bloom in drifts: thick in the lush patches, a few stragglers in the thin ones,
@@ -552,7 +553,7 @@ export class Flora {
         // grasses grow in clumps: one or two centres per tile that the tufts gather round
         // (a beaver meadow's sedge stands on tussocks: hummocks of root and old leaf, one under each clump: 0034)
         const tussock = inside && type === 'sedge' && isMeadow(w, i);
-        const clumps = tussock ? 2 : grassy || form && !p.aquatic ? 1 + (hash2(x, y, 17) < 0.5 ? 1 : 0) : 0;
+        const clumps = tussock ? 2 : bunch ? 0 : grassy || form && !p.aquatic ? 1 + (hash2(x, y, 17) < 0.5 ? 1 : 0) : 0;
         if (tussock) for (let c = 0; c < clumps; c++) {
           const hx = x + 0.2 + hash2(x, y, 14 + c) * 0.6, hz = y + 0.2 + hash2(x, y, 15 + c) * 0.6, hs = 0.8 + hash2(x, y, 16 + c) * 0.5;
           this.pool(`hummock:${v}`, () => G.hummock(1200 + v), this.grass, { shadow: false, kind: 'grass' }).add(hx, hAt(hx, hz) - 0.005, hz, hs, hs * (0.6 + 0.4 * g), hs, hash2(x, y, 18 + c) * 6.28, vary([dim, dim, dim], x, y, c));
@@ -593,7 +594,7 @@ export class Flora {
             () => G.tuft(drawType, tseed + 17, true, p.look)) : null;
         const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedBloom(model, true))
           : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
-        const stalks = G.hasSculptedHeads(model) && phase !== 'spring' ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
+        const stalks = G.hasSculptedHeads(model) && phase !== 'spring' && !(bunch && (stub || phase === 'winter')) ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
         const petals = ownBloom ? rgb(p.look.flower).map(c => c * dim) : [dim, dim, dim]; // (its flowers take the flower colour here; the others carry theirs)
         const seedHeads = G.hasSculptedSeed(model) ? (phase === 'late' || phase === 'fall' ? this.pool(`seed:${model}`, () => G.sculptedSeed(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedSeed(model, true)) : null)
           : flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
@@ -604,6 +605,7 @@ export class Flora {
         const accCol = type === 'pitcher' ? rgb(p.look.flower || '#a8442e') : rgb(p.look.head || SPADIX);
         for (let k = 0; k < n; k++) {
           let px = x + 0.08 + hash2(x, y, 20 + k) * 0.84, pz = y + 0.08 + hash2(x, y, 40 + k) * 0.84;
+          if (bunch) { px = x + 0.04 + (hash2(x, y, 20) + k * 0.7549) % 1 * 0.92; pz = y + 0.04 + (hash2(x, y, 40) + k * 0.5698) % 1 * 0.92; } // (evenly spread, never on top of each other)
           if (titan) { px = x + 0.3 + hash2(x, y, 20) * 0.4; pz = y + 0.3 + hash2(x, y, 40) * 0.4; }
           if (clumps && k % 3 !== 2) { // two in three tufts close in round a clump; the rest scatter between
             const c = k % clumps, a = hash2(x, y, 21 + k) * 6.28, r = Math.sqrt(hash2(x, y, 41 + k)) * 0.2;
