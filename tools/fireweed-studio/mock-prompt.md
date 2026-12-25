@@ -12,4 +12,4 @@ Gives `mock-above.jpg` (Gemini, 2026-12-24, first try, not corrected; the two da
 
 To fix in the build: the flowers are separate four-petalled blossoms with stamens and the buds hang one by one, far too many triangles, so each spire becomes one solid tapering magenta shape with a bumpy outline, darker at the bud tip; the flowers fill only a short band, so make the pink part longer, or a stand won't read as magenta at play zoom; the outer stems lean out like a fan, so stand them straight and scatter them unevenly; fewer, bolder leaves, narrower than drawn, starting nearer the ground; the camera is lower than the 35 degrees asked for, so check it from the game's own angle.
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-24), to be built with those fixes.

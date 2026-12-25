@@ -8,8 +8,10 @@ const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 
 // [close, light]: never above what the drawn-by-code model it replaced cost. The light one is what
 // players see at the usual zoom, by the thousand, so its limit matters most.
-const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52] };
-const BLOOM_LIMIT = { skunkcabbage: [120, 36] }; // (its flowers, against the coded blossom)
+const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], fireweed: [184, 64] };
+const BLOOM_LIMIT = { skunkcabbage: [120, 36], fireweed: [336, 224] }; // (its flowers, against the coded blossom)
+const SEED_LIMIT = { fireweed: [128, 16] }; // (its down in autumn, against the coded seed heads)
+const TOPS = { fireweed: 0.52 }; // (spires that carry on the leafy stems instead of rising from the ground: the tallest tip allowed)
 const tris = g => g.attributes.position.count / 3;
 for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for (const lo of [false, true]) {
   const g = G.sculpted(name, v, lo), n = tris(g), label = `${name} ${v} ${lo ? 'light' : 'close'}`;
@@ -25,7 +27,16 @@ for (const [name, limits] of Object.entries(BLOOM_LIMIT)) for (const lo of [fals
   assert.ok(n > 0 && n <= limits[+lo], `${label}: ${n} triangles, limit ${limits[+lo]}`);
   for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
   g.computeBoundingBox(); const b = g.boundingBox, plant = G.sculpted(name, 0, lo); plant.computeBoundingBox();
-  assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < plant.boundingBox.max.y * 1.15, `${label}: from the ground, no taller than the leaves`);
+  if (TOPS[name]) assert.ok(b.min.y > 0.1 && b.min.y < plant.boundingBox.max.y && b.max.y > plant.boundingBox.max.y && b.max.y < TOPS[name], `${label}: starts among the top leaves and stands clear of them`);
+  else assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < plant.boundingBox.max.y * 1.15, `${label}: from the ground, no taller than the leaves`);
+}
+for (const name of Object.keys(LIMIT)) assert.equal(G.hasSculptedSeed(name), !!SEED_LIMIT[name], `${name}: its down has a triangle limit here`);
+for (const [name, limits] of Object.entries(SEED_LIMIT)) for (const lo of [false, true]) {
+  const g = G.sculptedSeed(name, lo), n = tris(g), label = `${name} down ${lo ? 'light' : 'close'}`;
+  assert.ok(n > 0 && n <= limits[+lo], `${label}: ${n} triangles, limit ${limits[+lo]}`);
+  for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
+  g.computeBoundingBox(); const b = g.boundingBox, f = G.sculptedBloom(name, lo); f.computeBoundingBox();
+  assert.ok(Math.abs(b.max.y - f.boundingBox.max.y) < 0.01 && b.min.y > 0.1, `${label}: sits where the flowers were`);
 }
 // Whole shrubs: [close, play zoom, distant, far], against the coded bush's 1376, 452, 200 and 48.
 const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48] };

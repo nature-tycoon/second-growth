@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import swordfern from './swordfern-data.js';
 import skunkcabbage, { bloom as skunkcabbageBloom } from './skunkcabbage-data.js';
+import fireweed, { bloom as fireweedBloom, seed as fireweedSeed } from './fireweed-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
@@ -11,8 +12,9 @@ import blackberry from './blackberry-data.js';
 import bigleafmaple from './bigleafmaple-data.js';
 import cottonwood from './cottonwood-data.js';
 
-const MODELS = { swordfern, skunkcabbage };
-const BLOOMS = { skunkcabbage: skunkcabbageBloom };
+const MODELS = { swordfern, skunkcabbage, fireweed };
+const BLOOMS = { skunkcabbage: skunkcabbageBloom, fireweed: fireweedBloom };
+const SEEDS = { fireweed: fireweedSeed };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */
 export function sculpted(name, variant, lo = false) {
@@ -23,6 +25,10 @@ export function sculpted(name, variant, lo = false) {
 /** The flowers a model wears in its bloom months, drawn at the plant's own place in the flower colour; null if it has none. */
 export const sculptedBloom = (name, lo = false) => BLOOMS[name] ? unpack(BLOOMS[name][lo ? 1 : 0], 0.01) : null;
 export const hasSculptedBloom = name => !!BLOOMS[name];
+
+/** The down a model lets go between its flowers and winter, in its own colours, drawn at the plant's own place. */
+export const sculptedSeed = (name, lo = false) => SEEDS[name] ? unpack(SEEDS[name][lo ? 1 : 0], 0.01) : null;
+export const hasSculptedSeed = name => !!SEEDS[name];
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();
