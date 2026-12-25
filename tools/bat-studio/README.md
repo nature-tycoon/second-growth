@@ -1,6 +1,6 @@
 # Little brown bat (PNW, key `bat`, Myotis lucifugus)
 
-`Bat-v12`, built fresh by Claude Code (2026-12-25), **waiting for Cole's review**. Six references (side, above, below, front, face front, face quarter) came free from Gemini. The game draws it through `little-brown-bat.js` (motion and coat) and the generated `little-brown-bat-data.js`, chosen by `sprite.myotisSculpt` in `js/data/animals-pnw.js`. Other maps' bats keep the old model.
+`Bat-v12`, built fresh by Claude Code and approved by Cole on 2026-12-25. Six references (side, above, below, front, face front, face quarter) came free from Gemini. The game draws it through `little-brown-bat.js` (motion and coat) and the generated `little-brown-bat-data.js`, chosen by `sprite.myotisSculpt` in `js/data/animals-pnw.js`. Other maps' bats keep the old model.
 
 The packet is `tools/release-output/wildlife/pnw/bat` in the main checkout (not in git). `./all.sh PACKET Bat-vNN` builds everything in about 10 seconds; `./look.sh PACKET Bat-vNN` lays clay and coat beside the references. Never reuse a revision name.
 
