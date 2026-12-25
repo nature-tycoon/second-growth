@@ -2,13 +2,13 @@
 import levels from './owl-data.js';
 
 const K = 0.043, at = (x, h) => [(x - 700) * K, h * K]; // game units per reference pixel
-const BALL = [810, 543, 45], LOOK = [0.925, 0.03, 0.379]; // the middle of an eyeball (x, h, side), and the way it looks: mostly ahead
+const BALL = [810, 543, 45], LOOK = [0.86, 0.02, 0.51]; // the middle of an eyeball (x, h, side), and the way it looks: mostly ahead
 export const owl = {
   key: 'owl', levels,
   rig: {
     tilt: 48 * Math.PI / 180, pivot: at(700, 300), hip: at(690, 200), neck: at(724, 476), mouth: [...at(880, 474), 0],
     eye: [...at(831, 544), 54 * K], ankle: at(684, 15), tip: 0.8, legTuck: 0.64, legLift: 0, footFold: 1.15, legIn: 0.34, laden: 0.42, skyward: true, leg: at(684, 205), toes: at(712, 9), wingSpan: 756 * K, flap: 1, tail: 0.04, step: { lift: 30 * K, leg: 190 * K, swing: 0.5 },
-    thighFlat: { from: at(560, 0)[0], to: at(790, 0)[0], x: at(590, 0)[0], y: 123 * K, along: 0.0042 / K, across: 0.0095 / K },
+    thighFlat: { from: at(560, 0)[0], to: at(790, 0)[0], x: at(620, 0)[0], y: 119 * K, along: 0.0046 / K, across: 0.0065 / K },
     crest: { back: 0.95, from: 600 * K, to: 636 * K, root: at(800, 600) }, // (its ear tufts lie back as it flies)
   },
   // Dark coastal bird: soft mottling above, dark blotches on the breast turning to fine bars on the belly, a white bib, and a face of two
@@ -83,7 +83,7 @@ vec3 birdCoat(vec3 base) {
   base = mix(base, ${ink('#4a3b2f')}, low * body * (1.0 - leg) * max(0.74 * chest * blotch, 0.46 * (1.0 - chest) * bar * (0.45 + 0.8 * owlNoise(vec2(round / 19.0 + 5.0, ta / 11.0)))));
   if (low < 1.0 || q.y > 452.0) {
     vec3 coat = owlMottle(base, vec2(ta / 12.0, (q.z - td) / 8.0), px / 8.0);
-    if (q.x > 730.0 && q.y > 480.0) coat = mix(coat, owlMottle(base, vec2(side / 6.5, (q.x - q.y) / 8.0), px / 6.5), smoothstep(735.0, 770.0, q.x)); // (over the crown and down the forehead)
+    if (q.x > 730.0 && q.y > 480.0) coat = mix(coat, owlMottle(base, vec2(side / 6.5, (q.x - q.y) / 8.0), px / 6.5), smoothstep(735.0, 770.0, q.x) * smoothstep(480.0, 510.0, q.y)); // (over the crown and down the forehead)
     base = mix(base, coat, max(1.0 - low, 1.0 - body) * (1.0 - leg));
   }
   if (q.y < 230.0 || q.x < 730.0) return base;
@@ -95,9 +95,9 @@ vec3 birdCoat(vec3 base) {
   // --- the face: each dish is mostly a circle seen along its own axis, about 42 degrees out, and partly one seen from the front, so its rim reads round from both
   float tall = (q.y - 534.0) * (q.y < 534.0 ? 1.17 : 1.0); vec3 out3 = vec3(q.x - 816.0, tall, q.z - 50.0); float rim = 0.7 * length(out3 - dot(out3, vec3(0.74, 0.0, 0.67)) * vec3(0.74, 0.0, 0.67)) + 0.3 * length(vec2(1.04 * (q.z - 41.0), tall)), ahead = smoothstep(756.0, 772.0, q.x), line = 538.0 + 0.78 * (q.z - 8.0), over = q.y - line;
   float dish = ahead * (1.0 - smoothstep(mix(50.0, 40.0, smoothstep(810.0, 838.0, q.x)), 54.0 + px, rim)) * (1.0 - smoothstep(-2.0, 2.0 + px, over));
-  vec3 tawny = mix(${ink('#90795d')}, ${ink('#77624b')}, smoothstep(18.0, 50.0, rim));
+  vec3 tawny = mix(${ink('#a18360')}, ${ink('#84694c')}, smoothstep(18.0, 50.0, rim));
   tawny *= 1.0 - 0.10 * smoothstep(0.35, 0.7, owlNoise(vec2(atan(q.y - 530.0, q.z - 40.0) * 7.0, rim / 30.0))) * clamp(5.0 / px, 0.0, 1.0); // (faint rays)
-  tawny = mix(tawny, ${ink('#b8b0a5')}, smoothstep(60.0, 36.0, q.z + 0.35 * (q.y - 526.0))); // (greyer bristles round the bill)
+  tawny = mix(tawny, ${ink('#aaa196')}, 0.85 * smoothstep(50.0, 22.0, q.z + 0.35 * (q.y - 526.0) + 16.0 * (owlNoise(vec2(atan(q.y - 520.0, q.z - 8.0) * 9.0, 3.0)) - 0.5))); // (greyer bristles round the bill)
   base = mix(base, tawny, dish);
   // pale bristles over and inside the eye, soft
   float halo = length(vec2(q.z - 41.0, (q.y - 547.0) * 1.05));
@@ -112,24 +112,25 @@ vec3 birdCoat(vec3 base) {
   // the brow: a pale line from over the bill out toward the tuft, dark above it (lifted, and less green: it faces down at the grass)
   float reach = smoothstep(3.0, 8.0, q.z) * (1.0 - smoothstep(54.0, 72.0, q.z)) * smoothstep(780.0, 795.0, q.x);
   base = mix(base, ${ink('#2e2620')}, 0.70 * smoothstep(14.0, 30.0, q.z) * (1.0 - smoothstep(76.0, 92.0, q.z)) * smoothstep(1.0, 5.0, over) * (1.0 - smoothstep(12.0, 22.0, over)) * smoothstep(770.0, 785.0, q.x));
-  base = mix(base, ${ink('#d8d1c4')} * vec3(1.75, 1.5, 1.6), 0.92 * reach * smoothstep(-7.0 - px, -4.0, over) * (1.0 - smoothstep(0.0, 3.0 + px, over)));
+  base = mix(base, ${ink('#d8d1c4')} * vec3(1.6, 1.5, 1.5), 0.92 * reach * smoothstep(-7.0 - px, -4.0, over) * (1.0 - smoothstep(0.0, 3.0 + px, over)));
   // the tufts: nearly black, tawny along the inner edge
   float tuft = smoothstep(606.0, 622.0, q.y) * smoothstep(34.0, 48.0, q.z);
   base = mix(base, mix(${ink('#30271f')}, ${ink('#8b7860')}, 0.75 * smoothstep(-4.0, -12.0, q.z - 50.0 - 0.75 * (q.y - 576.0) + 14.0 * (owlNoise(q.xy / 7.0) - 0.4)) * smoothstep(-6.0, 6.0, q.x - 806.0 + 1.02 * (q.y - 574.0))), tuft);
   // the bill, dark grey, half hidden in its bristles
-  float gape = mix(490.0, 484.0, smoothstep(862.0, 884.0, q.x)), horn = smoothstep(-1.5 - px, 1.5 + px, mix(4.0, 13.0, smoothstep(464.0, 500.0, q.y)) - q.z - 5.0 * smoothstep(502.0, 526.0, q.y)) * smoothstep(866.0, 871.0, q.x + 0.35 * (500.0 - q.y)) * (1.0 - smoothstep(522.0, 528.0, q.y)) * smoothstep(463.0, 466.0, q.y);
+  float gape = mix(490.0, 484.0, smoothstep(862.0, 884.0, q.x)), horn = smoothstep(-1.5 - px, 1.5 + px, mix(3.5, 9.5, smoothstep(464.0, 500.0, q.y)) - q.z - 5.0 * smoothstep(502.0, 526.0, q.y)) * smoothstep(866.0, 871.0, q.x + 0.35 * (500.0 - q.y)) * (1.0 - smoothstep(522.0, 528.0, q.y)) * smoothstep(463.0, 466.0, q.y);
   base = mix(base, mix(${ink('#5f5b56')}, ${ink('#2a2724')}, smoothstep(516.0, 478.0, q.y)), horn);
   // the eye: rings round the way it looks, on its own ball, so they stay round from every side
   vec3 v = q - vec3(${BALL.map(n => n.toFixed(1)).join(', ')}), look = normalize(vec3(${LOOK.join(', ')}));
   float fore = dot(v, look), d = length(v - fore * look);
   if (fore > 4.0 && d < 30.0) {
-    float lid = v.y - 16.5 - 0.16 * (dot(v, vec3(-look.z, 0.0, look.x))); // (the brow's shadow lies over its top)
-    base *= 1.0 - 0.45 * (1.0 - smoothstep(21.0, 30.0, d));
-    vec3 eye = mix(${ink('#f0c42c')}, ${ink('#dba01a')}, smoothstep(10.0, 18.0, d));
+    vec3 ahead3 = normalize(vec3(0.92, 0.02, 0.39)); // (the pupil looks further ahead than the eye faces, or the two stare apart)
+    float lid = v.y - 14.5 - 0.30 * (dot(v, vec3(-look.z, 0.0, look.x))); // (the brow's shadow lies over its top)
+    base *= 1.0 - 0.30 * (1.0 - smoothstep(20.0, 27.0, d));
+    vec3 eye = mix(${ink('#e9b92e')}, ${ink('#c8901d')}, smoothstep(10.0, 18.5, d));
     eye *= 1.0 - 0.45 * smoothstep(-9.0, 1.0, lid);
-    eye = mix(eye, vec3(0.008, 0.007, 0.006), 1.0 - smoothstep(8.4, 9.4 + px * 0.5, d));
+    eye = mix(eye, vec3(0.008, 0.007, 0.006), 1.0 - smoothstep(9.8, 10.8 + px * 0.5, length(v - dot(v, ahead3) * ahead3)));
     eye = mix(eye, vec3(0.014, 0.011, 0.009), max(smoothstep(18.4 - px * 0.3, 19.6, d), smoothstep(-1.0, 1.5 + px * 0.5, lid)));
-    eye = mix(eye, vec3(0.85), 1.0 - smoothstep(1.6, 3.0, length(v.xy - vec2(20.0, 7.5)) + abs(v.z - 9.0) * 0.5));
+    eye = mix(eye, vec3(0.85), 1.0 - smoothstep(2.4, 3.9, length(v.xy - vec2(20.0, 7.5)) + abs(v.z - 9.0) * 0.5));
     base = mix(base, eye, 1.0 - smoothstep(20.6, 22.2 + px * 0.5, d));
   }
   return base;
