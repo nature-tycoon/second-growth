@@ -54,34 +54,36 @@ vec3 birdCoat(vec3 base) {
   vec3 dark = mix(${ink('#4d413a')}, ${ink('#51453e')}, smoothstep(860.0, 800.0, q.x)), white = ${ink('#d9d6cd')};
   white *= 1.0 - 0.10 * (1.0 - smoothstep(0.0, 40.0, q.y - eagleLine(q.x))) * f; // (soft furrows running down into the points)
   base = mix(base, mix(dark, white, smoothstep(-1.5 - px, 1.5 + px, hood)), smoothstep(745.0, 760.0, q.x) * (1.0 - smoothstep(560.0, 580.0, q.y) * step(960.0, q.x)));
+  // soft pointed feathers laid down the neck, or the white is one smooth ball
+  float fall = (q.y - eagleLine(q.x)) / 21.0, tier = floor(fall), lay = fract(fall);
+  float col = turn * 1.7 + 0.5 * mod(tier, 2.0), who = eagleHash(floor(col) + tier * 17.0), vane = abs(fract(col) - 0.5) * 2.0, tipped = lay - 0.15 - 0.55 * vane - 0.25 * who;
+  base *= 1.0 - 0.13 * step(0.45, who) * smoothstep(-0.10, 0.0, -tipped) * smoothstep(-0.30, 0.0, tipped + 0.02) * (1.0 - smoothstep(0.35, 0.8, vane)) * smoothstep(0.0, 0.5, fall) * (1.0 - smoothstep(2.4, 4.4, fall)) * min(1.0, 2.5 / px) * step(0.0, hood); // (only some, each a soft tip)
   if (q.y < 490.0) return base;
   // grey lores under the brow, and the shade of the brow itself
   base *= 1.0 - 0.16 * (1.0 - smoothstep(0.3, 1.0, length((q.xy - vec2(952.0, 556.0)) / vec2(18.0, 15.0))));
   // the bill and cere, one deep yellow; the fleshy corner of the mouth runs back under the eye
-  float gape = q.x < 942.0 ? 537.0 - (q.x - 921.0) / 21.0 : q.x < 960.0 ? mix(536.0, 534.5, (q.x - 942.0) / 18.0) : q.x < 983.0 ? mix(534.5, 527.5, (q.x - 960.0) / 23.0) : mix(527.5, 523.0, min(1.0, (q.x - 983.0) / 20.0));
+  float gape = q.x < 942.0 ? mix(533.5, 536.0, (q.x - 921.0) / 21.0) : q.x < 960.0 ? mix(536.0, 534.0, (q.x - 942.0) / 18.0) : q.x < 983.0 ? mix(534.0, 526.0, (q.x - 960.0) / 23.0) : mix(526.0, 519.0, min(1.0, (q.x - 983.0) / 20.0));
   float horn = smoothstep(-1.5 - px, 1.5 + px, q.x - 966.5 - 0.10 * (q.y - 545.0));
   horn = max(horn, smoothstep(944.0, 950.0, q.x + 0.5 * (q.y - 524.0)) * smoothstep(0.0, 3.0, gape - q.y) * smoothstep(515.0, 519.0, q.y));
-  float up = mix(4.0, 13.0, smoothstep(925.0, 966.0, q.x)), lip = smoothstep(919.0, 923.0, q.x) * (1.0 - smoothstep(up, up + 2.0 + px, q.y - gape)) * (1.0 - smoothstep(4.0, 6.0 + px, gape - q.y));
+  float up = mix(0.8, 3.0, smoothstep(920.0, 932.0, q.x)) + 8.0 * smoothstep(936.0, 966.0, q.x), low = mix(0.8, 2.8, smoothstep(920.0, 932.0, q.x)), lip = smoothstep(919.0, 923.0, q.x) * (1.0 - smoothstep(up, up + 2.0 + px, q.y - gape)) * (1.0 - smoothstep(low, low + 1.5 + px, gape - q.y));
   vec3 yellow = mix(${ink('#dcae3f')}, ${ink('#d39a26')}, smoothstep(976.0, 1004.0, q.x));
   yellow = mix(yellow, ${ink('#b98a35')}, 0.55 * smoothstep(516.0, 504.0, q.y)); // (a horn-coloured tip)
   base = mix(base, yellow, max(horn, lip));
   base *= 1.0 - 0.18 * (1.0 - smoothstep(0.8, 2.6 + px, abs(q.x - 985.0 - 0.18 * (q.y - 545.0)))) * smoothstep(538.0, 546.0, q.y); // (where the cere meets the bill)
   base = mix(base, ${ink('#3a2508')}, 0.75 * smoothstep(923.0, 932.0, q.x) * (1.0 - smoothstep(1001.0, 1006.0, q.x)) * (1.0 - smoothstep(0.7, 2.2 + px * 0.5, abs(q.y - gape))));
   vec2 slit = mat2(0.90, 0.44, -0.44, 0.90) * (q.xy - vec2(978.5, 556.0));
-  base = mix(base, vec3(0.030, 0.015, 0.004), 0.85 * step(4.0, q.z) * (1.0 - smoothstep(0.7, 1.15, length(slit / vec2(5.2, 2.2)))));
-  // the pale eye under its brow, ringed dark
+  base = mix(base, vec3(0.030, 0.015, 0.004), 0.85 * step(4.0, q.z) * (1.0 - smoothstep(0.7, 1.15, length(slit / vec2(5.8, 2.6)))));
+  // the pale eye, set under a brow that slants down to the bill and shades it
   vec2 e = q.xy - vec2(${EYE[0].toFixed(1)}, ${EYE[1].toFixed(1)});
-  if (q.z > 26.0) {
-    float d = length(e);
-    base *= 1.0 - 0.30 * (1.0 - smoothstep(0.4, 1.0, length((e - vec2(6.0, 11.0)) / vec2(26.0, 8.0))));
-    base = mix(base, vec3(0.030, 0.022, 0.014), 1.0 - smoothstep(11.6, 13.2, d));
-    base = mix(base, ${ink('#d9c675')} * (1.0 - 0.45 * smoothstep(1.0, 9.0, e.y)), 1.0 - smoothstep(9.6, 11.0, d));
-    base = mix(base, vec3(0.010, 0.008, 0.007), 1.0 - smoothstep(4.6, 5.8, d));
-    base = mix(base, vec3(0.85), 1.0 - smoothstep(1.2, 2.5, length(e - vec2(3.0, 2.2))));
-    // the brow's edge cuts across the top of the eye: heavy, but nearly level, or it scowls
-    float brow = e.y - 5.6 + 0.10 * e.x + 0.012 * e.x * e.x;
-    float over = smoothstep(-0.8 - px * 0.5, 0.8 + px * 0.5, brow) * (1.0 - smoothstep(13.5, 16.0, d));
-    base = mix(base, white * mix(0.42, 1.0, smoothstep(0.0, 5.0, brow)), over);
+  if (q.z > 24.0) {
+    float d = length(e), brow = e.y - 5.4 + 0.19 * e.x, under = smoothstep(0.5 + px * 0.5, -0.5 - px * 0.5, brow);
+    base *= 1.0 - 0.62 * under * smoothstep(-13.0, 0.0, brow) * smoothstep(-40.0, -14.0, e.x) * (1.0 - smoothstep(26.0, 40.0, e.x)) * (1.0 - max(horn, lip)); // (its shadow, from behind the eye to the bill)
+    vec3 eye = mix(${ink('#cbbd86')}, base, smoothstep(12.2, 13.6, d)); // (a thin pale lid)
+    eye = mix(eye, vec3(0.040, 0.030, 0.020), 1.0 - smoothstep(10.4, 11.4, d));
+    eye = mix(eye, ${ink('#ded3a0')} * (1.0 - 0.5 * smoothstep(-2.0, 7.0, e.y)), 1.0 - smoothstep(9.2, 10.2, d));
+    eye = mix(eye, vec3(0.010, 0.008, 0.007), 1.0 - smoothstep(4.4, 5.4, d));
+    eye = mix(eye, vec3(0.80), 1.0 - smoothstep(0.7, 1.7, length(e - vec2(2.2, 1.4))));
+    base = mix(base, eye, under * (1.0 - smoothstep(13.0, 14.0, d)));
   }
   return base;
 }`,
