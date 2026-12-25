@@ -10,7 +10,7 @@ export default function buildPnwPlants(def, mix, get) {
   // ---------- Groundcover ----------
   def({ key: 'fescue', name: "Roemer's fescue", sci: 'Festuca roemeri', layer: 0, moist: [0.05, 0.6], light: [0.55, 1],
     grow: 0.02, spread: 0.025, radius: 2, life: 12, graze: 0.8, cost: 3,
-    look: { type: 'grass', leaf: '#a3b37a', dry: '#c9b77e' },
+    look: { type: 'grass', model: 'fescue', bunch: true, leaf: '#86a386', dry: '#cdb76c', head: '#b6b184' }, // (bunch: one model is a whole bunch, so fewer to a tile, set apart)
     desc: 'A blue-green bunchgrass of prairies and oak savannas. Holds dry soil together and feeds voles and elk.' });
   def({ key: 'wildrye', name: 'Blue wildrye', sci: 'Elymus glaucus', layer: 0, moist: [0.25, 0.75], light: [0.35, 1],
     grow: 0.022, spread: 0.025, radius: 2, life: 8, graze: 0.8, cost: 3,
