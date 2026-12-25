@@ -1,6 +1,6 @@
 # Wood duck (PNW), hen and drake
 
-`Woodduck-v05`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), on the [mallard's](../mallard-studio/README.md) pattern, from seven free Google Gemini references (side, hen, quarter, front, rear, top, flight). **Waiting for Cole's review.** Atlanta's wood duck keeps its older model.
+`Woodduck-v05`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), on the [mallard's](../mallard-studio/README.md) pattern, from seven free Google Gemini references (side, hen, quarter, front, rear, top, flight). Cole approved it on 2026-12-24. Atlanta's wood duck keeps its older model.
 
 The packet is `tools/release-output/wildlife/pnw/woodduck` in the main checkout (not in git). `./all.sh PACKET Woodduck-vNN` builds it, `./look.sh PACKET quick` is a coarse look. Review tools are the robin's: `pnw:woodduck` is the hen, `pnw:woodduck:male` the drake; `pair-board.mjs` draws old and new of both.
 
