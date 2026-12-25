@@ -59,9 +59,14 @@ export function sipPose(A, c) {
   } else st.sipYaw = null;
 }
 
-// The bloom it goes to on tile i, [x, y, z, out x, out z]: one flora.js drew, or, on a tile whose flowers aren't kept (a tree in blossom), a spot low over it.
+// The bloom it goes to from tile i, [x, y, z, out x, out z]: one flora.js drew there, or the nearest on the tiles around it (a thin
+// patch may have none of its own), or, with none kept near (a tree in blossom), a spot low over the ground.
 function bloomOn(A, game, w, i, n, a) {
-  const list = A.flora?.blooms?.get(i);
+  const blooms = A.flora?.blooms, list = blooms?.get(i);
   if (list?.length) return list[n % list.length];
-  return [a.x, w.heightAt(a.x, a.y) * LEVEL + 0.16, a.y, 0, 0];
+  let best = null, d = Infinity;
+  for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) for (const b of w.inb(i % w.w + dx, (i / w.w | 0) + dy) && blooms?.get(i + dy * w.w + dx) || []) {
+    const q = Math.hypot(b[0] - a.x, b[2] - a.y); if (q < d) { d = q; best = b; }
+  }
+  return best || [a.x, w.heightAt(a.x, a.y) * LEVEL + 0.16, a.y, 0, 0];
 }

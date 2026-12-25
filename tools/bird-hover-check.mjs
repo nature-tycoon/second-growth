@@ -72,6 +72,16 @@ check('the wings beat fast and forwards at every frame rate and game speed, and 
   const was = t.st().wing; for (let f = 0; f < 10; f++) t.step(1 / 60, true); assert.equal(t.st().wing, was, 'still while paused');
 });
 
+check('over a tile with no flower drawn it goes to the nearest on the tiles around, or hangs low where there is none', () => {
+  for (const near of [true, false]) {
+    const t = garden('salmonberry', 1), j = t.i + 1, blooms = t.flora.blooms.get(t.i); t.a.forage.i = j; t.a.x = 41.2; if (!near) t.flora.blooms.clear();
+    for (let f = 0; f < 110; f++) t.step(1 / 60);
+    let best = Infinity; const m = new THREE.Matrix4(), tip = new THREE.Vector3();
+    for (let f = 0; f < 90; f++) { t.step(1 / 60); drawnPools(t)[0].mesh.getMatrixAt(0, m); billAt(rig, 1, tip, 0, 0, 0, 1); tip.z = 0; tip.applyMatrix4(m); best = Math.min(best, near ? Math.min(...blooms.map(b => Math.hypot(b[0] - tip.x, b[1] - tip.y, b[2] - tip.z))) : Math.hypot(41.2 - tip.x, 30.5 - tip.z)); }
+    assert.ok(best < 0.02, `${near ? 'at the neighbour\'s flower' : 'over its own spot'} (${best.toFixed(3)})`);
+  }
+});
+
 check('leaving the flower it goes back to level flight; no other sculpted bird carries the hover', () => {
   const t = garden('salmonberry', 1); for (let f = 0; f < 90; f++) t.step(1 / 60);
   Object.assign(t.a, { state: 'fly', forage: null, tx: 50.5, ty: 30.5 });

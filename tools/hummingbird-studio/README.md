@@ -11,6 +11,6 @@
 - `rig.hover` is the whole pose: how upright the body hangs, the sweep, the turnover, the small rise and fall, the wing clock and the blur. It travels in the gait slot from 0 down to -1 (`hoverSlot`), as a climber's hold does, so no other bird has it and no draw call is added.
 - The wings beat on real time (`whir` in `actors-hover.js`), never more than `most` of a beat in one frame. On the simulation's clock a beat this fast stood still or ran backwards at some game speeds.
 - The blur is pixels left out of the outer wing, more toward the tip, in a grain that moves with the beat. No transparency, no second pass.
-- The bill goes to a flower the game drew: `Flora.blooms` keeps up to six per tile. Where a tile keeps none (a tree in blossom), it hangs low over the tile.
+- The bill goes to a flower the game drew: `Flora.blooms` keeps up to six per tile. From a tile with none it goes to the nearest on the tiles around, or, where none is kept (a tree in blossom), hangs low over the ground.
 - It hovers too when it brakes to land or stays put in the air.
 - The throat uses `rig.facing` (`birdFace`, how squarely the face meets the eye): orange-red turned to you, dark red turned away.
