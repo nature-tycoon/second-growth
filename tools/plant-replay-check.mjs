@@ -106,7 +106,7 @@ check('Trail wear opens the grass at the next day, not every step; faint wear ne
   const g = plantFixture('pnw'), w = g.world, a = make(), b = make(), R = TRAIL_RESOLUTION;
   w.trailDensity ||= new Float32Array(w.n * R * R);
   a.rebuild(g, true); a.rebuild(g);
-  const drawn = f => { let n = 0; for (const p of f.pools.values()) for (const s of p.subs.values()) n += s.n || 0; return n; }, before = drawn(a);
+  const drawn = f => { let n = 0; for (const [k, p] of f.pools) if (k.startsWith('tuft:')) for (const s of p.subs.values()) n += s.n || 0; return n; }, before = drawn(a); // (ground plants only: shrubs come into leaf over these days)
   const wear = (x, y, v) => { for (let dy = 0; dy < R; dy++) for (let dx = 0; dx < R; dx++) w.trailDensity[(y * R + dy) * w.w * R + x * R + dx] = v; };
   for (let x = 20; x < 60; x++) wear(x, 30, 0.08); // (below where any plant gives way)
   g.day++;
