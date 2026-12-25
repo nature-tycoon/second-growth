@@ -1,5 +1,6 @@
 // Film the bird on its live map, the camera following one bird at a time: [CROP=.42] node tools/robin-studio/film.mjs map:key[:male] OUTDIR [seconds=16] [takes=3] (a smaller CROP for a small bird)
 import { openBrowser, pause } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs'; import { SPOTS } from './spots.mjs';
+const ALOFT = !!process.env.ALOFT; // ALOFT=1: every take follows a flying bird (an owl hardly walks, and the wait for one on foot times out)
 const CLING = !!process.env.CLING; // CLING=1: the odd takes follow a bird working a trunk
 const FLOAT = !!process.env.AFLOAT; // AFLOAT=1: the odd takes follow a bird on the water, not one on foot
 const HOVER = !!process.env.HOVER; // HOVER=1: every take follows a bird hanging at a flower
@@ -18,10 +19,10 @@ try {
   // take 1: a bird hopping; take 2: one flying; and so on
   for (let t = 1; t <= takes; t++) {
     await b.evaluate(`(() => { const r=${S}.renderer; TOPUP(); ${S}.ui.setSpeed(${SPEED}); r.target.x=MID[0]; r.target.z=MID[1]; r.zoom=4; r.updateCamera(); })()`); await pause(SPEED > 1 && SPEED < 4 ? 200 : 700);
-    if (HOVER || t % 2) await b.waitFor(`(() => { const q=${S}.renderer.actors.fauna.pool(LOOK); return [q,q.far,q.close].filter(Boolean).some(p=>Array.from({length:p.count},(_,i)=>i).some(i=>${HOVER ? 'p.anim.getY(i)<-.5' : CLING ? 'p.anim.getY(i)<-1' : FLOAT ? 'p.anim.getZ(i)<-.8' : 'Math.abs(p.anim.getZ(i))<.05' + (REST ? '' : '&&p.anim.getY(i)>.5')})); })()`, 'a hopping bird', 30000); // back out, so every bird is drawn
+    if (HOVER || t % 2 && !ALOFT) await b.waitFor(`(() => { const q=${S}.renderer.actors.fauna.pool(LOOK); return [q,q.far,q.close].filter(Boolean).some(p=>Array.from({length:p.count},(_,i)=>i).some(i=>${HOVER ? 'p.anim.getY(i)<-.5' : CLING ? 'p.anim.getY(i)<-1' : FLOAT ? 'p.anim.getZ(i)<-.8' : 'Math.abs(p.anim.getZ(i))<.05' + (REST ? '' : '&&p.anim.getY(i)>.5')})); })()`, 'a hopping bird', 30000); // back out, so every bird is drawn
     const res = await b.evaluate(`new Promise(done => { const {renderer:r}=${S}, p=r.actors.fauna.pool(LOOK);
       const list=()=>[p,p.far,p.close].filter(Boolean).flatMap(q=>Array.from({length:q.count},(_,i)=>({x:q.mesh.instanceMatrix.array[i*16+12],y:q.mesh.instanceMatrix.array[i*16+13],z:q.mesh.instanceMatrix.array[i*16+14],fly:q.anim.getZ(i),dip:q.anim.getW(i),gait:q.anim.getY(i)})));
-      r.zoom=${HOLD ? 7 : 14}; const atBloom=o=>[...r.actors.flora?.blooms?.values()||[]].some(l=>l.some(b=>Math.hypot(b[0]-o.x,b[2]-o.z)<.3)); let me=list().filter(o=>${HOVER ? 'o.gait<-.9&&atBloom(o)' : t % 2 ? CLING ? 'o.gait<-1' : FLOAT ? 'o.fly<-.8' : 'Math.abs(o.fly)<.05' + (REST ? '' : '&&o.gait>.4') : 'o.fly>.5'}).sort((a,b)=>a.y-b.y)[0]||list()[0]; if(!me) return done(null);
+      r.zoom=${HOLD ? 7 : 14}; const atBloom=o=>[...r.actors.flora?.blooms?.values()||[]].some(l=>l.some(b=>Math.hypot(b[0]-o.x,b[2]-o.z)<.3)); let me=list().filter(o=>${HOVER ? 'o.gait<-.9&&atBloom(o)' : t % 2 && !ALOFT ? CLING ? 'o.gait<-1' : FLOAT ? 'o.fly<-.8' : 'Math.abs(o.fly)<.05' + (REST ? '' : '&&o.gait>.4') : 'o.fly>.5'}).sort((a,b)=>a.y-b.y)[0]||list()[0]; if(!me) return done(null);
       const src=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0], c=document.createElement('canvas'); c.width=960; c.height=720; const x=c.getContext('2d');
       const type=['video/mp4;codecs=avc1','video/webm;codecs=vp9'].find(q=>MediaRecorder.isTypeSupported(q)), rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:9e6}), bits=[]; rec.ondataavailable=e=>bits.push(e.data);
       const log=[]; let cx=null, cy=null, t0=0, n=0; r.target.x=me.x; r.target.z=me.z; r.updateCamera();
