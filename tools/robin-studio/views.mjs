@@ -10,6 +10,7 @@ export const SETS = {
   wingbeat: [0, 0.785, 1.571, 2.356].flatMap(p => ['quarter', 'rear', 'below'].map(v => fit(v, `fly=1&phase=${p}`, `${v}, beat ${p}`))),
   walk: [0, 1.047, 2.094, 3.142, 4.189, 5.236].map(p => fit('side', `pose=walk&phase=${p}`, `walking, step ${p}`)), // (one whole step cycle of a bird that walks)
   belly: ['side', 'rear', 'below', 'quarter'].map(v => fit(v, 'fly=1&phase=0', `tucked legs, ${v}`)), // (how the thighs fold away)
+  cling: [['thin trunk', 3, 1], ['thin trunk', 3, 0], ['thick trunk', 8, 1]].flatMap(([t, R, b]) => ['side', 'quarter', 'rear'].map(v => fit(v, `cling=${R}&blow=${b}`, `${t}, ${b ? 'striking' : 'looking'}, ${v}`))), // (rig.cling)
   quick: [fit('side'), fit('quarter'), fit('rear'), fit('quarter', 'fly=1&phase=0'), fit('rear', 'fly=1&phase=0'), fit('below', 'fly=1&phase=0'), fit('quarter', 'fly=1&phase=1.571'), fit('rear', 'fly=1&phase=1.571'), fit('side', 'fly=3.05'), fit('above', 'fly=1&phase=0'), fit('quarter', 'fly=3.05'), fit('quarter', 'pose=crop')], // the views that go wrong most, in one look
   levels: ['', 'model=close&'].flatMap(m => [fit('side', m, (m ? 'close' : 'usual') + ' side'), fit('quarter', m, 'quarter'), ['face', 'view=quarter&framing=head&' + m]]),
 };
