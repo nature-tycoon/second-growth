@@ -23,12 +23,12 @@ vec3 eagleWing(vec3 base) {
       base *= 1.0 - 0.30 * (1.0 - smoothstep(0.05, 0.05 + max(0.09, w * 1.5), abs(wide))) * min(1.0, 0.25 / w);
       base = mix(base, ${ink('#40362f')}, 0.75 * smoothstep(0.55, 0.95, along)); // (dark fingertips and hind edge)
     }
-    base = mix(base * mix(vec3(4.4, 2.9, 5.4), vec3(3.0, 2.5, 2.4), smoothstep(-1.0, -0.5, birdUp)), min(base * vec3(1.25, 1.2, 1.2), vec3(0.30, 0.26, 0.23)), smoothstep(-0.55, 0.0, birdUp)); // (the underwing hangs in its own shade over green ground, and drew black unlifted; a raised one turned to the sun needs no lift)
+    base = mix(base * mix(vec3(3.6, 3.3, 2.6), vec3(3.0, 2.7, 2.1), smoothstep(-1.0, -0.5, birdUp)), min(base * vec3(1.25, 1.2, 1.2), vec3(0.30, 0.26, 0.23)), smoothstep(-0.55, 0.0, birdUp)); // (the underwing hangs in its own shade over green ground, and drew black unlifted; a raised one turned to the sun needs no lift)
     return mix(${ink('#453a34')}, base, smoothstep(0.35, 0.95, open));
   }
   if (sheet > 3.5) { // the tail, white on both faces, its feathers parted by soft lines
     base = ${ink('#d8d4ca')} * (1.0 - 0.24 * smoothstep(0.55, 1.0, abs(wide)));
-    if (birdF.z < 0.0) base *= mix(vec3(3.4, 2.3, 4.2), vec3(0.9), smoothstep(-0.9, 0.0, birdUp)); // (lifted like the wing)
+    if (birdF.z < 0.0) base *= mix(vec3(2.9, 2.5, 2.8), vec3(0.9), smoothstep(-0.9, 0.0, birdUp)); // (lifted like the wing)
     return base;
   }
   ${feathers('#453a34', '#54473f')}

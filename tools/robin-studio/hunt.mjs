@@ -22,6 +22,7 @@ try {
       rec.onstop=()=>{ const f=new FileReader(); f.onload=()=>done({type,data:f.result.split(',')[1],n,log,stills,maxStep}); f.readAsDataURL(new Blob(bits,{type})); };
       const part=()=>{ const a=ME; if(a.state==='fish') return a.fishing?.phase==='dive'?(a.stoop>.6?'strike':'stoop'):'fish-'+a.fishing?.phase; if(a.state==='hunt') return a.stoop>=0.9?'strike':a.stoop>0.25?'stoop':'chase'; if(a.state==='carry') return a.carry?.phase==='mantle'?'mantle':'carry'; if(a.state==='feed') return 'eat'; return a.bird?.kind||(a.flying?'fly':a.state); };
       (function f(){ const s=r.actors.pose.get(ME.id); if(!g.wildlife.agents.includes(ME)){ t0?rec.stop():done(null); return; }
+        if(!s){ r.target.x=ME.x; r.target.z=ME.y; r.updateCamera(); } // (nothing is drawn of a bird out of view, so there was nothing to follow: a black film)
         if(s){ r.camera.updateMatrixWorld(); v.set(s.x,s.y+.12,s.z).project(r.camera); const C=r.camera, e=C.matrixWorld.elements, hy=(C.top-C.bottom)/C.zoom/2, hx=(C.right-C.left)/C.zoom/2, up=Math.hypot(e[4],e[6])||1, gain=.35;
           r.target.x+=(e[0]*v.x*hx+e[4]/up*v.y*hy/up)*gain; r.target.z+=(e[2]*v.x*hx+e[6]/up*v.y*hy/up)*gain; r.updateCamera(); C.updateMatrixWorld(); v.set(s.x,s.y+.12,s.z).project(C);
           const w=src.width*${+(process.env.CROP || .45)}, h=w*.75, X=(v.x+1)/2*src.width, Y=(1-v.y)/2*src.height; cx=cx==null?X:cx+(X-cx)*.3; cy=cy==null?Y:cy+(Y-cy)*.3;

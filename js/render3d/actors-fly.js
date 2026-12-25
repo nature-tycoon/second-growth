@@ -104,7 +104,7 @@ export function birdHeight(c) {
     // (a sculpted hunter that snatches fish from the surface drops lower while it looks, then sweeps down so that its feet meet
     // the water just as the strike lands: the eased height never got there in so short a dive, and it caught its fish in mid-air)
     const snatching = c.mo.birdSkin?.rig.laden && a.state === 'fish' && c.surf != null ? a.fishing?.phase : null;
-    if (snatching === 'watch') y = Math.max(CLEAR.floor, y - c.lift * SNATCH_LOW);
+    if (snatching === 'watch') y = Math.max(CLEAR.floor, y - (c.lift || 0) * SNATCH_LOW);
     if (snatching !== 'dive') st.snatchFrom = null;
     const level = CLEAR.clearing && st.fly > 0.9 && !snatching;
     // Allow a short launch to level out before releasing the cruise hold. Over
