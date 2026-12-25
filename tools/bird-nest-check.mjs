@@ -202,6 +202,49 @@ for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 53)], ['weald', +(p
   assert.ok(d.nest && d.nest.n >= 5 && d.nest.n <= 8, `a mallard's brood drawn as ${d.nest?.n}`);
 }
 
+// A bird that nests in a bank (nestType 'bank') sits on the dry bank with its burrow's mouth above the
+// drawn water, on the nest's own tile, on every kind of bank; a nest dug at the water's edge by an older
+// version moves up when the save loads, and its bird with it.
+for (const map of ['pnw', 'weald']) {
+  const { underWater } = await import('../js/sim/waterline.js');
+  const g = new Game(); g.newGame(1987, undefined, undefined, map, 7);
+  const w = g.world, wl = g.wildlife, def = g.catalog.animals.find(a => N.nestType(a) === 'bank');
+  while (g.month !== N.nestMonth(def)) g.day += DAYS_PER_MONTH;
+  g.day -= g.day % DAYS_PER_MONTH; g.acc = 0;
+  let a; do { a = wl.spawn(def, 5, 5, { silent: true }); } while (isMale(def, a));
+  Object.assign(a, { juvenile: false, lag: 0, age: 20 * 120, hunger: 0 });
+  wl.agents = [a];
+  const mouth = n => { const f = n.face ?? n.side; return [n.x + Math.cos(f) * 0.12, n.y + Math.sin(f) * 0.12]; };
+  const dry = (n, i, what) => {
+    assert.equal(w.idx(Math.floor(n.x), Math.floor(n.y)), i, `${map} ${what}: the bird sits off its nest's tile`);
+    assert.ok(!underWater(w, n.x, n.y), `${map} ${what}: the bird sits in the water at ${n.x.toFixed(2)},${n.y.toFixed(2)}`);
+    assert.ok(!underWater(w, ...mouth(n)), `${map} ${what}: the burrow's mouth is under water at ${n.x.toFixed(2)},${n.y.toFixed(2)}`);
+  };
+  // the game's own choice of spot, on every bank it would take
+  let tried = 0, old = null;
+  for (let i = 0; i < w.n; i++) {
+    if (!N.nestSiteOk(w, i, 'bank', def)) continue;
+    a.nest = null; a.nestSite = i; a.state = 'idle'; a.bird = a.birdGoal = null; a.x = i % w.w + 0.5; a.y = (i / w.w | 0) + 0.5;
+    wl.suit[def.index][i] = 1;
+    N.nestChoose(wl, a, def);
+    if (!a.nest || a.nest.i !== i) continue; // (no dry bank on that tile: it went elsewhere)
+    tried++; dry(a.nest, i, 'a new burrow');
+    old ??= a.nest;
+  }
+  assert.ok(tried >= 100, `${map}: only ${tried} bank sites`);
+  // an old save: the nest 0.3 of a tile from the middle toward the water, no face, the bird on it
+  const { i } = old, x = i % w.w, y = i / w.w | 0, c = Math.round(Math.cos(old.face)), s = Math.round(Math.sin(old.face));
+  const { face, ...was } = old, at = { x: x + 0.5 + c * 0.3, y: y + 0.5 + s * 0.3 };
+  Object.assign(a, at, { nest: { ...was, ...at }, state: 'bird', bird: { kind: 'nest', t: 5, nest: true, phase: 'sit' }, birdGoal: null, flying: false });
+  wl.load(JSON.parse(JSON.stringify(wl.serialize())));
+  const b = wl.agents.find(o => o.id === a.id);
+  dry(b.nest, i, "an old save's burrow");
+  assert.ok(b.x === b.nest.x && b.y === b.nest.y && b.nest.start === was.start, `${map}: an old save's bird was not on its burrow`);
+  const again = JSON.stringify(b.nest);
+  wl.load(JSON.parse(JSON.stringify(wl.serialize())));
+  assert.equal(JSON.stringify(wl.agents.find(o => o.id === a.id).nest), again, `${map}: a burrow moved on a second load`);
+}
+
 // A new decision mid-carry (a scare, a hunt or anything else goes through chooseTarget or bolt,
 // which clear a.bird and a.birdGoal) drops the load with the errand: nothing stays in the bill.
 {
