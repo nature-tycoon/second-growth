@@ -31,7 +31,7 @@ try {
       const type=['video/mp4;codecs=avc1','video/webm;codecs=vp9'].find(q=>MediaRecorder.isTypeSupported(q)), rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6}), bits=[]; rec.ondataavailable=e=>bits.push(e.data);
       rec.onstop=()=>{ const f=new FileReader(); f.onload=()=>done({type,data:f.result,n}); f.readAsDataURL(new Blob(bits,{type})); };
       let n=0, t0=0; const begin=performance.now(); { r.target.x=${S}.game.world.w/2; r.target.z=${S}.game.world.h/2; r.zoom=${hold ? zoom : 5}; r.updateCamera(); } // (wide first, so the bird is on screen and has a place to follow)
-      AFTER(function f(){ if(!${hold}) AIM(${who},performance.now()-begin<300?5:${zoom},${clip === 'close' ? 1 : 't0?.25:1'}); x.drawImage(SRC,(SRC.width-w)/2,Math.max(0,(SRC.height-h)/2),w,Math.min(h,SRC.height),0,0,960,720);
+      let held=0; AFTER(function f(){ if(${hold}&&!t0) AIM(LEAD,${zoom}); if(${hold}&&t0&&!held){ held=1; const p=LEAD.passage; for(const a of ${S}.game.wildlife.flyovers){ a.x-=p.ux*5; a.y-=p.uy*5; a.passage.left+=5; } } /* (aimed at the flock's own height, then held while it comes from 5 tiles back) */ if(!${hold}) AIM(${who},performance.now()-begin<300?5:${zoom},${clip === 'close' ? 1 : 't0?.25:1'}); x.drawImage(SRC,(SRC.width-w)/2,Math.max(0,(SRC.height-h)/2),w,Math.min(h,SRC.height),0,0,960,720);
         if(!t0&&performance.now()-begin>600){ t0=performance.now(); rec.start(); } n++; if(t0&&performance.now()-t0>${secs * 1000}) rec.stop(); else requestAnimationFrame(f); }); })`, (secs + 20) * 1000);
     const name = `flock-${clip}.${res.type.includes('mp4') ? 'mp4' : 'webm'}`; save(name, res.data.replace(/^data:[^,]*,/, ',')); console.log(name, res.n, 'frames');
   }
