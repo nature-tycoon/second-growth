@@ -84,6 +84,8 @@ Use Blender for every species, including birds, fish, invertebrates and new mode
 
 When retiring a superseded build, verify its replacement and check for references from active tools and review pages. After backup, move obsolete previews and complete retired packets into the local library under a separate retired directory, preserving their relative paths for recovery. Leave a copy of each cost-history.json in its original packet directory so usage still counts every attempt. Keep active build inputs, approved comparisons and current review evidence available.
 
+Birds that only fly over (`PASSAGE_SPECIES` in `js/data/bird-passage.js`: the Canada goose, the barn swallow) can use the same packet commands by key. They stay out of the queue and its 36 species.
+
 **Back up each saved milestone** and repeat before handoff or cleanup. From the checkout run `node tools/wildlife-workflow.mjs backup "$key"`. For a species outside the queue use `node tools/wildlife-workflow.mjs backup "$dir"` with a species-named packet. Record the returned snapshot path and active revision in handoff.json.
 
 The local library lives in `~/Library/Application Support/Second Growth Wildlife/<key>/`. This protects against packet cleanup on this Mac. For a separate disk, set WILDLIFE_LIBRARY to an existing backup directory outside the checkout for all commands. The library copies top-level .blend files, *-drink.npy motion locks and checksum manifests. Preserve external reference images and build inputs separately. Keep generated binaries out of Git.

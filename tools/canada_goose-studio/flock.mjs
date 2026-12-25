@@ -8,7 +8,8 @@ try {
   await b.evaluate(`localStorage.setItem('second-growth-settings', JSON.stringify({analytics:false,autosave:false,music:false,nature:false,quality:'high',qualityChosen:true,v:2})); sessionStorage.setItem('second-growth-pending', JSON.stringify({map:'${map}',mode:'free',fresh:true}))`);
   await b.navigate('/');
   await b.waitFor(`${S}?.game.map === '${map}' && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))`, 'boot');
-  await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}; const {PASSAGE_SPECIES}=await import('/js/data/bird-passage.js'), {spawnPassage}=await import('/js/sim/bird-passage.js'); if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); g.wildlife.passageWait=1e9; window.DEF=PASSAGE_SPECIES['${key}'];
+  await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}; const {PASSAGE_SPECIES}=await import('/js/data/bird-passage.js'), {spawnPassage}=await import('/js/sim/bird-passage.js'); if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1); g.wildlife.passageWait=1e9; Object.defineProperty(g,'weather',{get:()=>'clear',set(){},configurable:true}); // (a clear day all through)
+     window.DEF=PASSAGE_SPECIES['${key}'];
     // FLOCK(ahead, angle): a flock of nine, its leader that many tiles short of the middle of the map
     window.FLOCK=(ahead=0,angle=0.5)=>{ g.wildlife.flyovers.length=0; const f=spawnPassage(g.wildlife,DEF,{n:9,angle}), ux=Math.cos(angle),uy=Math.sin(angle), dx=g.world.w/2-ux*ahead-f[0].x, dy=g.world.h/2-uy*ahead-f[0].y; for(const a of f){a.x+=dx;a.y+=dy;} window.LEAD=f[0]; window.MATE=f[3]; };
     // AIM(bird, zoom, gain): slide over the ground until that bird, however high, is mid-screen
@@ -25,12 +26,12 @@ try {
   const levels = await b.evaluate(`(() => { const p=${S}.renderer.actors.fauna.pool(DEF); return [p.far,p,p.close].map(q=>q&&q.geo.index.count/3); })()`);
   console.log(map, 'triangles far/usual/close', levels.join('/'));
   for (const clip of clips.filter(c => c !== 'none')) {
-    const [zoom, who, crop, hold] = { wide: [6, 'LEAD', .9, true], follow: [11, 'MATE', .8, false], close: [30, 'LEAD', .7, false] }[clip];
-    const res = await b.evaluate(`new Promise(done => { FLOCK(${hold ? 9 : 14}, ${clip === 'close' ? -0.6 : 0.4}); const r=${S}.renderer, c=document.createElement('canvas'); c.width=960; c.height=720; const x=c.getContext('2d'), w=SRC.width*${crop}, h=w*.75;
+    const [zoom, who, crop, hold] = { wide: [4.5, 'LEAD', 1, true], follow: [11, 'MATE', .8, false], close: [17, 'LEAD', .8, false] }[clip];
+    const res = await b.evaluate(`new Promise(done => { FLOCK(${hold ? 0 : 1}, ${clip === 'close' ? -0.6 : 0.4}); const r=${S}.renderer, c=document.createElement('canvas'); c.width=960; c.height=720; const x=c.getContext('2d'), w=SRC.width*${crop}, h=w*.75;
       const type=['video/mp4;codecs=avc1','video/webm;codecs=vp9'].find(q=>MediaRecorder.isTypeSupported(q)), rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6}), bits=[]; rec.ondataavailable=e=>bits.push(e.data);
       rec.onstop=()=>{ const f=new FileReader(); f.onload=()=>done({type,data:f.result,n}); f.readAsDataURL(new Blob(bits,{type})); };
-      let n=0, t0=0; const begin=performance.now(); if(${hold}){ r.target.x=${S}.game.world.w/2; r.target.z=${S}.game.world.h/2; r.zoom=${zoom}; r.updateCamera(); }
-      AFTER(function f(){ if(!${hold}) AIM(${who},${zoom},t0?.25:1); x.drawImage(SRC,(SRC.width-w)/2,Math.max(0,(SRC.height-h)/2),w,Math.min(h,SRC.height),0,0,960,720);
+      let n=0, t0=0; const begin=performance.now(); { r.target.x=${S}.game.world.w/2; r.target.z=${S}.game.world.h/2; r.zoom=${hold ? zoom : 5}; r.updateCamera(); } // (wide first, so the bird is on screen and has a place to follow)
+      AFTER(function f(){ if(!${hold}) AIM(${who},performance.now()-begin<300?5:${zoom},${clip === 'close' ? 1 : 't0?.25:1'}); x.drawImage(SRC,(SRC.width-w)/2,Math.max(0,(SRC.height-h)/2),w,Math.min(h,SRC.height),0,0,960,720);
         if(!t0&&performance.now()-begin>600){ t0=performance.now(); rec.start(); } n++; if(t0&&performance.now()-t0>${secs * 1000}) rec.stop(); else requestAnimationFrame(f); }); })`, (secs + 20) * 1000);
     const name = `flock-${clip}.${res.type.includes('mp4') ? 'mp4' : 'webm'}`; save(name, res.data.replace(/^data:[^,]*,/, ',')); console.log(name, res.n, 'frames');
   }

@@ -8,7 +8,7 @@ export const canada_goose = {
   key: 'canada_goose', levels,
   rig: {
     tilt: 12 * D, pivot: at(690, 260), hip: at(668, 190), neck: at(806, 278), mouth: [...at(984, 584), 0],
-    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(657, 13), tip: 0.5, legTuck: 0.24, legLift: 38 * K, wingSpan: 676 * K, flap: 2, tail: 0.03, skyward: true,
+    eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(657, 13), tip: 0.5, legTuck: 0.24, legLift: 76 * K, legIn: 0.35, wingSpan: 676 * K, flap: 2, tail: 0.03, skyward: true,
     footBack: 1.25, step: { lift: 26 * K, leg: 153 * K, swing: 0.5 },
     thighFlat: { from: at(578, 0)[0], to: at(770, 0)[0], x: at(668, 0)[0], y: 188 * K, along: 0.0012 / K, across: 0.0046 / K },
     // The neck: its middle line at rest (NECK_LINE in form.py, the same points), and which way each length of it points, in degrees up from
