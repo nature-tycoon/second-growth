@@ -18,11 +18,11 @@ def folder(o,p):
             out[k]=o0+dr*(r+off[k]);nor[k]=dr
         return out,nor
     return at
-def seat(o,p):
+def seat(o,p,deep=0):
     # The spread wing grows out of the flank: near the body it lies on the skin, further out on its own plane.
     L=FRAME.level(p);near,ease,wide,high=SEAT;tree=BVHTree.FromPolygons([Vector(v) for v in L],[tuple(f.vertices) for f in o.data.polygons])
     def on(H,sink=3):
-        H=H.copy()
+        H=H.copy();sink=sink+deep
         for k in np.ndindex(H.shape[:2]):
             x,y,h=H[k];w=float(1-S((y-near)/ease))
             if w>0:
@@ -31,7 +31,7 @@ def seat(o,p):
         return H
     return on
 def plumage(o,p,n,detail):
-    at=folder(o,p);on=seat(o,p);sh=Sheets();seg=(2,3,4)[detail];across=(2,3,3)[detail];N=len(FEATHERS)
+    at=folder(o,p);on=seat(o,p,globals().get('FAR_SINK',0) if detail==0 else 0);sh=Sheets();seg=(2,3,4)[detail];across=(2,3,3)[detail];N=len(FEATHERS)
     pick=range(N) if detail else [0,2,4,6,8,10,12,14,15]
     up=np.array([0,0,1.])
     for side in(1,-1):
