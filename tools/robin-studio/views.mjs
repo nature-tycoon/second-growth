@@ -11,13 +11,14 @@ export const SETS = {
   walk: [0, 1.047, 2.094, 3.142, 4.189, 5.236].map(p => fit('side', `pose=walk&phase=${p}`, `walking, step ${p}`)), // (one whole step cycle of a bird that walks)
   belly: ['side', 'rear', 'below', 'quarter'].map(v => fit(v, 'fly=1&phase=0', `tucked legs, ${v}`)), // (how the thighs fold away)
   cling: [['thin trunk', 3, 1], ['thin trunk', 3, 0], ['thick trunk', 8, 1]].flatMap(([t, R, b]) => ['side', 'quarter', 'rear'].map(v => fit(v, `cling=${R}&blow=${b}`, `${t}, ${b ? 'striking' : 'looking'}, ${v}`))), // (rig.cling)
+  beats: [['up', Math.PI / 4], ['down', 3 * Math.PI / 4]].flatMap(([t, p]) => ['far', 'detail', 'close'].flatMap(m => ['side', 'rear', 'quarter'].map(v => fit(v, `model=${m}&fly=1&phase=${p}`, `${m} ${v}, wings ${t}`)))), // (the full stroke at each level, for rig.flap 2)
   quick: [fit('side'), fit('quarter'), fit('rear'), fit('quarter', 'fly=1&phase=0'), fit('rear', 'fly=1&phase=0'), fit('below', 'fly=1&phase=0'), fit('quarter', 'fly=1&phase=1.571'), fit('rear', 'fly=1&phase=1.571'), fit('side', 'fly=3.05'), fit('above', 'fly=1&phase=0'), fit('quarter', 'fly=3.05'), fit('quarter', 'pose=crop')], // the views that go wrong most, in one look
   levels: ['', 'model=close&'].flatMap(m => [fit('side', m, (m ? 'close' : 'usual') + ' side'), fit('quarter', m, 'quarter'), ['face', 'view=quarter&framing=head&' + m]]),
 };
 const b = await openBrowser({ label: 'bird-views', software: false, width: 1600, height: 1200, pixelRatio: 2 }), pics = [];
 try {
   for (const [name, label, q] of set.split(',').flatMap(n => SETS[n].map(v => [n, ...v]))) {
-    await b.navigate(`/tools/animal-closeup-review.html?species=${id}&${name === 'levels' ? '' : 'model=close&'}${q}`);
+    await b.navigate(`/tools/animal-closeup-review.html?species=${id}&${name === 'levels' || name === 'beats' ? '' : 'model=close&'}${q}`);
     await b.waitFor('document.body.dataset.ready === "1"', 'review page did not draw');
     pics.push([label, await b.evaluate(`document.querySelector('article canvas').toDataURL('image/jpeg',.92)`)]);
   }

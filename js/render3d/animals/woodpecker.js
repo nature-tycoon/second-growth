@@ -10,7 +10,7 @@ export const woodpecker = {
   rig: {
     tilt: 32 * Math.PI / 180, pivot: at(690, 285), hip: at(680, 150), neck: at(838, 420), mouth: [...at(1118, 547), 0], cocked: true,
     eye: [...at(EYE[0], EYE[1]), EYE[2] * K], ankle: at(724, 15), tip: 0.74, legTuck: 0.38, legLift: 62 * K, wingSpan: 780 * K, flap: 2,
-    thighFlat: { from: at(600, 0)[0], to: at(765, 0)[0], x: at(610, 0)[0], y: 126 * K, along: 0.0019 / K, across: 0.0066 / K },
+    thighFlat: { from: at(560, 0)[0], to: at(790, 0)[0], x: at(590, 0)[0], y: 152 * K, along: 0.0021 / K, across: 0.0066 / K },
     crest: { root: at(890, 575), from: 590 * K, to: 645 * K, back: 0.3 },
     // On a trunk: 16 degrees off the bark, tail tip and feet on it, the bill reaching it at the strike
     cling: { pitch: 74 * Math.PI / 180, bark: -90 * K, foot: [95 * K, 86 * K], stagger: 14 * K, shank: [...at(669, 106), 66 * K], ankleZ: 75 * K,
@@ -31,7 +31,7 @@ vec3 birdCoat(vec3 base) {
   if (fine > 1.5) {
     float u = birdF.x, v = birdF.y, id = (fine - 2.0) / 0.4; bool under = birdF.z < 0.0 && birdF.w > 0.5;
     base = mix(peckerWing(base), base, 0.5 * step(0.0, birdF.z));
-    if (under) return base * (fine > 2.5 ? 2.3 : 1.7); // (white linings: they hang in their own shade)
+    if (under) return base * (fine > 2.5 ? 2.3 : 2.1); // (white linings: they hang in their own shade)
     if (fine < 2.5) base = mix(base, white, 0.9 * birdF.w * smoothstep(0.50, 0.58, id) * (1.0 - smoothstep(0.90, 0.95, id)) * smoothstep(0.02, 0.05, u) * (1.0 - smoothstep(0.11, 0.15, u + 0.03 * v * v)));
     return base;
   }
@@ -43,7 +43,7 @@ vec3 birdCoat(vec3 base) {
   #define EDGE(d) smoothstep(-soft, soft, d)
   float ragX = 2.6 * sin(q.y * 0.16 + 1.9 * sin(q.y * 0.057)) + 1.6 * sin(q.y * 0.41 + 1.3 * sin(q.y * 0.09)); // (frayed like feather tips, never a regular saw)
   float ragY = 1.8 * sin(q.x * 0.15 + 1.7 * sin(q.x * 0.061)) + 1.1 * sin(q.x * 0.37 + 1.2 * sin(q.x * 0.11));
-  vec3 coat = mix(${ink('#4a4a4b')}, ${ink('#454549')}, smoothstep(870.0, 820.0, q.x));
+  vec3 coat = mix(${ink('#5d5b59')}, ${ink('#454549')}, smoothstep(870.0, 820.0, q.x));
   if (q.y < 480.0) coat = base;
   // the white stripe down the side of the neck
   float left = ${line('q.y', [[300, 838], [350, 842], [395, 850], [425, 836], [440, 832], [500, 834], [540, 828], [560, 826]])};
@@ -62,7 +62,7 @@ vec3 birdCoat(vec3 base) {
   coat = mix(coat, ${ink('#3c3c40')}, mask);
   float brow = ${line('q.x', [[842, 571], [880, 584], [915, 593.5], [945, 590]])};
   coat = mix(coat, white, mask * (1.0 - smoothstep(5.0 - soft, 5.0 + soft, abs(q.y - brow))) * smoothstep(838.0, 850.0, q.x) * smoothstep(952.0, 938.0, q.x) * clamp(9.0 / px, 0.0, 1.0));
-  coat = mix(coat, ${ink('#cfc7a4')}, 0.8 * (1.0 - smoothstep(0.6, 1.0, length((q.xy - vec2(986.0, 565.0)) / vec2(18.0, 8.0)))));
+  coat = mix(coat, ${ink('#cfc7a4')}, 0.7 * (1.0 - smoothstep(0.35, 1.0, length((q.xy - vec2(985.0, 562.0 + 0.6 * ragY)) / vec2(17.0, 6.5)))));
   float red0 = EDGE(q.y - cap + 0.6 * ragY) * EDGE(q.x - 770.0);
   float lane = (q.y - 0.28 * (q.x - 860.0)) / 17.0;
   coat = mix(coat, red * (1.0 - 0.16 * smoothstep(920.0, 860.0, q.x) * (0.5 + 0.5 * cos(6.2832 * lane)) * clamp(6.0 / px, 0.0, 1.0)), red0);
