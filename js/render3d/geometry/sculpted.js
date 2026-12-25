@@ -14,6 +14,7 @@ import bigleafmaple from './bigleafmaple-data.js';
 import cottonwood from './cottonwood-data.js';
 import salalbush from './salalbush-data.js';
 import oregonoak from './oregonoak-data.js';
+import paperbirch from './paperbirch-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom };
@@ -79,7 +80,7 @@ export function sculptedCrown(name, seed, level, height) {
   return g;
 }
 
-const TREES = { redalder, bigleafmaple, cottonwood, oregonoak };
+const TREES = { redalder, bigleafmaple, cottonwood, oregonoak, paperbirch };
 const limb = ([x, y, z, X, Y, Z, r0, r1]) => ({ from: [x, y, z], to: [X, Y, Z], r0, r1 });
 
 /** A whole broadleaf (shape.model in tree-shapes.js): its crown, and the trunk and limbs that carry it, with the

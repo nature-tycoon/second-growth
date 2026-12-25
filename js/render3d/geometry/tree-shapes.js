@@ -13,6 +13,7 @@ export const TREE_SHAPES = {
   hemlock:    { kind: 'conifer', height: 2.1, radius: 0.35, tiers: 9, habit: 'hemlock', model: 'hemlock' },
   alder:      { kind: 'broad', height: 1.6, rx: 0.36, ry: 0.5, blobs: 10, trunkH: 0.8, trunkR: 0.045 },
   redalder:   { kind: 'broad', height: 1.6, rx: 0.36, ry: 0.5, blobs: 10, trunkH: 0.667, trunkR: 0.045, model: 'redalder' }, // (leaves, limbs and winter twigs all built in Blender, forking at 0.6; birches and other alders keep the plain one above)
+  paperbirch: { kind: 'broad', height: 1.6, rx: 0.36, ry: 0.5, blobs: 10, trunkH: 0.5, trunkR: 0.045, model: 'paperbirch' }, // (the Northwest's, built in Blender, forking at 0.45)
   cottonwood: { kind: 'broad', height: 2.35, rx: 0.38, ry: 0.85, blobs: 13, trunkH: 0.95, trunkR: 0.065 },
   blackcottonwood: { kind: 'broad', height: 2.35, rx: 0.38, ry: 0.85, blobs: 13, trunkH: 0.56, trunkR: 0.065, habit: 'spire', model: 'cottonwood' }, // (the Northwest's, built in Blender, forking at 0.56; the Atlanta and Weald trees keep the plain one above)
   maple:      { kind: 'broad', height: 1.7, rx: 0.6, ry: 0.52, blobs: 14, trunkH: 0.68, trunkR: 0.075, lobes: 3 },

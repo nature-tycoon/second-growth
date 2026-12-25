@@ -635,6 +635,7 @@ BROAD.redalder = BROAD.alder;
 BROAD.bigleafmaple = BROAD.maple;
 BROAD.blackcottonwood = BROAD.cottonwood;
 BROAD.oregonoak = BROAD.oak;
+BROAD.paperbirch = BROAD.alder;
 
 export function treeSprite(id, bucket, month, v, catalog = activeCatalog) {
   const p = catalog.plants[id];
