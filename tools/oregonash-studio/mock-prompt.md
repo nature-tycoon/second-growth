@@ -16,4 +16,4 @@ Right: straight, sturdy, grey-brown trunk with woven bark; stout limbs rising in
 
 To fix when building: the leafy masses are much the same size and sit in tiers, like stacked umbrellas (vary the sizes, join some, break the rows); the two sides nearly mirror each other; the bark weave looks like braided rope (shallower, broken ridges); the roots flare too much; the small leaflets lying on each mass are too fine for the triangle budget (keep the points on the outline, and only a few broad sprays on top).
 
-Status: waiting for Cole's approval.
+Status: Cole approved building from it with those fixes (2026-12-24).
