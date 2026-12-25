@@ -1,4 +1,4 @@
-// One sheet of review-page pictures in one browser: node tools/robin-studio/views.mjs map:key OUT.jpg [rest|motion|flight|levels, or several: motion,levels] [WxH per picture]
+// One sheet of review-page pictures in one browser: [MODEL=far|detail|close] node tools/robin-studio/views.mjs map:key OUT.jpg [rest|motion|flight|levels, or several: motion,levels] [WxH per picture]
 import { openBrowser } from '../browser-session.mjs'; import { writeFileSync } from 'node:fs';
 const [id, out, set = 'rest', size = '640x480'] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
 const fit = (view, more = '', label = view) => [label, `view=${view}&framing=fit&${more}`];
@@ -18,7 +18,7 @@ export const SETS = {
 const b = await openBrowser({ label: 'bird-views', software: false, width: 1600, height: 1200, pixelRatio: 2 }), pics = [];
 try {
   for (const [name, label, q] of set.split(',').flatMap(n => SETS[n].map(v => [n, ...v]))) {
-    await b.navigate(`/tools/animal-closeup-review.html?species=${id}&${name === 'levels' || name === 'beats' ? '' : 'model=close&'}${q}`);
+    await b.navigate(`/tools/animal-closeup-review.html?species=${id}&${name === 'levels' || name === 'beats' ? '' : `model=${process.env.MODEL || 'close'}&`}${q}`);
     await b.waitFor('document.body.dataset.ready === "1"', 'review page did not draw');
     pics.push([label, await b.evaluate(`document.querySelector('article canvas').toDataURL('image/jpeg',.92)`)]);
   }

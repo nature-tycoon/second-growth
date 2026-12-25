@@ -3,7 +3,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from form import *
-COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0);TAIL_WHITE=globals().get('TAIL_WHITE',0);FEATHER_ID=globals().get('FEATHER_ID',0);TAIL_POINT=globals().get('TAIL_POINT',.62)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest; the feathers from this far out are white, all along; FEATHER_ID (under .5): each flight feather's kind carries its place in the wing, inner to outer, for a coat that marks some of them; TAIL_POINT: how wide a tail feather still is at its tip, small for a stiff pointed tail
+COCK=m.radians(globals().get('TAIL_COCK',0));TAIL_ROUND=globals().get('TAIL_ROUND',(9,12));TAIL_ROOF=globals().get('TAIL_ROOF',0);TAIL_WHITE=globals().get('TAIL_WHITE',0);FEATHER_ID=globals().get('FEATHER_ID',0);FINGERS=globals().get('FINGERS');TAIL_POINT=globals().get('TAIL_POINT',.62)   # a tail held up at rest (it comes down into line in flight); how much shorter the outer feathers are, at rest and fanned; how far its sides fall back at rest; the feathers from this far out are white, all along; FEATHER_ID (under .5): each flight feather's kind carries its place in the wing, inner to outer, for a coat that marks some of them; TAIL_POINT: how wide a tail feather still is at its tip, small for a stiff pointed tail
 def folder(o,p):
     # a point on the folded wing: a tailward, turn (degrees from the spine), and how far it stands off the skin
     pts=[Vector(v) for v in p];tree=BVHTree.FromPolygons(pts,[tuple(f.vertices) for f in o.data.polygons])
@@ -40,6 +40,7 @@ def plumage(o,p,n,detail):
             (ra,rt),(ta,tt),(rc,rv),(tc,tv),wid=FEATHERS[i]
             u=np.linspace(0,1,seg+1);v=np.linspace(-1,1,across);U,V=np.meshgrid(u,v,indexing='ij')
             blade=np.interp(u,[0,.25,.75,.92,1],[.7,1,1,.86,.5])                    # broad, then rounded off
+            if FINGERS and i/N>FINGERS[0]:blade=np.interp(u,[0,.25,FINGERS[1]-.08,FINGERS[1]+.1,.92,1],[.7,1,1,FINGERS[2],FINGERS[2]*.95,FINGERS[2]*.5])   # slotted wingtips: (from this share of the way out, narrowed from here along, to this share of its width)
             w=wid*(1.35 if detail else 2.3)
             # spread: from the root under the coverts to its own tip, the vane across it
             r0,t0=open_wing(rc,rv),open_wing(tc,tv);ax=t0-r0;L=np.linalg.norm(ax);ax/=L;cr=np.cross(ax,up);cr/=np.linalg.norm(cr)       # +v is the leading edge spread, the outer edge folded: one hand for all, or a feather turns over as it folds
@@ -85,17 +86,21 @@ def plumage(o,p,n,detail):
         und=np.broadcast_to(rgb(C['tail'])*1.35,G.shape)+(rgb(C['white'])-rgb(C['tail'])*1.35)*(corner*.85)[...,None]
         if TAIL_WHITE and abs(f)>TAIL_WHITE:tone[:]=und=rgb(C['white'])*np.ones(G.shape)
         sh.sheet(G,Hh,tone,und,np.stack([U,V],-1),5,4,out=(dors,up),lit=COCK>0)
+    for a0,d0,y0 in globals().get('CURL',[])[:(1,2,2)[detail]]:                     # CURL: a drake's curled rump feathers, up and forward (kind 6, which a rig's omit leaves out)
+        u=np.linspace(0,1,(4,6,9)[detail]);U,V=np.meshgrid(u,np.linspace(-1,1,2),indexing='ij');th=.35+U*4.0
+        r=14+V*5*np.interp(U,[0,.5,1],[1,.9,.3]);a=a0+20*U*(1-U)+r*np.sin(th);d=d0+14-r*np.cos(th);G=FRAME.world(a,d,y0*(1+.6*U)+V*5)
+        sh.sheet(G,FRAME.level(G),rgb('1c201e')*np.ones(G.shape),rgb('1c201e')*np.ones(G.shape),np.stack([U,V],-1),5,6,out=(np.array([0,np.sign(y0),.3]),)*2)
     return sh.arrays()
 def legs(detail):
     out=[[] for _ in range(6)];F=[];n=0
     for s in(1,-1):
-        for k,rows in enumerate([SHANK]+TOES):
+        for k,rows in enumerate([SHANK]+TOES+globals().get('WEB',[])):   # WEB: flat webs between the toes, no claw
             sides=((5,4),(6,4),(10,7))[detail][k>0];sub=(0,0,1)[detail]
             if detail==0 and k:rows=[rows[0],rows[2],rows[-1]]
             if detail==0 and not k:rows=[rows[0],rows[2],rows[-1]]
             R=loft(rows,s,sides,sub);c=np.array(refine(rows,sub))
             P=np.concatenate(R);ctr=np.repeat(np.stack([c[:,0],c[:,2]*s,c[:,1]],1),sides,0);N=P-ctr;N/=np.linalg.norm(N,axis=1)[:,None]+1e-9
-            claw=np.repeat(S((np.linspace(0,1,len(R))-.68)/.12)*(k>0),sides)[:,None];col=rgb(C['leg'])*(1-claw)+rgb(C['claw'])*claw
+            claw=np.repeat(S((np.linspace(0,1,len(R))-.68)/.12)*(0<k<=len(TOES)),sides)[:,None];col=rgb(C['leg'])*(1-claw)+rgb(C['claw'])*claw
             for lst,v in zip(out,(P,N,col)):lst.append(v)
             for i in range(len(R)-1):
                 for j in range(sides):

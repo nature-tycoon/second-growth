@@ -577,7 +577,7 @@ export function faunaMaterial(motion, geo) {
       ${motion.townsendSkin ? 'varying vec3 townsendP;' : ''}
       ${motion.rabbitSkin ? 'varying vec3 rabbitP;' : ''}
       ${motion.pondSkin ? 'varying vec4 pondP;' : ''}
-      ${motion.birdSkin ? 'attribute vec4 aBird; varying vec3 birdP; varying vec4 birdF;' : ''}
+      ${motion.birdSkin ? 'attribute vec4 aBird; varying vec3 birdP; varying vec4 birdF;' + (motion.birdSkin.rig.skyward ? ' varying float birdUp;' : '') : ''}
       ${motion.troutSkin ? 'varying vec4 troutP; varying vec2 troutF;' : ''}
       ${motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' : ''}
       ${coats ? 'attribute vec4 aCoat; varying vec4 vCoat; varying vec3 vCoatP;' : ''}

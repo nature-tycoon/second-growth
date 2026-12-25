@@ -10,8 +10,10 @@ import { jay } from './jay.js';
 import { crow } from './crow.js';
 import { kingfisher } from './kingfisher.js';
 import { woodpecker } from './woodpecker.js';
+import { hawk } from './hawk.js';
+import { mallard, mallardDrake } from './mallard.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, mallard, mallardDrake };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
@@ -27,7 +29,8 @@ export function birdSkin(m, s) {
   const three = (list, i, k) => [list[i * 3] * k, list[i * 3 + 1] * k, list[i * 3 + 2] * k];
   const unit = (list, i) => new THREE.Vector3(...three(list, i, 1)).normalize().toArray();
   const feather = i => i >= first && (i - first) * 3 < spread.length;
-  geo.setIndex(tris);
+  // (rig.omit: a kind of feather this look goes without, a hen's drake curls, for two looks on one body)
+  geo.setIndex(rig.omit ? tris.filter((_, i) => { const v = tris[i - i % 3]; return !feather(v) || Math.abs(vane[(v - first) * 3 + 2]) !== rig.omit * 100; }) : tris);
   attr('position', 3, i => three(xyz, i, 1 / 1000));
   attr('normal', 3, i => unit(nor, i));
   attr('color', 3, i => c.setRGB(...three(rgb, i, 1 / 255), THREE.SRGBColorSpace).toArray());
@@ -117,7 +120,12 @@ export const birdFold = rig => `
   ${rig.cocked ? 'float open = tail ? birdLevel(aAnim.z) : fly;' : ''}
   p = mix(rotZ(position, ${at(...rig.pivot)}, -${f(rig.tilt)}), aExt, ${rig.cocked ? 'open' : 'fly'}); n = normalize(mix(rotZ(faunaNormal, vec3(0.0), -${f(rig.tilt)}), aExtN, ${rig.cocked ? 'open' : 'fly'}));`;
 // rig.crest: a raised crest lies back along the crown as the body levels out to fly, bending from its root, so it never tears.
-export const birdNod = rig => `${rig.crest ? `float lie = ${f(rig.crest.back)} * birdLevel(aAnim.z) * smoothstep(${f(rig.crest.from)}, ${f(rig.crest.to)}, position.y); p = rotZ(p, ${at(...rig.crest.root)}, lie); n = rotZ(n, zero, lie); ` : ''}float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) + ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;${rig.cling ? ` nod = mix(nod, -mix(${f(rig.cling.look)}, ${f(rig.cling.strike)}, clamp(g, 0.0, 1.0)) * aBird.w, birdHold());` : ''}`;
+// rig.stretch: a long neck reaches out ahead in the air: it swings down from its root and the head turns back level.
+export const birdNod = rig => `${rig.stretch ? `{ float lay = birdLevel(aAnim.z), along = 0.45 * (position.x - ${f(rig.neck[0])}) + 0.89 * (position.y - ${f(rig.neck[1])});
+    float up = ${f(rig.stretch.turn)} * lay * smoothstep(${f(rig.stretch.head[0])}, ${f(rig.stretch.head[1])}, along), down = -${f(rig.stretch.turn)} * lay * smoothstep(${f(rig.stretch.neck[0])}, ${f(rig.stretch.neck[1])}, along);
+    p = rotZ(rotZ(p, ${at(...rig.stretch.nape)}, up), ${at(...rig.stretch.root)}, down); n = rotZ(n, zero, up + down);
+    p += vec3(${f(rig.stretch.reach * 0.93)}, ${f(rig.stretch.reach * 0.37)}, 0.0) * lay * smoothstep(${f(rig.stretch.neck[0])}, ${f(rig.stretch.head[1])}, along); }
+  ` : ''}${rig.crest ? `float lie = ${f(rig.crest.back)} * birdLevel(aAnim.z) * smoothstep(${f(rig.crest.from)}, ${f(rig.crest.to)}, position.y); p = rotZ(p, ${at(...rig.crest.root)}, lie); n = rotZ(n, zero, lie); ` : ''}float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) + ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;${rig.cling ? ` nod = mix(nod, -mix(${f(rig.cling.look)}, ${f(rig.cling.strike)}, clamp(g, 0.0, 1.0)) * aBird.w, birdHold());` : ''}`;
 // Hopping, the feet leave and land together: they trail as it springs and reach ahead as it comes down.
 // In the air the toes close up. rig.step gives a walking bird a true step.
 export const birdLeg = (rig, hops) => `
@@ -130,7 +138,9 @@ export const birdLeg = (rig, hops) => `
     p = rotZ(p, ankle, -turn * foot); n = rotZ(n, zero, -turn * foot);
     p += rotZ(vec3(0.0, down * (${f(rig.step.lift)} * max(0.0, cos(ph + off)) * amount - reachDown * (1.0 - cos(turn)) - (ankle.x - aPivot.x) * sin(turn)), 0.0), zero, -swing);
   }` : ''}
-  p = mix(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), 0.55 * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)));`;
+  ${rig.footFold ? `{ float trail = -${f(rig.footFold)} * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2.2)}, position.y)); p = rotZ(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), trail); n = rotZ(n, zero, trail); } // (rig.footFold: big feet trail back in line with the leg in the air, not hanging from it)
+  ` : ''}${rig.footBack ? `{ float back = -${f(rig.footBack)} * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)); vec3 ankle = vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z); p = rotZ(p, ankle, back); n = rotZ(n, zero, back); } // (rig.footBack: big webbed feet trail behind in the air, soles up)
+  ` : ''}p = mix(p, vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z), 0.55 * fl * (1.0 - reach) * (1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2)}, position.y)));`;
 // After the shared part motion: legs folded up under the vent in flight, then the body's own tilt.
 export const birdBlend = rig => `
   birdP = position; birdF = vec4(aBird.xyz, birdOpen(aAnim.z));
@@ -145,16 +155,17 @@ export const birdBlend = rig => `
       float tuck = -${f(rig.legTuck)} * lay * (1.0 - reach);
       vec3 joint = rotZ(aPivot, body, -${f(rig.tilt)} * lay);
       vec3 l = rotZ(faunaPosition, aPivot, tuck) + joint - aPivot + vec3(0.0, ${f(rig.legLift)} * lay * (1.0 - reach), 0.0);
-      ${rig.thighUp ? `if (aBird.w < 0.99) { l = mix(l, q + vec3(0.0, ${f(rig.thighUp)}, 0.0), lay * (1.0 - reach)); tuck = 0.0; } // (a deep thigh draws up into the belly in flight, not back with the shank, which crumpled it)
+      ${rig.legIn ? `l.z -= aPivot.z * ${f(rig.legIn)} * lay * (1.0 - reach); // (rig.legIn: wide-set legs draw in under the narrow rump in the air)
+      ` : ''}      ${rig.thighUp ? `if (aBird.w < 0.99) { l = mix(l, q + vec3(0.0, ${f(rig.thighUp)}, 0.0), lay * (1.0 - reach)); tuck = 0.0; } // (a deep thigh draws up into the belly in flight, not back with the shank, which crumpled it)
       ` : ''}q = mix(q, l, aBird.w); m = normalize(mix(m, rotZ(objectNormal, zero, tuck), aBird.w));
     }
     ${rig.thighFlat ? `if (aPart < 2.5 && aBird.w < 0.99 && position.x > ${f(rig.thighFlat.from)} && position.x < ${f(rig.thighFlat.to)}) { // (rig.thighFlat, the belly's own surface: in the air a long thigh presses flat against it)
-      float air = lay * (1.0 - reach), dx = position.x - ${f(rig.thighFlat.x)}, belly = ${f(rig.thighFlat.y)} + ${rig.thighFlat.along.toFixed(5)} * dx * dx + ${rig.thighFlat.across.toFixed(5)} * position.z * position.z;
+      float air = lay * ${rig.laden ? '(1.0 - smoothstep(0.0, 0.15, reach))' : '(1.0 - reach)'}, dx = position.x - ${f(rig.thighFlat.x)}, belly = ${f(rig.thighFlat.y)} + ${rig.thighFlat.along.toFixed(5)} * dx * dx + ${rig.thighFlat.across.toFixed(5)} * position.z * position.z;
       q = mix(q, rotZ(vec3(position.x, max(position.y, belly), position.z), body, turn), air);
       m = normalize(mix(m, rotZ(position.y < belly ? normalize(vec3(2.0 * ${rig.thighFlat.along.toFixed(5)} * dx, -1.0, 2.0 * ${rig.thighFlat.across.toFixed(5)} * position.z)) : normal, zero, turn), air));
     }
     ` : ''}${rig.cling ? birdCling(rig) : ''}
-    faunaPosition = q; objectNormal = m;
+    faunaPosition = q; objectNormal = m;${rig.skyward ? '\n    birdUp = normalize(mat3(instanceMatrix) * m).y; // (rig.skyward: how far this face looks up, 1 at the sky, for the coat)' : ''}
   }`;
 
 // Where the bill is, in model units, for a twig or a berry carried in it: standing, or laid out in flight.
@@ -162,7 +173,19 @@ export const birdBlend = rig => `
 // hold: how far it is into its cling on a trunk.
 export function billAt(rig, fly, out, dip = 0, nod = 0, hold = 0) {
   const lay = (fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly))) * rig.tilt, turn = (x, y, [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
-  const down = 1 - lay / rig.tilt;
-  const [x, y] = turn(...turn(...turn(rig.mouth[0], rig.mouth[1], rig.neck, (lay - Math.min(dip, 1) * nod * down) * (1 - hold) - (hold && rig.cling.look + (rig.cling.strike - rig.cling.look) * dip) * hold), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down * (1 - hold));
+  const down = 1 - lay / rig.tilt, far = rig.stretch;
+  const bill = far ? turn(...turn(rig.mouth[0], rig.mouth[1], far.nape, far.turn * (1 - down)), far.root, -far.turn * (1 - down)).map((v, i) => v + far.reach * (1 - down) * [0.93, 0.37][i]) : rig.mouth; // (at the end of a neck stretched out in flight)
+  const [x, y] = turn(...turn(...turn(bill[0], bill[1], rig.neck, (lay - Math.min(dip, 1) * nod * down) * (1 - hold) - (hold && rig.cling.look + (rig.cling.strike - rig.cling.look) * dip) * hold), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down * (1 - hold));
   return out.set(x, y, 0);
+}
+
+// Where a hunting bird's closed feet are, in model units, for the catch it flies off with, by the fly slot (rig.laden: how far its legs
+// reach down with it, of a landing reach; rig.leg: a leg's own hinge; rig.toes: the middle of the foot). The same turns as birdLeg and birdBlend.
+export function gripAt(rig, fly, out) {
+  const lay = fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly)), reach = fly > 2.5 ? 0 : Math.max(0, Math.min(1, fly - 1));
+  const spin = ([x, y], [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
+  const tucked = lay * (1 - reach), foot = spin(rig.toes, rig.ankle, -(rig.footFold || 0) * tucked), hinge = spin(rig.leg, rig.pivot, -rig.tilt * lay);
+  for (const i of [0, 1]) foot[i] += (rig.ankle[i] - foot[i]) * 0.55 * tucked;
+  const [x, y] = spin(foot, rig.leg, -1.35 * tucked + 0.6 * reach - rig.legTuck * tucked);
+  return out.set(x + hinge[0] - rig.leg[0], y + hinge[1] - rig.leg[1] + rig.legLift * tucked, 0);
 }
