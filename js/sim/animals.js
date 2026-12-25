@@ -7,6 +7,7 @@ import { gateStep } from './fence-gate.js';
 import { clamp } from '../config.js';
 import { AnimalSpacing } from './animal-positioning.js';
 import { fleeUpdate, updateVigilance, playUpdate, sparUpdate, arrive, fleeFire } from './animal-life.js';
+import { settleBurrow } from './bird-nests.js';
 import { birdArrive, birdUpdate, carryUpdate } from './bird-behavior.js';
 import { flyLeg } from './bird-flight.js';
 import { fishUpdate, fishing, fishFed } from './fishing.js';
@@ -278,6 +279,7 @@ export class Wildlife {
       wait: a.state === 'idle' ? Math.max(0.5, a.drinkT || 0) : 0.5,
       restPose: null, restWith: null, restUntil: a.restPose ? 0 : a.restUntil, // (a grazer's rest isn't carried over a load: lying-rest.js)
       passing: undefined })); // (only flyovers pass over; older saves have monarchs marked so by mistake, which broke drawing)
+    for (const a of this.agents) if (a.nest) settleBurrow(this.game.world, a);
     this.nextId = d.nextId;
     d.state.forEach((s, k) => { if (this.state[k]) Object.assign(this.state[k], s); });
     this.salmon = d.salmon; this.dams = d.dams;

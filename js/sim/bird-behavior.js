@@ -13,7 +13,7 @@ import { trait } from '../data/animal-kinds.js';
 import { fruitAt } from './primate-behavior.js';
 import { simRandom } from './sim-random.js';
 import { flightBout, longFlight, onWater } from './bird-flight.js';
-import { nestType, nestSiteOk, gatherArrive, gatherDone, nestArrive, nestStayOver, nestBusy, broodArrive } from './bird-nests.js';
+import { nestType, nestSiteOk, nestStartOk, bankLip, gatherArrive, gatherDone, nestArrive, nestStayOver, nestBusy, broodArrive } from './bird-nests.js';
 
 export const isBird = def => def?.move === 'fly' && (def.group === 'Birds' || def.group === 'Seabirds');
 // What a bird does when it lands, from its traits (js/data/animal-kinds.js). trunk: it forages on
@@ -325,10 +325,11 @@ export function birdChoose(wl, a, def) {
   // snag or nest box makes it choose another; the visit is a visible routine.
   if (def.breed?.includes(wl.game.month) && roll < 0.16 && !nestBusy(wl.game, a)) { // (not while its own nest is under way: bird-nests.js)
     if (a.nestSite == null || !nestTile(w, a.nestSite, profile, def))
-      a.nestSite = nearby(wl, a, j => nestTile(w, j, profile, def) && suit[j] > 0.05);
+      a.nestSite = nearby(wl, a, j => suit[j] > 0.05 && nestTile(w, j, profile, def) && (nestType(def) !== 'bank' || nestStartOk(w, j, 'bank', def)));
     if (a.nestSite >= 0) {
-      if (a.nestSite === i) hold(wl, a, 'nest');
-      else flyTo(a, w, a.nestSite, 'nest');
+      const lip = nestType(def) === 'bank' ? bankLip(w, a.nestSite, true) : null; // (on the dry bank by its burrow)
+      if (a.nestSite === i && !(lip && Math.hypot(a.x - lip.x, a.y - lip.y) > 0.1)) hold(wl, a, 'nest');
+      else flyTo(a, w, a.nestSite, 'nest', lip?.x, lip?.y);
       return true;
     }
   }
