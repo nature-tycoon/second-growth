@@ -14,7 +14,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'A blue-green bunchgrass of prairies and oak savannas. Holds dry soil together and feeds voles and elk.' });
   def({ key: 'wildrye', name: 'Blue wildrye', sci: 'Elymus glaucus', layer: 0, moist: [0.25, 0.75], light: [0.35, 1],
     grow: 0.022, spread: 0.025, radius: 2, life: 8, graze: 0.8, cost: 3,
-    look: { type: 'grass', leaf: '#7fa86b', dry: '#bfae78' },
+    look: { type: 'grass', model: 'wildrye', bunch: true, leaf: '#7aa572', dry: '#cdb878', head: '#afb37d' }, // (a bunchgrass, as the fescue: its model is a whole bunch)
     desc: 'A tall, tolerant native grass that grows in sun or dappled shade along forest edges.' });
   def({ key: 'camas', name: 'Common camas', sci: 'Camassia quamash', layer: 0, moist: [0.35, 0.85], light: [0.5, 1], soil: 0.15,
     grow: 0.015, spread: 0.08, radius: 2, life: 20, compete: 0.4, graze: 0.3, cost: 5,

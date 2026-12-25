@@ -7,6 +7,7 @@ import lupine, { bloom as lupineBloom } from './lupine-data.js';
 import cattail, { heads as cattailHeads } from './cattail-data.js';
 import fireweed, { bloom as fireweedBloom, seed as fireweedSeed } from './fireweed-data.js';
 import fescue, { heads as fescueHeads } from './fescue-data.js';
+import wildrye, { heads as wildryeHeads } from './wildrye-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
@@ -20,9 +21,9 @@ import paperbirch from './paperbirch-data.js';
 import oregongrape from './oregongrape-data.js';
 import vinemaplebush from './vinemaple-data.js';
 
-const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue };
+const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom };
-const HEADS = { cattail: cattailHeads, fescue: fescueHeads };
+const HEADS = { cattail: cattailHeads, fescue: fescueHeads, wildrye: wildryeHeads };
 const SEEDS = { fireweed: fireweedSeed };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */

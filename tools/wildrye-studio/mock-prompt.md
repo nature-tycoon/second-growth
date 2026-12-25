@@ -12,4 +12,4 @@ Gives `mock-side.jpg` (Gemini, 2026-12-25, first try, not corrected). Right: tal
 
 To fix in the build: spikes slimmer and plainer (these are plump, braided wheat ears); blades narrower and a few fewer strong bends; greener, less teal, with a little straw at the base; the foot looser, without the neat cut-off bundle; bunches less alike; far fewer pieces at play zoom.
 
-Status: waiting for Cole's approval. Nothing built yet.
+Status: approved by Cole (2026-12-25) and built with those fixes; the plant in the game is waiting for Cole's approval.
