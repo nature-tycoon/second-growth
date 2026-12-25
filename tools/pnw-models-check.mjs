@@ -38,6 +38,7 @@ const caps = {
   kingfisher: [1700, 3200, 7600],
   hawk: [1700, 3200, 7600],
   eagle: [1700, 3200, 7600],
+  owl: [1700, 3200, 7600],
 };
 const programs = new Set();
 for (const [key, limits] of Object.entries(caps)) {

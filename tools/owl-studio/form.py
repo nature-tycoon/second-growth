@@ -1,0 +1,54 @@
+# Great horned owl: every number read off the references. Units are side.png pixels, h = 668 - row; about 11 to the centimetre.
+import numpy as np, math as m
+from bird import *
+FRAME=Frame((715,365),m.radians(48),(700,300))                     # laid level, a point on the axis comes to x 758-a, h 332+d
+A=lambda a,d:(715-a*FRAME.c-d*FRAME.s,365-a*FRAME.s+d*FRAME.c)     # a point on the body's axis (tailward, toward the back) in the side view
+HIP=(690.,200.)                   # where the body tips from when it feeds
+NECK=(724.,476.)                  # where the head turns
+EYE=(827.,544.,45.)
+FACE_AT=(118,532)                 # where clay.py points its face pictures: past x 690, and up
+TRUNK=[A(a,d)+(0,hd,hb) for a,d,hd,hb in [(328,22,9,26),(298,16,28,44),(250,-8,68,76),(205,-13,84,98),(150,-14,99,117),(80,-6,117,131),(0,0,117,131),(-60,9,117,126),(-110,24,117,118),(-150,40,103,108),(-185,50,80,88)]]
+HEAD=[((752,0,532),(82,108,81)),((736,0,506),(82,106,82)),((768,0,492),(64,101,58)),((776,0,556),(70,93,54)),     # broad and round behind,
+      ((802,0,522),(70,36,48)),((806,0,562),(64,46,47)),((808,0,478),(54,56,44)),((816,45,543),(20,20,20)),((816,-45,543),(20,20,20))]                                   # with a narrow keel in front: the face slopes back either side of it, so the eyes, balls of their own, sit well behind the bill
+BILL=[(850,520,0,24,15),(867,516,0,18.5,13),(878.5,507,0,13,11),(885,496,0,10,9),(886.5,484,0,7.5,6.5),(883,474,0,4.5,4),(880,468,0,1.3,1.2)]
+_tuft=[(812,574,50,9,9),(799,592,60,21,17),(776,620,80,25,19),(752,640,96,18,13),(736,653,106,9,7),(729,659,110,2,1.8)]
+CREST=[_tuft,[(x,h,-y,a,c) for x,h,y,a,c in _tuft]]                # the ear tufts, wide apart, leaning out and back
+THIGH=[(692,238,46,70,50),(686,192,49,63,46),(677,152,50,53,39),(670,120,50,43,31),(667,94,49,33,25),(668.5,76,48,26.5,21.5),(670,60,48,20,17)]
+SHANK=[(668,84,48,27.5,22.5),(671,52,48,25.5,21),(677,29,47,23,19.5),(682,14,47,15,17)]
+TOES=[[(684,16,47,16,16),(712,15,49,15,14),(734,16,51,12.5,11.5),(745,20,52,8,7),(759,1.5,53,1.3,1.1)],
+      [(684,16,52,16,16),(704,15,72,15,14),(720,16,87,12.5,11.5),(728,20,95,8,7),(739,1.5,105,1.3,1.1)],
+      [(684,16,42,16,16),(706,15,28,15,14),(722,16,17,12.5,11.5),(730,20,11,8,7),(742,1.5,4,1.3,1.1)],
+      [(690,16,47,16,16),(662,15,44,14,13),(645,17,42,11.5,10.5),(635,21,41,8,7),(620,1.5,40,1.3,1.1)]]
+# --- wings. Spread points: tailward from the leading edge at the shoulder, and out from the midline. Read off flight.png at 1.22 (its
+# whole bird against the side view's): a span of 2.2 body lengths, a real one's
+WING_H=424;SHOULDER=820
+def open_wing(c,v,lift=0):
+    c=np.asarray(c,float);y=np.asarray(v,float)
+    return np.stack([SHOULDER-c,y,WING_H+lift+.05*(y-80)-10*((y-420)/420)**2+0*c],-1)
+_n=17;_i=lambda x,y:np.interp(np.linspace(0,1,_n),x,y)
+_tips=np.array([(368,95),(374,150),(375,205),(371,258),(368,310),(365,358),(358,408),(347,455),(332,502),(314,552),(300,605),(280,652),(248,700),(202,735),(138,754),(66,756),(-6,736)],float)   # inner to outer
+FEATHERS=[tuple(map(tuple,r[:4]))+(r[4],) for r in zip(
+ np.c_[_i([0,.12,.25,.5,1],[172,160,146,138,146]),_i([0,.12,.25,.5,1],[46,54,68,96,126])],                    # folded root (a, turn from the spine)
+ np.c_[_i([0,.06,.12,.25,.5,.75,.94,1],[296,312,326,344,374,404,424,418]),_i([0,.06,.12,.25,.5,.75,1],[20,24,28,38,52,60,60])],  # folded tip
+ np.c_[_i([0,.3,.5,.75,1],[138,126,98,46,-6]),_i([0,.06,.12,.25,.5,.75,1],[50,70,96,150,262,366,438])],   # spread root
+ _tips,                                                                                         # spread tip
+ _i([0,.2,.55,.75,.88,1],[38,42,43,39,33,27]))]
+FINGERS=(.74,.66,.6)              # shallow slots: an owl's wingtip is rounder than a hawk's
+LEAD=([36,100,170,267,365,440,491],[16,12,9,-8,-39,-46,-38])            # leading edge under the coverts, by distance out
+COVER=([36,100,170,267,365,440,491],[224,228,222,200,158,112,66])       # where the coverts end
+TAIL_ROOT=(296,32);TAIL_TIP=490
+# --- the folded wing on the body, the wing's seat on the flank, the tail (parts.py)
+CENTRE=([-150,-110,-60,0,80,160,230,300,380,460],[34,20,6,-2,-4,6,18,28,34,34])   # the middle of the body that the wing wraps round, tailward
+FLOOR=([215,285,350,440],[0,62,58,50])                              # how close the wing tips come to it
+SEAT=(66,104,64,16)               # the spread wing lies on the flank to here, eases off over this, looks for skin no wider than this, and climbs no higher
+FOLD_WIDE=([0,3,8,16],[27,28,24,18]);FOLD_ROUND=([85,210,290,390,500],[134,108,82,62,50])
+COVERT=dict(near=36,span=455,lift=(9,22),arm=30,turn=(22,100),front=([0,.15,.3,.45,.6,.75,.9,1],[18,-20,-44,-54,-54,-46,-22,14]),back=([0,.3,.7,1],[200,236,252,226]),off=([0,.12,.6,1],[5,15,22,18]),far=1.6)
+TAIL_REST=(40,50,28);TAIL_FAN=(48,112,38);TAIL_ROUND=(12,34);TAIL_ROOF=16;TAIL_CORNER=0   # a short broad tail, fanned round
+FEATHER_ID=.4                     # each flight feather carries its number (owl.js)
+# --- the levels (reduce.py). K: how large the bird is drawn
+CAPS=(1700,3200,7600);K=.043;X0=700
+KEEP=lambda w,x,Y,h:[w.__setitem__((h>470)&(x>770),.42),w.__setitem__((x>874)&(h>462),.62),w.__setitem__((h>622),.55),w.__setitem__(h<120,.3)]
+THIGH_JOINT=(684,48,205);BEAT=(36,98);ARM_ROOT=(100,24)
+NECK_EASE=(30,130);THIGH_EASE=(180,60,24,16,580,40)
+C=dict(back='5a5047',head='655a4f',face='8f7558',brow='b5ada1',breast='978874',belly='aea28f',thigh='ae9d86',bill='3a3b3e',leg='ae9d86',claw='24211f',white='d9d4c9',tuft='3d322a',
+       covert='534a42',flight='4f463e',edge='7d6c5a',tail='5a4f45',shoulder='5a5047',lining='b3a38c',under='b3a794')
