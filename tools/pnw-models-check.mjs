@@ -27,6 +27,7 @@ const caps = {
   redlegged: [600, 1400, 4200],
   newt: [600, 1400, 4200],
   gartersnake: [600, 1400, 4200],
+  bat: [600, 1500, 4400],
   robin: [1600, 3000, 7400],
   thrush: [1600, 3000, 7400],
   wren: [1600, 3000, 7400],
@@ -92,7 +93,7 @@ for (const [key, limits] of Object.entries(caps)) {
       // Coat at the vertices, no atlas. Its own skin at each level, never a simplified stand-in.
       const { aExt, aExtN, color } = geo.attributes;
       assert.ok(geo.index.count > 3 * limits[i] * .9, id + ' not its own mesh');
-      if (motion.frogSkin && !motion.slither) {
+      if (motion.frogSkin && motion.kicks) {
         // Sitting with every hand and foot down, each held whole by its own leg, so a leap or a kick never tears one.
         const { aPart } = geo.attributes, down = new Set();
         for (let j = 0; j < position.count; j++) {

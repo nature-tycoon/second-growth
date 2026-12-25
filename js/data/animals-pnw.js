@@ -145,7 +145,7 @@ export default function buildPnwAnimals(def) {
       season: [0, 1, 2, 3, 4, 5, 6, 7],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.4),
       req: g => Math.min(1, (g.snagCount * 3 + g.nestboxCount * 5 + g.structureCount * 4) / 20),
-      sprite: { kind: 'bat', size: 12, color: '#4a3a30' },
+      sprite: { kind: 'bat', myotisSculpt: true, size: 12, color: '#4a3a30' },
       desc: 'Eats up to half its weight in insects each night over ponds and meadows. Hibernates off-site in winter.',
       hint: 'Insect-rich water and meadows, plus roosts: snags, nest boxes or old buildings.' });
   }
