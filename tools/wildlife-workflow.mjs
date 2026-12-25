@@ -10,6 +10,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {isDeepStrictEqual} from 'node:util';
 import {createAnimals, drawLooks} from '../js/data/animals.js';
 import pnw from '../js/data/animals-pnw.js';
+import {PASSAGE_SPECIES} from '../js/data/bird-passage.js';
 import {KIND_TRAITS, TRAIT_BOOLEANS, trait} from '../js/data/animal-kinds.js';
 import {DAYS_PER_YEAR} from '../js/config.js';
 
@@ -25,6 +26,8 @@ const batches = {
 export const queue = Object.entries(batches).flatMap(([batch,keys])=>keys.split(' ').map(key=>({batch,key})));
 if(!isDeepStrictEqual(new Set(queue.map(x=>x.key)),new Set(roster.keys()))||queue.length!==roster.size)
   throw Error('PNW roster changed. Assign each current species once in batches.');
+// Birds that only fly over (data/bird-passage.js) can have a packet too. They stay out of the queue and its count.
+for(const d of Object.values(PASSAGE_SPECIES))if(!roster.has(d.key))roster.set(d.key,d);
 const focus = {
   cougar:'Preserve long tail, cream muzzle and chin, soft brow and rounded paws.',
   bear:'Round ear rims and full cheeks, a pale muzzle with a relaxed mouth and softly shaded eyes.',
@@ -94,7 +97,7 @@ function required(b){
   const modes={ground:'walk,run',tree:'ground,climb',semi:'land,swim,entry-exit',swim:'swim,turn',fly:'flight,turn'};
   const tests=new Set([...evidence,'idle','turn','stateAudit','motionChannels',...modes[b.move].split(',')]);
   for(const [k,v] of Object.entries(b.traits))if(v)tests.add(k);
-  const behavior=b.behavior;
+  const behavior=b.behavior||{}; // (a bird that only flies over has none)
   if(b.prey?.length||b.challengePrey?.length){
     tests.add('hunt.'+behavior.hunt);
     tests.add('feed');
@@ -395,7 +398,7 @@ async function main(){
         return k+'['+(stages.includes(stage)?stage:'unknown')+']';
       }).join(' '));
     }
-    console.log(roster.size+' species. Local stages from handoff.json.');return;
+    console.log(queue.length+' species. Local stages from handoff.json.');return;
   }
   if(cmd==='backup'&&key){
     const packet=roster.has(key)?join(base,key):resolve(key);

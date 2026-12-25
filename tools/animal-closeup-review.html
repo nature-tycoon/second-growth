@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import {adultAnimalScale} from '../js/render3d/animal-scale.js';
 import {DAYS_PER_YEAR} from '../js/config.js';
 import {loadAnimals,ANIMALS,maleLook,drawDef,isMale} from '../js/data/animals.js';
+import {PASSAGE_SPECIES} from '../js/data/bird-passage.js';
 import {moodLook} from '../js/render3d/lizard-mood.js';
 const revision=Date.now(),{buildSpecies,faunaMaterial}=await import('../js/render3d/fauna.js?closeup='+revision);
 const {DIP_SLOT,dipRamp,reachFor,dipPoint}=await import('../js/render3d/animals/neck-dip.js');
@@ -48,7 +49,8 @@ const byMap=new Map();for(const [map,key,sex]of wanted){if(!byMap.has(map))byMap
 for(const [map,keys]of byMap){
  loadAnimals((await import(`../js/data/animals-${map}.js?closeup=${revision}`)).default);
  for(const want of keys){
-  const [key,sex]=want.split(':');let found=ANIMALS.find(d=>d.key===key);
+  const [key,sex]=want.split(':');let found=ANIMALS.find(d=>d.key===key)||PASSAGE_SPECIES[key]; // (or a bird that only flies over)
+ 
   if(!found&&/^pollinator\d+$/.test(key)){const e=(await import(`../js/maps/${map}.js`)).default.look.ambience?.pollinators?.[+key.slice(10)];if(e?.sprite)found={key,name:`${map} pollinator ${key.slice(10)}`,sprite:e.sprite};} // (map:pollinator0: a map's unsimulated bees and butterflies, ambience.pollinators)
   let def=found&&sex==='male'?maleLook(found):found;if(!def)continue;
   if(sex==='young'||sex==='fading'){const until=(found.sprite.young?.until??0.3)*DAYS_PER_YEAR;def=drawDef(found,{id:1,age:sex==='young'?1:until*0.8});} // (map:key:young, map:key:fading: a youngster's coat, data/animals.js youngLook)
