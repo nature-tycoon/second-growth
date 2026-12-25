@@ -85,6 +85,14 @@ function heads(form, points, color, lo) {
           parts.push(centre(x + Math.cos(a) * lean * (0.35 + t * 0.65) + Math.cos(b) * 0.005, y - 0.04 + high * t, z + Math.sin(a) * lean * (0.35 + t * 0.65) + Math.sin(b) * 0.005, r, r * 1.1, color, true));
         }
       }
+    } else if (form === 'cyme') {
+      // red-osier dogwood: a flat, close cluster of tiny flowers on short stalks from one point
+      const n = lo ? 7 : 12;
+      for (let j = 0; j < 3; j++) { const a = j * 2.0944; parts.push(stem([x, y - 0.03, z], [x + Math.cos(a) * 0.026, y - 0.002, z + Math.sin(a) * 0.026], 0.002, '#a8b070', true)); }
+      for (let j = 0; j < n; j++) {
+        const a = j * 2.39996, rr = 0.046 * Math.sqrt((j + 0.3) / n);
+        parts.push(prep(new THREE.ConeGeometry(0.0155, 0.012, 5, 1, true), color).rotateY(a).translate(x + Math.cos(a) * rr, y + 0.008 * (1 - j / n), z + Math.sin(a) * rr));
+      }
     } else if (form === 'bells') {
       // an arching spray of small urn-shaped flowers hanging on short stalks (salal, heaths)
       const n = lo ? 3 : 4, a = 0.6, L = 0.09, fx = Math.cos(a), fz = Math.sin(a);
@@ -219,6 +227,13 @@ export function fruitHead(form, color) {
       const a = j * 1.2566, hub = [Math.cos(a) * 0.026, -0.004, Math.sin(a) * 0.026];
       parts.push(stem([0, -0.02, 0], hub, 0.0013, '#7a3a3a', true));
       for (let b = 0; b < 3; b++) { const c = a + (b - 1) * 0.55, rr = 0.026 + (b === 1 ? 0.012 : 0.006); parts.push(ball(Math.cos(c) * rr, -0.004 - 0.003 * (b % 2), Math.sin(c) * rr, 0.0062, color, true)); }
+    }
+  } else if (form === 'cyme') {
+    // red-osier dogwood: a flat, close cluster of round white berries on red stalks
+    for (let j = 0; j < 3; j++) { const a = j * 2.0944; parts.push(stem([0, -0.03, 0], [Math.cos(a) * 0.026, -0.002, Math.sin(a) * 0.026], 0.002, '#8a2f2a', true)); }
+    for (let j = 0; j < 13; j++) {
+      const a = j * 2.39996, rr = 0.044 * Math.sqrt((j + 0.3) / 13);
+      parts.push(prep(new THREE.OctahedronGeometry(0.0115), color).rotateY(a).translate(Math.cos(a) * rr, 0.008 * (1 - j / 13), Math.sin(a) * rr));
     }
   } else if (form === 'whorl') {
     // beautyberry: dense rings of small berries clasping the stem at each leaf node

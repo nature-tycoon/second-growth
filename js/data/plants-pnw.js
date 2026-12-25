@@ -69,7 +69,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Magenta flowers feed returning hummingbirds; salmon-colored berries feed everything else.' });
   def({ key: 'dogwood', name: 'Red-osier dogwood', sci: 'Cornus sericea', layer: 1, clonal: true, moist: [0.6, 1], light: [0.35, 1], wetOK: true,
     grow: 0.008, spread: 0.012, radius: 3, life: 30, browse: 0.8, beaverFood: true, cost: 10,
-    look: { type: 'dogwood', leaf: '#5d8f48', flower: '#f1ecd2', bloom: [2, 3], berry: '#e7eef2', fruit: [5, 6], fall: '#b8452f', deciduous: true, stem: '#b0302a' },
+    look: { type: 'dogwood', model: 'redosier', flowerHead: 'cyme', fruitHead: 'cyme', leaf: '#4c8634', flower: '#f1ecd2', bloom: [2, 3], berry: '#e7eef2', fruit: [5, 6], fall: '#8a1c30', deciduous: true, stem: '#b0302a' },
     desc: 'Bright red winter stems along streambanks. Its roots stitch creek banks together.' });
   def({ key: 'willow', name: 'Sitka willow', sci: 'Salix sitchensis', layer: 1, moist: [0.65, 1], light: [0.5, 1], wetOK: true,
     grow: 0.012, spread: 0.014, radius: 4, life: 25, browse: 1, beaverFood: true, cost: 9,
