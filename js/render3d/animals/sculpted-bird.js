@@ -13,8 +13,9 @@ import { woodpecker } from './woodpecker.js';
 import { hawk } from './hawk.js';
 import { eagle } from './eagle.js';
 import { mallard, mallardDrake } from './mallard.js';
+import { woodduck, woodduckDrake } from './woodduck.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, mallard, mallardDrake };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, mallard, mallardDrake, woodduck, woodduckDrake };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
@@ -32,12 +33,14 @@ export function birdSkin(m, s) {
   const feather = i => i >= first && (i - first) * 3 < spread.length;
   // (rig.omit: a kind of feather this look goes without, a hen's drake curls, for two looks on one body)
   geo.setIndex(rig.omit ? tris.filter((_, i) => { const v = tris[i - i % 3]; return !feather(v) || Math.abs(vane[(v - first) * 3 + 2]) !== rig.omit * 100; }) : tris);
-  attr('position', 3, i => three(xyz, i, 1 / 1000));
+  // (rig.trim: this look's own outline where two looks share a body, a hen's shorter crest: moves points of the skin)
+  const skin = i => rig.trim && i < first ? rig.trim(three(xyz, i, 1 / 1000)) : three(xyz, i, 1 / 1000);
+  attr('position', 3, skin);
   attr('normal', 3, i => unit(nor, i));
   attr('color', 3, i => c.setRGB(...three(rgb, i, 1 / 255), THREE.SRGBColorSpace).toArray());
   attr('aPart', 1, i => [parts[i]]);
   attr('aPivot', 3, i => three(pivots, i, 1 / 100));
-  attr('aExt', 3, i => feather(i) ? three(spread, i - first, 1 / 1000) : three(xyz, i, 1 / 1000));
+  attr('aExt', 3, i => feather(i) ? three(spread, i - first, 1 / 1000) : skin(i));
   attr('aExtN', 3, i => feather(i) ? unit(spreadNor, i - first) : unit(nor, i));
   attr('aBird', 4, i => feather(i) ? [...three(vane, i - first, 1 / 100), 1] : [0, 0, 0, (rig.thighUp || rig.thighFlat || rig.cling) && i < first && parts[i] < 3 ? Math.min(0.98, weights[i] / 100) : weights[i] / 100]); // along, across, kind (minus: its underside), joint weight
   geo.userData.gloss = [];
@@ -122,7 +125,8 @@ export const birdFold = rig => `
   p = mix(rotZ(position, ${at(...rig.pivot)}, -${f(rig.tilt)}), aExt, ${rig.cocked ? 'open' : 'fly'}); n = normalize(mix(rotZ(faunaNormal, vec3(0.0), -${f(rig.tilt)}), aExtN, ${rig.cocked ? 'open' : 'fly'}));`;
 // rig.crest: a raised crest lies back along the crown as the body levels out to fly, bending from its root, so it never tears.
 // rig.stretch: a long neck reaches out ahead in the air: it swings down from its root and the head turns back level.
-export const birdNod = rig => `${rig.stretch ? `{ float lay = birdLevel(aAnim.z), along = 0.45 * (position.x - ${f(rig.neck[0])}) + 0.89 * (position.y - ${f(rig.neck[1])});
+export const birdNod = rig => `${rig.stretch ? `{ float lay = birdLevel(aAnim.z), along = 0.45 * (position.x - ${f(rig.neck[0])}) + 0.89 * (position.y - ${f(rig.neck[1])});${rig.stretch.hang ? `
+    along += ${f(rig.stretch.hang.by)} * smoothstep(0.0, ${f(rig.stretch.hang.soft)}, ${f(rig.stretch.hang.root[0])} - position.x) * smoothstep(0.0, ${f(rig.stretch.hang.soft)}, position.y - max(${f(rig.stretch.hang.root[1])} - ${f(rig.stretch.hang.slope)} * (${f(rig.stretch.hang.root[0])} - position.x), ${f(rig.stretch.hang.above)})); // (stretch.hang: a crest hanging down behind the neck goes with the head)` : ''}
     float up = ${f(rig.stretch.turn)} * lay * smoothstep(${f(rig.stretch.head[0])}, ${f(rig.stretch.head[1])}, along), down = -${f(rig.stretch.turn)} * lay * smoothstep(${f(rig.stretch.neck[0])}, ${f(rig.stretch.neck[1])}, along);
     p = rotZ(rotZ(p, ${at(...rig.stretch.nape)}, up), ${at(...rig.stretch.root)}, down); n = rotZ(n, zero, up + down);
     p += vec3(${f(rig.stretch.reach * 0.93)}, ${f(rig.stretch.reach * 0.37)}, 0.0) * lay * smoothstep(${f(rig.stretch.neck[0])}, ${f(rig.stretch.head[1])}, along); }
