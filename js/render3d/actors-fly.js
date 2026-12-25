@@ -49,17 +49,24 @@ function barkOut(site, x, y, z, side, r) {
   barkIn.set(-Math.cos(side), 0, -Math.sin(side));
   barkRay.set(barkFrom.set(x - barkIn.x * far, y, z - barkIn.z * far), barkIn); barkRay.far = far;
   const hit = barkRay.intersectObject(barkMesh)[0];
-  return hit ? far - hit.distance : r * 0.85;
+  return hit ? far - hit.distance : -1; // (no bark there)
 }
 function barkHold(site, st, grip, sc, side, trunk, y, x, z, ground) {
   y = Math.max(y, ground + grip.clear * sc); // (its tail clear of the ground)
   const b = st.bark ||= {};
   if (b.site !== site || b.y !== y || b.side !== side) {
-    b.r = barkOut(site, x, y + grip.foot[0] * sc, z, side, trunk[2]);
-    const low = barkOut(site, x, y - grip.brace * sc, z, side, trunk[2]);
-    b.lean = clamp(Math.atan((low - b.r) / ((grip.foot[0] + grip.brace) * sc)), -0.12, 0.2); // (the trunk narrows upward)
+    const asked = y, reach = (grip.foot[0] + grip.brace) * sc, out = up => barkOut(site, x, y + up * sc, z, side, trunk[2]);
+    let low, top; // (above a fork the limbs stand away from where the trunk was: it stays below)
+    for (let n = 0; ; n++) {
+      b.r = out(grip.foot[0]); low = out(-grip.brace); top = out(grip.foot[0] + grip.brace * 0.5);
+      if (n > 11 || y - 0.05 < ground + grip.clear * sc || Math.abs(low - b.r) < reach * 0.2 && Math.abs(top - b.r) < reach * 0.2) break;
+      y -= 0.05;
+    }
+    if (b.r < 0) b.r = trunk[2] * 0.85;
+    if (low < 0) low = b.r;
+    b.lean = clamp(Math.atan((low - b.r) / reach), -0.12, 0.2); // (the trunk narrows upward)
     b.shown = b.site === site && b.side === side && st.cling > 0.5 ? b.shown : y;
-    b.site = site; b.side = side; b.y = y;
+    b.site = site; b.side = side; b.y = asked; b.hold = y;
   }
   const off = b.r + grip.bark * sc;
   return { x: x + Math.cos(side) * off, z: z + Math.sin(side) * off, y: b.shown, yaw: Math.atan2(Math.sin(side), -Math.cos(side)), trunk, grip, bark: b };
@@ -156,7 +163,8 @@ export function birdHeight(c) {
   }
   // (a sculpted hunter with its catch, landed in the sim but still sinking to its perch: its wings stay out and the prey in
   // its feet until it is down, or it folded, flared open and folded again)
-  st.sinking = !!c.mo.birdSkin?.rig.laden && !!a.prey && !a.prey.fish && !flying && st.birdY - st.restY > (st.sinking ? 0.02 : 0.08);
+  // (and a sculpted climber come to a trunk high up flutters down beside it, and takes hold once it is level with its hold)
+  st.sinking = (!!c.mo.birdSkin?.rig.laden && !!a.prey && !a.prey.fish || !!c.cling?.grip && !(st.cling > 0.5)) && !flying && st.birdY - st.restY > (st.sinking ? 0.02 : 0.08);
   // standing, a dipper (bobs) dips on its legs about once a second; feeding in the creek (its head
   // down: a.drinkT) it goes right under the water, easing in and out (fastWater)
   // (both ease in and out, so taking off mid-dunk or walking off mid-bob is a rise, not a jump)
@@ -218,10 +226,10 @@ export function anchorPose(c) {
     // upright against the bark, facing it, the head hammering in bursts
     ax = cling.x; az = cling.z;
     const { grip, bark } = cling;
-    st.pitch = (st.pitch || 0) + ((grip ? grip.pitch - bark.lean : 1.2) - (st.pitch || 0)) * Math.min(1, k * 2);
+    st.pitch = (st.pitch || 0) + ((grip ? (grip.pitch - bark.lean) * (st.sinking ? 0.5 : 1) : 1.2) - (st.pitch || 0)) * Math.min(1, k * 2);
     if (grip) {
       // (a sculpted climber: it hops up to its next hold, and chisels in blows, drawing back slowly and striking fast)
-      bark.shown += (bark.y - bark.shown) * Math.min(1, frameDt * 14);
+      bark.shown += (bark.hold - bark.shown) * Math.min(1, frameDt * 14);
       const blow = (time * 3.2 + a.id * 0.37) % 1, back = blow < 0.72 ? 0.5 - 0.5 * Math.cos(blow / 0.72 * Math.PI) : 1 - ((blow - 0.72) / 0.28) ** 2;
       st.work = (st.work || 0) + ((Math.sin(time * 0.9 + a.id * 2.1) > 0.1 ? 1 : 0) - (st.work || 0)) * Math.min(1, frameDt * 8);
       st.graze = st.work * (1 - 0.75 * back);
@@ -232,7 +240,7 @@ export function anchorPose(c) {
   }
   const grips = c.mo?.birdSkin?.rig.cling;
   if (grips) {
-    st.cling = (st.cling || 0) + ((cling ? 1 : 0) - (st.cling || 0)) * Math.min(1, k * (cling ? 2 : 3));
+    st.cling = (st.cling || 0) + ((cling && !st.sinking ? 1 : 0) - (st.cling || 0)) * Math.min(1, k * (cling ? 2 : 3));
     if (st.cling > 0.004) c.gaitSlot = clingSlot(cling && st.cling > 0.99 ? 1 : st.cling, (st.bark?.r || 0.05) / c.sc);
     else st.cling = 0;
   }
@@ -245,7 +253,7 @@ export function anchorPose(c) {
     const leaving = !anchor && st.anchor;
     st.anchor = anchor;
     if (st.offX || st.offZ) {
-      let fade = leaving ? 1 : Math.exp(-frameDt * 6);
+      let fade = leaving ? 1 : Math.exp(-frameDt * (cling?.grip && st.sinking ? 1.5 : 6));
       // A perch can be ahead of the simulation position. On departure, taking
       // that gap back too fast slides the bird tail first, especially at watch pace.
       if (!anchor && a.flying) {

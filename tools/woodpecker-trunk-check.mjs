@@ -95,4 +95,32 @@ for (const [map, tree] of [['pnw', 'fir'], ['atlanta', 'whiteoak']]) {
     assert.ok(peck.size > 1, 'the head moves as it pecks');
   });
 }
+check('pnw: a sculpted climber stays below a fork, and comes down to its hold with its wings out', () => {
+  const g = grove('pnw', 'maple'), wl = g.wildlife, w = g.world, W = g.catalog.animal.woodpecker; g.day = 25;
+  const flora = new Flora(new THREE.Scene()); flora.rebuild(g, true); const actors = new Actors(new THREE.Scene(), flora), right = new THREE.Vector3(1, 0, 0);
+  const i = w.idx(40, 30), a = wl.spawn(W, 40, 30, { silent: true }), grip = actors.fauna.motion(W).birdSkin.rig.cling;
+  for (const side of [0, 1, 2, 3, 4, 5]) {
+    Object.assign(a, { x: 40.5, y: 30.5, state: 'bird', flying: false, alt: 0, wait: 99, bird: { kind: 'trunk', t: 99, h: 0.42, side } });
+    for (let f = 0; f < 90; f++) actors.update(g, right, side * 10 + f / 30);
+    const st = actors.pose.get(a.id), t = treeTrunk(w, 40, 30);
+    assert.ok(st.bark.site === flora.treeSites.get(i) && st.bark.r > 0 && st.bark.r < t[2] * 1.3, `side ${side}: holds the trunk itself, not the air beside a limb (${st.bark.r.toFixed(3)} from the middle, trunk ${t[2].toFixed(3)})`);
+    assert.ok(st.bark.hold <= st.bark.y && Math.abs(st.bark.shown - st.bark.hold) < 0.01, `side ${side}: settled at its hold`);
+  }
+  // left to itself, it never hangs in its cling (wings shut, feet out) well above the place it is coming to, and it does settle
+  const before = forcedSimRandom(); let high = 0, settled = 0, sinking = 0, longest = 0;
+  forceSimRandom(mulberry32(5));
+  try {
+    const free = wl.spawn(W, 38, 30, { silent: true }); wl.agents = [free]; // (a fresh bird: the staged one is already holding on)
+    for (let f = 0; f < 60 * 60; f++) {
+      wl.update(1 / 60); actors.update(g, right, 100 + f / 60);
+      const st = actors.pose.get(free.id); if (!st || free.bird?.kind !== 'trunk') continue;
+      if (st.birdY - st.restY > 0.12 && st.cling > 0.6) high++;
+      if (st.cling > 0.97) settled++;
+      sinking = st.sinking ? sinking + 1 : 0; longest = Math.max(longest, sinking);
+    }
+  } finally { forceSimRandom(before); }
+  assert.ok(settled > 300, `it settles on trunks (${settled} frames)`);
+  assert.equal(high, 0, 'never clinging in the air above its hold');
+  assert.ok(longest < 60 * 4, `it comes down in good time (${(longest / 60).toFixed(1)} s)`);
+});
 console.log(`${checks} woodpecker trunk checks passed.`);

@@ -14,7 +14,7 @@ try {
     window.ME=g.wildlife.spawn(ANIMAL.${key},w.w/2+.5,y+.5,{silent:true,age:3000}); const wl=g.wildlife, up=wl.update.bind(wl); wl.update=(...z)=>{ up(...z); window.HOLD?.(ME); };
     window.POSE=(i,h,side)=>{ window.HOLD=a=>{ if(!wl.agents.includes(a)) wl.agents.push(a); Object.assign(a,{flying:false,alt:0,path:null,wait:9,carry:null,birdGoal:null,leaving:false,state:'bird',x:i%w.w+.5,y:(i/w.w|0)+.5,heading:Math.atan2(-Math.sin(side),-Math.cos(side))}); a.bird={kind:'trunk',t:9,h,side}; }; }; })()`);
   const right = await b.evaluate(`(() => { const e=${S}.renderer.camera.matrixWorld.elements; return Math.atan2(e[2],e[0]); })()`); // the side of a trunk that is the picture's right
-  for (const tree of trees) for (const [name, turn, h] of [['side', 0, .14], ['quarter', .7, .24], ['back', 1.45, .3]]) {
+  for (const tree of trees) for (const [name, turn, h] of [['side', 0, .14], ['quarter', .7, .24], ['back', 1.45, .3], ['high', 0, .42]]) {
     await b.evaluate(`(() => { const r=${S}.renderer, w=${S}.game.world, i=AT.${tree}; POSE(i,${h},${right + turn}); r.target.x=i%w.w+.5; r.target.z=(i/w.w|0)+.5; r.zoom=5; r.updateCamera(); })()`); await pause(name === 'side' ? 2200 : 1200); // (a bird out of the picture is not posed)
     for (let i = 0; i < 7; i++) { await b.evaluate(`(() => { const r=${S}.renderer, C=r.camera, s=r.actors.pose.get(ME.id); if(!s?.center) return; r.zoom=${zoom}; C.updateMatrixWorld(); const v=s.center.clone().project(C), e=C.matrixWorld.elements, hy=(C.top-C.bottom)/C.zoom/2, hx=(C.right-C.left)/C.zoom/2, up=Math.hypot(e[4],e[6])||1; r.target.x+=e[0]*v.x*hx+e[4]/up*v.y*hy/up; r.target.z+=e[2]*v.x*hx+e[6]/up*v.y*hy/up; r.updateCamera(); })()`); await pause(130); }
     const strike = name === 'side', s = await b.evaluate(`new Promise(d => { const r=${S}.renderer, t0=performance.now(); (function f(){ const s=r.actors.pose.get(ME.id); if(${strike ? '(s?.graze||0)<.1' : '(s?.graze||0)>.8'}||performance.now()-t0>3000){ ${S}.ui.setSpeed(0); d([s.graze,s.cling,s.pitch,s.y]); } else requestAnimationFrame(f); })(); })`);
@@ -22,7 +22,7 @@ try {
     pics.push([`${tree} ${name} ${s.map(n => (+n).toFixed(2)).join(' ')}`, 'data:image/png;base64,' + (await b.send('Page.captureScreenshot', { format: 'png', clip: { x: 600 - w / 2, y: 450 - hh / 2, width: w, height: hh, scale: 1 } }, b.sessionId)).data]);
     await b.evaluate(`${S}.ui.setSpeed(1)`);
   }
-  const url = await b.evaluate(`(async () => { const P=${JSON.stringify(pics)}, W=440,H=400,n=3,c=document.createElement('canvas'); c.width=W*n; c.height=H*Math.ceil(P.length/n); const x=c.getContext('2d'); x.font='15px sans-serif'; for(const [k,[l,u]] of P.entries()){ const im=new Image(); im.src=u; await im.decode(); x.drawImage(im,k%n*W,(k/n|0)*H,W,H); x.fillStyle='#fff'; x.fillText(l,k%n*W+8,(k/n|0)*H+20); } return c.toDataURL('image/jpeg',.92); })()`);
+  const url = await b.evaluate(`(async () => { const P=${JSON.stringify(pics)}, W=440,H=400,n=4,c=document.createElement('canvas'); c.width=W*n; c.height=H*Math.ceil(P.length/n); const x=c.getContext('2d'); x.font='15px sans-serif'; for(const [k,[l,u]] of P.entries()){ const im=new Image(); im.src=u; await im.decode(); x.drawImage(im,k%n*W,(k/n|0)*H,W,H); x.fillStyle='#fff'; x.fillText(l,k%n*W+8,(k/n|0)*H+20); } return c.toDataURL('image/jpeg',.92); })()`);
   writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
   console.log(out, 'errors', b.errors.length, b.errors.slice(0, 2).join(' | ').slice(0, 400));
 } finally { await b.close(); }
