@@ -13,3 +13,5 @@ Gives `mock-above.jpg` (Gemini, 2026-12-25, first try, not corrected; the two da
 Right: dense arching fountains from a tight base, creased leaves that climb and then bend over, dark drooping spikes on bent stalks, brown at the foot, satin rather than plastic.
 
 To fix in the build: leaves darker, narrower and stiffer, bending nearer the tip (these flop from halfway, like a daylily); the clump fuller and wider than tall; stalks shorter, so the spikes hang among the leaf tips and not well above them; spikes slimmer, smoother and nearer black (these look like small cones); no neat clay-coloured collar at the base; the two clumps not copies of each other; far fewer pieces at play zoom.
+
+Status: mock approved by Cole (2026-12-25), built with those fixes (`game-play.jpg`, `game-close.jpg`, `game-eye.jpg`, `game-winter.jpg`, before on the left); the finished model waits for Cole.
