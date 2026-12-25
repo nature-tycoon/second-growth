@@ -26,10 +26,12 @@ for l in range(1,10):
 pre=o.modifiers.new('Pre','DECIMATE');pre.ratio=60000/(2*len(me.polygons));pre.vertex_group='Keep';pre.vertex_group_factor=.3;pre.invert_vertex_group=True
 b.ops.object.modifier_apply(modifier='Pre');me=o.data;total=sum(len(f.vertices)-2 for f in me.polygons)
 mod=o.modifiers.new('LOD','DECIMATE');mod.use_collapse_triangulate=True;mod.vertex_group='Keep';mod.invert_vertex_group=True
+CREST_AT=globals().get('CREST_AT')                       # a crest hanging lower than the neck's bend still goes with the head
 NP,LP=(NECK[0],0,NECK[1]),THIGH_JOINT;t0,t1,t2,t3,t4,t5=THIGH_EASE
 def joint(p):
     # part, pivot, how much of its motion the skin takes: the head from the neck up, the thigh into its leg
     x,y,h=p;w=float(S(((x-NECK[0])*.45+(h-NECK[1])*.89+NECK_EASE[0])/NECK_EASE[1]))
+    if CREST_AT:w=max(w,float(CREST_AT(x,h)))
     if w>0:return 8,NP,w
     w=float(S((t0-h)/t1)*S((abs(y)-t2)/t3)*S((x-t4)/t5))
     if w>0:return (1 if y>0 else 2),(LP[0],LP[1]*(1 if y>0 else -1),LP[2]),w
