@@ -1,6 +1,6 @@
 # Mallard (PNW), hen and drake
 
-`Mallard-v03`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), from seven Adobe Firefly references Cole asked for (side, hen, quarter, front, rear, top, flight). NOT YET APPROVED by Cole. It is the first duck, and the pattern for the wood duck.
+`Mallard-v03`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md), from seven Adobe Firefly references Cole asked for (side, hen, quarter, front, rear, top, flight). Cole approved it on 2026-12-24. It is the first duck, and the pattern for the wood duck.
 
 The packet is `tools/release-output/wildlife/pnw/mallard` in the main checkout (not in git). `./all.sh PACKET Mallard-vNN` builds it, `./look.sh PACKET quick` is a coarse look. Review tools are the robin's: `pnw:mallard` is the hen, `pnw:mallard:male` the drake; `pair-board.mjs` draws old and new of both.
 
