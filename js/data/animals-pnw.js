@@ -251,8 +251,8 @@ export default function buildPnwAnimals(def) {
     def({ key: 'mallard', name: 'Mallard', sci: 'Anas platyrhynchos', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 2.5, hr: 12, max: 14, groupSize: [2, 2], sources: ['S', 'W'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 4,
       suit: (W, i) => w[W.habitat[i]],
-      sprite: { kind: 'duck', size: 15, mallard: true, color: '#917650', head: '#a08b65', breast: '#b79d70', mottled: true, faceStripe: true, bill: '#c08c4c', speculum: '#3a48b8',
-        male: { color: '#92948a', head: '#276b40', breast: '#754532', mottled: false, faceStripe: false, collar: true, bill: '#e0b73f', tail: '#ece8da', tailTip: '#262b25', tailLength: 0.3, curlTail: true }, maleName: 'adult drake' },
+      sprite: { kind: 'duck', birdSculpt: 'mallard', size: 15, mallard: true, color: '#917650', head: '#a08b65', breast: '#b79d70', mottled: true, faceStripe: true, bill: '#c08c4c', speculum: '#3a48b8',
+        male: { birdSculpt: 'mallardDrake', color: '#92948a', head: '#276b40', breast: '#754532', mottled: false, faceStripe: false, collar: true, bill: '#e0b73f', tail: '#ece8da', tailTip: '#262b25', tailLength: 0.3, curlTail: true }, maleName: 'adult drake' },
       desc: 'The familiar dabbling duck. Shows up on almost any pond.',
       hint: 'Any pond or marsh.' });
   }
