@@ -45,6 +45,7 @@ FEATHERS=[tuple(map(tuple,r[:4]))+(r[4],) for r in zip(
 FINGERS=(.66,.60,.55)             # slotted wingtips, short: a heron's are blunt
 LEAD=([36,110,217,294,359,435,544,653,745],[24,18,12,-10,-24,-22,-6,16,52])            # leading edge under the coverts, by distance out
 COVER=([36,110,280,360,430,500,560,650,745],[262,258,252,226,196,166,140,112,96])   # where the coverts end
+FAR_SINK=16                        # the far level's simpler back lies lower than the master's: its feather roots stood over it on the downbeat
 TAIL_ROOT=(392,-12);TAIL_TIP=484
 # --- the folded wing on the body, the wing's seat on the flank, the tail (parts.py)
 CENTRE=([-30,20,80,152,224,296,360,420,520],[44,40,30,26,27,32,32,28,24])   # the middle of the body that the wing wraps round, tailward

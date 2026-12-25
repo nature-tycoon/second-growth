@@ -1,6 +1,6 @@
 # Great blue heron (PNW)
 
-`Heron-v01`, built fresh by Claude Code (2026-12-25) with the shared bird method in [robin-studio](../robin-studio/README.md), from seven free Google Gemini references (side, quarter, front, rear, wings from above, flight side). **Not approved yet.** Atlanta's great blue heron and the Weald's grey heron keep their older models.
+`Heron-v02`, built fresh by Claude Code (2026-12-25) with the shared bird method in [robin-studio](../robin-studio/README.md), from seven free Google Gemini references (side, quarter, front, rear, wings from above, flight side). **Not approved yet.** Atlanta's great blue heron and the Weald's grey heron keep their older models.
 
 The packet is `tools/release-output/wildlife/pnw/heron` in the main checkout (not in git). `./all.sh PACKET Heron-vNN` builds it, `./look.sh PACKET quick 2.5` is a quick look. Review tools are the robin's (`pnw:heron`), and two of its own: `wade.mjs` films it fishing on the live map, `nests.mjs` pictures a colony.
 
