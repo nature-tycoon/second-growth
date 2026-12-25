@@ -14,4 +14,4 @@ Right: dense arching fountains from a tight base, creased leaves that climb and 
 
 To fix in the build: leaves darker, narrower and stiffer, bending nearer the tip (these flop from halfway, like a daylily); the clump fuller and wider than tall; stalks shorter, so the spikes hang among the leaf tips and not well above them; spikes slimmer, smoother and nearer black (these look like small cones); no neat clay-coloured collar at the base; the two clumps not copies of each other; far fewer pieces at play zoom.
 
-Status: mock approved by Cole (2026-12-25), built with those fixes (`game-play.jpg`, `game-close.jpg`, `game-eye.jpg`, `game-winter.jpg`, before on the left); the finished model waits for Cole.
+Status: mock approved by Cole (2026-12-25), built with those fixes (`game-play.jpg`, `game-close.jpg`, `game-eye.jpg`, `game-winter.jpg`, before on the left); Cole approved the finished plant the same day.
