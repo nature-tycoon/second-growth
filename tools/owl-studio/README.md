@@ -1,6 +1,6 @@
 # Great horned owl (PNW), adult, dark coastal form
 
-`Owl-v13`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's approval. The first bird whose eyes face forward.
+`Owl-v14`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's approval. The first bird whose eyes face forward.
 
 The packet is `tools/release-output/wildlife/pnw/owl` in the main checkout (not in git). References are six free pictures from Google Gemini: side, quarter, front, rear, flight (from above) and below. There is no folded top view, so `look.sh` stops with "Cannot read 'top.png'" after everything is built. `./all.sh PACKET Owl-vNN` builds it.
 
@@ -19,6 +19,7 @@ This folder holds only what is the owl's own: `form.py` (every number), `face.py
 - The belly feathers hang low over short legs (`TRUNK`, `THIGH`): thighs that stood out in front read as trousers and made it leggy and hawk-like.
 - The feet stand close (z 38), or they hang either side of a snag's top.
 - The body lies down 48 degrees to fly, more than any other bird, so the neck (`NECK`) turns near the nape and `legTuck` is small: with the hawk's the feet came up through the tail.
+- `animal-lod-check` "part 0: outline moves": a far vertex fell on the other side of the line where the neck begins. Start `NECK_EASE` a little earlier (30 to 42 cured it).
 - Judge the underwing's lift on the live map (record in `owl.js`): the eagle's numbers went purple here.
 - `K` is in both `form.py` and `owl.js`: change both. `sprite.size` stays 20: the simulation reads it. It stands a little taller than the hawk and well under the eagle, with a span just short of the hawk's.
 - Young owls are the adult at a smaller size, as before; downy chicks in the nest are drawn by `render3d/bird-nests.js`.

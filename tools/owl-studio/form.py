@@ -50,6 +50,6 @@ FEATHER_ID=.4                     # each flight feather carries its number (owl.
 CAPS=(1700,3200,7600);K=.043;X0=700
 KEEP=lambda w,x,Y,h:[w.__setitem__((h>470)&(x>770),.42),w.__setitem__((x>874)&(h>462),.62),w.__setitem__((h>622),.55),w.__setitem__(h<120,.3)]
 THIGH_JOINT=(684,39,205);BEAT=(36,98);ARM_ROOT=(100,24)
-NECK_EASE=(30,130);THIGH_EASE=(180,60,12,14,580,40)
+NECK_EASE=(42,130);THIGH_EASE=(180,60,12,14,580,40)
 C=dict(back='5a5047',head='655a4f',face='8f7558',brow='b5ada1',breast='978874',belly='aea28f',thigh='ae9d86',bill='3a3b3e',leg='ae9d86',claw='24211f',white='d9d4c9',tuft='3d322a',
        covert='534a42',flight='4f463e',edge='5e544a',tail='5a4f45',shoulder='5a5047',lining='b3a38c',under='b3a794')
