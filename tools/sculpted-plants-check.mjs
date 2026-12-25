@@ -8,9 +8,9 @@ const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 
 // [close, light]: never above what the drawn-by-code model it replaced cost. The light one is what
 // players see at the usual zoom, by the thousand, so its limit matters most.
-const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12], wildrye: [52, 12] };
-const BLOOM_LIMIT = { skunkcabbage: [120, 36], lupine: [336, 224], fireweed: [336, 224] }; // (its flowers, against the coded blossom)
-const BLOOM_TALL = { lupine: 2.4 }; // (spires stand clear of the leaves; other flowers stay within 1.15 of them)
+const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12], wildrye: [52, 12], camas: [184, 64] };
+const BLOOM_LIMIT = { skunkcabbage: [120, 36], lupine: [336, 224], fireweed: [336, 224], camas: [336, 224] }; // (its flowers, against the coded blossom)
+const BLOOM_TALL = { lupine: 2.4, camas: 2.4 }; // (spires stand clear of the leaves; other flowers stay within 1.15 of them)
 const SEED_LIMIT = { fireweed: [128, 16] }; // (its down in autumn, against the coded seed heads)
 const TOPS = { fireweed: 0.52 }; // (spires that carry on the leafy stems instead of rising from the ground: the tallest tip allowed)
 const HEADS_LIMIT = { cattail: [22, 20], fescue: [18, 9], wildrye: [26, 12] }; // (its stalks and heads: the coded head was a loose 20-triangle dot at every zoom, so close up the leaves give back the 2 over)
@@ -136,8 +136,25 @@ for (const [type, plain] of trees) for (const seed of [500, 501]) {
   assert.equal(lifts.size, 1, `${type}: every level, leaves and winter, is stretched the same`);
   assert.ok(limbs.every(l => l.length >= limbs[0].length && JSON.stringify(l.slice(0, limbs[0].length)) === JSON.stringify(limbs[0])), `${type}: the same limbs at every level and in winter`);
 }
+// A modelled spring bulb (dormant) stands green and flowers in spring, then lies down as straw until the next; no other plant does.
+{
+  const [{ Game }, { Scene }, { Flora }, { DAYS_PER_MONTH }] = await Promise.all(['../js/game.js', 'three', '../js/render3d/flora.js', '../js/config.js'].map(f => import(f)));
+  const g = new Game(); g.newGame(1987, 'free', 'standard', 'pnw', 287);
+  const draw = (key, month) => { // [height over width of its leaves, red over green, stalks in flower]
+    const w = g.world, flora = new Flora(new Scene(), { catalog: g.catalog }), leaves = [], flowers = [], real = flora.pool.bind(flora);
+    w.ground.fill(0); g.border.ground.fill(0); g.day = (month + .5) * DAYS_PER_MONTH;
+    for (let y = 33; y < 37; y++) for (let x = 38; x < 42; x++) w.setPlant(w.idx(x, y), g.catalog.plants.find(p => p?.key === key), 1);
+    flora.pool = (name, ...rest) => { const pool = real(name, ...rest), to = name.startsWith(`tuft:${key}:`) ? leaves : name === `flower:${key}` ? flowers : null; return to ? { add: (...a) => { to.push(a); return pool.add(...a); } } : pool; };
+    flora.rebuild(g, true); assert.ok(leaves.length > 8, `${key} is drawn in month ${month}`);
+    return [leaves[0][4] / leaves[0][3], leaves[0][7][0] / leaves[0][7][1], flowers.length];
+  };
+  const spring = draw('camas', 1), july = draw('camas', 4), winter = draw('camas', 9), lupine = draw('lupine', 6);
+  assert.ok(spring[0] === 1 && spring[1] < .8 && spring[2] > 8, 'camas is green and in flower in spring');
+  for (const m of [july, winter]) assert.ok(m[0] < .5 && m[1] > .8 && !m[2], 'camas lies withered from summer to winter');
+  assert.equal(lupine[0], 1, 'a plant without a rest underground keeps standing');
+}
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
-for (const name of ['swordfern', 'skunkcabbage', 'lupine', 'cattail', 'fireweed', 'fescue', 'wildrye', 'blackberry', 'salalbush', 'oregongrape', 'vinemaplebush', 'salmonberrybush', 'redosier']) assert.ok(asked.has(name), `the ${name} asks for its model`);
+for (const name of ['swordfern', 'skunkcabbage', 'lupine', 'cattail', 'fireweed', 'camas', 'fescue', 'wildrye', 'blackberry', 'salalbush', 'oregongrape', 'vinemaplebush', 'salmonberrybush', 'redosier']) assert.ok(asked.has(name), `the ${name} asks for its model`);
 for (const name of asked) assert.ok(LIMIT[name] || SHRUB_LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted shrubs pass:', Object.keys(SHRUB_LIMIT).map(k => `${k} ${[0, 2, 1, 3].map(l => tris(G.shrub(k, 210, l))).join(' / ')}`).join('; '));
