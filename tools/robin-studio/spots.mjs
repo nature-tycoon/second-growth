@@ -1,6 +1,6 @@
 // Page code for live.mjs and film.mjs: where to set the birds down, window.SPOTS, the first one mid-picture. The middle of the
 // map, or for a bird that keeps to fast creeks (trait fastWater) or fishes them (billFisher) a stretch of the creek, as it only flies off from anywhere else;
-// for one that floats (trait floats), a pond, half of them on the bank.
+// for one that floats (trait floats), a pond, half of them on the bank; for one that feeds on nectar, flowering shrubs and herbs.
 export const SPOTS = `(async () => { const w = window.secondGrowth.game.world, { trait } = await import('/js/data/animal-kinds.js'), { T } = await import('/js/config.js'), cx = w.w >> 1, cy = w.h >> 1;
   let at = Array.from({ length: 14 }, (_, k) => [cx + k % 7 * 2 - 6, cy + (k / 7 | 0) * 3 - 2]), mid = [cx, cy];
   if (trait(window.DEF, 'fastWater') || trait(window.DEF, 'billFisher')) {
@@ -21,6 +21,11 @@ export const SPOTS = `(async () => { const w = window.secondGrowth.game.world, {
     const g = window.secondGrowth.game, kinds = ['alder', 'maple'].map(k => g.catalog.plant[k]).filter(Boolean); let n = 0;
     window.TREES = []; for (const [x, y] of at) { const i = w.idx(x | 0, y | 0); if (kinds.length && !w.feature[i] && [T.CREEK, T.POND].every(q => w.terrain[i] !== q)) { w.setPlant(i, kinds[n++ % kinds.length], 1); window.TREES.push(i); } }
   }
+  else if (window.DEF.behavior.forage.includes('nectar')) { // (a nectar bird: the bare map turned to its second month, with whatever flowers then)
+    const g = window.secondGrowth.game, { DAYS_PER_MONTH } = await import('/js/config.js'); g.day += (((1 - g.month) + 12) % 12) * DAYS_PER_MONTH;
+    const open = g.catalog.plants.filter(p => p?.look?.bloom?.includes(1) && !p.invasive && !p.aquatic), shrubs = open.filter(p => p.layer === 1), herbs = open.filter(p => p.layer === 0); let n = 0;
+    window.FLOWERS = []; for (let y = cy - 4; y < cy + 6; y++) for (let x = cx - 7; x < cx + 8; x++) { const i = w.idx(x, y); if (w.feature[i] || [T.CREEK, T.POND].includes(w.terrain[i])) continue; n++; if (n % 3 === 0) w.setPlant(i, shrubs[(n / 3 | 0) % shrubs.length], 1); else if (herbs.length) w.setPlant(i, herbs[0], 1); window.FLOWERS.push(i); }
+  }
   window.SPOTS = at; window.MID = mid;
-  window.TOPUP = () => { const wl = window.secondGrowth.game.wildlife, V = window.V ||= []; if (V.filter(a => !a.dead && a.state !== 'leave' && Math.hypot(a.x - mid[0], a.y - mid[1]) < 9).length < 8) for (const [x, y] of at) { const a = wl.spawn(window.DEF, x, y, { silent: true, age: 3000 }); if (a) V.push(a); } }; // (on the bare starting map the birds leave one by one)
+  window.TOPUP = () => { for (const i of window.FLOWERS || []) w.nectar[i] = 1; const wl = window.secondGrowth.game.wildlife, V = window.V ||= []; if (V.filter(a => !a.dead && a.state !== 'leave' && Math.hypot(a.x - mid[0], a.y - mid[1]) < 9).length < 8) for (const [x, y] of at) { const a = wl.spawn(window.DEF, x, y, { silent: true, age: 3000 }); if (a) V.push(a); } }; // (on the bare starting map the birds leave one by one)
 })()`;

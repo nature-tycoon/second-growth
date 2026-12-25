@@ -107,6 +107,7 @@ export function leafColor(p, phase) {
 }
 
 const STEM = { dogwood: '#b0302a', willow: '#c8923a' };
+const BLOOMS_KEPT = 6;
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
@@ -178,7 +179,7 @@ export class Flora {
     this.impostors = impostors ? new TreeImpostors(this.wind, impostors) : null;
     this.treeSites = new Map(); this.canopyPools = new Map(); this.canopyVisible = new Set();
     this.pools = new Map();
-    this.geos = new Map();
+    this.geos = new Map(); this.blooms = new Map(); // (blooms: keepBloom)
     this.view = [0, true, true, 0];
     this.far = true; // (far models with the valley in view, see setZoom; false reverts to the distant ones, for comparing)
     this.grassBelow = 0.5; // hide individual blades below this zoom, keeping the coloured ground
@@ -247,6 +248,13 @@ export class Flora {
     if (n < 1) return null;
     const e = Math.min(1, n / 4) * (0.45 + 0.9 * valueNoise(x, y, 3.5, 617));
     return e > 0.15 ? { e: Math.min(1, e), tree, shrub } : null;
+  }
+
+  // Where the flowers on each tile were drawn, up to BLOOMS_KEPT a tile, for a hummingbird to hang at (actors-hover.js):
+  // [x, y, z, out x, out z], the last two the way a bush's flower faces, 0 for one in the grass.
+  keepBloom(i, x, y, z, ox = 0, oz = 0) {
+    const list = this.blooms.get(i);
+    if (!list) this.blooms.set(i, [[x, y, z, ox, oz]]); else if (list.length < BLOOMS_KEPT) list.push([x, y, z, ox, oz]);
   }
 
   // Points on a shrub's outer, upper surface, lifted clear of the leaves so heads sit on them rather
@@ -481,6 +489,7 @@ export class Flora {
       this.lastRebuild.tiles++;
       const inside = w.inb(x, y);
       const i = inside ? w.idx(x, y) : -1;
+      this.blooms.delete(i);
       const bi = inside ? -1 : B.bi(x, y);
       if (!inside && bi < 0) continue;
       const canopyKey = canopyTile(w, B, x, y);
@@ -571,6 +580,7 @@ export class Flora {
           if (!botanical) {
             botanical = Botanical.wildflowerParts(form, tseed, p.look.flower);
             botanical.lo = Botanical.wildflowerParts(form, tseed, p.look.flower, true);
+            botanical.blossom.computeBoundingBox(); botanical.blossomTop = botanical.blossom.boundingBox.max.y * 0.92;
             this.geos.set(key, botanical);
           }
         }
@@ -610,7 +620,7 @@ export class Flora {
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
           const turn = hash2(x, y, 80 + k) * 6.28;
           (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
-          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary([dim, dim, dim], x, y, k, 0.035));
+          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) { blossoms.add(px, py, pz, sc, sc, sc, turn, vary([dim, dim, dim], x, y, k, 0.035)); if (inside) this.keepBloom(i, px, py + botanical.blossomTop * sc, pz); }
           if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (acc) acc.add(px, py, pz, sc, sc, sc, turn, vary(accCol.map(c => c * dim), x, y, 70 + k));
@@ -704,6 +714,7 @@ export class Flora {
               // (a bell spray arches along the bush's surface, not out into the air; its spray points 0.6 rad round in its own frame)
               const yaw = headShape === 'bells' ? 0.6 - Math.atan2(wz, wx) - (hash2(x, y, 130 + k) < 0.5 ? 1.4 : -1.4) : hash2(x, y, 130 + k) * 6.28;
               if (heads) heads.add(fx, fy, fz, sc, sc, sc, yaw, [dim, dim, dim]);
+              if (flowering && inside) this.keepBloom(i, fx, fy, fz, wx, wz);
               else dots.add(fx, fy, fz, 1, 1, 1, 0, dotCol);
             }
           }

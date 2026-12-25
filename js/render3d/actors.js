@@ -28,6 +28,7 @@ import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose,
 import { earPose } from './animals/ear-mood.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
 import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
+import { sipPose } from './actors-hover.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
 
 const NONE = [];
@@ -218,6 +219,7 @@ export class Actors {
       dabblePose(c);
       flightPose(c);
       mantlePose(c);
+      sipPose(this, c);
       munchPose(c);
       perchLimb(this, c);
       branchPose(this, c);

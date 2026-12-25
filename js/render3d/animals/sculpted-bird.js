@@ -14,8 +14,9 @@ import { hawk } from './hawk.js';
 import { eagle } from './eagle.js';
 import { mallard, mallardDrake } from './mallard.js';
 import { woodduck, woodduckDrake } from './woodduck.js';
+import { hummingbird, hummingbirdMale } from './hummingbird.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, mallard, mallardDrake, woodduck, woodduckDrake };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, mallard, mallardDrake, woodduck, woodduckDrake, hummingbird, hummingbirdMale };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
@@ -118,6 +119,23 @@ const birdCling = ({ cling: c, ankle, tilt }) => `
       vec3 root = rotZ(aPivot, body, ${f(tilt)}); float bend = ${f(c.tail)} * hold * min(1.0, length(q.xy - root.xy) / ${f(c.tailLength)});
       q = rotZ(q, root, bend); m = rotZ(m, zero, bend);
     }`;
+// rig.hover, a bird that hangs in the air at a flower (hummingbird.js has the numbers): how far into it, 0 to 1, travels in the gait slot below 0.
+// The wings sweep forward and back about the world's upright, turning over at each end, in place of the up and down beat.
+export const hoverSlot = hold => hold < 0.001 ? 0 : -Math.min(hold, 1);
+export const birdHover = ({ hover: h }) => `
+          float hang = clamp(-aAnim.y, 0.0, 1.0);
+          birdBlur = hang * ${f(h.blur)}; birdTick = fract(ph * 5.37);
+          if (hang > 0.0) {
+            float t = ph * uFlap, w = aBird.w, stroke = clamp(1.5 * cos(t), -1.0, 1.0);
+            vec3 up = vec3(${f(Math.sin(h.pitch))}, ${f(Math.cos(h.pitch))}, 0.0), r = aExt - aPivot, hn = aExtN;
+            float twist = (1.5708 - ${f(Math.PI / 2 - h.attack)} * stroke - ${f(h.pitch)}) * w, sweep = side * ${f(h.sweep)} * sin(t) * w;
+            r.x += ${f(h.straight)} * abs(r.z) * w;
+            r = rotZ(r, zero, twist); hn = rotZ(hn, zero, twist);
+            r += up * abs(r.z) * (${f(h.eight)} * sin(2.0 * t) + 0.10) * w;
+            r = r * cos(sweep) + cross(up, r) * sin(sweep) + up * dot(up, r) * (1.0 - cos(sweep));
+            hn = hn * cos(sweep) + cross(up, hn) * sin(sweep) + up * dot(up, hn) * (1.0 - cos(sweep));
+            p = mix(p, aPivot + r, hang); n = normalize(mix(n, hn, hang) + vec3(0.0, 0.0001, 0.0));
+          }`;
 // Feathers move in the flat, flying frame (their pivots and spread pose are stored in it); birdBlend stands them up.
 // A tail held cocked at rest (rig.cocked) comes down with the body levelling out, not with the wings opening.
 export const birdFold = rig => `
@@ -130,7 +148,7 @@ export const birdNod = rig => `${rig.stretch ? `{ float lay = birdLevel(aAnim.z)
     float up = ${f(rig.stretch.turn)} * lay * smoothstep(${f(rig.stretch.head[0])}, ${f(rig.stretch.head[1])}, along), down = -${f(rig.stretch.turn)} * lay * smoothstep(${f(rig.stretch.neck[0])}, ${f(rig.stretch.neck[1])}, along);
     p = rotZ(rotZ(p, ${at(...rig.stretch.nape)}, up), ${at(...rig.stretch.root)}, down); n = rotZ(n, zero, up + down);
     p += vec3(${f(rig.stretch.reach * 0.93)}, ${f(rig.stretch.reach * 0.37)}, 0.0) * lay * smoothstep(${f(rig.stretch.neck[0])}, ${f(rig.stretch.head[1])}, along); }
-  ` : ''}${rig.crest ? `float lie = ${f(rig.crest.back)} * birdLevel(aAnim.z) * smoothstep(${f(rig.crest.from)}, ${f(rig.crest.to)}, position.y); p = rotZ(p, ${at(...rig.crest.root)}, lie); n = rotZ(n, zero, lie); ` : ''}float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) + ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;${rig.cling ? ` nod = mix(nod, -mix(${f(rig.cling.look)}, ${f(rig.cling.strike)}, clamp(g, 0.0, 1.0)) * aBird.w, birdHold());` : ''}`;
+  ` : ''}${rig.crest ? `float lie = ${f(rig.crest.back)} * birdLevel(aAnim.z) * smoothstep(${f(rig.crest.from)}, ${f(rig.crest.to)}, position.y); p = rotZ(p, ${at(...rig.crest.root)}, lie); n = rotZ(n, zero, lie); ` : ''}float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) ${rig.hover ? `- ${f(rig.hover.pitch)} * clamp(-aAnim.y, 0.0, 1.0) ` : ''}+ ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;${rig.cling ? ` nod = mix(nod, -mix(${f(rig.cling.look)}, ${f(rig.cling.strike)}, clamp(g, 0.0, 1.0)) * aBird.w, birdHold());` : ''}`;
 // Hopping, the feet leave and land together: they trail as it springs and reach ahead as it comes down.
 // In the air the toes close up. rig.step gives a walking bird a true step.
 export const birdLeg = (rig, hops) => `
@@ -170,17 +188,18 @@ export const birdBlend = rig => `
       m = normalize(mix(m, rotZ(position.y < belly ? normalize(vec3(2.0 * ${rig.thighFlat.along.toFixed(5)} * dx, -1.0, 2.0 * ${rig.thighFlat.across.toFixed(5)} * position.z)) : normal, zero, turn), air));
     }
     ` : ''}${rig.cling ? birdCling(rig) : ''}
-    faunaPosition = q; objectNormal = m;${rig.skyward ? '\n    birdUp = normalize(mat3(instanceMatrix) * m).y; // (rig.skyward: how far this face looks up, 1 at the sky, for the coat)' : ''}
+    faunaPosition = q; objectNormal = m;${rig.skyward ? '\n    birdUp = normalize(mat3(instanceMatrix) * m).y; // (rig.skyward: how far this face looks up, 1 at the sky, for the coat)' : ''}${rig.facing ? '\n    birdFace = normalize((viewMatrix * vec4(mat3(instanceMatrix) * m, 0.0)).xyz).z; // (rig.facing: how squarely this face meets the eye, for a throat that shines)' : ''}
   }`;
 
 // Where the bill is, in model units, for a twig or a berry carried in it: standing, or laid out in flight.
 // dip, nod: how far its head is down as it stands (the head slot) and how far that turns the neck, for a catch beaten on a perch.
 // hold: how far it is into its cling on a trunk.
-export function billAt(rig, fly, out, dip = 0, nod = 0, hold = 0) {
+// hang: how far a hummingbird is into its hover, bill level (rig.hover).
+export function billAt(rig, fly, out, dip = 0, nod = 0, hold = 0, hang = 0) {
   const lay = (fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly))) * rig.tilt, turn = (x, y, [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
   const down = 1 - lay / rig.tilt, far = rig.stretch;
   const bill = far ? turn(...turn(rig.mouth[0], rig.mouth[1], far.nape, far.turn * (1 - down)), far.root, -far.turn * (1 - down)).map((v, i) => v + far.reach * (1 - down) * [0.93, 0.37][i]) : rig.mouth; // (at the end of a neck stretched out in flight)
-  const [x, y] = turn(...turn(...turn(bill[0], bill[1], rig.neck, (lay - Math.min(dip, 1) * nod * down) * (1 - hold) - (hold && rig.cling.look + (rig.cling.strike - rig.cling.look) * dip) * hold), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down * (1 - hold));
+  const [x, y] = turn(...turn(...turn(bill[0], bill[1], rig.neck, (lay - (hang && rig.hover.pitch * hang) - Math.min(dip, 1) * nod * down) * (1 - hold) - (hold && rig.cling.look + (rig.cling.strike - rig.cling.look) * dip) * hold), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down * (1 - hold));
   return out.set(x, y, 0);
 }
 
