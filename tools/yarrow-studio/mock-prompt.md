@@ -12,4 +12,4 @@ Gives `mock-above.jpg` (Gemini, 2026-12-25, first try, not corrected; the two da
 
 To fix in the build: each plate is hundreds of beads, far too many triangles, so make it one solid, flatter disc with a bumpy outline; the leaves are broad, stiff fern fronds in an even star, so make them narrower, softer, greyer, uneven and more of a mat, each a few flat notched shapes; the side stems lean out like a fan, so stand them straighter and space them unevenly; the camera is lower than the 35 degrees asked for, so check it from the game's own angle; the plates lean yellow, so keep them a cleaner creamy white.
 
-Status: approved by Cole (2026-12-25) and built with those fixes.
+Status: approved by Cole (2026-12-25) and built with those fixes; Cole approved the finished model the same day.
