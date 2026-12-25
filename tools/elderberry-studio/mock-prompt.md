@@ -16,4 +16,4 @@ Right: a few thick grey-brown stems, bare below; big, coarse, feather-shaped lea
 
 Wrong, to fix in the build: the berry cones are packed tight and smooth, like a sumac's (looser, lumpier and wider at the foot, heavier); nearly a mirror image (vary the heights and leans, one side fuller); the stems leave the ground too close together (spread their feet a little); it is wider than tall (nearer as tall as wide, arching over at the top); far too many small leaves for the triangle limits (fewer and larger, each one feathered shape at play zoom).
 
-Status: approved by Cole (2026-12-25), built with those fixes (`game-close.jpg`, `game-views.jpg`).
+Status: approved by Cole (2026-12-25), built with those fixes (`game-close.jpg`, `game-views.jpg`); Cole approved the finished plant the same day.
