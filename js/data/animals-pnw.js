@@ -195,7 +195,7 @@ export default function buildPnwAnimals(def) {
       speed: 3, hr: 150, max: 3, sources: ['N'], mig: 0.3, breed: [1, 2], litter: [1, 2], life: 9,
       suit: (W, i) => w[W.habitat[i]] * near(W.distSnag[i], 5, 0.25),
       req: g => Math.min(1, g.snagCount / 4),
-      sprite: { kind: 'woodpecker', size: 16, color: '#1e1c1c', breast: '#1e1c1c', head: '#d8322a' },
+      sprite: { kind: 'woodpecker', birdSculpt: 'woodpecker', size: 16, color: '#1e1c1c', breast: '#1e1c1c', head: '#d8322a' },
       desc: 'A crow-sized woodpecker whose rectangular holes become homes for owls, ducks and bats.',
       hint: 'Mature forest with standing dead trees (snags).' });
   }

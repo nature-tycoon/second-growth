@@ -1,6 +1,6 @@
 # Great horned owl (PNW), adult, dark coastal form
 
-`Owl-v22`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's approval. The first bird whose eyes face forward.
+`Owl-v22`, built fresh by Claude Code (2026-12-24) with the shared bird method in [robin-studio](../robin-studio/README.md). Cole approved it on 2026-12-25. The first bird whose eyes face forward.
 
 The packet is `tools/release-output/wildlife/pnw/owl` in the main checkout (not in git). References are six free pictures from Google Gemini: side, quarter, front, rear, flight (from above) and below. There is no folded top view, so `look.sh` stops with "Cannot read 'top.png'" after everything is built. `./all.sh PACKET Owl-vNN` builds it.
 

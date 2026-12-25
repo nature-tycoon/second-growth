@@ -17,6 +17,10 @@ export const SPOTS = `(async () => { const w = window.secondGrowth.game.world, {
     for (let y = -7; y < 8; y++) for (let x = -7; x < 8; x++) { const c = [mid[0] + x, mid[1] + y], t = w.terrain[(c[1] | 0) * w.w + (c[0] | 0)]; if (t === T.PASTURE || t === T.MUD) bank.push(c); }
     at = [...pond.sort(near).filter((_, i) => i % 3 === 0).slice(0, 7), ...bank.sort(near).filter((_, i) => i % 3 === 0).slice(0, 6)];
   }
+  else if (trait(window.DEF, 'trunkFeed')) { // (the starting map has few big trees: a small stand of grown ones, bare below the crown, to see the trunks)
+    const g = window.secondGrowth.game, kinds = ['alder', 'maple'].map(k => g.catalog.plant[k]).filter(Boolean); let n = 0;
+    window.TREES = []; for (const [x, y] of at) { const i = w.idx(x | 0, y | 0); if (kinds.length && !w.feature[i] && [T.CREEK, T.POND].every(q => w.terrain[i] !== q)) { w.setPlant(i, kinds[n++ % kinds.length], 1); window.TREES.push(i); } }
+  }
   window.SPOTS = at; window.MID = mid;
   window.TOPUP = () => { const wl = window.secondGrowth.game.wildlife, V = window.V ||= []; if (V.filter(a => !a.dead && a.state !== 'leave' && Math.hypot(a.x - mid[0], a.y - mid[1]) < 9).length < 8) for (const [x, y] of at) { const a = wl.spawn(window.DEF, x, y, { silent: true, age: 3000 }); if (a) V.push(a); } }; // (on the bare starting map the birds leave one by one)
 })()`;

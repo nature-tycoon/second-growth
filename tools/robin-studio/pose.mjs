@@ -40,5 +40,6 @@ try {
   await go('Bathe', `ME.H=.4; POSE(AT.open, a=>{ a.state='bird'; a.bird={kind:'bathe',t:9}; a.birdGround=true; })`, 2200);
   if (await b.evaluate('AT.snag>=0')) await go('Perch', `ME.H=.5; POSE(AT.snag, a=>{ a.perchedAt=a.x+','+a.y; a.state='bird'; a.bird={kind:'perch',t:9}; })`, 1800, .02);
   if (await b.evaluate('AT.nest>=0')) await go('Nest', `ME.H=.5; window.NE=MAKE(); NE.side=0; NE.n=2; POSE(AT.nest, a=>{ a.nest=NE; a.state='bird'; a.bird={kind:'nest',t:9,nest:a.nest}; })`, 2000, .06);
+  if (await b.evaluate('AT.snag>=0')) await go('Preen', `ME.H=.5; POSE(AT.snag, a=>{ a.perchedAt=a.x+','+a.y; a.state='bird'; a.bird={kind:'preen',t:9}; })`, 1800, .02);
   console.log('errors', b.errors.length, b.errors.slice(0, 2).join(' | ').slice(0, 400));
 } finally { await b.close(); }
