@@ -65,6 +65,22 @@ export function coneDot(color, far = false) {
   return merge([ring(0.05, 0, 0, 0.034), ring(0.035, 0.05, 0.034, 0.096), ring(0, 0.035, 0.096, 0.146)]);
 }
 
+// An oceanspray's plume: hung from 0, bending outward along +x and down, loose and uneven, widest a third of the way down.
+const foamRachis = t => [0.062 * t * (1.3 - 0.3 * t), 0.012 + 0.02 * t - 0.185 * t * t - 0.02 * t];
+// (soft light on the whole spray, not on each floret: every face turned outward from its heart and up)
+function foamLit(g) {
+  const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.set(p.getX(i) - 0.03, 0, p.getZ(i)).normalize().multiplyScalar(0.55); v.y = 0.75; v.normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  return g;
+}
+/** The same plume at play zoom, and zoomed right out: no more triangles than the plain dot (G.blob) other heads use. */
+export function foamDot(color, far = false) {
+  if (far) return foamLit(prep(new THREE.OctahedronGeometry(1), color).scale(0.055, 0.12, 0.055).rotateZ(0.3).translate(0.035, -0.09, 0));
+  // (a long tail between two short ones: spindles, widest near their tops)
+  const tail = (sides, r, up, down, x, z, tilt, tone) => merge([prep(new THREE.CylinderGeometry(0, r, up, sides, 1, true), color).translate(0, up / 2, 0), prep(new THREE.CylinderGeometry(r, 0, down, sides, 1, true), color).translate(0, -down / 2, 0)]).rotateZ(tilt).translate(x, -0.035, z);
+  return foamLit(merge([tail(4, 0.05, 0.05, 0.17, 0.022, 0, 0.28), tail(3, 0.038, 0.035, 0.105, 0.026, 0.05, 0.4), tail(3, 0.038, 0.035, 0.115, 0.014, -0.05, 0.2)]));
+}
+
 function heads(form, points, color, lo) {
   const parts = [];
   for (const [x, y, z] of points) {
@@ -113,6 +129,17 @@ function heads(form, points, color, lo) {
       // red elderberry: an upright, lumpy cone of tiny creamy flowers on a branch tip (its foot is the point)
       parts.push(stem([x, y - 0.012, z], [x, y + 0.05, z], 0.004, '#9aa864', true), coneHeart(x, y, z, '#cfc79a'));
       for (const [a, rr, yy, r] of coneSpots(lo ? 14 : 44)) parts.push(prep(new THREE.ConeGeometry(r * 1.15, r * 0.9, 5, 1, true), color).rotateX(Math.PI * 0.32 * (1 - yy / 0.15)).rotateY(Math.PI / 2 - a).translate(x + Math.cos(a) * rr, y + yy, z + Math.sin(a) * rr));
+    } else if (form === 'foam') {
+      // oceanspray: a big, loose, hanging plume of tiny cream flowers on side sprigs that droop from a bending stalk
+      parts.push(stem([0, 0.004, 0], foamRachis(0.4), 0.003, '#a8a070', true), stem(foamRachis(0.4), foamRachis(0.8), 0.002, '#a8a070', true));
+      for (let j = 0; j < 13; j++) {
+        const t = (j + 0.4) / 13, a = j * 2.39996, [cx, cy] = foamRachis(t), reach = 0.078 * Math.pow(1 - t, 0.6) * Math.min(1, 0.55 + t * 2.2) * (0.85 + 0.3 * ((j * 7) % 5) / 4), n = t < 0.35 ? 7 : t < 0.7 ? 6 : 4;
+        for (let k = 0; k < n; k++) {
+          const u = (k + 0.6) / n, b = a + (k % 2 ? 0.22 : -0.22) * u, r = 0.019 * (1 - 0.4 * u) * (1 - 0.25 * t);
+          parts.push(prep(new THREE.ConeGeometry(r, r * 1.1, 4, 1, true), color).rotateX(0.7 * u).rotateY(Math.PI / 2 - b).translate(cx + Math.cos(b) * reach * u, cy - 0.045 * u * u, Math.sin(b) * reach * u));
+        }
+      }
+      foamLit(parts[parts.push(merge(parts.splice(2))) - 1]);
     } else if (form === 'bells') {
       // an arching spray of small urn-shaped flowers hanging on short stalks (salal, heaths)
       const n = lo ? 3 : 4, a = 0.6, L = 0.09, fx = Math.cos(a), fz = Math.sin(a);
