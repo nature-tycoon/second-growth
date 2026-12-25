@@ -65,6 +65,10 @@ for (const [map, keys] of Object.entries(targets)) {
         assert(/henScale\(/.test(hen) && !/henScale\(/.test(drake), `${map}/${key}: only the hen is mottled`);
         assert(curls(maleModel) > 0 && curls(baseModel) === 0, `${map}/${key}: only the drake has curled tail feathers`);
       }
+    } else if (def.sprite.birdSculpt && male.sprite.gorget) { // (a sculpted hummingbird: one body, its two coats drawn per pixel)
+      const [hen, cock] = [baseModel, maleModel].map(m => m.motion.birdSkin.coat(hex => hex, () => ''));
+      assert(/birdFace \+/.test(cock) && !/birdFace \+/.test(hen), `${map}/${key}: only the adult male's throat shines`);
+      assert(/fleck = /.test(hen) && !/fleck = /.test(cock), `${map}/${key}: only the female's throat is flecked`);
     } else if (def.sprite.kind === 'duck') {
       assert(colorCount(maleModel, 8, male.sprite.head) > 20, `${map}/${key}: drake has its green head`);
       assert.equal(colorCount(baseModel, 8, male.sprite.head), 0, `${map}/${key}: hen lacks drake plumage`);

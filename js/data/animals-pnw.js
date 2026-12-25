@@ -145,7 +145,7 @@ export default function buildPnwAnimals(def) {
       season: [0, 1, 2, 3, 4, 5, 6, 7],
       suit: (W, i) => w[W.habitat[i]] * Math.min(1, W.insects[i] * 1.4),
       req: g => Math.min(1, (g.snagCount * 3 + g.nestboxCount * 5 + g.structureCount * 4) / 20),
-      sprite: { kind: 'bat', size: 12, color: '#4a3a30' },
+      sprite: { kind: 'bat', myotisSculpt: true, size: 12, color: '#4a3a30' },
       desc: 'Eats up to half its weight in insects each night over ponds and meadows. Hibernates off-site in winter.',
       hint: 'Insect-rich water and meadows, plus roosts: snags, nest boxes or old buildings.' });
   }
@@ -165,8 +165,8 @@ export default function buildPnwAnimals(def) {
       speed: 4, hr: 6, max: 14, sources: ['S'], mig: 0.5, breed: [2, 3], litter: [1, 2], life: 4,
       season: [0, 1, 2, 3, 4, 5],
       suit: (W, i) => Math.min(1, W.nectar[i] * 1.2) * near(W.distCover[i], 3, 0.3),
-      sprite: { kind: 'hummer', size: 7, color: '#588254', breast: '#f0e4d4', head: '#588254', flanks: '#c8844e', tail: '#b8682e', tailTip: '#eeeae2',
-        male: { color: '#c8642e', head: '#b8682e', gorget: '#e8482a', flanks: null, tailTip: null }, maleName: 'adult male' },
+      sprite: { kind: 'hummer', birdSculpt: 'hummingbird', size: 7, color: '#588254', breast: '#f0e4d4', head: '#588254', flanks: '#c8844e', tail: '#b8682e', tailTip: '#eeeae2',
+        male: { birdSculpt: 'hummingbirdMale', color: '#c8642e', head: '#b8682e', gorget: '#e8482a', flanks: null, tailTip: null }, maleName: 'adult male' },
       desc: 'Flies 3,000 miles from Mexico each spring, timing its arrival with salmonberry flowers.',
       hint: 'Lots of flowers blooming in spring and summer.' });
   }
