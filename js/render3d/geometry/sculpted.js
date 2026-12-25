@@ -6,6 +6,7 @@ import skunkcabbage, { bloom as skunkcabbageBloom } from './skunkcabbage-data.js
 import lupine, { bloom as lupineBloom } from './lupine-data.js';
 import cattail, { heads as cattailHeads } from './cattail-data.js';
 import fireweed, { bloom as fireweedBloom, seed as fireweedSeed } from './fireweed-data.js';
+import camas, { bloom as camasBloom } from './camas-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
@@ -19,8 +20,8 @@ import paperbirch from './paperbirch-data.js';
 import oregongrape from './oregongrape-data.js';
 import vinemaplebush from './vinemaple-data.js';
 
-const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed };
-const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom };
+const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, camas };
+const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom };
 const HEADS = { cattail: cattailHeads };
 const SEEDS = { fireweed: fireweedSeed };
 

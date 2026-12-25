@@ -12,4 +12,4 @@ Gives `mock-above.jpg` (Gemini, 2026-12-25, first try, not corrected; the two da
 
 To fix in the build: the flowers are lavender, so make them a clearer, deeper blue; the leaves are broad and strappy like a garden lily's, so make them narrower, more grass-like and more upright; the separate petals, stamens and buds cost far too many triangles, so use fewer, larger, simple stars with a yellow centre, and one solid pointed bud tip per stalk; the two side stalks lean out like a fan, so stand them straighter and space them unevenly; the camera is lower than the 35 degrees asked for, so check it from the game's own angle, where the stars must face up enough to show.
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-25), to be built with those fixes.

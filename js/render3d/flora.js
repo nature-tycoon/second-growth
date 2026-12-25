@@ -546,9 +546,11 @@ export class Flora {
         const phase = phaseAt(p, x, y);
         // (cut for hay a short while ago: short, pale stubble, no flowers or seed heads; sim/hay.js)
         const stub = inside && !aquaticT ? stubble(w, i, game.day) : 0;
-        const col0 = aquaticT ? leafColor(p, phase) : patchColor(leafColor(p, phase), pt);
+        // (a modelled spring bulb, once its flowers are over: its leaves lie down and wither to straw until next spring)
+        const spent = !!(p.look.model && p.dormant) && phase !== 'bloom' && phase !== 'spring' && (phase !== 'green' || p.dormant.includes(month));
+        const look = spent && phase !== 'winter' ? 'fall' : phase, col0 = aquaticT ? leafColor(p, look) : patchColor(leafColor(p, look), pt);
         const col = stub ? col0.map((c, j) => c + (STRAW[j] - c) * 0.55 * stub) : col0;
-        const hy = stub ? 1 - 0.6 * stub : 1;
+        const hy = stub ? 1 - 0.6 * stub : spent ? 0.45 : 1;
         // grasses grow in clumps: one or two centres per tile that the tufts gather round
         // (a beaver meadow's sedge stands on tussocks: hummocks of root and old leaf, one under each clump: 0034)
         const tussock = inside && type === 'sedge' && isMeadow(w, i);
