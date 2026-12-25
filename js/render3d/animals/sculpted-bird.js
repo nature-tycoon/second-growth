@@ -9,8 +9,9 @@ import { dipper } from './dipper.js';
 import { jay } from './jay.js';
 import { crow } from './crow.js';
 import { kingfisher } from './kingfisher.js';
+import { woodpecker } from './woodpecker.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher };
+const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker };
 export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
@@ -34,7 +35,7 @@ export function birdSkin(m, s) {
   attr('aPivot', 3, i => three(pivots, i, 1 / 100));
   attr('aExt', 3, i => feather(i) ? three(spread, i - first, 1 / 1000) : three(xyz, i, 1 / 1000));
   attr('aExtN', 3, i => feather(i) ? unit(spreadNor, i - first) : unit(nor, i));
-  attr('aBird', 4, i => feather(i) ? [...three(vane, i - first, 1 / 100), 1] : [0, 0, 0, (rig.thighUp || rig.thighFlat) && i < first && parts[i] < 3 ? Math.min(0.98, weights[i] / 100) : weights[i] / 100]); // along, across, kind (minus: its underside), joint weight
+  attr('aBird', 4, i => feather(i) ? [...three(vane, i - first, 1 / 100), 1] : [0, 0, 0, (rig.thighUp || rig.thighFlat || rig.cling) && i < first && parts[i] < 3 ? Math.min(0.98, weights[i] / 100) : weights[i] / 100]); // along, across, kind (minus: its underside), joint weight
   geo.userData.gloss = [];
   m.mouthAt = rig.mouth;
   m.eyeSpot = rig.eye;
@@ -74,14 +75,49 @@ export const birdFeathers = (flight, covert) => `float kind = abs(birdF.z), fold
 export const birdPose = rig => `
   float birdLevel(float slot) { return max(clamp(slot, 0.0, 1.0), step(2.5, slot)) * (1.0 - step(4.5, slot)); }
   float birdOpen(float slot) { return clamp(slot - 5.0 * step(4.5, slot) - 3.0 * (step(2.5, slot) - step(4.5, slot)), 0.0, 1.0); }
-  float birdTip() { return -${f(rig.tip)} * clamp(aAnim.w, 0.0, 1.0) * (1.0 - birdLevel(aAnim.z)); }`;
+  ${rig.cling ? `float birdHold() { return aAnim.y < 0.0 ? min(1.0, mod(-aAnim.y, 2.0)) : 0.0; } // (clinging to a trunk: the gait slot below 0, clingSlot)
+  float birdBark() { return max(1.0, floor(-aAnim.y * 0.5) * 0.25); }` : ''}
+  float birdTip() { return -${f(rig.tip)} * clamp(aAnim.w, 0.0, 1.0) * (1.0 - birdLevel(aAnim.z))${rig.cling ? ' * (1.0 - birdHold())' : ''}; }`;
+// rig.cling, a bird that clings upright to a trunk with its tail braced: the pitch it hangs at, how far the bark's plane lies
+// ahead of its origin (bark), where the feet hold it (up the trunk from there, and out to the side), where the knee goes, how far
+// the tail bends in, and the neck's bend looking about and at the strike. hold: how far into the pose it is, 0 to 1; radius:
+// the trunk's, in model units, so the toes wrap round a thin one. Both travel in the gait slot, below 0.
+export const clingSlot = (hold, radius) => hold < 0.001 ? 0 : -(2 * Math.max(4, Math.min(120, Math.round(radius * 4))) + Math.min(hold, 0.999));
+const birdCling = ({ cling: c, ankle, tilt }) => `
+    float hold = birdHold();
+    if (hold > 0.0 && aPart > 0.5 && aPart < 2.5) {
+      vec2 up = vec2(${f(Math.sin(c.pitch))}, ${f(Math.cos(c.pitch))}), into = vec2(${f(Math.cos(c.pitch))}, ${f(-Math.sin(c.pitch))});
+      float side = aPivot.z < 0.0 ? -1.0 : 1.0, R = birdBark();
+      vec3 knee0 = vec3(${f(c.shank[0])}, ${f(c.shank[1])}, side * ${f(c.shank[2])}), ankle0 = vec3(${f(ankle[0])}, ${f(ankle[1])}, side * ${f(c.ankleZ)}), knee = knee0 + vec3(${f(c.knee[0])}, ${f(c.knee[1])}, side * ${f(c.knee[2])});
+      #define BARK(s, y, z) vec3(into * (${f(c.bark)} + R - (R + (y)) * cos((z) / R)) + up * (s), (R + (y)) * sin((z) / R))
+      float s0 = ${f(c.foot[0])} + side * ${f(c.stagger)}, z0 = side * ${f(c.foot[1])};
+      vec3 held, heldN = m;
+      if (aBird.w < 0.99) { held = q + (knee - knee0) * aBird.w; } // (the thigh goes with its knee)
+      else {
+        vec3 ankle = BARK(s0, ankle0.y, z0);
+        float t = clamp((knee0.y - position.y) / (knee0.y - ankle0.y), 0.0, 1.0), foot = 1.0 - smoothstep(ankle0.y, ankle0.y * 2.0, position.y);
+        vec2 a = normalize(ankle0.xy - knee0.xy), b = normalize(ankle.xy - knee.xy);
+        float turn = atan(a.x * b.y - a.y * b.x, dot(a, b));
+        held = mix(knee, ankle, t) + rotZ(position - mix(knee0, ankle0, t), zero, turn);
+        heldN = rotZ(m, zero, turn);
+        float z = z0 + position.z - ankle0.z, y = position.y, phi = z / R;
+        held = mix(held, BARK(s0 + position.x - ankle0.x, y, z), foot);
+        vec3 out1 = vec3(-into * cos(phi), sin(phi)), out2 = vec3(into * sin(phi), cos(phi));
+        heldN = normalize(mix(heldN, vec3(up * m.x, 0.0) + out1 * m.y + out2 * m.z, foot));
+      }
+      q = mix(q, held, hold); m = normalize(mix(m, heldN, hold));
+    }
+    if (hold > 0.0 && aPart > 4.5 && aPart < 5.5) { // (the stiff tail bends in till its tip rests on the bark)
+      vec3 root = rotZ(aPivot, body, ${f(tilt)}); float bend = ${f(c.tail)} * hold * min(1.0, length(q.xy - root.xy) / ${f(c.tailLength)});
+      q = rotZ(q, root, bend); m = rotZ(m, zero, bend);
+    }`;
 // Feathers move in the flat, flying frame (their pivots and spread pose are stored in it); birdBlend stands them up.
 // A tail held cocked at rest (rig.cocked) comes down with the body levelling out, not with the wings opening.
 export const birdFold = rig => `
   ${rig.cocked ? 'float open = tail ? birdLevel(aAnim.z) : fly;' : ''}
   p = mix(rotZ(position, ${at(...rig.pivot)}, -${f(rig.tilt)}), aExt, ${rig.cocked ? 'open' : 'fly'}); n = normalize(mix(rotZ(faunaNormal, vec3(0.0), -${f(rig.tilt)}), aExtN, ${rig.cocked ? 'open' : 'fly'}));`;
 // rig.crest: a raised crest lies back along the crown as the body levels out to fly, bending from its root, so it never tears.
-export const birdNod = rig => `${rig.crest ? `float lie = ${f(rig.crest.back)} * birdLevel(aAnim.z) * smoothstep(${f(rig.crest.from)}, ${f(rig.crest.to)}, position.y); p = rotZ(p, ${at(...rig.crest.root)}, lie); n = rotZ(n, zero, lie); ` : ''}float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) + ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;`;
+export const birdNod = rig => `${rig.crest ? `float lie = ${f(rig.crest.back)} * birdLevel(aAnim.z) * smoothstep(${f(rig.crest.from)}, ${f(rig.crest.to)}, position.y); p = rotZ(p, ${at(...rig.crest.root)}, lie); n = rotZ(n, zero, lie); ` : ''}float nod = (-min(g, 1.0) * uHead * (1.0 - birdLevel(aAnim.z)) + ${f(rig.tilt)} * birdLevel(aAnim.z)) * aBird.w;${rig.cling ? ` nod = mix(nod, -mix(${f(rig.cling.look)}, ${f(rig.cling.strike)}, clamp(g, 0.0, 1.0)) * aBird.w, birdHold());` : ''}`;
 // Hopping, the feet leave and land together: they trail as it springs and reach ahead as it comes down.
 // In the air the toes close up. rig.step gives a walking bird a true step.
 export const birdLeg = (rig, hops) => `
@@ -117,14 +153,16 @@ export const birdBlend = rig => `
       q = mix(q, rotZ(vec3(position.x, max(position.y, belly), position.z), body, turn), air);
       m = normalize(mix(m, rotZ(position.y < belly ? normalize(vec3(2.0 * ${rig.thighFlat.along.toFixed(5)} * dx, -1.0, 2.0 * ${rig.thighFlat.across.toFixed(5)} * position.z)) : normal, zero, turn), air));
     }
-    ` : ''}faunaPosition = q; objectNormal = m;
+    ` : ''}${rig.cling ? birdCling(rig) : ''}
+    faunaPosition = q; objectNormal = m;
   }`;
 
 // Where the bill is, in model units, for a twig or a berry carried in it: standing, or laid out in flight.
 // dip, nod: how far its head is down as it stands (the head slot) and how far that turns the neck, for a catch beaten on a perch.
-export function billAt(rig, fly, out, dip = 0, nod = 0) {
+// hold: how far it is into its cling on a trunk.
+export function billAt(rig, fly, out, dip = 0, nod = 0, hold = 0) {
   const lay = (fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly))) * rig.tilt, turn = (x, y, [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
   const down = 1 - lay / rig.tilt;
-  const [x, y] = turn(...turn(...turn(rig.mouth[0], rig.mouth[1], rig.neck, lay - Math.min(dip, 1) * nod * down), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down);
+  const [x, y] = turn(...turn(...turn(rig.mouth[0], rig.mouth[1], rig.neck, (lay - Math.min(dip, 1) * nod * down) * (1 - hold) - (hold && rig.cling.look + (rig.cling.strike - rig.cling.look) * dip) * hold), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down * (1 - hold));
   return out.set(x, y, 0);
 }

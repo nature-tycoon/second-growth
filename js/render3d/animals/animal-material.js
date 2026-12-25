@@ -802,7 +802,7 @@ export function faunaMaterial(motion, geo) {
       void animateRest(inout vec3 p, inout vec3 n) {
         if (aPart > 10.5) return; // (a snake's spine: see slither)
         if (aPart < 0.5 && aAnim.w > 1.5 && aAnim.w - 3.0 > 0.0 && uDipB.w > 0.0) dipBend(p, n, aAnim.w - 3.0, true); // (the body: a grazer's shoulders, in its dip)
-        float ph = animPhase(), gait = aAnim.y, fly = aAnim.z;
+        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = aAnim.z;
         // (below -1.5 the fly slot carries a crouching walker's drop instead, + 2: actors-ground.js headPose)
         // (further below, a resting grazer: lying, each end folded by its own amount, or dozing on three legs: lie-pose.js)
         float lieF = 0.0, lieH = 0.0, cock = 0.0, cockSide = 0.0;
@@ -1053,7 +1053,7 @@ export function faunaMaterial(motion, geo) {
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)
       .replace('#include <begin_vertex>', `
-        float ph = animPhase(), gait = aAnim.y, fly = min(aAnim.z, 1.0), graze = aAnim.w; // (over 1: a landing bird's legs, animatePart)
+        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = min(aAnim.z, 1.0), graze = aAnim.w; // (over 1: a landing bird's legs, animatePart)
         vec3 transformed = faunaPosition;
         if (uPrimate > 2.5) {
           transformed -= (siamangHold(siamangWeights(ph, gait, fly)) - vec3(.14, 1.38, .02)) * uLength;
