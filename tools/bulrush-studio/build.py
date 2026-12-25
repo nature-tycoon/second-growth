@@ -98,11 +98,13 @@ def stand(stems, tree, lo):
     for s in stems:
         bend = .62 if s.fold else TIP
         def vert(t, d, w, n): return m.put(s.at(t) + d * w, n * .8 + UP * .6, tone(t), n)
-        if lo:
+        if lo and s.fold:                 # (one sliver up to the fold, one down from it, each across the plane it folds in)
+            d, n, w = s.side, s.out, R * 1.9
+            m.face(vert(0, d, -w, n), vert(0, d, w, n), vert(.64, d, 0, n)); m.face(vert(.60, d, -w, n), vert(.60, d, w, n), vert(1, d, 0, n))
+        elif lo:
             for a in (0, math.pi / 2):
-                d, n = s.ring(a), s.ring(a + math.pi / 2); o = 1 if a else -1; w = R * 2.3
-                if s.fold: m.face(vert(0, d, -o * w, n), vert(bend, d, o * w * 1.3, n), vert(1, d, 0, n))
-                else: m.face(vert(0, d, -o * w, n), vert(.6, d, o * w * 1.5, n), vert(1, d, 0, n))
+                d, n = s.ring(a), s.ring(a + math.pi / 2); o = 1 if a else -1; w = R * 1.75
+                m.face(vert(0, d, -o * w * .8, n), vert(.72, d, o * w * .8, n), vert(1, d, -o * w * .2, n))
         else:
             w = [s.r * 1.4, s.r * (1.25 if s.fold else 1.1)]; rows = [[vert(t, s.ring(j * 2.0944), w[i], s.ring(j * 2.0944)) for j in range(3)] for i, t in enumerate((0, bend))]
             for j in range(3):
