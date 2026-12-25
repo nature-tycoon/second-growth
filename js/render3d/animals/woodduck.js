@@ -46,7 +46,7 @@ vec3 duckWing(vec3 wing, vec3 blue, vec3 teal, vec3 silver, float fine, bool und
   float past = (478.0 - q.x) * 0.76 - (q.y - 288.0) * 0.65; // how far behind the white line
   float low = 1.0 - smoothstep(278.0, 306.0, q.y + 0.10 * (q.x - 560.0));
   wing = mix(wing, sheen, 0.85 * shut * low * (1.0 - smoothstep(650.0, 720.0, q.x)) * step(past, 0.0));
-  wing = mix(wing, silver, 0.42 * shut * EDGE(past) * (1.0 - smoothstep(292.0, 310.0, q.y)));
+  wing = mix(wing, silver, (0.08 + 0.46 * smoothstep(0.55, 0.85, v)) * shut * EDGE(past) * (1.0 - smoothstep(292.0, 310.0, q.y)));
   return mix(wing, white, shut * (1.0 - EDGE(abs(past) - 3.6)) * (1.0 - smoothstep(300.0, 306.0, q.y)));
 }
 float billEdge(vec3 q) { return min(q.x - (${line('q.y', [[480, 961], [492, 968], [510, 972], [525, 970], [536, 963]])}), (536.0 - 0.71 * (q.x - 963.0) - q.y) * 0.82 + 3.0 * max(q.x - 992.0, 0.0)); }
