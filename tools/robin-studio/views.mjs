@@ -11,6 +11,7 @@ export const SETS = {
   heads: [['face side', 'view=side&framing=head'], ['face quarter', 'view=quarter&framing=head'], ['face front', 'view=front&framing=head']],
   beats: ['side', 'rear', 'quarter'].flatMap(v => ['1.571', '4.712', '0'].map(p => fit(v, `fly=1&phase=${p}`, `${v}, beat ${p}`))), // (the wings right up and right down: phase 1.5*PI/rig.flap is the bottom of the downbeat)
   legs: ['1.42', '2'].flatMap(f => ['side', 'below', 'quarter'].map(v => fit(v, `fly=${f}`, `${v}, legs ${f}`))), // (feet swung forward: does the shank stay on the thigh?)
+  faces: ['close', 'detail', 'far'].flatMap(m => ['side', 'quarter', 'front'].map(v => [`${m}, ${v}`, `view=${v}&framing=head&model=${m}`])), // (the face at all three distances, in one browser)
   walk: [0, 1.047, 2.094, 3.142, 4.189, 5.236].map(p => fit('side', `pose=walk&phase=${p}`, `walking, step ${p}`)), // (one whole step cycle of a bird that walks)
   belly: ['side', 'rear', 'below', 'quarter'].map(v => fit(v, 'fly=1&phase=0', `tucked legs, ${v}`)), // (how the thighs fold away)
   quick: [fit('side'), fit('quarter'), fit('rear'), fit('quarter', 'fly=1&phase=0'), fit('rear', 'fly=1&phase=0'), fit('below', 'fly=1&phase=0'), fit('quarter', 'fly=1&phase=1.571'), fit('rear', 'fly=1&phase=1.571'), fit('side', 'fly=3.05'), fit('above', 'fly=1&phase=0'), fit('quarter', 'fly=3.05'), fit('quarter', 'pose=crop')], // the views that go wrong most, in one look
@@ -19,7 +20,7 @@ export const SETS = {
 const b = await openBrowser({ label: 'bird-views', software: false, width: 1600, height: 1200, pixelRatio: 2 }), pics = [];
 try {
   for (const [name, label, q] of set.split(',').flatMap(n => SETS[n].map(v => [n, ...v]))) {
-    await b.navigate(`/tools/animal-closeup-review.html?species=${id}&${name === 'levels' ? '' : `model=${process.env.MODEL || 'close'}&`}${q}`);
+    await b.navigate(`/tools/animal-closeup-review.html?species=${id}&${['levels', 'faces'].includes(name) ? '' : `model=${process.env.MODEL || 'close'}&`}${q}`);
     await b.waitFor('document.body.dataset.ready === "1"', 'review page did not draw');
     pics.push([label, await b.evaluate(`document.querySelector('article canvas').toDataURL('image/jpeg',.92)`)]);
   }
