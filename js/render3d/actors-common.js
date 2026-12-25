@@ -313,7 +313,7 @@ export function turnBody(c) {
   // clings to, or the starfish it eats. Climbers on a branch and an orangutan on the ground
   // re-take this turn below with their own target and pace.
   const heading = a.heading;
-  const body = cling ? { target: cling.yaw, ease: TURN.cling }
+  const body = cling ? { target: cling.yaw, ease: cling.grip ? TURN.canopy : TURN.cling }
     : munch >= 0 && st.munch > 0.01 && !returning ? { target: Math.atan2(-(st.munchAt[2] - a.y), st.munchAt[0] - a.x), ease: TURN.body }
     : heading != null ? { target: -heading, ease: TURN.body }
     : dx * dx + dz * dz > 1e-6 ? { target: Math.atan2(-dz, dx), ease: TURN.body } : null;
@@ -344,7 +344,7 @@ export function finishAnimal(A, c) {
     c.headSlot = -2 - (1 - a.bugleT / st.callLength);
   } else if (st.callLength) st.callLength = 0;
   const clip = mo.cougarSkin && cougarPose(c);
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear);
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
@@ -366,7 +366,7 @@ export function finishAnimal(A, c) {
   // (a twig for the nest or food for the chicks in the bill: sim/bird-nests.js)
   const load = mo.mouth && A.nests && nestLoad(a);
   if (load) {
-    if (mo.birdSkin) billAt(mo.birdSkin.rig, poseFly ?? st.fly, mouthAt); else mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]);
+    if (mo.birdSkin) billAt(mo.birdSkin.rig, poseFly ?? st.fly, mouthAt, c.gaitSlot ? st.graze : 0, 0, c.gaitSlot ? st.cling : 0); else mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]);
     mouthAt.applyMatrix4(A.fauna.m);
     A.nests.bit(mouthAt.x, mouthAt.y, mouthAt.z, st.yaw, (def.sprite.len || def.sprite.size || 10) * sc * (load === 'twig' ? 0.45 : 0.12), load);
   }
