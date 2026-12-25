@@ -282,7 +282,7 @@ export default function buildPnwAnimals(def) {
       speed: 3, hr: 350, max: 2, sources: ['S'], mig: 0.3, breed: [0], litter: [1, 2], life: 20, mature: 4,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 3, 0.2),
       req: g => Math.min(1, g.fishIndex / 6 + g.salmonBonus) * (g.bigTrees >= 3 ? 1 : 0.3),
-      sprite: { kind: 'raptor', beak: 0.21, posture: 0.45, legH: 0.18, headR: 0.16, headLong: 1.2, bodyR: [0.52, 0.27, 0.25], span: 1.05, tailLength: 0.36, tailGraduation: 0.12, size: 30, color: '#3a2a1e', breast: '#3a2a1e', head: '#f4f2ea', tail: '#f4f2ea' },
+      sprite: { kind: 'raptor', birdSculpt: 'eagle', beak: 0.21, posture: 0.45, legH: 0.18, headR: 0.16, headLong: 1.2, bodyR: [0.52, 0.27, 0.25], span: 1.05, tailLength: 0.36, tailGraduation: 0.12, size: 30, color: '#3a2a1e', breast: '#3a2a1e', head: '#f4f2ea', tail: '#f4f2ea' },
       desc: 'Gathers along Northwest rivers each winter to feast on spawned-out salmon.',
       hint: 'Big trees beside fish-rich water. Salmon runs bring them in.' });
   }

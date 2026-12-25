@@ -101,13 +101,23 @@ export function birdHeight(c) {
   if (def.move === 'fly' && !def.reef && !a.passing) {
     // (in level flight it holds its height: a climb when the way ahead needs one, then only a
     // long shallow glide back down, so a forest or a dip in the ground isn't a bob: holdCruise)
-    const level = CLEAR.clearing && st.fly > 0.9;
+    // (a sculpted hunter that snatches fish from the surface drops lower while it looks, then sweeps down so that its feet meet
+    // the water just as the strike lands: the eased height never got there in so short a dive, and it caught its fish in mid-air)
+    const snatching = c.mo.birdSkin?.rig.laden && a.state === 'fish' && c.surf != null ? a.fishing?.phase : null;
+    if (snatching === 'watch') y = Math.max(CLEAR.floor, y - (c.lift || 0) * SNATCH_LOW);
+    if (snatching !== 'dive') st.snatchFrom = null;
+    const level = CLEAR.clearing && st.fly > 0.9 && !snatching;
     // Allow a short launch to level out before releasing the cruise hold. Over
     // trees keep the hold until the way clears or we enter the last tile.
     const hold = level && (!approach || y > beforeClearance || st.airTime < 1.6);
     if (st.birdY == null || returning || st.sc == null) { st.birdY = holdCruise(st, y, false, 0); st.birdVy = 0; }
     // (a seabird's plunge is a fall, not a glide: the drawn height keeps to it, and carries its speed on under the water)
     else if (a.fishing?.phase === 'dive' && seaPlunge(a, def) > 0) { st.birdVy = (y - st.birdY) / Math.max(1 / 120, frameDt); st.birdY = holdCruise(st, y, false, 0); }
+    else if (snatching === 'dive') {
+      st.snatchFrom ??= st.birdY;
+      const to = st.snatchFrom + (c.surf - st.snatchFrom) * smooth(0, 0.95, a.stoop || 0);
+      st.birdVy = (to - st.birdY) / Math.max(1 / 120, frameDt); st.birdY = holdCruise(st, to, false, 0);
+    }
     // (every change of height is a slant capped by its speed: easeBirdHeight)
     else st.birdY = easeBirdHeight(st, holdCruise(st, y, hold, frameDt), 6 * (level ? 1 : 1.2),
       Math.hypot(a.x - st.px, a.y - st.py) / Math.max(1 / 120, frameDt), frameDt);
@@ -126,7 +136,7 @@ export function birdHeight(c) {
   }
   // (a sculpted hunter with its catch, landed in the sim but still sinking to its perch: its wings stay out and the prey in
   // its feet until it is down, or it folded, flared open and folded again)
-  st.sinking = !!c.mo.birdSkin?.rig.laden && !!a.prey && !a.prey.fish && !flying && st.birdY - st.restY > (st.sinking ? 0.02 : 0.08);
+  st.sinking = !!c.mo.birdSkin?.rig.laden && !!a.prey && !flying && st.birdY - st.restY > (st.sinking ? 0.02 : 0.08);
   // standing, a dipper (bobs) dips on its legs about once a second; feeding in the creek (its head
   // down: a.drinkT) it goes right under the water, easing in and out (fastWater)
   // (both ease in and out, so taking off mid-dunk or walking off mid-bob is a rise, not a jump)
@@ -282,6 +292,7 @@ export const AIR = 3, STAND = 5;
 export const wingsOpen = fly => clamp(fly >= STAND - 0.5 ? fly - STAND : fly >= AIR - 0.5 ? fly - AIR : fly, 0, 1);
 // A stoop (a.stoop in a hunt, sim/animal-life.js): the wings swept half shut and held, nose down,
 // legs tucked; in its last moment, the strike, the feet are thrown forward (reach) and the wings open.
+const SNATCH_LOW = 0.5; // (a fish-snatcher watching the water flies this share lower than it cruises)
 const STOOP_SHUT = 0.55, STOOP_PITCH = 0.5, STRIKE = 0.85;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
@@ -366,11 +377,15 @@ export function flightPose(c) {
   // afloat tuck, dabblePose, until it is down)
   // A sculpted hunter's legs hang a little with a catch in them (rig.laden), not tucked away from it.
   const rigLaden = c.mo.birdSkin?.rig.laden;
-  if (rigLaden) st.laden = (st.laden || 0) + (((flying || st.sinking) && a.prey && !a.prey.fish && st.fly > 0.9 ? 1 : 0) - (st.laden || 0)) * Math.min(1, k * 5);
+  if (rigLaden) st.laden = (st.laden || 0) + (((flying || st.sinking) && a.prey && st.fly > 0.9 ? 1 : 0) - (st.laden || 0)) * Math.min(1, k * 5);
   else st.laden = 0;
-  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.laden > 0.002 || st.flare > 0.002 || fold > 0.002 || stoop > 0.002)) {
-    const reach = a.prey ? st.laden * (rigLaden || 0) : // (its catch in its feet, carried or eaten where it lands)
-       Math.max(st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap)), strike);
+  // Snatching a fish from the surface (sim/fishing.js 'snatch'), it comes down on open wings with its feet swung forward, and they
+  // close back under it with the catch.
+  const snatchTo = rigLaden && a.state === 'fish' && a.fishing?.phase === 'dive' ? smooth(0.15, 0.8, a.stoop || 0) : 0;
+  st.snatch = rigLaden ? (st.snatch || 0) + (snatchTo - (st.snatch || 0)) * Math.min(1, k * (snatchTo > (st.snatch || 0) ? 8 : 2.5)) : 0;
+  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.laden > 0.002 || st.snatch > 0.002 || st.flare > 0.002 || fold > 0.002 || stoop > 0.002)) {
+    const reach = a.prey ? Math.max(st.laden * (rigLaden || 0), st.snatch) : // (its catch in its feet, carried or eaten where it lands)
+       Math.max(st.snatch, st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap)), strike);
     const open = Math.max(st.fly, st.flare) * (1 - 0.85 * fold) * (1 - STOOP_SHUT * stoop * (1 - strike));
     // (in the air, legs tucked whatever the wings do; on the ground, as before)
     c.poseFly = reach > 0.001 ? 1 + reach : flying && open < 0.999 ? AIR + open : open;
@@ -384,7 +399,7 @@ const MANTLE_OPEN = 0.45, MANTLE_PITCH = 0.25;
 export function mantlePose(c) {
   const { a, def, st, mo, k, flying } = c;
   if (def.move !== 'fly' || !mo.bird) return;
-  const on = !flying && !st.sinking && !!a.prey && !a.prey.fish && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle');
+  const on = !flying && !st.sinking && !!a.prey && (!a.prey.fish || mo.birdSkin?.rig.laden) && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle');
   st.mantle = (st.mantle || 0) + ((on ? 1 : 0) - (st.mantle || 0)) * Math.min(1, k * 3);
   if (st.mantle < 0.002) return;
   const m = st.mantle * st.mantle * (3 - 2 * st.mantle);
