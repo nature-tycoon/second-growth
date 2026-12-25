@@ -12,4 +12,4 @@ Gives `mock-above.jpg` (Gemini, 2026-12-25, first try, not corrected; the two da
 
 To fix in the build: the many finely cut leaves cost far too many triangles, so use fewer, larger, chunkier leaves with three blunt lobes over a dark heart, still broken at the edge so it never reads as a stone; the daisies stand in an even ring and lean out like a fan, so scatter them unevenly over the cushion with some near the middle, on shorter stalks; fewer, bigger daisies at play zoom; the camera is lower than the 35 degrees asked for, so check it from the game's own angle, where the daisies must face up enough to show; keep a little warmth in the silver, which is a cool blue-grey here.
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-25) and built with those fixes.

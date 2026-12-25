@@ -31,7 +31,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Flat white flower heads that feed a huge range of small native bees and hoverflies.' });
   def({ key: 'sunshine', name: 'Oregon sunshine', sci: 'Eriophyllum lanatum', layer: 0, moist: [0.0, 0.42], light: [0.65, 1],
     grow: 0.02, spread: 0.02, radius: 2, life: 6, cost: 4,
-    look: { type: 'forb', leaf: '#a2b08c', flower: '#f2c230', bloom: [2, 3, 4] },
+    look: { type: 'forb', model: 'oregonsunshine', leaf: '#a3af9c', flower: '#f2c230', bloom: [2, 3, 4] },
     desc: 'A woolly silver plant with bright yellow daisies. Thrives on the driest, rockiest ground.' });
   def({ key: 'fireweed', name: 'Fireweed', sci: 'Chamaenerion angustifolium', layer: 0, moist: [0.2, 0.8], light: [0.6, 1],
     grow: 0.03, spread: 0.04, radius: 4, life: 5, browse: 0.3, cost: 3,
