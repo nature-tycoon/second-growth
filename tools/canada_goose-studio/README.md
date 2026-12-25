@@ -1,6 +1,6 @@
 # Canada goose (passing flocks, all maps)
 
-`Goose-v05`, built fresh by Claude Code (2026-12-25) with the shared bird method in [robin-studio](../robin-studio/README.md), from seven free Google Gemini references (side, quarter, front, rear, from above, wing from the side, from below). Awaiting Cole's review.
+`Goose-v05`, built fresh by Claude Code (2026-12-25) with the shared bird method in [robin-studio](../robin-studio/README.md), from seven free Google Gemini references (side, quarter, front, rear, from above, wing from the side, from below). Cole approved it on 2026-12-25.
 
 The goose is one of `PASSAGE_SPECIES` (`js/data/bird-passage.js`): it only flies over, on `pnw`, `atlanta` and `weald`, and is not one of any map's roster. Its flocks, speed, height and `size: 25` are unchanged. The field guide shows it standing, so its rest pose is a proper one.
 
