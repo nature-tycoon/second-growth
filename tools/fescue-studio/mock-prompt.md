@@ -12,7 +12,7 @@ Gives `mock-above.jpg` (Gemini, 2026-12-24, first try, not corrected; the two da
 
 To fix in the build: blades narrower, straighter and packed closer (these are wide and floppy, more like a spider plant); greyer, less mint; seed heads slimmer and closed (these look like wheat); stalks finer; the base tighter, without the neat ring of stubs; far fewer pieces at play zoom.
 
-Status: approved by Cole (2026-12-24), to be built with those fixes.
+Status: approved by Cole (2026-12-24) and built with those fixes; Cole approved the plant in the game the same day.
 
 ## Today's plant, for the build
 
