@@ -28,9 +28,18 @@ b.ops.object.modifier_apply(modifier='Pre');me=o.data;total=sum(len(f.vertices)-
 mod=o.modifiers.new('LOD','DECIMATE');mod.use_collapse_triangulate=True;mod.vertex_group='Keep';mod.invert_vertex_group=True
 CREST_AT=globals().get('CREST_AT')                       # a crest hanging lower than the neck's bend still goes with the head
 NP,LP=(NECK[0],0,NECK[1]),THIGH_JOINT;t0,t1,t2,t3,t4,t5=THIGH_EASE
+NECK_LINE=globals().get('NECK_LINE')
+def along(p):
+    if SKULL(p[0],p[2]):return 1.                          # SKULL: what goes with the head whole, a long bill above all
+    L=np.array(NECK_LINE);q=np.array([p[0],p[2]]);a,b=L[:-1],L[1:];l=np.linalg.norm(b-a,axis=1);t=np.clip(((q-a)*(b-a)).sum(1)/l**2,0,1);d=np.linalg.norm(a+(b-a)*t[:,None]-q,axis=1);i=int(np.argmin(d))
+    return float((l[:i].sum()+t[i]*l[i])/l.sum())
 def joint(p):
     # part, pivot, how much of its motion the skin takes: the head from the neck up, the thigh into its leg
-    x,y,h=p;w=float(S(((x-NECK[0])*.45+(h-NECK[1])*.89+NECK_EASE[0])/NECK_EASE[1]))
+    if NECK_LINE:                                         # NECK_LINE: a long neck bends all along its own middle line, so its skin is numbered by how far along that it lies (rig.sneck)
+        s=along(p)
+        if s>.004:return 8,NP,s
+        w=0.
+    x,y,h=p;w=0. if NECK_LINE else float(S(((x-NECK[0])*.45+(h-NECK[1])*.89+NECK_EASE[0])/NECK_EASE[1]))
     if CREST_AT:w=max(w,float(CREST_AT(x,h)))
     if w>0:return 8,NP,w
     w=float(S((t0-h)/t1)*S((abs(y)-t2)/t3)*S((x-t4)/t5))
@@ -60,7 +69,7 @@ for lod,cap in enumerate(CAPS):
     # in the game WING_L (6) and LEG_FL (1) sit at +z, the other side of Blender's +y
     flip={0:0,8:8,5:5,1:2,2:1,6:7,7:6}
     pos=np.concatenate([p,sh[0],lg[0]]);spread=np.concatenate([p,sh[1],lg[1]]);nor=np.concatenate([nn,sh[2],lg[2]]);snor=np.concatenate([nn,sh[3],lg[3]]);col=np.concatenate([cc,sh[4],lg[4]])
-    uv=np.concatenate([np.zeros((len(p),3)),sh[5],lg[5]]);J+=[(lambda j:[j[0],j[1],beat(q) if k!=5 else 1.])(fea(k)) for k,q in zip(sh[6],sh[1])]+[leg(k) for k in lg[6]]
+    uv=np.concatenate([np.zeros((len(p),3)),sh[5],lg[5]]);J+=[(lambda j:[j[0],j[1],beat(q) if k!=5 else 1.])(fea(k)) if k!=8 else [8,NP,float(sh.stay[i])] for i,(k,q) in enumerate(zip(sh[6],sh[1]))]+[leg(k) for k in lg[6]]
     F=np.concatenate([f,sh[7]+len(p),lg[7]+len(p)+len(sh[0])])
     print('LOD',cap,len(F),'skin',len(f),'feathers',len(sh[7]),'legs',len(lg[7]),'verts',len(pos),'open skin edges',sum(v!=2 for v in edges.values()),flush=True);assert len(F)<=cap
     unit=lambda v:v/(np.linalg.norm(v,axis=1)[:,None]+1e-9)

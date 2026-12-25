@@ -90,7 +90,16 @@ def plumage(o,p,n,detail):
         u=np.linspace(0,1,(4,6,9)[detail]);U,V=np.meshgrid(u,np.linspace(-1,1,2),indexing='ij');th=.35+U*4.0
         r=14+V*5*np.interp(U,[0,.5,1],[1,.9,.3]);a=a0+20*U*(1-U)+r*np.sin(th);d=d0+14-r*np.cos(th);G=FRAME.world(a,d,y0*(1+.6*U)+V*5)
         sh.sheet(G,FRAME.level(G),rgb('1c201e')*np.ones(G.shape),rgb('1c201e')*np.ones(G.shape),np.stack([U,V],-1),5,6,out=(np.array([0,np.sign(y0),.3]),)*2)
-    return sh.arrays()
+    if globals().get('PLUMES'):                                                    # PLUMES: loose narrow plumes on the head and neck (kind 7, part 8), each riding the neck from one place along it (stay)
+        sh.stay=np.full(sh.n,-1.)
+        for s0,wide,line in PLUMES:
+            u=np.linspace(0,1,(3,5,8)[detail]);k=np.linspace(0,1,len(refine(line,2)));L=np.stack([np.interp(u,k,refine(line,2)[:,i]) for i in range(3)],-1)[:,[0,2,1]]
+            U,V=np.meshgrid(u,np.linspace(-1,1,2),indexing='ij');G=L[:,None]+V[...,None]*(wide*(1.5 if detail==0 else 1)*np.interp(U,[0,.15,.6,1],[.6,1,.7,.12]))[...,None]*np.array([.35,.94*(1 if abs(line[0][2])<1e-6 else .75),.35])
+            top=rgb(C['crest' if s0>.9 else 'plume'])*np.ones(G.shape);sh.sheet(G,G,top,top,np.stack([U,V],-1),8,7,thick=1.2,out=(np.array([.6,np.sign(line[0][2]),.5]),)*2)
+            sh.stay=np.concatenate([sh.stay,np.full(sh.n-len(sh.stay),s0)])
+    out=sh.arrays();return out if not hasattr(sh,'stay') else PlumeArrays(out,sh.stay)
+class PlumeArrays(list):
+    def __init__(s,v,stay):super().__init__(v);s.stay=stay
 def legs(detail):
     out=[[] for _ in range(6)];F=[];n=0
     for s in(1,-1):
