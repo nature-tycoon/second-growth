@@ -42,9 +42,9 @@ for (const [name, limits] of Object.entries(SEED_LIMIT)) for (const lo of [false
   assert.ok(Math.abs(b.max.y - f.boundingBox.max.y) < 0.01 && b.min.y > 0.1, `${label}: sits where the flowers were`);
 }
 // Whole shrubs: [close, play zoom, distant, far], against the coded bramble's 1376, 452, 200 and 48, and the coded salal's and holly bush's (oregongrape) 640, 160, 160 and 48, the coded vine maple's 720, 180, 180 and 12, and the coded vase bush's (redosier) 1280, 360, 360 and 12.
-const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48], salalbush: [640, 160, 160, 48], oregongrape: [640, 160, 160, 48], vinemaplebush: [720, 180, 180, 12], salmonberrybush: [1600, 520, 340, 48], redosier: [1280, 360, 360, 12] };
-const BARE_LIMIT = { vinemaplebush: [176, 176, 176, 176], salmonberrybush: [176, 176, 176, 176], redosier: [176, 176, 176, 176] }; // (a deciduous one's winter stems, against G.twigs)
-const SHRUB_TOP = { vinemaplebush: 0.68, salmonberrybush: 0.62, redosier: 0.64 }; // (tall canes; a small tree, taller than the 0.55 of a bush)
+const SHRUB_LIMIT = { blackberry: [1376, 452, 200, 48], salalbush: [640, 160, 160, 48], oregongrape: [640, 160, 160, 48], vinemaplebush: [720, 180, 180, 12], salmonberrybush: [1600, 520, 340, 48], redosier: [1280, 360, 360, 12], oceanspraybush: [1600, 520, 340, 48] };
+const BARE_LIMIT = { vinemaplebush: [176, 176, 176, 176], salmonberrybush: [176, 176, 176, 176], redosier: [176, 176, 176, 176], oceanspraybush: [176, 176, 176, 176] }; // (a deciduous one's winter stems, against G.twigs)
+const SHRUB_TOP = { vinemaplebush: 0.68, salmonberrybush: 0.62, redosier: 0.64, oceanspraybush: 0.68 }; // (tall canes; a small tree, taller than the 0.55 of a bush)
 for (const [name, limits] of Object.entries(SHRUB_LIMIT)) for (const seed of [210, 241]) [0, 2, 1, 3].forEach((lod, level) => {
   const g = G.shrub(name, seed, lod), n = tris(g), label = `${name} ${seed} level ${level}`;
   assert.ok(n > 0 && n <= limits[level], `${label}: ${n} triangles, limit ${limits[level]}`);
@@ -69,6 +69,10 @@ for (const [name, limits] of Object.entries(SHRUB_LIMIT)) for (const seed of [21
 const { blossomHead, fruitHead } = await import('../js/render3d/botanical.js');
 assert.ok(tris(blossomHead('racemes', '#f8e03c')) <= 168, 'Oregon grape flowers cost no more than the coded ones');
 assert.ok(tris(blossomHead('cyme', '#f1ecd2')) <= 104 && tris(fruitHead('cyme', '#e7eef2')) <= 240, 'red-osier dogwood flowers and berries cost no more than the coded star and berries');
+const { foamDot } = await import('../js/render3d/botanical.js');
+assert.ok(tris(blossomHead('foam', '#f4ecd6')) <= 400 && tris(foamDot('#f4ecd6')) <= tris(G.blob('#f4ecd6', 0.035)) && tris(foamDot('#f4ecd6', true)) <= tris(G.blob('#f4ecd6', 0.035, 3)), 'an oceanspray plume costs no more than the coded plume, nor than the plain dot at play zoom and beyond');
+for (const seed of [214, 245]) assert.ok(new Set(G.shrub('oceanspraybush', seed, 0).userData.spots.map(String)).size >= 9, 'a branch tip of its own for each of its up to nine plumes');
+for (const map of BIOME_LIST) for (const p of mapCatalog(map.id).plants) if (p?.look.model === 'oceanspraybush') assert.equal(map.id, 'pnw', 'only the Northwest oceanspray is rebuilt');
 for (const map of BIOME_LIST) for (const p of mapCatalog(map.id).plants) if (p?.look.model === 'redosier') assert.equal(map.id, 'pnw', 'only the Northwest dogwood is rebuilt');
 for (const name of Object.keys(LIMIT)) assert.equal(G.hasSculptedHeads(name), !!HEADS_LIMIT[name], `${name}: its seed heads have a triangle limit here`);
 for (const [name, limits] of Object.entries(HEADS_LIMIT)) for (const lo of [false, true]) {
@@ -137,7 +141,7 @@ for (const [type, plain] of trees) for (const seed of [500, 501]) {
   assert.ok(limbs.every(l => l.length >= limbs[0].length && JSON.stringify(l.slice(0, limbs[0].length)) === JSON.stringify(limbs[0])), `${type}: the same limbs at every level and in winter`);
 }
 const asked = new Set(BIOME_LIST.flatMap(b => mapCatalog(b.id ?? b.key ?? b).plants.map(p => p?.look?.model).filter(Boolean)));
-for (const name of ['swordfern', 'skunkcabbage', 'lupine', 'cattail', 'fireweed', 'fescue', 'blackberry', 'salalbush', 'oregongrape', 'vinemaplebush', 'salmonberrybush', 'redosier']) assert.ok(asked.has(name), `the ${name} asks for its model`);
+for (const name of ['swordfern', 'skunkcabbage', 'lupine', 'cattail', 'fireweed', 'fescue', 'blackberry', 'salalbush', 'oregongrape', 'vinemaplebush', 'salmonberrybush', 'redosier', 'oceanspraybush']) assert.ok(asked.has(name), `the ${name} asks for its model`);
 for (const name of asked) assert.ok(LIMIT[name] || SHRUB_LIMIT[name], `${name} has a triangle limit here`);
 console.log('Sculpted plants pass:', Object.keys(LIMIT).map(k => `${k} ${tris(G.sculpted(k, 0))} close, ${tris(G.sculpted(k, 0, true))} light`).join('; '));
 console.log('Sculpted shrubs pass:', Object.keys(SHRUB_LIMIT).map(k => `${k} ${[0, 2, 1, 3].map(l => tris(G.shrub(k, 210, l))).join(' / ')}`).join('; '));

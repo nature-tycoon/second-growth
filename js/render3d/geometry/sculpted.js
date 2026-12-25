@@ -22,6 +22,7 @@ import oregongrape from './oregongrape-data.js';
 import vinemaplebush from './vinemaple-data.js';
 import salmonberrybush from './salmonberry-data.js';
 import redosier from './redosier-data.js';
+import oceanspraybush from './oceanspray-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom };
@@ -56,7 +57,7 @@ function unpack([xyz, nor, rgb, tri], shade) {
   return g;
 }
 
-const SHRUBS = { blackberry, salalbush, oregongrape, vinemaplebush, salmonberrybush, redosier }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
+const SHRUBS = { blackberry, salalbush, oregongrape, vinemaplebush, salmonberrybush, redosier, oceanspraybush }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
 export const isSculptedShrub = name => name in SHRUBS;
 
 /** A whole bush (a shrub's look.model), by shrub()'s lods: 0 close, 2 play zoom, 1 distant, 3 the whole valley in view.

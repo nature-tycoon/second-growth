@@ -97,7 +97,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Often sprouts from rotting logs and stumps. Needs a real forest to be happy.' });
   def({ key: 'oceanspray', name: 'Oceanspray', sci: 'Holodiscus discolor', layer: 1, moist: [0.0, 0.6], light: [0.3, 1],
     grow: 0.008, spread: 0.012, radius: 3, life: 30, browse: 0.5, cost: 8,
-    look: { type: 'shrub', leaf: '#6c8e50', flower: '#f4ecd6', bloom: [3, 4], fall: '#9a8a55', deciduous: true, plume: true },
+    look: { type: 'shrub', model: 'oceanspraybush', flowerHead: 'foam', leaf: '#6c8e50', flower: '#f4ecd6', bloom: [3, 4], fall: '#9a8a55', deciduous: true, plume: true },
     desc: 'Cascades of creamy flowers in early summer. Handles dry, sunny slopes.' });
   def({ key: 'elderberry', name: 'Red elderberry', sci: 'Sambucus racemosa', layer: 1, moist: [0.4, 0.9], light: [0.2, 1],
     grow: 0.01, spread: 0.014, radius: 4, life: 20, browse: 0.3, cost: 9,
