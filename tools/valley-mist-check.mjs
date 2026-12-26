@@ -85,6 +85,19 @@ for (let s = 0; s < 4; s++) assert.ok(mistChance(defs.serengeti, s, 'clear') > 0
   const R = { weatherOn: true, dayCycleOn: true, eyeOn: false, time: 0, terrain, sun: { color: color(), intensity: 1 }, hemi: { color: color(), intensity: 1 } };
   const tint = { r: 1, g: 1, b: 1 };
   const vm = new ValleyMist(), dt = 0.25, steps = 360 / dt;
+  // Same lighting in both views. Only density and the cap change on PNW.
+  const sample = (definition, eyeOn) => {
+    const layer = new ValleyMist();
+    layer.force = 1;
+    layer.update({ ...game, catalog: { definition } }, { ...R, eyeOn }, dt, 0.01, tint);
+    return { color: mist.uMistColor.value.toArray(), density: mist.uMistDensity.value, max: mist.uMistMax.value };
+  };
+  for (const eyeOn of [false, true]) {
+    const pnw = sample(defs.pnw, eyeOn), base = sample(defs.weald, eyeOn);
+    assert.deepEqual(pnw.color, base.color, 'PNW keeps the original mist colour');
+    assert.equal(pnw.density, base.density * 0.85);
+    assert.equal(pnw.max, base.max * 0.85);
+  }
   let misty = 0, midday = 0;
   for (let day = 0; day < 40; day++) {
     let dawn = 0;

@@ -124,6 +124,7 @@ export default {
     structures: { barn: 'pnwbarn', house: 'pnwhouse', silo: 'pnwsilo', shed: 'pnwshed', tractor: 'pnwtractor', center: 'pnwcenter' }, // the dairy farm and visitor center modelled in Blender (geometry/sculpted.js, 0073)
     // morning valley mist: the chance a morning has it, by season (0065, valley-mist.js): often, thickest in autumn and winter: the valleys of western Washington and Oregon
     morningMist: [0.35, 0.15, 0.5, 0.4],
+    mistOpacity: 0.85, // soften both thin wisps and dense banks without tinting them
     skyHaze: 0.15, // the clear-day sky at eye level: clean, cool air (0..1, see SKY_DEEP in scene.js)
     // colour grade: fresh and a touch cool, crisp rather than misty
     grade: { gain: [0.985, 1.0, 1.02], lift: [0.001, 0.002, 0.003], sat: 1.05, contrast: 1.12 },
