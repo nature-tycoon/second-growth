@@ -21,4 +21,4 @@ Wrong, to fix in the build:
 
 Not in the picture: the culvert. It would be a ridged grey metal pipe with a rusty lower lip under the same road deck, about 42 triangles, water still running through.
 
-Status: awaiting Cole's review.
+Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`, `game-views-2.jpg`: before on the left, after on the right); the finished models await his review.

@@ -121,7 +121,7 @@ export default {
     crownOut: 'Fireweed, lupine and grasses will turn the burn into meadow for years before trees return, and woodpeckers love the snags.',
   },
   look: {
-    structures: { barn: 'pnwbarn' }, // the dairy barn modelled in Blender (geometry/sculpted.js, 0073)
+    structures: { barn: 'pnwbarn', center: 'pnwcenter' }, // the dairy barn and visitor center modelled in Blender (geometry/sculpted.js, 0073)
     // morning valley mist: the chance a morning has it, by season (0065, valley-mist.js): often, thickest in autumn and winter: the valleys of western Washington and Oregon
     morningMist: [0.35, 0.15, 0.5, 0.4],
     skyHaze: 0.15, // the clear-day sky at eye level: clean, cool air (0..1, see SKY_DEEP in scene.js)
