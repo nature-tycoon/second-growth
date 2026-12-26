@@ -22,4 +22,4 @@ Wrong, to fix in the build: chipped faces, small cracks and pitting (smooth them
 
 The small heap has about 14 stones. The game draws the loose heap from the same model as the pile, shrunk and flattened, and a model of its own would add draw calls, so the build keeps one shape for both.
 
-Status: awaiting Cole's review.
+Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before on the left, after on the right); the finished rocks await his review.
