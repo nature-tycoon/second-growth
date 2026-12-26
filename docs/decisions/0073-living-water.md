@@ -41,4 +41,6 @@ Cole approved the look in motion, 2026-12-26.
 
 Phase 2, built the same day at Cole's word: rings, wakes, white water, leaves, clearer gusts on still water. Its cost, median of synced draws, PNW river, zoom 2.4, M5, 2400x1500: three animals in the water 0.1 ms on High; a herd of 21 at the ring cap 0.3 to 0.4 on High, 0.2 on Fast, 0.1 on Light (0.7 on High before the cap came down from 160 and the faintest parts were left unlit). Up to two draw calls and one shader program. The light on the bed now goes in morning mist, where it used to glow through.
 
+Cole approved phase 2 in motion, 2026-12-26.
+
 Not built: bending the bed through ripples on High (phase 3). The tile-sized notches along the river's edge come from the shoreline's own shape, a separate fix.
