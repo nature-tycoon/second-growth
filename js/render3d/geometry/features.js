@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../../rng.js';
 import { at, merge, prep, rod, shadeVerts, soft, wobble } from './primitives.js';
-import { sculptedDeadwood } from './sculpted.js';
+import { sculptedDeadwood, sculptedProp } from './sculpted.js';
 
 // Shade cloth over a patch of reef in a marine heatwave: a square of dark mesh hung just under the
 // surface on a frame, with a white float at each corner. (Unit tile, centred, at its own surface.)
@@ -50,29 +50,12 @@ export const floorLitter = seed => sculptedDeadwood('litter', seed);
 // a cut stump: pale cut face with growth rings, a few roots flaring into the ground
 export const stump = seed => sculptedDeadwood('stump', seed);
 export const brushPile = () => sculptedDeadwood('brush');
-export function nestbox() {
-  const post = at(prep(new THREE.BoxGeometry(0.05, 0.9, 0.05), 0x7a5e42), 0, 0.45, 0);
-  const box = at(prep(new THREE.BoxGeometry(0.16, 0.22, 0.16), 0xb08a5e), 0, 0.98, 0);
-  const roof = prep(new THREE.ConeGeometry(0.14, 0.08, 4), 0x6a4a30); roof.rotateY(Math.PI / 4); at(roof, 0, 1.13, 0);
-  const hole = at(prep(new THREE.BoxGeometry(0.05, 0.05, 0.01), 0x201510), 0, 1.0, 0.085);
-  return merge([post, box, roof, hole]);
-}
-export function blind() {
-  const parts = [];
-  parts.push(at(prep(new THREE.BoxGeometry(0.7, 0.5, 0.55), 0x7d6448), 0, 0.25, 0));
-  const roof = prep(new THREE.BoxGeometry(0.85, 0.06, 0.7), 0x4f6a3a); roof.rotateX(-0.2); at(roof, 0, 0.56, 0);
-  parts.push(roof);
-  parts.push(at(prep(new THREE.BoxGeometry(0.5, 0.06, 0.02), 0x181410), 0, 0.36, 0.28));
-  parts.push(at(prep(new THREE.BoxGeometry(0.02, 0.06, 0.4), 0x181410), 0.36, 0.36, 0));
-  return merge(parts);
-}
-export function fencePost() { return at(prep(new THREE.BoxGeometry(0.05, 0.34, 0.05), 0x7a6d5a), 0, 0.17, 0); }
-export function fenceRail() {
-  // one tile long, along +x from the post
-  const a = at(prep(new THREE.BoxGeometry(1, 0.025, 0.02), 0x9a8c76), 0.5, 0.26, 0);
-  const b = at(prep(new THREE.BoxGeometry(1, 0.025, 0.02), 0x8a7d6a), 0.5, 0.14, 0);
-  return merge([a, b]);
-}
+// Things people build by the dozen, modelled in Blender (tools/built-studio/build.py, 0073) at the triangle count of the coded
+// ones they replaced. The nest box's hole and the blind's front slot face +z; the blind's other slot faces +x.
+export function nestbox() { return sculptedProp('nestbox'); }
+export function blind() { return sculptedProp('blind'); }
+export function fencePost() { return sculptedProp('fencePost'); }
+export function fenceRail() { return sculptedProp('fenceRail'); } // one tile long, along +x from the post
 // a white picket fence: posts, two rails and pointed pickets (one tile long, along +x)
 export function picketPost() { return merge([at(prep(new THREE.BoxGeometry(0.07, 0.4, 0.07), 0xf2f0ea), 0, 0.2, 0), at(prep(new THREE.ConeGeometry(0.055, 0.06, 4), 0xf2f0ea), 0, 0.43, 0)]); }
 export function picketRail() {
@@ -83,12 +66,7 @@ export function picketRail() {
   }
   return merge(parts);
 }
-export function boardwalk() {
-  const parts = [];
-  for (let k = 0; k < 6; k++) parts.push(at(prep(new THREE.BoxGeometry(0.15, 0.04, 1.0), k % 2 ? 0xb08a5e : 0xa07e54), -0.4 + k * 0.16, 0.1, 0));
-  for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) parts.push(at(prep(new THREE.BoxGeometry(0.05, 0.35, 0.05), 0x6a5238), x, -0.05, z));
-  return merge(parts);
-}
+export function boardwalk() { return sculptedProp('boardwalk'); } // you walk along z, across its planks
 // A canal block: a wall of round piles driven in across a drainage canal (one tile, across x),
 // their tops a little uneven, a rail bolted along them, and dark peat and a few sandbags heaped
 // against the upstream (+z) face and up onto the banks at either end, so the peat stays wet.
@@ -113,12 +91,7 @@ export function canalBlock(seed) {
   }
   return merge(parts);
 }
-export function culvert() {
-  const deck = at(prep(new THREE.BoxGeometry(1.0, 0.18, 0.7), 0xa89274), 0, 0.12, 0);
-  const pipe = prep(new THREE.CylinderGeometry(0.16, 0.16, 1.0, 10, 1, true), 0x8d8a84); pipe.rotateX(Math.PI / 2); at(pipe, 0, -0.02, 0);
-  const hole1 = prep(new THREE.CircleGeometry(0.12, 10), 0x1e2224); at(hole1, 0, -0.02, 0.5);
-  return merge([deck, pipe, hole1]);
-}
+export function culvert() { return sculptedProp('culvert'); } // the creek runs along z, the road along x
 // A soft contact shadow: a flat disc of radius 1 on the ground, darkest in the middle and fading
 // to nothing at its rim (alpha in the vertex colours), to sit under trees, bushes and animals.
 export function contactShadow(segs = 16) {

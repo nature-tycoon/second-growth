@@ -42,6 +42,8 @@ import rockpile, { bank as bankstone } from './rockpile-data.js';
 import deadwood from './deadwood-data.js';
 import * as NESTS from './nests-data.js';
 import beaverdam from './beaverdam-data.js';
+import pnwcenter from './pnwcenter-data.js';
+import built from './built-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -69,7 +71,7 @@ export const sculptedSeed = (name, lo = false) => SEEDS[name] ? unpack(SEEDS[nam
 export const hasSculptedSeed = name => !!SEEDS[name];
 
 /** A building modelled in Blender, in its own colours; null if this look has none. smooth: it's drawn with soft shading, not in flat facets. */
-const BUILDINGS = { pnwbarn, ...pnwfarm };
+const BUILDINGS = { pnwbarn, ...pnwfarm, pnwcenter };
 export function sculptedBuilding(look) {
   if (!Object.hasOwn(BUILDINGS, look)) return null;
   const g = unpack(BUILDINGS[look], 0.001);
@@ -87,6 +89,8 @@ export const sculptedDeadwood = (kind, seed = 0) => unpack(deadwood[kind][seed %
 export const sculptedNest = name => unpack(NESTS[name], 0.001);
 /** One piece of a beaver dam, in its own colours: along x, crest at 0.16, sticks sloping down its +z (downstream) face. */
 export const beaverDam = () => unpack(beaverdam, 0.001);
+/** Something small people build (features.js), in its own colours, the same on every map. */
+export const sculptedProp = name => unpack(built[name], 0.001);
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();

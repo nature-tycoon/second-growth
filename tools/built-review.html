@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — Built things review</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:16px;background:#eef0e8;color:#27392d;font:15px system-ui}h1{font-size:22px;margin:0 0 12px}main{display:grid;grid-template-columns:repeat(2,560px);gap:12px}canvas,img{width:560px;height:340px;display:block;border-radius:6px;object-fit:cover}figure{margin:0}figcaption{padding:4px 0 6px}</style>
+<h1>What people build: the visitor center and the small pieces</h1><main></main>
+<script type="module">
+import * as THREE from 'three';
+import * as G from '../js/render3d/geometry.js';
+const W = 560, H = 340, gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(2); gl.setSize(W, H); gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true;
+const main = document.querySelector('main');
+const add = (el, text) => { const f = document.createElement('figure'), t = document.createElement('figcaption'); t.textContent = text; f.append(el, t); main.append(f); };
+const old = () => G.building('center', 3, 2), center = () => G.building('pnwcenter', 3, 2);
+const row = (make, dx, dz, n) => Array.from({ length: n }, (_, k) => [make, (k - (n - 1) / 2) * dx, (k - (n - 1) / 2) * dz]);
+const fence = [...row(G.fencePost, 1, 0, 4), ...row(G.fenceRail, 1, 0, 3).map(([m, x, z]) => [m, x - .5, z])];
+// name, pieces [make, x, z], camera turn, elevation, half height
+for (const [name, list, turn, el, hh, y] of [
+  ['Visitor center, coded', [[old, 0, 0]], .7, 34, 1.5, .8], ['Visitor center', [[center, 0, 0]], .7, 34, 1.5, .8], ['Visitor center, other end', [[center, 0, 0]], -.7, 34, 1.5, .8], ['Visitor center, back', [[center, 0, 0]], 3.8, 34, 1.5, .8],
+  ['Fence', fence, .5, 30, .8, .2], ['Nest box', [[G.nestbox, 0, 0]], .6, 20, .75, .6], ['Viewing blind', [[G.blind, 0, 0]], .6, 28, .6, .3], ['Boardwalk, three tiles', row(G.boardwalk, 0, 1, 3), .7, 34, 1.1, 0], ['Culvert', [[G.culvert, 0, 0]], .6, 28, .6, 0]]) {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#6d8a3c');
+  scene.add(new THREE.HemisphereLight('#e4eeff', '#497552', 1.16)); const sun = new THREE.DirectionalLight('#fff3dc', 2.65); sun.position.set(-3, 5.5, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .02;
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#6d8a3c' })); ground.position.y = y ? 0 : -.2; ground.receiveShadow = true; scene.add(ground);
+  let tris = 0;
+  for (const [make, x, z] of list) { const g = make(), m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !g.userData.ao || make === old })); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; scene.add(m); tris += g.attributes.position.count / 3; }
+  const hw = hh * W / H, e = THREE.MathUtils.degToRad(el), cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, .1, 60);
+  cam.position.set(Math.sin(turn) * Math.cos(e), Math.sin(e), Math.cos(turn) * Math.cos(e)).multiplyScalar(20).add(new THREE.Vector3(0, y, 0)); cam.lookAt(0, y, 0); gl.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.getContext('2d').drawImage(gl.domElement, 0, 0); add(c, `${name} · ${tris} triangles`);
+}
+const im = new Image(); im.src = 'built-studio/mock-built.jpg'; await im.decode(); add(im, 'The approved mock');
+document.title += ' ready';
+</script></html>
