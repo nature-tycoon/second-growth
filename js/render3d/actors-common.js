@@ -394,8 +394,12 @@ export function finishAnimal(A, c) {
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)
   if (!st.branch && def.move !== 'swim' && !swimming && c.fl == null && !(surf != null && trait(def, 'floats'))) {
     // (a shaped shadow fades and softens a little the higher the animal is above the ground)
-    const shape = (def.reef || def.move === 'fly') && A.silhouettes.shape(F, def, def.reef ? 0.5 : 0);
-    if (shape) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), wingsOpen(poseFly ?? st.fly), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
+    const air = def.reef || def.move === 'fly';
+    // (a snake's bends travel along it and a primate's limbs reach every way, so no one silhouette fits: they keep the disc)
+    const shape = (air || !mo.slither && !mo.primate) && A.silhouettes.shape(F, def, def.reef ? 0.5 : 0);
+    if (shape && air) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), wingsOpen(poseFly ?? st.fly), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
+    // (a walker's lies where it's drawn, along the slope it stands on; its fly slot holds lying and leaping, never open wings)
+    else if (shape) A.silhouettes.add(shape, ax, ground, az, st.yaw + branchYaw, sc, 0, 0, clamp(1.1 - (y - ground) * 0.22, 0.4, 1), st.slope || 0, st.cross || 0);
     else shadow(a.x, ground, a.y, (def.sprite.len || def.sprite.size || 10) * sc * (0.4 / 0.62) * (flying || def.reef ? 0.7 : 1));
   }
 }

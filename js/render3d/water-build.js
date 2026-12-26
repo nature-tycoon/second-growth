@@ -19,6 +19,8 @@ import { T, LEVEL, isWater } from '../config.js';
 import { WATER_FILL } from '../sim/waterline.js';
 import { surfaceHeight } from './riverbanks.js';
 import { creekRibbon, ribbonKind, RIBBON_CAP, RIBBON_K, RIBBON_DEEP, RIBBON_DEEP_HEAD } from './creek-ribbon.js';
+import { FALL_MIN } from '../maps/landform.js';
+import { riverEdges, riverEdge } from './river-edge.js';
 import { northCreekAt, NORTH_JOIN } from '../maps/water-shape.js';
 
 const FILL = WATER_FILL;
@@ -496,9 +498,20 @@ export function buildWater(t, whole = false) {
     c.fChanged[vi] = ax !== vertexFlow[vi * 3] || ay !== vertexFlow[vi * 3 + 1] ? 1 : 0;
     vertexFlow[vi * 3] = ax; vertexFlow[vi * 3 + 1] = ay; vertexFlow[vi * 3 + 2] = n ? b / n : 0;
   }
-  // Falling water: how far the sheet drops across each moving tile, so a waterfall (landform.js
-  // creekFalls) runs white over its lip and foams out across the pool at its foot, and a steep
-  // cascade shows a little white. Each corner takes the most of the tiles round it.
+  // (the current at a point, for what floats on it: water-life.js; and how deep the water is there)
+  t.flowAt = (x, z, out) => {
+    const u = x - X0, v = z - Y0, i = Math.floor(u), j = Math.floor(v);
+    if (i < 0 || j < 0 || i >= TW || j >= TH) { out[0] = out[1] = 0; return out; }
+    const fu = u - i, fv = v - j, k = (j * VW + i) * 3, m = k + VW * 3;
+    for (let c = 0; c < 2; c++) out[c] = (vertexFlow[k + c] * (1 - fu) + vertexFlow[k + 3 + c] * fu) * (1 - fv) + (vertexFlow[m + c] * (1 - fu) + vertexFlow[m + 3 + c] * fu) * fv;
+    return out;
+  };
+  // (as drawn: a creek's ribbon or the river's edge may end the water short of the ground's own waterline)
+  const drawnTo = (vx, vy) => { const tx = vx - X0, ty = vy - Y0; return tx >= 0 && ty >= 0 && tx <= TW && ty <= TH ? c.cRib[ty * VW + tx] : 0; };
+  t.depthAt = (x, z) => Math.min(waterAt(x, z) - surfaceHeight((xx, zz) => w.vert(xx, zz), x, z) * LEVEL, surfaceHeight(drawnTo, x, z) * LEVEL);
+  // Falling water: how far the sheet drops across each moving tile, so a steep cascade shows a little white and a
+  // waterfall (landform.js creekFalls) is known. Each corner takes the most of the tiles round it, waterfalls left
+  // out: their curtain and foam are drawn whole (waterfall.js), and white here ran up the banks beside them.
   {
     const tileDrop = new Float32Array(TW * TH);
     for (const k of tiles) {
@@ -512,11 +525,12 @@ export function buildWater(t, whole = false) {
     c.tileDrop = tileDrop;
   }
   const tileDrop = c.tileDrop;
+  const fallen = (tx, ty) => tileDrop[ty * TW + tx] >= FALL_MIN && w.inb(tx + X0, ty + Y0); // (buildFalls draws one there)
   const vWhite = (vx, vy) => {
     let d = 0;
     for (const [dx, dy] of AROUND) {
       const tx = vx - X0 + dx, ty = vy - Y0 + dy;
-      if (tx >= 0 && ty >= 0 && tx < TW && ty < TH) d = Math.max(d, tileDrop[ty * TW + tx]);
+      if (tx >= 0 && ty >= 0 && tx < TW && ty < TH && !fallen(tx, ty)) d = Math.max(d, tileDrop[ty * TW + tx]);
     }
     return d <= 0.9 ? 0 : Math.min(1, (d - 0.9) / 0.8); // (a steep reach's 0.6 a tile stays clear; a fall's 2 runs white)
   };
@@ -534,6 +548,16 @@ export function buildWater(t, whole = false) {
   }
   c.landKey = landKey;
   const ribbon = c.ribbon;
+  // The river's banks: one smooth line each, over its bank tiles (river-edge.js). Worked out every build (a column's
+  // work), and in a patch the corners of the columns where a line moved are done again.
+  {
+    const was = c.river, e = c.river = riverEdges(TW, TH, X0, (x, y) => wet[y * TW + x] === 1 && kind[y * TW + x] === T.RIVER,
+      (x, y) => wet[y * TW + x] === 1);
+    if (!full && was) for (let vx = 0; vx <= TW; vx++) {
+      const moved = l => [-1, 0, 1].some(d => vx + d >= 0 && vx + d <= TW && !Object.is(e[l][vx + d], was[l][vx + d]));
+      if (['near', 'far', 'nearOut', 'farOut'].some(moved)) for (let vy = 0; vy <= TH; vy++) dirty[vy * VW + vx] = 1;
+    }
+  }
   // blend the water's colour across tile corners, so pond, marsh and creek shade into each other
   const vColor = (vx, vy) => {
     const out = [0, 0, 0, 0]; let n = 0;
@@ -585,6 +609,7 @@ export function buildWater(t, whole = false) {
         cRib[vi] = b ? Math.max(nr, cDep[vi] - (b === 2 ? RIBBON_DEEP_HEAD : RIBBON_DEEP)) : nr;
       }
     }
+    cRib[vi] = Math.min(cRib[vi], riverEdge(c.river, vi % VW, (vi / VW) | 0));
     // (the fence row's corners too, beside the creek beyond it: its bed drops a couple of levels in that
     // row on PNW, and full white there read as a flat pale apron at the fence, Cole 2026-11-25)
     cWhite[vi] = vy < 0 || (vy === 0 && northRibbon.has(vx)) ? Math.min(OUTSIDE_WHITE, vWhite(vx, vy)) : vWhite(vx, vy);
@@ -691,10 +716,12 @@ export function buildWater(t, whole = false) {
       g.boundingSphere = null; // (recounted for culling when next drawn)
     }
   }
-  if (prev) { t.scene.remove(prev); if (prev.geometry !== g) prev.geometry.dispose(); }
+  if (prev) { t.scene.remove(prev); t.scene.remove(t.waterBed); if (prev.geometry !== g) prev.geometry.dispose(); }
   t.water = new THREE.Mesh(g, t.waterMat);
   t.water.renderOrder = 2;
-  t.scene.add(t.water);
+  t.waterBed = new THREE.Mesh(g, t.bedMat); // (the same mesh, over the ground and under everything else: living-water.js)
+  t.waterBed.renderOrder = -1;
+  t.scene.add(t.waterBed, t.water);
   t.buildFalls(tiles, tileDrop, wet, vLevel, vColor, vertexFlow);
   t.refreshWaterQuality();
   t.waterPatch = full ? 'whole' : 'patch';

@@ -48,7 +48,9 @@ check('Creek and river details sit on their contours, preserve world state and r
     const water = t.banks.waterAt(p.x,p.z);
     const ground = surfaceHeight((x,z)=>w.vert(x,z)*LEVEL,p.x,p.z);
     assert.ok(Number.isFinite(water));
-    assert.ok(ground - water >= -.0551 && ground - water <= .1701, 'restricted to the waterline');
+    assert.ok(ground - water <= .1701, 'restricted to the waterline');
+    // (a stone standing in a creek may be deeper, if it still breaks the surface: water-life.js)
+    assert.ok(ground - water >= -.0551 || p.mid && t.bankTerrainAt(Math.floor(p.x),Math.floor(p.z)) === T.CREEK && p.y + p.size * .55 > water, 'in reach of the surface');
   }
   const meshes = t.banks.meshes.slice();
   t.updateSurface(game);

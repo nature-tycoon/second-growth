@@ -6,8 +6,8 @@
 // - The pool holds its level through a year of weather, a save and load, and Raise, Lower and
 //   Fill & grade beside the fall and the pool (they never move a creek's corners: 0048).
 // - A river fish can't swim up the fall (no species leaps one); a beaver pond never drowns it.
-// - Drawn: a rock ledge, falling water off it (sheet, foam, mist), and the sheet at the fall's foot at
-//   the pool's level.
+// - Drawn: stones piled up both banks, each seated on the ground whatever is done to it, falling water between
+//   them (curtain, foam, mist) as silty as its creek, and the curtain's foot at the pool's level.
 // - Drawn water runs downhill round the fall, on the fresh map and one with creeks and a pond dug beside
 //   it: every corner's current (aFlow), the ripples and every wave the surface's shading is made of travel
 //   downstream. The waves drifted one way over the whole map and the ripples against the current, so
@@ -19,7 +19,8 @@ globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeIt
 globalThis.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) }) };
 const THREE = await import('three');
 const { Terrain } = await import('../js/render3d/terrain.js');
-const { fallLook, FALL_ICE, WAVES } = await import('../js/render3d/terrain-materials.js');
+const { WAVES } = await import('../js/render3d/terrain-materials.js');
+const { fallLook, FALL_ICE, FALL_SPEED } = await import('../js/render3d/waterfall.js');
 const { snow } = await import('../js/render3d/snow.js');
 const { Game } = await import('../js/game.js');
 const { BIOME_LIST } = await import('../js/biome.js');
@@ -162,17 +163,19 @@ check('A beaver dam below the fall never drowns it', () => {
   }
 });
 
-check('Drawn: a rock ledge and falling water off it (sheet, foam, mist), its foot at the pool', () => {
+check('Drawn: stones and falling water between them (curtain, foam, mist), its foot at the pool', () => {
   const atlas = { tex: null, uv: {}, slot: {} };
   for (let s = 0; s < 4; s++) { atlas.uv[T.PASTURE + '|' + s + '|0'] = [0, 0, 1, 1]; atlas.slot[T.PASTURE + '|' + s + '|0'] = 0; }
   const t = new Terrain(new THREE.Scene(), atlas); t.setWorld(w, g.border); t.updateSurface(g);
   assert.ok(t.falls, 'falling water drawn');
-  // (one mesh: the sheet (aFall.w 0), the foam where it lands (1), mist puffs (2))
+  // (one mesh: the curtain (aFall.w 0), the foam it spreads (1) and heaps up (-1), mist (2 and up))
   const p = t.falls.geometry.attributes.position, kind = k => t.falls.geometry.attributes.aFall.getW(k);
   const ix = t.falls.geometry.index.array, v3 = k => new THREE.Vector3(p.getX(k), p.getY(k), p.getZ(k));
   let top = -Infinity, bot = Infinity, sheetTris = 0, foam = 0, mist = 0;
-  for (let k = 0; k < p.count; k++) if (kind(k) === 0) { top = Math.max(top, p.getY(k)); bot = Math.min(bot, p.getY(k)); } else if (kind(k) === 1) foam++; else mist++;
+  for (let k = 0; k < p.count; k++) if (kind(k) === 0) { top = Math.max(top, p.getY(k)); bot = Math.min(bot, p.getY(k)); } else if (Math.abs(kind(k)) === 1) foam++; else mist++;
   assert.ok(foam >= 12 && mist >= 4, `foam ${foam} and mist ${mist} corners`);
+  // (upstream of the lip it lies on the creek's own surface, so no step shows where one becomes the other)
+  for (let k = 0; k < p.count; k++) if (kind(k) === 0 && p.getZ(k) < fy - 0.01) assert.ok(Math.abs(p.getY(k) - t.waterAt(p.getX(k), p.getZ(k)) - 0.012) < 0.002, 'the curtain leaves the creek at its surface');
   // (the sheet faces up and downstream: each triangle's normal)
   const down = new THREE.Vector3(P.dx, 0, P.dy).normalize().add(new THREE.Vector3(0, 1, 0));
   for (let k = 0; k < ix.length; k += 3) {
@@ -181,19 +184,28 @@ check('Drawn: a rock ledge and falling water off it (sheet, foam, mist), its foo
     const a = v3(ix[k]), n = v3(ix[k + 1]).sub(a).cross(v3(ix[k + 2]).sub(a));
     assert.ok(n.dot(down) > 0, `sheet triangle ${k / 3} faces away`);
   }
-  assert.ok(sheetTris >= 40 && sheetTris <= 200, `${sheetTris} sheet triangles`);
-  // the rock ledge it pours off: its top just under the lip's water, never over the sheet
-  assert.ok(t.fallRock, 'a rock ledge drawn');
+  assert.ok(sheetTris >= 40 && sheetTris <= 400, `${sheetTris} sheet triangles`);
+  assert.ok(ix.length / 3 <= 1800, `${ix.length / 3} triangles of falling water`);
+  // the stones it runs between: the lip left open, most of the pile on the banks, one small mesh drawn before the
+  // water's bed layer, which tints what stands under water (0075)
+  assert.ok(t.fallRock, 'stones drawn');
   const rp = t.fallRock.geometry.attributes.position;
-  let rTop = -Infinity; for (let k = 0; k < rp.count; k++) rTop = Math.max(rTop, rp.getY(k));
-  assert.ok(rTop < top && rTop > top - 0.1, `rock top ${rTop.toFixed(3)} under the sheet's ${top.toFixed(3)}`);
-  assert.ok(t.fallRock.geometry.index.count / 3 <= 400, 'a small rock mesh');
-  // (winter ice: the rock says where spray wets it, the wet face behind the water most, the dry tops none)
-  const iceA = t.fallRock.geometry.attributes.aIce;
-  assert.ok(iceA && iceA.count === rp.count && iceA.array.every(v => v >= 0 && v <= 1) && iceA.array.includes(1) && iceA.array.includes(0), 'rock ice where the spray wets it');
+  assert.ok(t.fallRock.geometry.index.count / 3 <= 3200, `${t.fallRock.geometry.index.count / 3} triangles of stone`);
+  assert.ok(t.fallRock.renderOrder < t.waterBed.renderOrder && t.fallRock.renderOrder > t.mesh.renderOrder, 'stones drawn between the ground and the bed layer');
+  for (let k = 0; k < rp.count; k++) if (Math.abs(rp.getX(k) - fx - 0.5) < 0.2 && rp.getZ(k) - fy < 0.35) assert.ok(rp.getY(k) < top, 'nothing stands in the lip');
+  // (winter ice: the rock says where spray wets it, the face behind the water most, the dry stones none)
+  const wetA = t.fallRock.geometry.attributes.aRock;
+  const iceA = Array.from({ length: wetA.count }, (_, k) => wetA.getX(k));
+  assert.ok(iceA.length === rp.count && iceA.every(v => v >= 0 && v <= 1) && iceA.includes(1) && iceA.includes(0), 'rock ice where the spray wets it');
+  // (as silty as the creek it falls from)
+  const q0 = w.waterQ[F], qual = t.falls.geometry.attributes.aQual;
+  for (const v of [0.1, 0.9]) { w.waterQ[F] = v; t.refreshWaterQuality(); assert.ok(qual.array.every(x => Math.abs(x - v) < 1e-6), 'the fall runs as clean as its creek'); }
+  w.waterQ[F] = q0;
   const fs = { uniforms: {}, vertexShader: '#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <color_fragment>' };
   fallLook(new THREE.MeshLambertMaterial(), { value: 0 }, null, { value: 800 }).onBeforeCompile(fs);
   assert.ok(fs.uniforms.uSnow === snow.uSnow && fs.fragmentShader.includes(FALL_ICE), 'the falling water freezes with the snowpack');
+  assert.ok(FALL_SPEED > 0.7 && FALL_SPEED < 1.6 && fs.fragmentShader.includes('v - uTime * ' + FALL_SPEED.toFixed(2)), 'its pattern falls, about as fast as water does');
+  assert.ok(fs.fragmentShader.includes('murk = 1.0 - vClean') && fs.fragmentShader.includes('* clots) * murk;'), 'its gaps open only as the water silts');
   // (every layer on the rock and the water (clouds, snow tops, ice) declares each uniform once: a repeat fails to compile)
   for (const mat of [t.rockMat, t.fallMat]) {
     const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <fog_fragment>' };
@@ -203,21 +215,29 @@ check('Drawn: a rock ledge and falling water off it (sheet, foam, mist), its foo
       for (const d of decl.map(x => x.trim())) { assert.ok(!seen.has(d), `${d} declared twice`); seen.add(d); }
     }
   }
-  // (its wings stand at most a low outcrop over the bank beside the fall, never a slab out of it)
-  const groundY = (x, z) => { const x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0, v = (a, b) => w.vert(a, b); return ((v(x0, z0) * (1 - fx) + v(x0 + 1, z0) * fx) * (1 - fz) + (v(x0, z0 + 1) * (1 - fx) + v(x0 + 1, z0 + 1) * fx) * fz) * LEVEL; };
-  for (let k = 0; k < rp.count; k++) {
-    const x = rp.getX(k), z = rp.getZ(k);
-    if (isWater(w.terrain[w.idx(Math.floor(x), Math.floor(z))])) continue;
-    assert.ok(rp.getY(k) - groundY(x, z) < 0.065, `rock ${(rp.getY(k) - groundY(x, z)).toFixed(3)} over the bank at ${x.toFixed(2)},${z.toFixed(2)}`);
+  // (every stone on a bank is seated: its underside in the ground, its top out of it, also with the banks raised and lowered)
+  const seated = (gg, tt, name) => {
+    const ww = gg.world, groundY = (x, z) => { const x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0, v = (a, b) => ww.vert(a, b); return ((v(x0, z0) * (1 - fx) + v(x0 + 1, z0) * fx) * (1 - fz) + (v(x0, z0 + 1) * (1 - fx) + v(x0 + 1, z0 + 1) * fx) * fz) * LEVEL; };
+    const bank = tt.fallRock.userData.stones.filter(q => q.bank);
+    assert.ok(bank.length >= 8, `${name}: ${bank.length} stones on the banks`);
+    for (const q of bank) { const y = groundY(q.x, q.z); assert.ok(q.bottom < y && q.top > y, `${name}: a stone at ${q.x.toFixed(2)},${q.z.toFixed(2)} spans ${q.bottom.toFixed(2)} to ${q.top.toFixed(2)}, ground ${y.toFixed(2)}`); }
+  };
+  seated(g, t, 'fresh');
+  for (const key of ['raise', 'lower']) {
+    const e = farm(), beside = [-1, 0, 1, 2].flatMap(s => [-1, 1].map(c => e.world.idx(fx + c, fy + s)));
+    for (let k = 0; k < 3; k++) new ToolActions(e).apply(key, beside);
+    const te = new Terrain(new THREE.Scene(), atlas); te.setWorld(e.world, e.border); te.updateSurface(e);
+    assert.ok(te.fallRock, `${key}: still a fall`); seated(e, te, key);
   }
   assert.ok((top - bot) / LEVEL > drop * 0.8, `curtain ${((top - bot) / LEVEL).toFixed(2)} of ${drop.toFixed(2)}`);
   assert.ok(Math.abs(bot / LEVEL - 0.02 / LEVEL - level()) < 0.05, `curtain foot ${(bot / LEVEL).toFixed(2)} at pool ${level().toFixed(2)}`);
   const [px, py] = xy(w, P.p);
   const foot = t.waterAt(px + 0.5, py + 0.5) / LEVEL;
   assert.ok(Math.abs(foot - level()) < 0.05, `drawn pool ${foot.toFixed(2)} vs ${level().toFixed(2)}`);
-  const wh = t.water.geometry.attributes.aWhite;
-  let white = 0; for (let k = 0; k < wh.count; k++) if (wh.getX(k) > 0.9) white++;
-  assert.ok(white >= 6, `${white} white corners at the fall`);
+  // (the creek's own surface is not whitened round a fall: its curtain and foam are drawn whole, and white on the
+  // sheet under them ran up the banks)
+  const wh = t.water.geometry.attributes.aWhite, wp0 = t.water.geometry.attributes.position;
+  for (let k = 0; k < wh.count; k++) if (Math.hypot(wp0.getX(k) - fx - 0.5, wp0.getZ(k) - fy - 0.5) < 2.5) assert.ok(wh.getX(k) < 0.01, 'no white smeared round the fall');
   // (no other map draws a curtain, and a steep reach without a fall stays clear)
   for (const { id } of BIOME_LIST) {
     if (id === 'pnw') continue;
@@ -236,7 +256,7 @@ check('Drawn water runs downhill round the fall: its current, ripples and waves,
   // (the shader: the ripple noise is read at p - v t, which moves it along +v, downstream; the streaks,
   // wavelets and white water at p.x - t, along the current)
   const t0 = new Terrain(new THREE.Scene(), atlas), sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <normal_fragment_begin>\n#include <emissivemap_fragment>\n#include <color_fragment>' };
-  t0.waterMat.onBeforeCompile(sh, {});
+  t0.floodMat.onBeforeCompile(sh, {}); // (creeks, rivers and ponds: living-water-check)
   const advect = [...sh.fragmentShader.matchAll(/([+-])\s*(vFlow|d)\s*\*\s*uTime/g)].map(m => m[1]);
   assert.ok(advect.length >= 4 && advect.every(x => x === '-'), `noise carried by the current: ${advect.join(' ')}`);
   const along = [...sh.fragmentShader.matchAll(/p\.x \* [\d.]+ ([+-]) uTime/g)].map(m => m[1]);

@@ -70,9 +70,19 @@ export class Ambience {
           col: p.look.fall && season === 2 && Math.random() < 0.6 ? p.look.fall : pick(A.leafColors) });
       }
     }
+    // (and some already on the water, come down from upstream)
+    if (close && dt > 0 && leafRate > 0 && R.waterLife && Math.random() < dt * 5 * leafRate) {
+      const [x, z] = tile();
+      if (isWater(R.terrain.terrainAt(x, z))) for (let k = 0; k < 6; k++) {
+        const t = treeAt(x + Math.floor(rand(-2, 3)), z + Math.floor(rand(-2, 3)));
+        if (!t || t[0].conifer || t[1] < 0.5) continue;
+        R.waterLife.leaf(x + Math.random(), z + Math.random(), t[0].look.fall && season === 2 ? t[0].look.fall : pick(A.leafColors)); break;
+      }
+    }
     for (let k = this.leaves.length - 1; k >= 0; k--) {
       const L = this.leaves[k];
-      const g0 = ground(L.x, L.z);
+      const level = R.terrain.waterAt?.(L.x, L.z), afloat = Number.isFinite(level) && level > ground(L.x, L.z), g0 = afloat ? level : ground(L.x, L.z);
+      if (afloat && L.y <= g0 + 0.01 && R.waterLife?.leaf(L.x, L.z, L.col)) { this.leaves.splice(k, 1); continue; } // (it rides the current: water-life.js)
       if (L.y > g0 + 0.01) {
         L.y -= dt * 0.32; L.ph += dt * 2.2;
         L.x += (Math.sin(L.ph) * 0.35 + 0.12) * dt; L.z += (Math.cos(L.ph * 0.7) * 0.2 + 0.05) * dt;
