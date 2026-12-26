@@ -39,6 +39,7 @@ import scotchbroom from './broom-data.js';
 import pnwbarn from './pnwbarn-data.js';
 import pnwfarm from './pnwfarm-data.js';
 import rockpile, { bank as bankstone } from './rockpile-data.js';
+import deadwood from './deadwood-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -78,6 +79,8 @@ export function sculptedBuilding(look) {
 export const sculptedRocks = variant => unpack(rockpile[variant % rockpile.length], 0.001);
 /** One stone, about 1 each way, for the creek banks (riverbanks.js stretches, sinks and tints it). */
 export const sculptedBankStone = () => unpack(bankstone, 0.001);
+/** Dead wood: kind is snag, log, stump, brush or litter; every map shares them, and flora.js tints and squashes them as they rot. */
+export const sculptedDeadwood = (kind, seed = 0) => unpack(deadwood[kind][seed % deadwood[kind].length], 0.001);
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();

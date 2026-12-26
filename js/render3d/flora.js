@@ -931,10 +931,10 @@ export class Flora {
           // a sound log weathers silver-grey and beds into the ground as it heads for rotten, so a
           // burn's fallen trees settle into the meadow rather than standing out as fresh timber
           // (its bark sloughs off within a few years, so the grey comes first: the tint pulls the warm
-          // brown toward grey, less red and more blue)
+          // brown toward grey, less red and a little more blue; much more and the sculpted log, greyer to start with, turns blue)
           const age = clamp(w.featureAge[i] / (DECAY.rotten * 120), 0, 1), bare = Math.min(1, age * 3);
           this.pool('log', () => G.log(), this.bark).add(lx, ly - (soft ? 0.03 : 0.035 * age), lz, 1, soft ? 0.62 : 1 - 0.15 * age, 1, yaw,
-            soft ? [0.74, 0.86, 0.6] : [1 - 0.24 * bare, 1 - 0.02 * bare, 1 + 0.3 * bare]);
+            soft ? (game.catalog.definition.savanna ? [0.7, 0.68, 0.62] : [0.62, 0.78, 0.56]) : [1 - 0.16 * bare, 1 - 0.04 * bare, 1 + 0.08 * bare]); // (no moss on the dry savanna)
           break;
         }
         case F.STUMP: {

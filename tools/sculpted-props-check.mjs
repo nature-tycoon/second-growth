@@ -67,4 +67,35 @@ assert.deepEqual(sculptedRocks(2).attributes.position.array, sculptedRocks(0).at
   }
   assert(low < -1.3 && top > 0.8 && top <= 1, `bank stone: ${low} to ${top}`);
 }
+
+// Dead wood: no heavier than the coded shapes it replaced, and where birds, climbers and walkers expect it.
+const G = await import('../js/render3d/geometry/features.js');
+const { SNAG_TOP, SNAG_R, LOG_R, LOG_HALF } = await import('../js/sim/ground-obstacles.js');
+// most triangles, how far it may reach from its middle (x, z), tallest; as flora.js asks for each (its seeds)
+const WOOD = {
+  snag: { seeds: [900, 901], tris: 104, x: 0.32, z: 0.32, top: 1.69 }, log: { seeds: [0], tris: 56, x: 0.49, z: 0.13, top: 0.25 },
+  stump: { seeds: [990, 991], tris: 196, x: 0.25, z: 0.25, top: 0.2 }, brushPile: { seeds: [970], tris: 192, x: 0.4, z: 0.4, top: 0.32 },
+  floorLitter: { seeds: [760, 761, 762, 763], tris: 165, x: 0.28, z: 0.28, top: 0.08 },
+};
+for (const [name, { seeds, tris, x, z, top }] of Object.entries(WOOD)) for (const seed of seeds) {
+  const g = G[name](seed), p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
+  assert(p.count / 3 <= tris, `${name} ${seed}: ${p.count / 3} triangles, limit ${tris}`);
+  let high = 0, tone = [0, 0, 0];
+  for (let i = 0; i < p.count; i++) {
+    assert(Math.abs(p.getX(i)) <= x && Math.abs(p.getZ(i)) <= z && p.getY(i) > -0.05, `${name} ${seed} keeps to its place: ${[p.getX(i), p.getY(i), p.getZ(i)]}`);
+    assert(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.03, `${name}: unit normals`);
+    high = Math.max(high, p.getY(i)); tone = [tone[0] + c.getX(i), tone[1] + c.getY(i), tone[2] + c.getZ(i)];
+  }
+  assert(high <= top, `${name} ${seed} is ${high} tall, limit ${top}`);
+  if (name !== 'floorLitter') assert(Math.max(...tone) < Math.min(...tone) * 2.6, `${name}: near enough grey for the rot tints: ${tone.map(t => (t / p.count).toFixed(2))}`);
+}
+const near = (g, test) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) if (test(p.getX(i), p.getY(i), p.getZ(i))) out.push([p.getX(i), p.getY(i), p.getZ(i)]); return out; };
+for (const seed of WOOD.snag.seeds) {
+  const g = G.snag(seed);
+  assert(near(g, (x, y, z) => Math.hypot(x, z) < 0.01 && Math.abs(y - SNAG_TOP) < 0.03).length, `snag ${seed}: something under a bird's feet at its top`);
+  const foot = near(g, (x, y) => y < 0.2).map(([x, , z]) => Math.hypot(x, z));
+  assert(Math.max(...foot) < SNAG_R * 1.5 && Math.max(...foot) > SNAG_R * 0.9, `snag ${seed}: its foot is the trunk walkers go round`);
+}
+const ends = near(G.log(), () => true).map(p => p[0]), across = near(G.log(), () => true).map(p => Math.abs(p[2]));
+assert(Math.min(...ends) < -LOG_HALF && Math.max(...ends) > LOG_HALF && Math.max(...across) > LOG_R * 0.9, 'the log fills the line walkers go round');
 console.log('sculpted props: ok');
