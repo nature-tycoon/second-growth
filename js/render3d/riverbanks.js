@@ -5,6 +5,7 @@ import { hash2, valueNoise } from '../rng.js';
 import { plantPhase } from '../data/plants.js';
 import { prep, merge } from './geometry/primitives.js';
 import { tuft } from './geometry/groundcover.js';
+import { sculptedBankStone } from './geometry/sculpted.js';
 import { withClouds } from './atmosphere.js';
 import { withSnowTops } from './snow.js';
 import { paletteLeafColor } from './palettes.js';
@@ -94,6 +95,8 @@ export function cellDetails(world, border, x, z, waterAt, terrainAt, month, out)
   }
 }
 
+// The rock piles' greys (0073): warm, warm, cool, pale. A stone takes one by its angle, which is as good as random.
+const GREYS = [[1.02, .98, .915], [1.02, .98, .915], [.99, 1, .985], [1.08, 1.06, .99]];
 const cellKey = (x, z) => (z + 1024) * 4096 + x + 1024;
 // (a float's bits, for the per-cell fingerprints: Riverbanks.refresh)
 const F64 = new Float64Array(1), U32 = new Uint32Array(F64.buffer);
@@ -112,7 +115,7 @@ function driftwoodGeometry() {
 export class Riverbanks {
   constructor(scene) {
     this.scene = scene; this.meshes = []; this.key = null; this.version = 0; // (bumped when the stones and branches change: their shadows need redrawing)
-    this.geometries = [prep(new THREE.IcosahedronGeometry(1, 0)), tuft('sedge', 379, true), driftwoodGeometry()];
+    this.geometries = [sculptedBankStone(), tuft('sedge', 379, true), driftwoodGeometry()];
     this.materials = this.geometries.map((_, k) => withClouds(withSnowTops(
       new THREE.MeshLambertMaterial({ vertexColors: true, side: k === 1 ? THREE.DoubleSide : THREE.FrontSide }), k === 1 ? 1.2 : .8)));
   }
@@ -206,7 +209,8 @@ export class Riverbanks {
         if (k === 0) {
           scale.set(p.size * 1.3, p.size * .55, p.size);
           const t = p.tone * (p.wet ? .76 : 1);
-          color.setRGB(t, t * .96, t * .88, THREE.SRGBColorSpace);
+          const g = GREYS[Math.floor(p.angle * 100) % 4];
+          color.setRGB(t * g[0], t * g[1], t * g[2], THREE.SRGBColorSpace);
         } else if (k === 1) { scale.setScalar(p.size); color.setRGB(...p.color, THREE.SRGBColorSpace); }
         else {
           scale.set(p.length, 1, 1);
