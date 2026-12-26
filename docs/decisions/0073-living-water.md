@@ -12,7 +12,11 @@
 - `waterQ` 0.56 and up is clear, 0.2 and down is silt (`murkOf`). A creek must visibly clear as its banks grow back, and brown water must stay brown under a blue sky (`stained`).
 - No painted white: riffles are steeper ripples in thin fast water. `aWhite` still whitens cascades; a waterfall's white is its own (0050).
 - Fast (`WATER_FAST`) drops the threads and the bed lines' wobble. Light (`LIGHT_DETAIL`) also drops fine ripples, glints and bed lines.
-- Checks: `living-water-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
+- What moves on the water is `js/render3d/water-life.js`: rings and wakes, white water at stones, floating leaves, each a small patch laid on the surface. Never add a search for nearby ripples to the water's own shader: every pixel of water would pay for it.
+- A wake is rings dropped along the animal's path (`wade`), strong at the flanks. At most `RINGS` 96 and `LEAVES` 40; when full, the ring farthest from the middle of the view goes. Fish leave none, only a rare rise.
+- White water follows the stones drawn (`Riverbanks.drawnStones`; Fast draws half), so none is left without its stone. Stones standing in a creek are `mid` in `riverbanks.js`: scenery only, creek tiles, top just clear of the water.
+- The reef keeps its old rings (`drawTrails` in scene.js), which also draws splash drops everywhere.
+- Checks: `living-water-check`, `water-life-check`, `riverbank-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
 
 ## History
 
@@ -35,4 +39,8 @@ The drawn pattern moved downstream at 70 of 72 creek and river spots (PNW, Susse
 
 Cole approved the look in motion, 2026-12-26.
 
-Next, not built: rings and wakes from animals, white water round stones, drifting leaves (proposal, phase 2).
+Phase 2, built the same day at Cole's word: rings, wakes, white water, leaves, clearer gusts on still water. Its cost, median of synced draws, PNW river, zoom 2.4, M5, 2400x1500: three animals in the water 0.1 ms on High; a herd of 21 at the ring cap 0.3 to 0.4 on High, 0.2 on Fast, 0.1 on Light (0.7 on High before the cap came down from 160 and the faintest parts were left unlit). Up to two draw calls and one shader program. The light on the bed now goes in morning mist, where it used to glow through.
+
+Cole approved phase 2 in motion, 2026-12-26.
+
+Not built: bending the bed through ripples on High (phase 3). The tile-sized notches along the river's edge come from the shoreline's own shape, a separate fix.

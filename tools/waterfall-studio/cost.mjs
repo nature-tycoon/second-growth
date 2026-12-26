@@ -11,7 +11,7 @@ try {
       r.zoom = ${zoom}; r.centerOn(i % w.w + 0.5, Math.floor(i / w.w) + 0.9); r.updateCamera();
       const draw = on => { for (const m of parts) m.visible = on; const s = performance.now(); r.draw(g, ui, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - s; };
       for (let k = 0; k < 30; k++) draw(true);
-      const on = [], off = []; for (let k = 0; k < 240; k++) (k % 2 ? on : off).push(draw(k % 2 === 1));
+      const on = [], off = []; for (let k = 0; k < 160; k++) (k % 2 ? on : off).push(draw(k % 2 === 1));
       const mid = a => a.sort((p, q) => p - q)[a.length >> 1];
       return 'with ' + mid(on).toFixed(2) + ' ms, without ' + mid(off).toFixed(2) + ' ms, ' + parts.reduce((n, m) => n + m.geometry.index.count / 3, 0) + ' triangles';
     })()`));

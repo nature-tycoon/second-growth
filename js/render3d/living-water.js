@@ -102,6 +102,9 @@ export function bedMaterial(time, noise, sun) {
         float murk = murkOf();
         vec3 hue = vTint / max(max(vTint.r, vTint.g), max(vTint.b, 0.001));
         vec3 through = exp(-d * ((1.15 - hue) * ${ABSORB.toFixed(1)} + murk * vec3(3.0, 5.0, 9.0)));
+        // (morning mist and the melting far edge lie over the bed: leave them be, 0058, 0065)
+        float veil = landMelt(vWXZ);
+        if (uMistOn > 0.0) veil = max(veil, valleyMist(vAt));
         #ifndef LIGHT_DETAIL
           // two webs sliding across each other, brightest where they cross: lines that knot and part
           float t = uTime * 0.011;
@@ -112,11 +115,9 @@ export function bedMaterial(time, noise, sun) {
           float c1 = texture2D(uRipple, (vWXZ + g) * 0.27 + vec2(t, t * 0.6)).b, c2 = texture2D(uRipple, (vWXZ.yx - g) * 0.225 + vec2(-t * 0.8, t) + 0.37).b, c = (c1 + c2) * 0.4 + c1 * c2 * 1.6;
           // (fading as the lines shrink toward a pixel)
           float seen = smoothstep(0.02, 0.12, d) * exp(-d * 1.3) * (1.0 - murk * 0.85) * uSunny * (1.0 - smoothstep(0.03, 0.09, fwidth(vWXZ.x) + fwidth(vWXZ.y)));
+          seen *= pow(1.0 - min(veil, 1.0), 3.0); // (mist scatters the beams that make the lines)
           through *= mix(vec3(1.0), vec3(0.72, 0.75, 0.77) + c * vec3(2.3, 2.4, 2.3) * (0.3 + texture2D(uNoiseW, vWXZ * 0.09 + t).r), seen);
         #endif
-        // (morning mist and the melting far edge lie over the bed: leave them be, 0058, 0065)
-        float veil = landMelt(vWXZ);
-        if (uMistOn > 0.0) veil = max(veil, valleyMist(vAt));
         // (this multiplies the picture as shown, after its display curve, so it takes the curve too)
         gl_FragColor = vec4(0.5 * pow(max(mix(through, vec3(1.0), veil), 0.0), vec3(0.6)), 1.0);
       }`,
@@ -146,7 +147,7 @@ export function surfaceLook(mat, time, noise, rain) {
       {
         vec2 move = drift(shoreD);
         // gusts: still water is glassy here and ruffled there; running water is broken everywhere
-        float gust = mix(0.35 + 1.1 * smoothstep(0.3, 0.7, texture2D(uNoiseW, vWXZ * 0.031 + uTime * vec2(0.006, 0.004)).r), 1.0, min(1.0, speed * 1.6));
+        float gust = mix(0.22 + 1.45 * smoothstep(0.36, 0.64, texture2D(uNoiseW, vWXZ * 0.031 + uTime * vec2(0.006, 0.004)).r), 1.0, min(1.0, speed * 1.6));
         vec3 big = riding(vWXZ, move * 1.6, 0.115, 0.22, silt * 0.25);
         vec2 slope = big.xy * 0.62;
         #ifndef LIGHT_DETAIL
