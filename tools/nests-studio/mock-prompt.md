@@ -33,4 +33,4 @@ Wrong, to fix in the build:
 
 One shape or two: built as two. The platform's own shape costs one more draw call when a platform and another nest are both in view, and no more triangles (`one-or-two-shapes.jpg`).
 
-Status: picture approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before and after in the game); awaiting Cole's review of the models. Built: cup 166 triangles, platform 166, chick 62, duckling 144.
+Status: picture approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before and after in the game); Cole approved the finished models and the two nest shapes the same day. Built: cup 166 triangles, platform 166, chick 62, duckling 144.
