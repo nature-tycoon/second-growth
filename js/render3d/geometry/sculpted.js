@@ -33,6 +33,7 @@ import sitkawillow from './sitkawillow-data.js';
 import huckleberrybush from './huckleberry-data.js';
 import redelder from './redelder-data.js';
 import oceanspraybush from './oceanspray-data.js';
+import snowberrybush from './snowberry-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -70,21 +71,27 @@ function unpack([xyz, nor, rgb, tri], shade) {
   return g;
 }
 
-const SHRUBS = { blackberry, salalbush, oregongrape, vinemaplebush, salmonberrybush, redosier, sitkawillow, huckleberrybush, redelder, oceanspraybush }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
+const SHRUBS = { blackberry, salalbush, oregongrape, vinemaplebush, salmonberrybush, redosier, sitkawillow, huckleberrybush, redelder, oceanspraybush, snowberrybush }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
 export const isSculptedShrub = name => name in SHRUBS;
 
+const spotsOf = ([, , , , at]) => Array.from({ length: at.length / 3 }, (_, i) => [0, 1, 2].map(k => at[i * 3 + k] * 1e-4));
 /** A whole bush (a shrub's look.model), by shrub()'s lods: 0 close, 2 play zoom, 1 distant, 3 the whole valley in view.
  * userData.spots: where its flowers and berries sit, [x, y, z] each. */
 export function sculptedShrub(name, seed, lod) {
-  const kinds = SHRUBS[name], kind = kinds[seed % kinds.length], g = unpack(kind[[0, 2, 1, 3][lod]], 0.01), at = kind[4];
-  g.userData.spots = Array.from({ length: at.length / 3 }, (_, i) => [0, 1, 2].map(k => at[i * 3 + k] * 1e-4));
+  const kinds = SHRUBS[name], kind = kinds[seed % kinds.length], g = unpack(kind[[0, 2, 1, 3][lod]], 0.01);
+  g.userData.spots = spotsOf(kind);
   return g;
 }
 
 /** Does this model bring its own winter wood? A deciduous one should: the same stems, bare. */
 export const hasBareShrub = name => !!SHRUBS[name]?.[0][5];
-/** A deciduous bush in winter, on the stems it has in leaf (give it sculptedShrub's seed), by the same lods. */
-export const sculptedBareShrub = (name, seed, lod) => unpack(SHRUBS[name][seed % SHRUBS[name].length][5][[0, 2, 1, 3][lod]], 0.01);
+/** A deciduous bush in winter, on the stems it has in leaf (give it sculptedShrub's seed), by the same lods.
+ * userData.spots as in leaf: a berry that stays on hangs from the same twig end. */
+export function sculptedBareShrub(name, seed, lod) {
+  const kind = SHRUBS[name][seed % SHRUBS[name].length], g = unpack(kind[5][[0, 2, 1, 3][lod]], 0.01);
+  g.userData.spots = spotsOf(kind);
+  return g;
+}
 
 const CROWNS = { douglasfir, redcedar, hemlock };
 
