@@ -295,12 +295,16 @@ export function stumblePose(c) {
 export function slopePose(c) {
   const { w, a, st, mo, sc, k, walker, swimming } = c;
   st.swimming = swimming;
-  if (!walker || swimming || mo.slither) { st.slope = 0; return; }
+  if (!walker || swimming || mo.slither) { st.slope = st.cross = 0; return; }
   const L = (st.foot || mo.len * sc) * 0.32, fx = Math.cos(st.yaw) * L, fy = -Math.sin(st.yaw) * L;
   const at = (x, y) => w.heightAt(Math.min(w.w + BORDER - 0.001, Math.max(-BORDER, x)), Math.min(w.h + BORDER - 0.001, Math.max(-BORDER, y))) * LEVEL;
   const want = Math.max(-0.5, Math.min(0.5, Math.atan2(at(a.x + fx, a.y + fy) - at(a.x - fx, a.y - fy), 2 * L)));
   st.slope = st.slope == null ? want : st.slope + (want - st.slope) * Math.min(1, k * 2);
   c.posePitch += st.slope;
+  // (and across it, up toward its right side: only its shadow leans that way, or a bank it stands along cuts the shadow off)
+  const sx = Math.sin(st.yaw) * L * 0.5, sy = Math.cos(st.yaw) * L * 0.5;
+  const lean = Math.max(-0.6, Math.min(0.6, Math.atan2(at(a.x + sx, a.y + sy) - at(a.x - sx, a.y - sy), L)));
+  st.cross = st.cross == null ? lean : st.cross + (lean - st.cross) * Math.min(1, k * 2);
   // (on ground that dips under its middle, the foot of a bank, the line pitched through its middle
   // runs below the ground at the hooves: it stands on its hooves, the body lifted that much, never
   // over a tenth of its height. An elephant idle below a Serengeti bank had a forefoot 0.04 in it, 2026-11-24)

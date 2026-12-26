@@ -75,3 +75,4 @@
 - [0071](docs/decisions/0071-cinematic-detail.md) Manual Cinematic graphics, with a fallback when frames slow down (`Renderer.cinematic`, `cinematic-check`, `cinematic-reference.mjs`)
 - [0072](docs/decisions/0072-slow-laptop-smoothness.md) Slow-laptop smoothness: the bench (`tools/slow-laptop-bench.mjs`, CPU ×6, A/B by `BENCH_ROOTS`), its noise, speed-ups that must draw and simulate the same, idle-built distant animal models (`animal-idle-build-check`), what was tried and dropped
 - [0073](docs/decisions/0073-living-water.md) Living water: creeks, rivers, ponds and marshes drawn in two layers, a stained and sunlit bed and a rippled, reflecting surface that runs with the current (`js/render3d/living-water.js`, `living-water-check`)
+- [0074](docs/decisions/0074-animal-shadows.md) Animal shadows: body-shaped for walkers, birds and reef animals, tilted with the ground; discs for snakes, primates and remains (`animal-shadows.js`, `walker-shadow-check`)
