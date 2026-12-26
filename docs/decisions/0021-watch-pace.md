@@ -2,7 +2,7 @@
 
 ## Rules
 
-- Watch pace is `WATCH_PACE`, speed index 4 (after fastest, so saved speeds 1–3 keep their meaning; key `0`): the calendar runs at 0.13 / 3 days a second (a month in just under 4 minutes, a year in about 46) while animals and visitors run at `ANIMAL_SPEEDS[4]` 0.45, so animals live about 10 days to one of the calendar. Sky (its own clock, about 18 minutes a day): `DAY_PACE`, `NIGHT_PACE`.
+- Watch pace is `WATCH_PACE`, speed index 4 (after fastest, so saved speeds 1–3 keep their meaning; key `0`): the calendar runs at 0.065 days a second (a month in about 2½ minutes, a year in about 31) while animals and visitors run at `ANIMAL_SPEEDS[4]` 0.45, so animals live about 7 days to one of the calendar. Sky (its own clock, about 18 minutes a day): `DAY_PACE`, `NIGHT_PACE`.
 - Compare speeds by value, never by index: `SPEEDS` for anything that follows the days (ground repaint, plant rebuild throttles in `scene.js`), `ANIMAL_SPEEDS` for anything that follows the animals (`canopy-motion.js`, `canopy-grips.js`). The save contract allows `0` to `SPEEDS.length - 1`.
 - Life stages (grown, old, independent, size) read `lifeAge(a)` (`a.age - a.lag`), never `a.age`; `a.age` stays the animals' clock for behaviour timers.
 - Anything that can start a hunt at any moment goes through `Wildlife.paced()` (`lifePace`), so tries per calendar day don't grow with animal pace. A hunt also uses up its length on the calendar before the next (`huntSpent`, `a.huntFree` in `lifeAge` days, set by `endHunt`), and only the calendar's share of fishing strikes take a drawn fish (`fishStrike`, the bear's swipe outside the salmon run). A new way to kill or catch needs one of these.
@@ -105,7 +105,7 @@ and is left alone. A keystone moment during watching drops to normal speed and c
 pace as before (it restores the speed it found). Nothing about the speed is saved beyond
 `game.speed` itself, which already allows index 4.
 
-### The calendar three times slower (2026-12-26)
+### The calendar slower: three times, then settled at twice (2026-12-26)
 
 Cole wants to watch seasonal behaviour (eggs, raising young), and at 0.13 days a second eggs lasted
 about 23 seconds. The calendar went to 0.13 / 3; the animals stayed at 0.45. The sky already ran on
@@ -127,3 +127,11 @@ three years at normal speed then two at each ratio (four run seeds, mean of the 
 Voles still end a little lower than at normal speed after 90 minutes of watching; one farm's seeds
 range as widely. Hunts come about as often per season as before, so about three times less often per
 minute watched.
+
+The same day Cole wondered whether 45 minutes a year was too slow for the average player and chose
+30: `SPEEDS[4]` is 0.065, twice as slow as it was, not three times. Eggs last about 46 seconds,
+ducklings are on the water about 5 minutes of a spring, a year holds about 1.7 days and nights, and the
+bar says "a month every 3 min". The table above is for the slower 0.13 / 3; the fixes stay. At 0.065
+(6.9 animal days per calendar day), 12 more run seeds ended at 35.0 voles against 33.7 at normal speed.
+Of the first four seeds one lost nearly all its voles (0.8) and the others held 31 to 33: one farm in 16
+at watch pace, none of 16 at normal speed, not traced.

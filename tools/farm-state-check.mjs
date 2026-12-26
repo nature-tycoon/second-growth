@@ -49,7 +49,7 @@ for (const map of BIOME_LIST) check(`${map.id}: restore binds the owning map and
 
 check('Watch pace survives a save and runs the clock at its slow pace', () => {
   const yearMin = 12 * DAYS_PER_MONTH / SPEEDS[WATCH_PACE] / 60;
-  assert.ok(yearMin > 42 && yearMin < 50, `a year of watching takes about 45 minutes (${yearMin.toFixed(1)})`);
+  assert.ok(yearMin > 28 && yearMin < 33, `a year of watching takes about 30 minutes (${yearMin.toFixed(1)})`);
   assert.equal(ANIMAL_SPEEDS[WATCH_PACE], 0.45, 'the animals keep their own pace');
   g.newGame(1987, 'free', 'standard', 'pnw');
   const data = g.saveData(); data.speed = WATCH_PACE;
@@ -70,7 +70,7 @@ check('Watch pace survives a save and runs the clock at its slow pace', () => {
   assert.equal(g.wildlife.lifePace, 1, 'at the other speeds the two clocks agree');
 });
 
-// A hunt takes about five days of the animals' clock, half a day of the calendar at watch pace: the
+// A hunt takes about five days of the animals' clock, under a day of the calendar at watch pace: the
 // hunter waits for the calendar to catch up before the next, or voles fall by half in two years of watching.
 check('Watching makes no more hunts per calendar day', () => {
   g.newGame(1987, 'free', 'standard', 'pnw');

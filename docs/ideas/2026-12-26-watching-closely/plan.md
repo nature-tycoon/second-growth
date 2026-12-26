@@ -4,7 +4,7 @@ Sessions run one at a time in the main checkout, on `claude/final-combined`. No 
 
 ## Cole's answers
 
-- Watch pace: the calendar runs 3x slower whenever you watch. Animals' own movement speed stays as it is.
+- Watch pace: the calendar runs slower whenever you watch: first 3x, then settled at 2x, about 30 minutes a year. Animals' own movement speed stays as it is.
 - Coyote: its own real hunting style, not the cat's stalk. The bobcat gets the cougar's.
 - Deer front legs bend wrong when the head goes down to eat or drink.
 - Skeletons: the bones left after death. Picture them beside the new animals and recommend; model nothing yet.
