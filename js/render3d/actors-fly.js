@@ -2,6 +2,7 @@
 // on a snag's top or clinging to a trunk, over the treetops with an eased height, a seabird's
 // plunge, the swoop on and off bark, and the tracked bird on a real limb (bird-perch.js).
 import * as THREE from 'three';
+import { SETTLE, MANTLE_OPEN } from './animals/sculpted-bird.js';
 import { visibleLevel } from '../sim/waterline.js';
 import { LEVEL, isWater, clamp } from '../config.js';
 import { trait } from '../data/animal-kinds.js';
@@ -212,12 +213,12 @@ export function birdHeight(A, c) {
     }
     y = st.birdY;
   }
-  // (a sculpted hunter with its catch, landed in the sim but still sinking to its perch: its wings stay out and the prey in
+  // (a sculpted hunter, even empty-footed, landed in the sim but still sinking to its perch: its wings stay out and the prey in
   // its feet until it is down, or it folded, flared open and folded again)
   // (and a sculpted climber come to a trunk high up flutters down beside it, and takes hold once it is level with its hold; from
   // one hold to another far along the trunk it flutters too)
   const climber = !!c.mo.birdSkin?.rig.cling;
-  st.sinking = (!!c.mo.birdSkin?.rig.laden && !!a.prey || climber && (st.sinking || !(c.cling && st.cling > 0.5) || Math.abs(st.birdY - st.restY) > 0.2)) && !flying && (climber ? Math.abs(st.birdY - st.restY) : st.birdY - st.restY) > (st.sinking ? 0.02 : 0.08);
+  st.sinking = (!!c.mo.birdSkin?.rig.laden && (a.prey || st.fly > 0.9 || st.sinking) || climber && (st.sinking || !(c.cling && st.cling > 0.5) || Math.abs(st.birdY - st.restY) > 0.2)) && !flying && (climber ? Math.abs(st.birdY - st.restY) : st.birdY - st.restY) > (st.sinking ? 0.02 : 0.08);
   // standing, a dipper (bobs) dips on its legs about once a second; feeding in the creek (its head
   // down: a.drinkT) it goes right under the water, easing in and out (fastWater)
   // (both ease in and out, so taking off mid-dunk or walking off mid-bob is a rise, not a jump)
@@ -383,7 +384,7 @@ const TUMBLE_S = 0.9, TUMBLE_GAP = [10, 30];
 // opening, 0 to 1 (silhouettes, checks).
 // From 4.5 up (STAND + opening) it stands on its legs with its wings part open: mantling.
 export const AIR = 3, STAND = 5;
-export const wingsOpen = fly => clamp(fly >= STAND - 0.5 ? fly - STAND : fly >= AIR - 0.5 ? fly - AIR : fly, 0, 1);
+export const wingsOpen = fly => fly >= SETTLE ? MANTLE_OPEN : clamp(fly >= STAND - 0.5 ? fly - STAND : fly >= AIR - 0.5 ? fly - AIR : fly, 0, 1);
 // A stoop (a.stoop in a hunt's dive, sim/raptor-swoop.js): the wings swept half shut and held, legs
 // tucked, nose along its way down; in its last moment, the strike, the wings open to brake, the body rears
 // and the feet are thrown forward (reach). Two eased weights, st.stoop and st.strike, so that climbing out
@@ -475,6 +476,9 @@ export function flightPose(c) {
   // afloat tuck, dabblePose, until it is down)
   // A sculpted hunter's legs hang a little with a catch in them (rig.laden), not tucked away from it.
   const rigLaden = c.mo.birdSkin?.rig.laden;
+  // A short dive can strike before the takeoff blend has caught up. A reach
+  // already drew full extension, so carry that pose into the first catch frame.
+  if (rigLaden && a.prey && flying && st.drawFly > 1 && st.drawFly <= 2) st.fly = 1;
   if (rigLaden) st.laden = (st.laden || 0) + (((flying || st.sinking) && a.prey && st.fly > 0.9 ? 1 : 0) - (st.laden || 0)) * Math.min(1, k * 5);
   else st.laden = 0;
   // Snatching a fish from the surface (sim/fishing.js 'snatch'), it comes down on open wings with its feet swung forward, and they
@@ -484,25 +488,38 @@ export function flightPose(c) {
   if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.laden > 0.002 || st.snatch > 0.002 || st.flare > 0.002 || fold > 0.002 || stoop > 0.002 || strike > 0.002)) {
     const reach = a.prey ? Math.max(st.laden * (rigLaden || 0), st.snatch) : // (its catch in its feet, carried or eaten where it lands)
        Math.max(st.snatch, st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap)), strike);
-    const open = Math.max(st.fly, st.flare) * (1 - 0.85 * fold) * (1 - STOOP_SHUT * stoop);
+    // Reaching encodes fully spread wings. Start the fold from there when the feet
+    // settle, instead of switching straight to a flight blend that has already faded.
+    const touchingDown = rigLaden && !flying && !st.sinking;
+    const reaching = reach > (touchingDown ? 0.05 : 0.001);
+    if (touchingDown && reaching) st.fly = 1;
+    // Once the talons have closed, the dive no longer pulls the wings in.
+    const open = touchingDown || rigLaden && a.prey ? st.fly : Math.max(st.fly, st.flare) * (1 - 0.85 * fold) * (1 - STOOP_SHUT * stoop);
     // (in the air, legs tucked whatever the wings do; on the ground, as before)
-    c.poseFly = reach > 0.001 ? 1 + reach : flying && open < 0.999 ? AIR + open : open;
+    c.poseFly = reaching ? 1 + reach : flying && !(rigLaden && a.prey) && open < 0.999 ? AIR + open : open;
   }
 }
 
 // Mantling (decision 0012): a raptor or owl on the ground or its perch with a catch in its feet (its
 // meal, or the moment after the strike) hunches over it, wings half open and drooped round it, body
 // tipped forward, and tears at it (eating-pose.js pluckHead). Drawing only.
-const MANTLE_OPEN = 0.45, MANTLE_PITCH = 0.25;
+const MANTLE_PITCH = 0.25;
 export function mantlePose(c) {
   const { a, def, st, mo, k, flying } = c;
   if (def.move !== 'fly' || !mo.bird) return;
   const on = !flying && !st.sinking && !!a.prey && (!a.prey.fish || mo.birdSkin?.rig.laden) && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle');
   st.mantle = (st.mantle || 0) + ((on ? 1 : 0) - (st.mantle || 0)) * Math.min(1, k * 3);
-  if (st.mantle < 0.002) return;
+  // The body and feet keep easing while the wings shield the catch, including
+  // the first beats of lifting off with it. Keep the reach pose until it releases.
+  const settling = mo.birdSkin?.rig.laden && (on || a.carry?.phase === 'lift') && st.fly < MANTLE_OPEN && st.fly > 0.001;
+  if (st.mantle < 0.002 && !settling) return;
   const m = st.mantle * st.mantle * (3 - 2 * st.mantle);
   c.posePitch -= MANTLE_PITCH * m;
-  if (c.poseFly == null && st.fly < MANTLE_OPEN * m) c.poseFly = STAND + MANTLE_OPEN * m; // (wings out, legs standing)
+  // A fading flare or strike can still write a nearly closed pose for several
+  // frames. Catch the fold at the mantle width, even while that pose fades.
+  const open = MANTLE_OPEN * m;
+  if (settling && wingsOpen(c.poseFly ?? st.fly) < MANTLE_OPEN) c.poseFly = SETTLE + st.fly;
+  else if (wingsOpen(c.poseFly ?? st.fly) < open) c.poseFly = STAND + open;
 }
 
 // Bathing or preening (st.splash, how far its wings are open: actors-ground.js gait): both feet stay planted.

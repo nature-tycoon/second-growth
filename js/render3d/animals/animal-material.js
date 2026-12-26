@@ -5,7 +5,7 @@ import { COYOTE_STEP, COYOTE_BODY, COYOTE_TAIL } from './coyote-gait.js';
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
 import { TOWNSEND_BLEND, TOWNSEND_COAT } from './townsend.js';
-import { birdFeathers, birdLeg, birdBlend, birdFold, birdHover, birdNod, birdPose, ink } from './sculpted-bird.js';
+import { SETTLE, birdFeathers, birdLeg, birdBlend, birdFold, birdHover, birdNod, birdPose, ink } from './sculpted-bird.js';
 import { FROG_VERTEX } from './sculpted-frog.js';
 import { POND_TURTLE_BLEND, POND_TURTLE_COAT, POND_TURTLE_PADDLE } from './pond-turtle.js';
 import { FISH_FINS } from './cutthroat.js';
@@ -825,6 +825,7 @@ export function faunaMaterial(motion, geo) {
         // tucked: a bounding dip, a stoop, a plunge. actors-fly.js AIR. Before, folding the wings let
         // the legs drop straight down, Cole 2026-12-06. From 4.5 up: standing on its legs with its
         // wings part open by fly - 5, mantling over a catch, actors-fly.js STAND)
+        ${motion.birdSkin?.rig.laden ? `if (fly >= ${SETTLE}.0) fly = birdLevel(fly);` : ''}
         float stand = uBird * step(4.5, fly), air = uBird * step(2.5, fly) - stand; fly -= 3.0 * air + 5.0 * stand;
         float reach = uBird * clamp(fly - 1.0, 0.0, 1.0); fly = min(fly, 1.0);
         vec3 zero = vec3(0.0);
@@ -837,6 +838,7 @@ export function faunaMaterial(motion, geo) {
           return;
         }
         if (wing || (tail && uBird > 0.5)) {
+          ${motion.birdSkin?.rig.laden ? 'fly = birdOpen(aAnim.z);' : ''}
           p = mix(position, aExt, fly);
           n = normalize(mix(faunaNormal, aExtN, fly));
           ${motion.birdSkin ? birdFold(motion.birdSkin.rig) : ''}

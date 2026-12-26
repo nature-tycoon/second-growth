@@ -33,7 +33,7 @@ function birdStep(c) {
   const { st, mo, sc, dx, dz, moving, flying, returning, frameDt } = c;
   const wing = st.wing ?? 0, beat = Math.PI * 2 / (mo.flap || 1), clock = returning ? 0 : wing - (st.stepWing ?? wing);
   st.stepWing = wing; st.stepOff ??= 0;
-  if (flying) { const off = Math.round(st.stepOff / beat) * beat - st.stepOff; st.stepOff += Math.max(-1, Math.min(1, off / Math.max(1e-6, frameDt * 2))) * frameDt * 2; return; }
+  if (flying || st.sinking) { const off = Math.round(st.stepOff / beat) * beat - st.stepOff; st.stepOff += Math.max(-1, Math.min(1, off / Math.max(1e-6, frameDt * 2))) * frameDt * 2; return; }
   const turn = moving && !returning ? Math.min(frameDt * STEP_CADENCE, Math.hypot(dx, dz) / (mo.stepReach * sc * Math.max(0.3, st.gait))) : 0;
   st.stepOff += turn - clock;
 }

@@ -84,9 +84,12 @@ export const birdFeathers = (flight, covert) => `float kind = abs(birdF.z), fold
   }`;
 // How the fly slot reads (animatePart's own decoding): level, the body laid out flat in the air (a bird
 // raising its wings on its feet stays upright); tip, the whole bird tipping from its hips to feed standing.
+// A hunter settling over prey keeps its wings at mantle width while the body
+// finishes standing up. The slot carries the remaining body tilt, in both directions.
+export const SETTLE = 7, MANTLE_OPEN = 0.45;
 export const birdPose = rig => `
-  float birdLevel(float slot) { return max(clamp(slot, 0.0, 1.0), step(2.5, slot)) * (1.0 - step(4.5, slot)); }
-  float birdOpen(float slot) { return clamp(slot - 5.0 * step(4.5, slot) - 3.0 * (step(2.5, slot) - step(4.5, slot)), 0.0, 1.0); }
+  float birdLevel(float slot) { ${rig.laden ? `if (slot >= ${f(SETTLE)}) return slot - ${f(SETTLE)};` : ''} return max(clamp(slot, 0.0, 1.0), step(2.5, slot)) * (1.0 - step(4.5, slot)); }
+  float birdOpen(float slot) { ${rig.laden ? `if (slot >= ${f(SETTLE)}) return ${f(MANTLE_OPEN)};` : ''} return clamp(slot - 5.0 * step(4.5, slot) - 3.0 * (step(2.5, slot) - step(4.5, slot)), 0.0, 1.0); }
   ${rig.cling ? `float birdHold() { return aAnim.y < 0.0 ? min(1.0, mod(-aAnim.y, 2.0)) : 0.0; } // (clinging to a trunk: the gait slot below 0, clingSlot)
   float birdBark() { return max(1.0, floor(-aAnim.y * 0.5) * 0.25); }` : ''}
   float birdTip() { return -${f(rig.tip)} * clamp(aAnim.w, 0.0, 1.0) * (1.0 - birdLevel(aAnim.z))${rig.cling ? ' * (1.0 - birdHold())' : ''}; }`;
@@ -236,7 +239,7 @@ function skullAt(rig, x, y, fly, dip) {
   for (let i = 0; i < t.n; i++) { tx += t.long[i] * Math.cos(t.rest[i] + turn(i)); ty += t.long[i] * Math.sin(t.rest[i] + turn(i)); }
   return [tx + (x - fx) * Math.cos(a) - (y - fy) * Math.sin(a), ty + (x - fx) * Math.sin(a) + (y - fy) * Math.cos(a)];
 }
-const birdLay = fly => fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly));
+export const birdLay = fly => fly >= SETTLE ? fly - SETTLE : fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly));
 // How far a long-necked bird must reach (the head slot, 0 to 1) for its bill's tip to come down to a height above its soles, in model units.
 const tipAt = new THREE.Vector3();
 export function reachTo(rig, height) {
@@ -250,7 +253,7 @@ export function reachTo(rig, height) {
 // hold: how far it is into its cling on a trunk.
 // hang: how far a hummingbird is into its hover, bill level (rig.hover).
 export function billAt(rig, fly, out, dip = 0, nod = 0, hold = 0, hang = 0) {
-  const lay = (fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly))) * rig.tilt, turn = (x, y, [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
+  const lay = birdLay(fly) * rig.tilt, turn = (x, y, [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
   const down = 1 - lay / rig.tilt, far = rig.stretch;
   const bill = far ? turn(...turn(rig.mouth[0], rig.mouth[1], far.nape, far.turn * (1 - down)), far.root, -far.turn * (1 - down)).map((v, i) => v + far.reach * (1 - down) * [0.93, 0.37][i]) : rig.mouth; // (at the end of a neck stretched out in flight)
   if (rig.sneck) { const [x, y] = turn(...turn(...skullAt(rig, rig.mouth[0], rig.mouth[1], fly, dip), rig.pivot, -lay), rig.hip, -rig.tip * Math.max(0, Math.min(1, dip)) * down); return out.set(x, y, 0); }
@@ -261,7 +264,7 @@ export function billAt(rig, fly, out, dip = 0, nod = 0, hold = 0, hang = 0) {
 // Where a hunting bird's closed feet are, in model units, for the catch it flies off with, by the fly slot (rig.laden: how far its legs
 // reach down with it, of a landing reach; rig.leg: a leg's own hinge; rig.toes: the middle of the foot). The same turns as birdLeg and birdBlend.
 export function gripAt(rig, fly, out) {
-  const lay = fly > 4.5 ? 0 : fly > 2.5 ? 1 : Math.max(0, Math.min(1, fly)), reach = fly > 2.5 ? 0 : Math.max(0, Math.min(1, fly - 1));
+  const lay = birdLay(fly), reach = fly > 2.5 ? 0 : Math.max(0, Math.min(1, fly - 1));
   const spin = ([x, y], [px, py], a) => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
   const tucked = lay * (1 - reach), foot = spin(rig.toes, rig.ankle, -(rig.footFold || 0) * tucked), hinge = spin(rig.leg, rig.pivot, -rig.tilt * lay);
   for (const i of [0, 1]) foot[i] += (rig.ankle[i] - foot[i]) * 0.55 * tucked;

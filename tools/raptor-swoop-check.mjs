@@ -23,11 +23,13 @@ import { travelSpeed } from '../js/sim/climb-pace.js';
 import { forceSimRandom, forcedSimRandom } from '../js/sim/sim-random.js';
 import { preyFor } from '../js/data/animals.js';
 const THREE = await import('three');
+const { birdLay } = await import('../js/render3d/animals/sculpted-bird.js');
+const { wingsOpen } = await import('../js/render3d/actors-fly.js');
 const { Actors } = await import('../js/render3d/actors.js');
 globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeItem() {} };
 const FPS = 60, START = 30, SEEDS = +(process.env.SEEDS || 24), report = process.argv.includes('--report');
 const right = new THREE.Vector3(1, 0, 0), wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
-const limits = day => ({ dv: 0.35 + 15 * day, dvy: 1 + 30 * day, fall: 7, turn: 0.03 + 9.5 * day, slip: 0.45, pitch: 0.15, above: 0.5 + 4 * day });
+const limits = day => ({ dv: 0.35 + 15 * day, dvy: 1 + 30 * day, fall: 7, turn: 0.03 + 9.5 * day, slip: 0.45, pitch: 0.15, wingJump: 0.17, bodyJump: 0.17, above: 0.5 + 4 * day });
 const g = restoredGame('pnw', 11), wl = g.wildlife, w = g.world, cat = g.catalog;
 wl.computeSuitability();
 let clock = 0;
@@ -61,8 +63,14 @@ function hunt(key, speed, seed) {
     actors.update(g, right, (clock += 1 / FPS));
     const st = actors.pose.get(a.id);
     if (!st) break;
-    const n = { f, x: st.x, y: st.y, z: st.z, yaw: st.yaw, pitch, state: a.state + ':' + (a.hunt?.phase || a.carry?.phase || ''), stoop: a.stoop || 0 };
+    const n = { f, lay: birdLay(st.drawFly), open: wingsOpen(st.drawFly),
+      mantling: !!a.prey && (a.state === 'feed' || a.carry?.phase === 'mantle'),
+      x: st.x, y: st.y, z: st.z, yaw: st.yaw, pitch, state: a.state + ':' + (a.hunt?.phase || a.carry?.phase || ''), stoop: a.stoop || 0 };
     if (p) {
+      if (n.mantling && p.mantling) {
+        n.wingJump = Math.abs(n.open - p.open);
+        n.bodyJump = Math.abs(n.lay - p.lay);
+      }
       n.vx = (n.x - p.x) * FPS / pace; n.vz = (n.z - p.z) * FPS / pace; n.vy = (n.y - p.y) * FPS / pace;
       n.speed = Math.hypot(n.vx, n.vz);
       if (p.vx != null) Object.assign(n, { dv: Math.hypot(n.vx - p.vx, n.vz - p.vz), dvy: Math.abs(n.vy - p.vy), fall: Math.abs(n.vy), turn: Math.abs(wrap(n.yaw - p.yaw)),
@@ -96,7 +104,11 @@ for (const speed of [1, 2, 3, 4]) for (const key of ['owl', 'hawk']) {
     kinds[h.kind] = (kinds[h.kind] || 0) + 1;
     (seen[key] ||= new Set()).add(h.kind);
     const note = (m, v, n) => { if (!(worst[m]?.v >= v)) worst[m] = { v, at: `${n.state} seed ${seed} frame ${n.f}` }; if (!Number.isFinite(v)) worst[m] = { v: Infinity, at: 'not a number' }; };
-    for (const n of h.rows) if (n.dv != null) { for (const m of ['dv', 'dvy', 'fall', 'turn', 'slip']) note(m, n[m], n); note('pitch', n.pitch2, n); }
+    for (const n of h.rows) if (n.dv != null) {
+      for (const m of ['dv', 'dvy', 'fall', 'turn', 'slip']) note(m, n[m], n);
+      note('pitch', n.pitch2, n);
+      if (n.wingJump != null) { note('wingJump', n.wingJump, n); note('bodyJump', n.bodyJump, n); }
+    }
     if (h.above != null) note('above', Math.abs(h.above), h.rows.at(-1));
   }
   console.log(`${key} speed ${speed} (${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', ')}): ` + Object.entries(worst).map(([m, o]) => `${m} ${o.v.toFixed(2)}/${L[m].toFixed(2)}`).join('  '));

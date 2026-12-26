@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 const THREE = await import('three');
+const { wingsOpen } = await import('../js/render3d/actors-fly.js');
 const { Actors } = await import('../js/render3d/actors.js');
 const { waterSurfaceY } = await import('../js/render3d/terrain.js');
 import { Game } from '../js/game.js';
@@ -122,5 +123,38 @@ check('Birds glide between perch, treetop and flight heights instead of jumping'
   Object.assign(a, { flying: false, state: 'idle', alt: 0, birdGoal: null, x: 34.5 }); // lands in a crown
   for (let k = 0; k < 60; k++) frame();
   assert.ok(worst < 0.25, `a bird's height jumped ${worst.toFixed(2)} in one frame`);
+});
+check('An owl beats through the descent and folds once at the perch', () => {
+  const g = setup(), w = g.world, maple = g.catalog.plants.find(p => p?.key === 'maple').id;
+  for (let x = 20; x < 40; x++) {
+    const i = w.idx(x, 30);
+    w.terrain[i] = T.SOIL; w.tree[i] = x % 3 ? maple : 0; w.treeG[i] = 1;
+  }
+  const a = spawn(g, 'owl', 22, 30), actors = new Actors(new THREE.Scene()), right = new THREE.Vector3(1, 0, 0);
+  Object.assign(a, { flying: false, state: 'idle', alt: 0, phase: 0 });
+  let time = 0;
+  function frame() {
+    a.phase += 0.04;
+    actors.update(g, right, time += 1 / 60);
+    return actors.pose.get(a.id);
+  }
+  for (let n = 0; n < 30; n++) frame();
+  Object.assign(a, { flying: true, state: 'fly', birdGoal: { kind: 'perch' } });
+  for (let n = 0; n < 180; n++) { a.alt = Math.min(1, a.alt + 0.05); a.x += 0.06; frame(); }
+  Object.assign(a, { flying: false, state: 'idle', alt: 0, birdGoal: null, x: 34.5 });
+  let last = 1, descent = 0, firstPhase, lastPhase;
+  for (let n = 0; n < 180; n++) {
+    const st = frame(), open = wingsOpen(st.drawFly);
+    if (st.birdY - st.restY > 0.08) {
+      descent++;
+      firstPhase ??= st.drawPhase;
+      lastPhase = st.drawPhase;
+      assert.ok(open > 0.95, `folded in midair to ${open}`);
+    }
+    assert.ok(open <= last + 0.001 && last - open < 0.18, `wing opening jumped ${last} to ${open}`);
+    last = open;
+  }
+  assert.ok(descent > 20 && lastPhase - firstPhase > Math.PI, 'wings froze during descent');
+  assert.ok(last < 0.01, 'wings stayed open on the perch');
 });
 console.log(`${checks} bird landing checks passed.`);
