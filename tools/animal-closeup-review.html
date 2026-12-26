@@ -14,6 +14,7 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}article
 <label>Pose <select id="pose"><option value="rest">Standing</option><option value="walk">Walking</option><option value="run">Running</option><option value="graze">Head down</option><option value="crop">Eating: cropping</option><option value="drink">Drinking</option><option value="grazewalk">Grazing on the move</option><option value="browse">Eating: browsing a tree</option><option value="hand">Eating: hand to mouth</option><option value="snap">Eating: fish nose-down</option><option value="fly">Flying</option><option value="stalk">Stalking (still)</option><option value="creep">Stalking (step)</option><option value="spring">Pounce: springing</option><option value="air">Pounce: mid-air</option><option value="land">Pounce: landing</option><option value="lie">Lying down (cud)</option><option value="kneel">Lying down: on its knees</option><option value="kneelgraze">Grazing on its knees</option><option value="rise">Getting up: hind end up</option><option value="roar">Roaring (howler)</option><option value="doze">Dozing on three legs</option><option value="flat">Lying flat (pig)</option></select></label>
 <label>Model <select id="model"><option value="detail">Detailed</option><option value="close">Close-up</option></select></label>
 <label>Framing <select id="framing"><option value="fit">Fill the frame</option><option value="game">Game's closest zoom</option><option value="normal">Game's usual zoom</option><option value="wide">Zoomed out</option><option value="head">The head</option></select></label>
+<label id="reachLabel" hidden>Drink depth <input id="reach" type="range" min="0" max="1" step=".01" value="1"></label>
 <label>Light <select id="light"><option value="day">Midday</option><option value="golden">Golden hour</option></select></label>
 <p id="status">Loading…</p><main></main>
 <script type="module">
@@ -21,6 +22,7 @@ import * as THREE from 'three';
 import {adultAnimalScale} from '../js/render3d/animal-scale.js';
 import {DAYS_PER_YEAR} from '../js/config.js';
 import {loadAnimals,ANIMALS,maleLook,drawDef,isMale} from '../js/data/animals.js';
+import {PASSAGE_SPECIES} from '../js/data/bird-passage.js';
 import {moodLook} from '../js/render3d/lizard-mood.js';
 const revision=Date.now(),{buildSpecies,faunaMaterial}=await import('../js/render3d/fauna.js?closeup='+revision);
 const {DIP_SLOT,dipRamp,reachFor,dipPoint}=await import('../js/render3d/animals/neck-dip.js');
@@ -30,7 +32,7 @@ const query=new URLSearchParams(location.search);
 const wanted=(query.get('species')||'serengeti:lion,serengeti:zebra,amazon:jaguar,pnw:elk,pnw:bear,sumatra:gajah,amazon:macaw,amazon:howler,pnw:deer').split(',').map(s=>s.split(':'));
 const controls=Object.fromEntries(['view','pose','light','framing'].map(id=>[id,document.getElementById(id)]));
 // (the close-up model is what the game draws for an animal more than CLOSE_PIXELS long on screen)
-const model=document.getElementById('model'),close=query.get('model')==='close';model.value=close?'close':'detail';
+const model=document.getElementById('model'),close=query.get('model')==='close',far=query.get('model')==='far';model.value=close?'close':'detail'; // (?model=far: a sculpted animal's own distant mesh)
 model.addEventListener('change',()=>{query.set('model',model.value);location.search=query.toString();});
 for(const id in controls)if(query.get(id))controls[id].value=query.get(id);
 const W=480,H=360,DPR=Math.min(2,devicePixelRatio||1);
@@ -47,50 +49,91 @@ const byMap=new Map();for(const [map,key,sex]of wanted){if(!byMap.has(map))byMap
 for(const [map,keys]of byMap){
  loadAnimals((await import(`../js/data/animals-${map}.js?closeup=${revision}`)).default);
  for(const want of keys){
-  const [key,sex]=want.split(':');let found=ANIMALS.find(d=>d.key===key);
+  const [key,sex]=want.split(':');let found=ANIMALS.find(d=>d.key===key)||PASSAGE_SPECIES[key]; // (or a bird that only flies over)
+ 
   if(!found&&/^pollinator\d+$/.test(key)){const e=(await import(`../js/maps/${map}.js`)).default.look.ambience?.pollinators?.[+key.slice(10)];if(e?.sprite)found={key,name:`${map} pollinator ${key.slice(10)}`,sprite:e.sprite};} // (map:pollinator0: a map's unsimulated bees and butterflies, ambience.pollinators)
   let def=found&&sex==='male'?maleLook(found):found;if(!def)continue;
   if(sex==='young'||sex==='fading'){const until=(found.sprite.young?.until??0.3)*DAYS_PER_YEAR;def=drawDef(found,{id:1,age:sex==='young'?1:until*0.8});} // (map:key:young, map:key:fading: a youngster's coat, data/animals.js youngLook)
   if(query.get('mood')&&def.sprite.colorChange){const m=query.get('mood'),cc=def.sprite.colorChange;let id=1;while(!isMale(found,{id}))id++;def=moodLook(def,{id,age:1e9,state:m==='scared'?'flee':'idle'},m==='display'?cc.display[0]:m==='brown'||m==='scared'?cc.cold[0]:cc.display[0],0,(cc.every-(id*3.7)%cc.every)%cc.every+0.5);} // (?mood=brown|display|scared: a colour-changing lizard's looks, render3d/lizard-mood.js)
   if(query.get('day')!=null){let id=1;while(isMale(found,{id})!==(sex==='male'))id++;def=drawDef(found,{id,age:1e9},null,+query.get('day'));} // (?day=: the look on that day of the game year, 0 = 1 March: antlers in velvet, a winter coat)
-  const {geo,motion}=buildSpecies(def,{close});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
+  if(close && def.sprite.cougarSculpt)await (await import('../js/render3d/animals/cougar.js')).loadCougarClose();
+  if(close && def.sprite.bobcatSculpt)await (await import('../js/render3d/animals/bobcat-sculpt.js')).loadBobcatLevel('Close');
+  if(close && def.sprite.bearSculpt)await (await import('../js/render3d/animals/bear-sculpt.js')).loadBearLevel('Close');
+  if(close && def.sprite.prairieSculpt)await (await import('../js/render3d/animals/coyote-sculpt.js')).loadCoyoteLevel('Close');
+  if(close && def.sprite.riverSculpt)await (await import('../js/render3d/animals/beaver-sculpt.js')).loadBeaverLevel('Close');
+  if(close && def.sprite.raccoonSculpt)await (await import('../js/render3d/animals/raccoon-sculpt.js')).loadRaccoonLevel('Close');
+  if(close && def.sprite.ripple)await (await import('../js/render3d/animals/ripple.js')).loadOtterLevel('Close');
+  if(close && (def.sprite.elkSculpt || def.sprite.blacktail)){
+   const {loadElkLevel,elkStage}=await import('../js/render3d/animals/elk.js');
+   await loadElkLevel(elkStage(def.sprite),'Elk');
+  }
+  const {geo,motion}=buildSpecies(def,{close,far});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
   const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();
   // (?ears=alert|run|flat|graze|fight|hunt|rest|calm: the ears in that mood, render3d/animals/ear-mood.js; &swivel= one ear turned back, + the right)
   const ep=EAR_POSES[query.get('ears')],amp=trait(def,'earMood')??1;if(motion.ears&&(ep||query.get('swivel')))geo.setAttribute('aEar',new THREE.InstancedBufferAttribute(new Float32Array([(ep?.[0]??0)*amp,(ep?.[1]??0)*amp,+(query.get('swivel')??0)*amp]),3));
-  const mesh=new THREE.InstancedMesh(geo,faunaMaterial(motion),1);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
+  const mesh=new THREE.InstancedMesh(geo,faunaMaterial(motion,geo),1);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
   const article=document.createElement('article'),h=document.createElement('h2'),canvas=document.createElement('canvas');canvas.width=W*DPR;canvas.height=H*DPR;
   h.textContent=`${def.name}${sex?` (${sex})`:''}${query.get('day')!=null?` · day ${query.get('day')}`:''} · ${(geo.index.count/3/1000).toFixed(1)}k triangles`;article.append(h,canvas);document.querySelector('main').append(article);
   // (head framing: the head's own vertices, the part round the eyes out to the nose's reach)
   let headBox=null;const eye=motion.eyeSpot;if(eye){const pos=geo.attributes.position,part=geo.attributes.aPart;let reach=0;for(let i=0;i<pos.count;i++)if(part.getX(i)===8)reach=Math.max(reach,pos.getX(i)-eye[0]);
    const r=Math.max(reach,1e-3)*1.6;headBox=new THREE.Box3();const v=new THREE.Vector3();for(let i=0;i<pos.count;i++)if(part.getX(i)===8){v.fromBufferAttribute(pos,i);if(Math.hypot(v.x-eye[0],v.y-eye[1])<r)headBox.expandByPoint(v);}}
+  if(headBox?.isEmpty()){const pos=geo.attributes.position,v=new THREE.Vector3(),from=eye[0]-(geo.boundingBox.max.x-eye[0])*2;for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);if(v.x>from)headBox.expandByPoint(v);}if(headBox.isEmpty())headBox=null;} // (a sculpted fish: no head joint, so from its nose back past the gills)
   if(!headBox&&motion.slither){const pos=geo.attributes.position,v=new THREE.Vector3(),from=motion.slither.nose-motion.slither.head*2.2;headBox=new THREE.Box3();for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);if(v.x>from)headBox.expandByPoint(v);}} // (a snake: its head and neck)
   const flyBox=new THREE.Box3().setFromBufferAttribute(geo.attributes.aExt); // (wings spread)
   entries.push({def,geo,mesh,anim,canvas,headBox,flyBox,motion,scale:adultAnimalScale(def.sprite)});
  }
 }
+const {cougarPose}=await import('../js/render3d/animals/cougar.js');
 const phase=+(query.get('phase')??1.1); // (?phase=: the animation phase, e.g. a wingbeat's top or bottom)
 const flyQ=query.get('fly'),pitchQ=+(query.get('pitch')??0); // (?fly=: the raw fly slot, e.g. 3.15 a bird with wings folded and legs tucked (actors-fly.js AIR); ?pitch=: body pitch, radians, nose up)
 const gulp=+(query.get('gulp')??0); // (?gulp=: a snake's swallowed meal, packed as actors-common.js gulpBulge does: 130.8 is a big one behind the head)
+const reachControl=document.getElementById('reach');
+reachControl.addEventListener('input',draw);
 function draw(){
+ document.getElementById('reachLabel').hidden=controls.pose.value!=='drink';
  const golden=controls.light.value==='golden';
  sun.color.set(golden?0xffb46a:0xfff3dc);sun.intensity=golden?2.5*1.55:2.5;
  hemi.color.set(golden?0xffe8cc:0xe4eeff);
  for(const e of entries){
   const pose=controls.pose.value,u={spring:.1,air:.5,land:.9}[pose]; // (a pounce, as actors.js draws a cat's leap at that point of it)
   const head={graze:.65,crop:1,drink:1,grazewalk:1,browse:-.45,creep:.45,stalk:.45,kneelgraze:1}[pose]??0; // (the eating styles as render3d/eating-pose.js draws them; a stalk's head as actors-ground.js headPose)
-  const drop=pose==='stalk'||pose==='creep'?(e.def.sprite.leg||e.def.sprite.h||8)*.3:pose==='drink'&&trait(e.def,'drinkPose')==='crouch'?(e.def.sprite.leg||e.def.sprite.h||8)*.3*.75:0; // (a cat laps crouched: headPose, st.crouch 0.75) // (a stalking walker's crouch, as headPose: legs fold by drop, the body lowered by it)
+  const drop=e.motion.cougarSkin?0:pose==='stalk'||pose==='creep'?(e.def.sprite.leg||e.def.sprite.h||8)*.3:pose==='drink'&&trait(e.def,'drinkPose')==='crouch'?(e.def.sprite.leg||e.def.sprite.h||8)*.3*.75:0; // (a cat laps crouched: headPose, st.crouch 0.75) // (a stalking walker's crouch, as headPose: legs fold by drop, the body lowered by it)
   // (resting, actors-ground.js liePose: each end's fold, the drop and pitch between them, a pig rolled onto its side)
   const lf={lie:[1,1,0],kneel:[.5,0,0],kneelgraze:[.5,0,0],rise:[.5,.6,0],flat:[1,1,1]}[pose],d=e.motion.dip;let lieFly=null,liePitch=0,lieY=0,lieRoll=0,lieZ=0;
   if(lf&&d){const R=lf[2],F=lf[0]*(1-R),H=lf[1]*(1-R),span=d.fore[0]-d.hip[0],Df=LP.lieDrop(d.fore[1],F),Dh=LP.lieDrop(d.hip[1],H),D0=Dh+(Df-Dh)*(0-d.hip[0])/span;
     liePitch=Math.atan2(Dh-Df,span);lieFly=LP.lieSlot(F,H);lieY=-D0;
     if(R){const b=e.geo.boundingBox,girth=(b.max.z-b.min.z)*.4,hc=e.motion.center.y;lieRoll=1.4*R;lieY=(hc-D0)+(girth-(hc-D0))*R-hc*Math.cos(lieRoll);lieZ=-hc*Math.sin(lieRoll);}}
   if(pose==='doze')lieFly=LP.cockSlot(1,1);
-  e.anim.setXYZW(0,phase,u!=null?.1:pose==='run'?1.35:pose==='creep'?.82:pose==='walk'||pose==='grazewalk'?1:0,lieFly!=null?lieFly:drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):flyQ!=null?+flyQ:pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:e.motion.dip&&head>0&&pose!=='stalk'&&pose!=='creep'?DIP_SLOT+reachFor(e.motion.dip,-lieY+(pose==='drink'?drop:0),liePitch,pose==='kneelgraze')*dipRamp(head):pose==='lie'||pose==='kneel'||pose==='rise'?-.32:pose==='doze'?DIP_SLOT+reachFor(e.motion.dip,0,0)*dipRamp(.3):pose==='roar'?-2:head);e.anim.needsUpdate=true; // (roar: a howler at the height of its dawn roar, head back and mouth open: howler-roar.js)
-  e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationX(lieRoll).premultiply(new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:pitchQ+liePitch)).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,(lieY-drop)*e.scale,lieZ*e.scale)));e.mesh.instanceMatrix.needsUpdate=true;
+  const grip=e.motion.birdSkin?.rig.cling,bark=+(query.get('cling')??0),hangs=e.motion.birdSkin?.rig.hover&&+(query.get('hover')??0); // (?cling=: a sculpted climber on a trunk that many model units thick, ?blow= its head, 0 looking about to 1 at the strike; ?hover=1: a sculpted hummingbird hanging at a flower)
+  e.anim.setXYZW(0,phase,grip&&bark?-(2*Math.round(bark*4)+.999):hangs?-hangs:u!=null?.1:pose==='run'?1.35:pose==='creep'?.82:pose==='walk'||pose==='grazewalk'?1:0,lieFly!=null?lieFly:drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):flyQ!=null?+flyQ:pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:e.motion.dip&&head>0&&pose!=='stalk'&&pose!=='creep'?DIP_SLOT+reachFor(e.motion.dip,-lieY+(pose==='drink'?drop:0),liePitch,pose==='kneelgraze')*dipRamp(head):pose==='lie'||pose==='kneel'||pose==='rise'?-.32:pose==='doze'?DIP_SLOT+reachFor(e.motion.dip,0,0)*dipRamp(.3):pose==='roar'?-2:grip&&bark?+(query.get('blow')??0):head);e.anim.needsUpdate=true; // (roar: a howler at the height of its dawn roar, head back and mouth open: howler-roar.js)
+  if(e.motion.cougarSkin){
+    const stalk=pose==='stalk'||pose==='creep', gait=['walk','run','creep'].includes(pose)?1:0;
+    const a={state:stalk?'hunt':pose==='crop'?'feed':'idle',hunt:{phase:stalk?'creep':''},run:pose==='run'?2:0,drinkT:pose==='drink'?1:0};
+    const st={gait,leapU:({spring:0,air:.5,land:1})[pose]??-1,graze:head,mealStart:0,mealClip:pose==='drink'?'Drink':pose==='crop'?'Eat':null};
+    const clip=cougarPose({a,st,time:1.8*Number(reachControl.value),phase:pose==='stalk'?0:phase});
+    if(clip)e.anim.setXYZW(0,phase,clip.weight,clip.row,0);
+  }
+  if(pose==='drink'&&d&&e.anim.getW(0)>DIP_SLOT)e.anim.setW(0,DIP_SLOT+(e.anim.getW(0)-DIP_SLOT)*Number(reachControl.value));
+  e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationX(lieRoll).premultiply(new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:(grip&&bark?grip.pitch:hangs?e.motion.birdSkin.rig.hover.pitch*hangs:pitchQ)+liePitch)).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,(lieY-drop+(hangs?5*hangs:0))*e.scale,lieZ*e.scale)));e.mesh.instanceMatrix.needsUpdate=true;
   let box=(controls.framing.value==='head'&&e.headBox||pose==='fly'&&e.flyBox||e.geo.boundingBox).clone();
-  if(controls.framing.value==='head'&&e.headBox&&e.motion.dip&&head>0){ // (a grazer's head dipped: frame it where the dip puts it, neck-dip.js)
-    const d=e.motion.dip,r=reachFor(d,0,0)*dipRamp(head),c=e.headBox.getCenter(new THREE.Vector3()),o=dipPoint(d,c.x,c.y,r,[0,0],false,true);box.translate(new THREE.Vector3(o[0]-c.x,o[1]-c.y,0));}if(controls.framing.value==='head'&&e.headBox&&pose==='roar'&&e.motion.eyePivot){ // (a howler's roar: the head back about the neck, howler-roar.js ROAR_TILT)
-    const c=e.headBox.getCenter(new THREE.Vector3()),[px,py]=e.motion.eyePivot,a=.75,dx=c.x-px,dy=c.y-py;box.translate(new THREE.Vector3(px+dx*Math.cos(a)-dy*Math.sin(a)-c.x,py+dx*Math.sin(a)+dy*Math.cos(a)-c.y,0));}box.min.multiplyScalar(e.scale);box.max.multiplyScalar(e.scale);
+  if(controls.framing.value==='head'&&e.headBox){
+    // Follow the drawn jaw and the instance's drop and pitch. A standing
+    // head box otherwise shows empty sky during a lying or rising pose.
+    const c=box.getCenter(new THREE.Vector3()),slot=e.anim.getW(0);
+    if(d&&slot>DIP_SLOT){
+      const [x,y]=dipPoint(d,c.x,c.y,slot-DIP_SLOT,[0,0],false,true);
+      box.translate(new THREE.Vector3(x-c.x,y-c.y,0));
+    }else if(e.motion.eyePivot&&(pose==='roar'||(d&&slot<0))){
+      const [px,py]=e.motion.eyePivot,a=pose==='roar'?.75:-slot*(e.motion.head??.9);
+      const dx=c.x-px,dy=c.y-py;
+      box.translate(new THREE.Vector3(px+dx*Math.cos(a)-dy*Math.sin(a)-c.x,py+dx*Math.sin(a)+dy*Math.cos(a)-c.y,0));
+    }
+    const transform=new THREE.Matrix4();
+    e.mesh.getMatrixAt(0,transform);
+    box.applyMatrix4(transform);
+  }else if(grip&&bark){const m=new THREE.Matrix4();e.mesh.getMatrixAt(0,m);box.applyMatrix4(m);
+  }else if(hangs){const m=new THREE.Matrix4();e.mesh.getMatrixAt(0,m);box.applyMatrix4(m);box.expandByVector(new THREE.Vector3(0,1.4,1.8).multiplyScalar(e.scale));
+  }else{box.min.multiplyScalar(e.scale);box.max.multiplyScalar(e.scale);}
   const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
   const az={side:0,front:Math.PI/2,quarter:AZ,rear:-0.8}[controls.view.value]??AZ,el=controls.view.value==='game'?EL:controls.view.value==='below'?THREE.MathUtils.degToRad(-55):controls.view.value==='above'?THREE.MathUtils.degToRad(62):THREE.MathUtils.degToRad(8);
   const dir=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
@@ -101,12 +144,15 @@ function draw(){
   camera.left=-half*W/H;camera.right=half*W/H;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
   const s=half*5;sun.shadow.camera.left=-s;sun.shadow.camera.right=s;sun.shadow.camera.top=s;sun.shadow.camera.bottom=-s;sun.shadow.camera.near=1;sun.shadow.camera.far=160;sun.shadow.camera.updateProjectionMatrix();
   const el2=golden?22:52;sun.position.copy(center).add(new THREE.Vector3(-30,55*Math.tan(THREE.MathUtils.degToRad(el2))/Math.tan(THREE.MathUtils.degToRad(52)),20));sun.target.position.copy(center);
-  scene.add(e.mesh);renderer.render(scene,camera);scene.remove(e.mesh);
+  const trunk=grip&&bark?new THREE.Mesh(new THREE.CylinderGeometry(bark*e.scale,bark*e.scale,300,24),new THREE.MeshLambertMaterial({color:'#6d5a48'})):null;if(trunk){trunk.position.set((grip.bark+bark)*e.scale,0,0);ground.visible=false;scene.add(trunk);}
+  scene.add(e.mesh);renderer.render(scene,camera);scene.remove(e.mesh);if(trunk)scene.remove(trunk);
   e.canvas.getContext('2d').drawImage(renderer.domElement,0,0);
  }
  document.getElementById('status').textContent=`${entries.length} animals`;
  document.body.dataset.ready='1';
 }
+await Promise.all(entries.map(e=>e.mesh.material.userData.coatReady));
+if(entries.some(e=>e.motion.elk))await (await import('../js/render3d/animals/elk.js')).loadedCoats();
 for(const c of Object.values(controls))c.addEventListener('change',draw);draw();
 // ?bench=1: draw each animal filling a 1440x900 frame at 2x (a Retina laptop) and time it, for the cost of its shading
 if(query.get('bench')){

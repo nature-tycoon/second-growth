@@ -29,6 +29,44 @@ function dispose({ flora, actors }) {
   for (const p of actors.fauna.species.values()) { p.geo.dispose(); p.mat.dispose(); p.mesh.dispose(); }
   actors.shadows.dispose(); actors.shadowGeo.dispose(); actors.shadowMat.dispose(); actors.ring.geometry.dispose(); actors.ring.material.dispose();
 }
+check('Squirrels approach on foot, climb the visible bark and descend headfirst', () => {
+  for (const [map, key] of [['pnw', 'squirrel'], ['atlanta', 'graysquirrel']]) {
+    const f = canopyFixture(map, key), { game, a } = f;
+    const scene = new THREE.Scene(), flora = new Flora(scene);
+    flora.setZoom(1.2); flora.rebuild(game, true);
+    const actors = new Actors(scene, flora);
+    game.speed = 1;
+    let frame = 0;
+    const draw = () => { actors.update(game, right, 1 + frame++ / 60); return actors.pose.get(a.id); };
+    a.move = 'ground';
+    const st = draw();
+    for (const up of [true, false]) {
+      a.move = up ? 'tree' : 'ground';
+      let holds = 0;
+      for (let i = 0; i < 500; i++) {
+        const phase = st.drawPhase;
+        draw();
+        if (!st.trunkRun) break;
+        const { from, to, r0, r1 } = st.trunkRun.anchor.site.trunks[0];
+        const t = (st.y - from.y) / (to.y - from.y);
+        if (t < .22 || t > .55) continue;
+        const radius = (r0 + (r1 - r0) * t) / 1.25;
+        assert.ok(Math.abs(Math.hypot(st.x - from.x, st.z - from.z) - radius) < .014, map + ' bark contact');
+        assert.ok(actors.fauna.m.elements[1] * (up ? 1 : -1) > st.sc * .94, map + ' upright');
+        assert.ok(st.drawPhase > phase && st.gait > .8, map + ' stepping while sim is still');
+        if (++holds === 4) {
+          const before = [st.x, st.y, st.z, st.yaw, st.drawPhase];
+          game.speed = 0; draw(); game.speed = 1;
+          assert.deepEqual([st.x, st.y, st.z, st.yaw, st.drawPhase], before);
+        }
+      }
+      assert.ok(holds > 5 && !st.trunkRun, map + ' completed climb');
+      if (up) assert.ok(st.branchPoint);
+      else assert.ok(Math.abs(st.y) < .001);
+    }
+    dispose({ actors, flora });
+  }
+});
 check('All canopy primates, sloths and squirrels acquire real wood footing across growth and graphics settings', () => {
   for (const [map, key] of [['amazon', 'howler'], ['amazon', 'spider'], ['amazon', 'sloth'], ['chinandega', 'congo'], ['chinandega', 'capuchin'], ['sumatra', 'orangutan'], ['sumatra', 'siamang'], ['sumatra', 'langur'], ['atlanta', 'graysquirrel'], ['atlanta', 'flyingsquirrel'], ['pnw', 'squirrel']])
     for (const growth of [.55, 1]) for (const fast of [false, true]) {

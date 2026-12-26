@@ -1,0 +1,39 @@
+<!doctype html>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cougar · Second Growth local preview</title>
+<style>
+body{margin:0;background:#16251e;color:#fff8e7;font:15px system-ui}
+iframe{display:block;width:100%;height:100dvh;border:0}
+nav,#loading{position:fixed;left:50%;transform:translateX(-50%);background:#10221dea;border-radius:22px;padding:5px;white-space:nowrap}
+nav{bottom:10px}#loading{top:44%;padding:12px 20px}
+button{background:none;color:inherit;border:0;border-radius:18px;padding:7px 12px;font:600 13px system-ui;cursor:pointer}
+button:hover{background:#ffffff26}button[aria-pressed=true]{background:#f7deb2;color:#31291f}
+</style>
+<iframe title="Second Growth"></iframe>
+<div id="loading">Opening Cascadia…</div>
+<nav hidden>
+<button id="Walk">Walk</button><button id="Run">Run</button><button id="Wild">Wild</button>
+<button id="swap">Show original</button><button id="follow">Follow</button><button onclick="location.reload()">Restart</button>
+</nav>
+<script type="module">
+const frame=document.querySelector('iframe')
+const fail=message=>document.querySelector('#loading').textContent=message
+if(!['127.0.0.1','localhost'].includes(location.hostname)||location.port==='8347'||(localStorage.length&&!localStorage.cougarPreview)){
+  fail('Use a fresh loopback port for this preview to keep saves separate.')
+}else{
+  localStorage.cougarPreview='1'
+  localStorage.setItem('second-growth-settings',JSON.stringify({analytics:false,autosave:false,music:false,nature:false,quality:'fast',qualityChosen:true,fastHintAt:1,shadows:true,dayCycle:false,fps:'60',v:2}))
+  sessionStorage.setItem('second-growth-pending',JSON.stringify({map:'pnw',mode:'free',difficulty:'standard',runSeed:20261212}))
+  frame.onload=()=>{
+    const script=document.createElement('script')
+    script.type='module'
+    script.src='/tools/cougar-studio/game.js'
+    script.onerror=()=>fail('Could not load the preview module.')
+    frame.contentDocument.head.append(script)
+    frame.focus()
+  }
+  frame.src='/'
+}
+</script>

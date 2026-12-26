@@ -1,11 +1,10 @@
 # Level walk review
 
-Use a short Codex thread for one walking quadruped. From the repository root run
+This is the flat-ground capture helper for step 3 of the [wildlife workflow](wildlife-workflow.md). Use the current species and existing cost tag. For example, run
 
 ```sh
-node tools/animal-cost.mjs start pass1
 nice -n 15 node tools/animal-pilot.mjs pnw:cougar original
-node tools/animal-cost.mjs read pass1
+node tools/animal-cost.mjs read "$tag"
 ```
 
 Open the self-contained HTML in `tools/release-output/animals/pnw-cougar/`. The JPEG is a compact first look. Keep the JSON locally to reuse the capture. Tags are immutable. After an edit use

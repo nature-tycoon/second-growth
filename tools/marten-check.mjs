@@ -4,6 +4,7 @@
 //   of the wood, not popping to the ground (it popped up to 0.39 a frame, held on 74-377 frames);
 // - a catch on the ground is eaten there, not drawn up in the tree;
 // - its paws stay on the ground walking there (no sinking into hollows, no floating);
+// - it is drawn where it makes its catch, not still running down the trunk (trunk-run.js);
 // - a thirsty marten goes to drink before it hunts (climbers.js climberDrink);
 // - in spring it takes eggs and chicks from a nest in reach, which then ends empty (nest-raids.js).
 import assert from 'node:assert/strict';
@@ -14,6 +15,7 @@ let raids = 0;
 for (const [seed, prey] of [[7, 'vole'], [11, 'greysquirrel'], [23, 'vole']]) {
   const r = martenRun({ seconds: 40, prey, seed, nests: 5 }), name = `seed ${seed}, ${prey}`;
   assert.ok(r.ground > 200 && r.caught >= 1, `${name}: the marten must come down and catch on the ground in the test (${r.ground} frames, ${r.caught} caught)`);
+  assert.ok(r.catchLag < 0.25, `${name}: drawn at its prey when it makes the catch (${r.catchLag.toFixed(2)} tiles away)`);
   assert.equal(r.held, 0, `${name}: on the ground it is never drawn holding a branch up in the tree`);
   assert.ok(r.down < 0.1, `${name}: climbs down and back up at a climbing pace, not a drop (${r.down.toFixed(3)} a frame)`);
   assert.equal(r.feedUp, 0, `${name}: a catch made on the ground is eaten on the ground`);

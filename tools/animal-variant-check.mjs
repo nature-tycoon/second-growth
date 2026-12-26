@@ -44,7 +44,32 @@ for (const [map, keys] of Object.entries(targets)) {
     }
     const baseHead = bounds(baseModel, 8), maleHead = bounds(maleModel, 8);
     const baseBody = bounds(baseModel, 0).getSize(new Vector3()), maleBody = bounds(maleModel, 0).getSize(new Vector3());
-    if (def.sprite.kind === 'duck') {
+    if (def.sprite.kind === 'duck' && maleModel.motion.birdSkin) {
+      // (a sculpted duck: one body, its plumage painted per pixel, so the sexes are told apart in the coat's own code and by the drake's curls or crest)
+      const [hen, drake] = [baseModel, maleModel].map(m => m.motion.birdSkin.coat(hex => hex, () => '')); // (its GLSL, with the colours left as hex)
+      const green = coat => [...coat.matchAll(/#(..)(..)(..)/g)].some(m => { const [r, g, b] = m.slice(1).map(h => parseInt(h, 16)); return g > r * 1.5 && g > b * 1.2; });
+      const curls = model => [...model.geo.index.array].filter(i => Math.abs(Math.abs(model.geo.attributes.aBird.getZ(i)) - 6) < 0.05).length;
+      assert(green(drake) && !green(hen), `${map}/${key}: only the drake's coat has a green head`);
+      for (const coat of [hen, drake]) assert(/duckWing\(/.test(coat), `${map}/${key}: both wings retain their coloured speculum`);
+      if (key === 'woodduck') {
+        assert(/float tear /.test(hen) && !/float tear /.test(drake), 'Only the wood duck hen has a white teardrop round the eye');
+        assert(/henSpot\(/.test(hen) && !/henSpot\(/.test(drake), 'Only the wood duck hen is spotted');
+        for (const mark of [/float crown /, / nape = /, /float bar /, / fleck = /]) assert(mark.test(drake) && !mark.test(hen), `Only the wood duck drake has the mark ${mark}`);
+        const iris = coat => { const [, r, g, b] = coat.match(/return duckEye\(coat, q, #(..)(..)(..)/).map(h => parseInt(h, 16)); return r > 120 && r > g * 2.5 && r > b * 2.5; };
+        assert(iris(drake) && !iris(hen), 'Only the wood duck drake has red eyes');
+        // (the crest: the head behind the eye, clear of the neck below it)
+        const eyeY = maleModel.motion.eyeSpot[1], crest = m => bounds(m, 8, eyeY * 0.75).min.x;
+        assert(crest(maleModel) < crest(baseModel) - def.sprite.size * 0.02, 'Wood duck drake has a longer swept crest');
+      } else {
+        assert(/float ring/.test(drake) && !/float ring/.test(hen), `${map}/${key}: only the drake has a neck ring`);
+        assert(/henScale\(/.test(hen) && !/henScale\(/.test(drake), `${map}/${key}: only the hen is mottled`);
+        assert(curls(maleModel) > 0 && curls(baseModel) === 0, `${map}/${key}: only the drake has curled tail feathers`);
+      }
+    } else if (def.sprite.birdSculpt && male.sprite.gorget) { // (a sculpted hummingbird: one body, its two coats drawn per pixel)
+      const [hen, cock] = [baseModel, maleModel].map(m => m.motion.birdSkin.coat(hex => hex, () => ''));
+      assert(/birdFace \+/.test(cock) && !/birdFace \+/.test(hen), `${map}/${key}: only the adult male's throat shines`);
+      assert(/fleck = /.test(hen) && !/fleck = /.test(cock), `${map}/${key}: only the female's throat is flecked`);
+    } else if (def.sprite.kind === 'duck') {
       assert(colorCount(maleModel, 8, male.sprite.head) > 20, `${map}/${key}: drake has its green head`);
       assert.equal(colorCount(baseModel, 8, male.sprite.head), 0, `${map}/${key}: hen lacks drake plumage`);
       for (const model of [baseModel, maleModel]) for (const part of [6,7]) assert(colorCount(model, part, def.sprite.speculum) > 0, `${map}/${key}: both wings retain their coloured speculum`);
@@ -122,10 +147,13 @@ for (const [map, keys] of Object.entries(targets)) {
     } else {
       assert(maleBody.x > baseBody.x && maleBody.z > baseBody.z, `${map}/${key}: males are visibly larger`);
       // Compare against the same male body without its antlers, isolating the rack from size changes.
-      const bare = buildSpecies({ ...male, sprite: { ...male.sprite, antlers: false } });
+      const bare = buildSpecies({ ...male, sprite: { ...male.sprite, ...((male.sprite.elkSculpt || male.sprite.blacktail) ? { antlerGrow: 0 } : { antlers: false }) } });
       assert(maleHead.max.y > bounds(bare, 8).max.y + male.sprite.h * 0.35, `${map}/${key}: rack rises above the ears`);
       // Low-poly cylinders have slightly different extrema after mirrored rotations.
-      assert(Math.abs(maleHead.min.z + maleHead.max.z) < male.sprite.h * 0.002, `${map}/${key}: both antlers form a symmetric rack`);
+      // The sculpt is reduced independently on each side. Allow 2 mm
+      // between its outermost tips, with the same bilateral reach check.
+      const tolerance = maleModel.motion.elk ? maleModel.motion.elk.unit * .002 : male.sprite.h * .002;
+      assert(Math.abs(maleHead.min.z + maleHead.max.z) < tolerance, `${map}/${key}: both antlers form a symmetric rack`);
       assert(maleHead.min.z < bounds(bare, 8).min.z && maleHead.max.z > bounds(bare, 8).max.z, `${map}/${key}: antlers extend on both sides of the head`);
       bare.geo.dispose();
     }

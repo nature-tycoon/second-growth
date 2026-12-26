@@ -27,7 +27,7 @@ import { treeHeight, treeLevel } from './tree-stature.js';
 import { treeTrunk, snagSpot, snagTop } from '../sim/ground-obstacles.js';
 import { leanShift } from '../sim/tree-lean.js';
 import { adultAnimalScale } from './animal-scale.js';
-import { nestPhase, calendar, onSnag, HOLE_H, SIT, LEAVE } from '../sim/bird-nests.js';
+import { nestPhase, calendar, onSnag, HOLE_H, SIT, LEAVE, MOUTH } from '../sim/bird-nests.js';
 import { trait } from '../data/animal-kinds.js';
 import { LOOK_LAYER, withLookShift } from './look-through.js';
 import { snagBank } from './actors-fly.js';
@@ -150,9 +150,9 @@ export function nestSpot(flora, game, w, nest, def) {
     const gy = ground(bx, bz) - 0.02, c = Math.cos(nest.side), s = Math.sin(nest.side), k = 0.8;
     return { x: bx + (sx - bx) * k + c * 0.07, y: gy + sh * k, z: bz + (sz - bz) * k + s * 0.07, nx: c, nz: s, sitY: gy + sh };
   }
-  if (nest.type === 'bank') { // (the burrow's mouth in the bank just under its lip, facing the water)
-    const dx = nest.x - (tx + 0.5), dz = nest.y - (ty + 0.5), l = Math.hypot(dx, dz) || 1;
-    return { x: nest.x + dx / l * 0.12, y: ground(nest.x, nest.y) - 0.03, z: nest.y + dz / l * 0.12, nx: dx / l, nz: dz / l, sitY: ground(nest.x, nest.y) };
+  if (nest.type === 'bank') { // (the burrow's mouth in the bank just under its lip, facing the water: sim/bird-nests.js bankLip)
+    const face = nest.face ?? nest.side, c = Math.cos(face), s = Math.sin(face), x = nest.x + c * MOUTH, z = nest.y + s * MOUTH;
+    return { x, y: ground(x, z) + len * 0.05, z, nx: c, nz: s, sitY: ground(nest.x, nest.y) };
   }
   const y = ground(nest.x, nest.y) - 0.01;
   return { x: nest.x, y, z: nest.y, sitY: y + len * 0.02 };

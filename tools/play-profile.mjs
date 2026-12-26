@@ -21,6 +21,7 @@
 // there each view also times synced draws (each waits for the chip to finish) and prints that, "synced",
 // in place of the timer (processor drawing plus the chip's whole frame, so it's the frame's real cost).
 // PLAY_SYNC=1 times synced draws on any chip too, PLAY_SYNC=0 never. Writes tools/release-output/play-profile.json.
+// Triangles are the mean over the sampled frames, with the peak (a frame that redraws the shadow map) beside it.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { openBrowser, projectRoot } from './browser-session.mjs';
@@ -102,8 +103,9 @@ try {
         for(let round=0;round<14;round++){ for(const [name,on,off] of variants){on(); burst(8,split[name].sync ||= []); off();} await new Promise(r=>setTimeout(r,50)); }
         synced.push(...split['as is'].sync);
         R.perfSample(true);` : ''}
-        const probes=new PerformancePhases(game,R), total={}, frames=[], frame=ui.frame;
-        ui.frame=function(...a){const r=frame.apply(this,a); let sum=0; for(const k in probes.times){total[k]=(total[k]||0)+probes.times[k]; sum+=probes.times[k];} frames.push(sum); probes.reset(); return r;};
+        const probes=new PerformancePhases(game,R), total={}, frames=[], frame=ui.frame, tris=[];
+        // (triangles per frame: one frame's count is chance, since a frame that redraws the shadow map draws the scene twice; the mean and peak are kept)
+        ui.frame=function(...a){const r=frame.apply(this,a); let sum=0; for(const k in probes.times){total[k]=(total[k]||0)+probes.times[k]; sum+=probes.times[k];} frames.push(sum); tris.push(R.gl.info.render.triangles); probes.reset(); return r;};
         // (real frame intervals, for the stutter a phase total misses; the sweep wheels 1.4x every quarter second)
         const gaps=[]; let last=performance.now(), live=true;
         const tick=t=>{gaps.push(t-last); last=t; if(live) requestAnimationFrame(tick);}; requestAnimationFrame(tick);
@@ -121,7 +123,7 @@ try {
           frameP95Ms:+gaps[Math.floor(gaps.length*.95)].toFixed(1), longestGapMs:+gaps[gaps.length-1].toFixed(1), gapsOver50:gaps.filter(g=>g>50).length,
           plantInstances:R.flora.plantView.stats.candidates, plantVisible:R.flora.plantView.stats.visible,
           phasesPerFrameMs:Object.fromEntries(Object.entries(total).map(([k,v])=>[k,+(v/n).toFixed(2)])),
-          triangles:s.triangles, drawCalls:s.draw_calls, pixelRatio:s.pixel_ratio, quality:s.quality, farModels:s.far_models,
+          triangles:tris.length?Math.round(tris.reduce((a,b)=>a+b,0)/tris.length):s.triangles, trianglesPeak:tris.length?Math.max(...tris):s.triangles, drawCalls:s.draw_calls, pixelRatio:s.pixel_ratio, quality:s.quality, farModels:s.far_models,
           split:Object.fromEntries(Object.entries(split).map(([k,v])=>{const m=f=>+(v.timer.reduce((t,x)=>t+(x[f]??NaN),0)/v.timer.length).toFixed(1), q=[...v.sync].sort((a,b)=>a-b);
             return [k,{gpu:m('gpu'),draw:m('draw'),fps:m('fps'),redraws:m('redraws'),sync:+q[q.length>>1].toFixed(2),syncP25:+q[q.length>>2].toFixed(2),syncN:q.length}];})),
           antialias:R.gl.getContext().getContextAttributes().antialias, animals:game.wildlife.agents.length, closeUp:[...R.actors.fauna.species.values()].reduce((n,p)=>n+(p.close?.count||0),0), carcasses:(game.wildlife.carcasses||[]).length, day:game.day};})()`, SPLIT ? 600000 : 120000);
@@ -134,7 +136,7 @@ try {
       }
       rows.push({ map, view, speed, zoom, ...row });
       const p = row.phasesPerFrameMs;
-      console.log(`${map} ${view}: ${row.fps} fps | sim ${row.simulationMs} ms, drawing ${row.drawingCpuMs} ms (plants ${p.plants ?? 0}, plant culling ${((p.visibility ?? 0) + (p.shadowSelection ?? 0)).toFixed(2)}, animals ${p.actors ?? 0}), ${row.syncedMs != null && SYNC ? `synced ${row.syncedMs} ms (GPU timer ${row.gpuMs}, unreliable here)` : `GPU ${row.gpuMs} ms`} | slowest ${row.slowestFrameMs} ms, frame p95 ${row.frameP95Ms} ms, longest gap ${row.longestGapMs} ms (${row.gapsOver50} over 50) | plants ${row.plantVisible}/${row.plantInstances} drawn | ${(row.triangles / 1e6).toFixed(1)}M triangles, ${row.animals} animals${row.closeUp ? ` (${row.closeUp} drawn close up)` : ''}`);
+      console.log(`${map} ${view}: ${row.fps} fps | sim ${row.simulationMs} ms, drawing ${row.drawingCpuMs} ms (plants ${p.plants ?? 0}, plant culling ${((p.visibility ?? 0) + (p.shadowSelection ?? 0)).toFixed(2)}, animals ${p.actors ?? 0}), ${row.syncedMs != null && SYNC ? `synced ${row.syncedMs} ms (GPU timer ${row.gpuMs}, unreliable here)` : `GPU ${row.gpuMs} ms`} | slowest ${row.slowestFrameMs} ms, frame p95 ${row.frameP95Ms} ms, longest gap ${row.longestGapMs} ms (${row.gapsOver50} over 50) | plants ${row.plantVisible}/${row.plantInstances} drawn | ${(row.triangles / 1e6).toFixed(1)}M triangles (peak ${(row.trianglesPeak / 1e6).toFixed(1)}M, shadow redraws), ${row.animals} animals${row.closeUp ? ` (${row.closeUp} drawn close up)` : ''}`);
       if (SPLIT) {
         const base = row.split['as is'];
         const d = (v, f) => `${v[f] - base[f] >= 0 ? '+' : ''}${(v[f] - base[f]).toFixed(1)}`;

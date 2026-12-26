@@ -1,10 +1,26 @@
+import { douglasCoat } from './douglas-coat.js';
+import { applyCoyoteCoat } from './coyote-sculpt.js';
+import { COYOTE_STEP, COYOTE_BODY, COYOTE_TAIL } from './coyote-gait.js';
 // GPU animal animation; consumes geometry attributes and movement metadata.
 import * as THREE from 'three';
 import { SIAMANG_SWING_GLSL } from '../siamang-swing.js';
+import { TOWNSEND_BLEND, TOWNSEND_COAT } from './townsend.js';
+import { birdFeathers, birdLeg, birdBlend, birdFold, birdHover, birdNod, birdPose, ink } from './sculpted-bird.js';
+import { FROG_VERTEX } from './sculpted-frog.js';
+import { POND_TURTLE_BLEND, POND_TURTLE_COAT, POND_TURTLE_PADDLE } from './pond-turtle.js';
+import { FISH_FINS } from './cutthroat.js';
+import { RABBIT_MOTION, RABBIT_VERTEX, RABBIT_COAT } from './brush-rabbit.js';
 import { HOWLER_JOINT_GLSL } from '../howler-motion.js';
 import { ROAR_TILT } from '../howler-roar.js';
 import { BEND as NECK_BEND, HEAD_IN, SPLAY, DIP_STRIDE } from './neck-dip.js';
 import { LIE, COCK, FOLD_UP, FOLD_BACK } from './lie-pose.js';
+import { rippleMap } from './ripple.js';
+import { applyRaccoonCoat, RACCOON } from './raccoon-sculpt.js';
+import { applyBeaverCoat } from './beaver-sculpt.js';
+import { applyBearCoat } from './bear-sculpt.js';
+import { cougarMaterial, COUGAR_SKIN } from './cougar.js';
+import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
+import { ELK_SKIN, elkUniforms } from './elk.js';
 import { EAR_FLAG } from './model-core.js';
 import { EAR_BACK, EAR_FWD } from './ear-mood.js';
 
@@ -508,8 +524,14 @@ const COAT_FN = {
 export const skyRim = { value: 2.4 };
 
 // ---------------------------------------------------------------- material with the animation shader
-export function faunaMaterial(motion) {
+export function faunaMaterial(motion, geo) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (geo?.userData.coyoteLevel) applyCoyoteCoat(mat,geo);
+  if (geo?.userData.otterLevel) rippleMap(mat, geo);
+  if (geo?.userData.raccoonLevel) applyRaccoonCoat(mat, geo);
+  if (geo?.userData.beaverLevel) applyBeaverCoat(mat, geo);
+  if (geo?.userData.bearLevel) applyBearCoat(mat, geo);
+  if (geo?.userData.bobcatLevel) applyBobcatCoat(mat, geo);
   mat.defaultAttributeValues = { aSwing: [0, 0, 0], aSwingN: [0, 1, 0], aEar: [0, 0, 0] }; // (aEar: a pool without ears, or a portrait, holds them still)
   const u = {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
@@ -541,6 +563,8 @@ export function faunaMaterial(motion) {
     uHips: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) }, uFeet: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
   };
   Object.assign(u, carcass);
+  if (motion.cougarSkin) u.uCougar = cougarMaterial(mat, geo);
+  if (motion.elk) Object.assign(u, elkUniforms(motion.elk, geo));
   if (motion.canopyWalkerMotion) Object.assign(u, {
     uHowlerRoots: { value: motion.howlerRoots }, uHowlerBends: { value: motion.howlerBends }, uHowlerTips: { value: motion.howlerTips },
   });
@@ -549,6 +573,13 @@ export function faunaMaterial(motion) {
     shader.vertexShader = `
       uniform vec3 uFloatAt; varying float vUnder;
       attribute float aPart; attribute vec3 aPivot; attribute vec3 aExt; attribute vec3 aExtN; attribute vec4 aAnim; varying float vMeat; varying float vDry; varying float vLight; varying float vShine;
+      ${motion.douglasSkin ? 'varying vec4 douglasP;' : ''}
+      ${motion.townsendSkin ? 'varying vec3 townsendP;' : ''}
+      ${motion.rabbitSkin ? 'varying vec3 rabbitP;' : ''}
+      ${motion.pondSkin ? 'varying vec4 pondP;' : ''}
+      ${motion.birdSkin ? 'attribute vec4 aBird; varying vec3 birdP; varying vec4 birdF;' + (motion.birdSkin.rig.skyward ? ' varying float birdUp;' : '') + (motion.birdSkin.rig.hover ? ' varying float birdFace, birdBlur, birdTick;' : '') : ''}
+      ${motion.troutSkin ? 'varying vec4 troutP; varying vec2 troutF;' : ''}
+      ${motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' : ''}
       ${coats ? 'attribute vec4 aCoat; varying vec4 vCoat; varying vec3 vCoatP;' : ''}
       vec3 faunaNormal; // (the unit normal: the attribute's length carries crease shading and shine, see animal-surface.js)
       uniform vec2 uTorso; uniform vec3 uNeck, uSnout, uHips[4], uFeet[4];
@@ -658,7 +689,7 @@ export function faunaMaterial(motion) {
       // stalking fold above plants a paw forward, which here crept the hooves on every chew). Upper leg a,
       // cannon b from 0.5 H x sin a = 0.35 H x sin b; a from the small-angle drop (within 4%).
       void dipFold(inout vec3 p, inout vec3 n, float drop) {
-        float H = max(aPivot.y, 1e-3), a = sqrt(max(0.0, drop / H) / 0.607), b = asin(clamp(1.4286 * sin(a), -1.0, 1.0));
+        float H = max(aPivot.y, 1e-3), a = ${motion.coyoteSkin ? '-' : ''}sqrt(max(0.0, drop / H) / 0.607), b = asin(clamp(1.4286 * sin(a), -1.0, 1.0));
         float top = 1.0 - smoothstep(H * 0.8, H * 1.1, p.y); // (none of the turn up inside the body)
         float w = 1.0 - smoothstep(H * 0.4, H * 0.6, p.y), wp = 1.0 - smoothstep(H * 0.1, H * 0.2, p.y); // (the cannon; the hoof)
         vec3 knee = rotZ(vec3(aPivot.x, H * 0.5, aPivot.z), aPivot, a);
@@ -689,7 +720,22 @@ export function faunaMaterial(motion) {
       // stretch, band; uDipC the head's side of the poll and the withers' height.
       void dipBend(inout vec3 p, inout vec3 n, float g, bool body) {
         vec2 B = uDipA.xy, u = uDipA.zw - B; float len = length(u);
-        if (!body && aPivot.z > 0.5) { // (on the skull, model-core SKULL_Z: rigid, carried by the poll and turned with the head as one)
+        ${motion.coyoteSkin ? `
+        // Same shoulder slide and downward reach as dipPoint.
+        vec2 uv = (p.xy - B) / len, dq = p.xy - uDipA.zw;
+        bool skull = !body && aPivot.z > 0.5;
+        float w = skull ? 1.0 : smoothstep(-.38, .36, uv.x) * smoothstep(.00, .32, uv.y + .2 * uv.x);
+        float a = (uDipB.x - uDipB.y) * g, c = cos(a), sn = sin(a);
+        float slide = skull ? .06 : .06 + .39 * (uv.y - .04) * (1.0 - smoothstep(0.12, 0.44, uv.x));
+        // Carry the crest into the occiput, fading to zero at the ear roots.
+        float crest = skull ? 0.0 : smoothstep(.19, .50, uv.y) * smoothstep(-.30, .22, uv.x) * (1.0-smoothstep(.22, .42, uv.x));
+        p.x += .18 * len * g * crest;
+        p.x += w * (slide * len * g + (c - 1.0) * dq.x + sn * dq.y);
+        float down = skull ? 1.0 : smoothstep(-.12, .51, uv.x - .44 * (1.0 - smoothstep(-.06, .51, uv.y)) + .15 * smoothstep(.44, 0.64, uv.y));
+        p.y += .09 * len * g * crest;
+        p.y += down * (-.82 * len * uDipB.x * g - sn * dq.x + (c - 1.0) * dq.y);
+        n = rotZ(n, vec3(0.0), -a * down);` : `
+        if (!body && aPivot.z > 0.5) {
           vec2 o = uDipA.zw; neckBend(o, g, 1.0);
           float a = (uDipB.y - uDipB.x) * g, c = cos(a), sn = sin(a); vec2 dq = p.xy - uDipA.zw;
           p.xy = o + vec2(dq.x * c - dq.y * sn, dq.x * sn + dq.y * c); n = rotZ(n, vec3(0.0), a);
@@ -705,7 +751,7 @@ export function faunaMaterial(motion) {
           float tuck = uDipB.y * g * h, c = cos(tuck), sn = sin(tuck); vec2 dq = q - o;
           q = o + vec2(dq.x * c - dq.y * sn, dq.x * sn + dq.y * c); a -= tuck;
         }
-        p.xy = mix(p.xy, q, w); n = rotZ(n, vec3(0.0), -a * w);
+        p.xy = mix(p.xy, q, w); n = rotZ(n, vec3(0.0), -a * w);`}
       }
       // How far this instance dips its neck (the head slot over 1.5 carries 3 + r: neck-dip.js), 0 when it doesn't.
       float dipR() { return aAnim.w > 1.5 && uDipB.w > 0.0 ? max(0.0, aAnim.w - 3.0) : 0.0; }
@@ -718,7 +764,7 @@ export function faunaMaterial(motion) {
       vec3 earSpin(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
       void earTurn(inout vec3 p, inout vec3 n) {
         if (dot(aExtN, aExtN) < ${(EAR_FLAG * EAR_FLAG / 2).toFixed(1)} || dot(aEar, aEar) < 1e-6) return;
-        vec3 R = aExt, Y = normalize(aExtN); float side = R.z < 0.0 ? -1.0 : 1.0;
+        vec3 R = ${motion.otterReady ? 'vec3(366.0, 515.0, sign(position.z) * 88.0) * (uLength / 960.0)' : motion.raccoonSkin ? RACCOON.earRoot : 'aExt'}, Y = normalize(aExtN); float side = R.z < 0.0 ? -1.0 : 1.0;
         float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (aEar.y - sw) * side;
         p = R + earSpin(p - R, Y, t); n = earSpin(n, Y, t);
         float pl = length(Y.yz); if (pl < 1e-3) return;
@@ -729,8 +775,25 @@ export function faunaMaterial(motion) {
       // In a grazer's dip the forehand goes down (neck-dip.js forehand): the body, neck, head and tail
       // turn nose down about the hind hips, and the forelegs fold so their hooves stay put (dipFold).
       ${motion.felineWalk ? FELINE_WALK : ''}
+      ${motion.cougarSkin ? COUGAR_SKIN : ''}
+      ${motion.elk ? ELK_SKIN : ''}
+      ${motion.bobcatSkin ? BOBCAT_DIP : ''}
+      ${motion.rabbitSkin ? RABBIT_MOTION : ''}
+      ${motion.frogMotion || ''}
+      ${motion.birdSkin ? birdPose(motion.birdSkin.rig) : ''}
       void animatePart(inout vec3 p, inout vec3 n) {
+        ${motion.bobcatSkin ? 'if (dipR() > 0.0) { springDip(p, n, dipR()); return; }' : ''}
+        ${motion.cougarSkin ? 'if (aAnim.z > 0.0) { earTurn(p,n); cougarMove(p,n); return; }' : ''}
+        ${motion.elk ? `elkUV=uv;
+        if (aAnim.z == 0.) { elkMove(p,n); return; }` : ''}
         animateRest(p, n);
+        ${motion.bobcatSkin || motion.bearReady ? `
+        // Fade joint motion into the continuous shoulder and haunch.
+        if (aPart > 0.5 && aPart < 4.5) {
+          float w = 1.0 - smoothstep(0.52,1.0,position.y/aPivot.y);
+          p = mix(position,p,w); n = normalize(mix(faunaNormal,n,w));
+        }` : ''}
+        ${motion.raccoonSkin ? RACCOON.leg : ''}
         float r = dipR();
         if (r > 0.0 && uDipC.w > 0.0 && (aPart < 0.5 || (aPart > 4.5 && aPart < 5.5) || (aPart > 7.5 && aPart < 9.5))) {
           float a = -uDipC.w * r; p = rotZ(p, vec3(uDipD.xy, 0.0), a); n = rotZ(n, vec3(0.0), a);
@@ -739,7 +802,7 @@ export function faunaMaterial(motion) {
       void animateRest(inout vec3 p, inout vec3 n) {
         if (aPart > 10.5) return; // (a snake's spine: see slither)
         if (aPart < 0.5 && aAnim.w > 1.5 && aAnim.w - 3.0 > 0.0 && uDipB.w > 0.0) dipBend(p, n, aAnim.w - 3.0, true); // (the body: a grazer's shoulders, in its dip)
-        float ph = animPhase(), gait = aAnim.y, fly = aAnim.z;
+        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling || motion.birdSkin?.rig.hover ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = aAnim.z;
         // (below -1.5 the fly slot carries a crouching walker's drop instead, + 2: actors-ground.js headPose)
         // (further below, a resting grazer: lying, each end folded by its own amount, or dozing on three legs: lie-pose.js)
         float lieF = 0.0, lieH = 0.0, cock = 0.0, cockSide = 0.0;
@@ -768,6 +831,7 @@ export function faunaMaterial(motion) {
         if (wing || (tail && uBird > 0.5)) {
           p = mix(position, aExt, fly);
           n = normalize(mix(faunaNormal, aExtN, fly));
+          ${motion.birdSkin ? birdFold(motion.birdSkin.rig) : ''}
         }
         if (wing) {
           float side = aPart < 6.5 ? 1.0 : -1.0;
@@ -775,13 +839,13 @@ export function faunaMaterial(motion) {
           float flex = -side * uBird * fly * tip * sin(ph * uFlap - 0.65) * 0.22;
           vec3 wrist = aPivot + vec3(0.0, 0.0, side * uWingSpan * 0.58);
           p = rotX(p, wrist, flex); n = rotX(n, zero, flex);
-          float beat = -side * fly * sin(ph * uFlap) * 0.75;
+          float beat = -side * fly * sin(ph * uFlap) * 0.75${motion.birdSkin ? ' * aBird.w' : ''};
           if (uWingRoot > 0.0) {
             // (a ray: the fin bends progressively from where it leaves the body, the angle growing
             // with distance; a point r out turns by a, the surface there by a + atan(a))
             float a = beat * max(0.0, side * (p.z - aPivot.z) - uWingRoot) / (uWingSpan - uWingRoot);
             p = rotX(p, aPivot + vec3(0.0, 0.0, side * uWingRoot), a); n = rotX(n, zero, a + atan(a));
-          } else { p = rotX(p, aPivot, beat); n = rotX(n, zero, beat); }
+          } else { p = rotX(p, aPivot, beat); n = rotX(n, zero, beat); }${motion.birdSkin?.rig.hover ? birdHover(motion.birdSkin.rig) : ''}
         } else if (aPart > 0.5 && aPart < 4.5) {
           if (uPrimate > 0.5) {
             ${motion.primate === 3 ? `if (uPrimate > 2.5) {
@@ -829,6 +893,7 @@ export function faunaMaterial(motion) {
           } else` : ''} {
           // (a grazer's foreleg in its dip, neck-dip.js: its hip goes down with the forehand by hipTo, so
           // the leg flexes by that much, keeping the hoof put, splays a touch, and is carried along)
+          ${motion.coyoteSkin ? 'vec3 shoulder = p, shoulderN = n;' : ''}
           float dr = aPart < 2.5 ? dipR() : 0.0; vec2 hipTo = vec2(0.0);
           if (dr > 0.0) hipTo = rotZ(vec3(aPivot.xy, 0.0), vec3(uDipD.xy, 0.0), -uDipC.w * dr).xy - aPivot.xy;
           if (crouch > 0.0) {
@@ -849,6 +914,7 @@ export function faunaMaterial(motion) {
           float stroke = ph + off, walkG = gait * (1.0 - swimT);
           float yaw = side * (sin(stroke) * uLeg * walkG - swimT * 1.2);
           float lift = max(0.0, cos(stroke)) * 0.18 * walkG + swimT * 0.35;
+          ${motion.paddles ? POND_TURTLE_PADDLE : ''}
           p = rotX(p, aPivot, -side * lift); n = rotX(n, zero, -side * lift);
           p = rotY(p, aPivot, yaw); n = rotY(n, zero, yaw);
           ` : `
@@ -865,6 +931,7 @@ export function faunaMaterial(motion) {
             float back = smoothstep(stance, 1.0, cycle);
             float stepX = (0.5 * stance - cycle + back) * uStride * gait * (1.0 - uDipD.w * min(1.0, dipR()));
             float stepY = 4.0 * back * (1.0 - back) * aPivot.y * 0.2 * gait - abs(sin(ph)) * uBob * gait;
+            ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : ''}
             // Keep the shoulder in the trunk and the whole paw together below the ankle.
             float span = 0.82 * aPivot.y;
             float weight = clamp((aPivot.y - position.y) / span, 0.0, 1.0);
@@ -873,10 +940,25 @@ export function faunaMaterial(motion) {
             if (weight > 0.0 && weight < 1.0) n.y += dot(n.xy, vec2(stepX, stepY)) / (span - stepY);
           } else {
             float swing = sin(ph + off) * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
+            ${motion.douglasSkin ? `
+            // Folded hocks extend behind the hip. Fade the walking swing out in flight.
+            float launch = clamp(lp,0.0,1.0);
+            swing = (swing - lp*(aPart<2.5 ? 1.1 : -.95))*(1.0-launch);
+            swing += launch*(aPart<2.5 ? .54 : -.54);` : ''}
+            ${motion.birdSkin ? birdLeg(motion.birdSkin.rig, motion.hops) : ''}
             p = rotZ(p, aPivot, swing); n = rotZ(n, zero, swing);
           }
           `}
-          if (dr > 0.0) { float sp = -sign(aPivot.z) * uDipD.z * dr; p = rotX(p, aPivot, sp); n = rotX(n, zero, sp); p.xy += hipTo; }
+          if (dr > 0.0) { float sp = -sign(aPivot.z) * uDipD.z * dr; p = rotX(p, aPivot, sp); n = rotX(n, zero, sp); p.xy += hipTo;
+            ${motion.coyoteSkin ? `
+            // The shoulder follows the trunk. Keep that horizontal travel out of the paw.
+            p.x -= hipTo.x;
+            float blend = smoothstep(.46, .80, shoulder.y/aPivot.y);
+            dipBend(shoulder, shoulderN, dr, true);
+            shoulder = rotZ(shoulder, vec3(uDipD.xy,0.0), -uDipC.w*dr);
+            p = mix(p, shoulder, blend);
+            n = normalize(mix(n, rotZ(shoulderN,vec3(0.0),-uDipC.w*dr), blend));` : ''}
+          }
           }
           }
         } else if (tail) {
@@ -886,6 +968,7 @@ export function faunaMaterial(motion) {
           // bent at its root, where it leaves the rump, the root inside the body staying put. uTailFlag the
           // angle; 0 for every other animal, so no new program)
           if (uTailFlag > 0.0) { float up = uTailFlag * smoothstep(1.08, 1.3, gait) * smoothstep(-0.01 * uLength, 0.03 * uLength, aPivot.y - p.y); p = rotZ(p, aPivot, -up); n = rotZ(n, zero, -up); }
+          ${motion.coyoteSkin ? COYOTE_TAIL : ''}
           float sway = sin(ph * 0.5 + 1.3) * uTail * (0.35 + gait);
           if (uWave > 0.0) {
             // A swimmer's tail rides the body's wave (begin_vertex): it turns with the body's slope at
@@ -895,8 +978,9 @@ export function faunaMaterial(motion) {
             float slope = cos(aPivot.x * uWaveK - ph * 1.4) * uWaveK * uWave * mix(uWaveMin, 1.0, pow(t, uWavePow)) * (uWaveRest + gait);
             sway = atan(slope) * uTail * 2.0 * (uVerticalWave > 0.5 ? 1.0 : -1.0);
           }
-          if (uVerticalWave > 0.5) { p = rotZ(p, aPivot, sway); n = rotZ(n, zero, sway); }
-          else { p = rotY(p, aPivot, sway); n = rotY(n, zero, sway); }
+          ${motion.coyoteSkin ? 'sway *= smoothstep(0.0, .20*uLength, aPivot.y-position.y);' : ''}
+          ${motion.raccoonSkin ? RACCOON.tail : `if (uVerticalWave > 0.5) { p = rotZ(p, aPivot, sway); n = rotZ(n, zero, sway); }
+          else { p = rotY(p, aPivot, sway); n = rotY(n, zero, sway); }`}
           float pitch = uBird * fly * sin(ph * uFlap - 0.4) * 0.045;
           p = rotZ(p, aPivot, pitch); n = rotZ(n, zero, pitch);
           ${motion.leapTail ? '// (a squirrel leaping between crowns, the fly slot negative: its plume swings back off the shoulders and streams out behind: actors-climb.js leapPose)\n          float stream = max(-fly, 0.0) * 1.2; p = rotZ(p, aPivot, stream); n = rotZ(n, zero, stream);' : ''}
@@ -907,6 +991,7 @@ export function faunaMaterial(motion) {
           if (uTongueNod.w > 0.5) { float tg = aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w, tn = -min(tg, 1.0) * uHead; p = rotZ(p, uTongueNod.xyz, tn); n = rotZ(n, zero, tn); }
         } else if (aPart > 7.5) {
           ${motion.canopyFeet ? '' : 'earTurn(p, n);'}
+          ${motion.raccoonSkin ? RACCOON.ear : ''}
           ${motion.billSweep ? 'float sweep = sin(ph * 1.6) * max(0.0, aAnim.w) * .45; p = rotY(p, aPivot, sweep); n = rotY(n, zero, sweep);' : ''}
           // (the turn fades out behind the pivot, so the neck's root, back in the shoulders, stays put
           // instead of rising through the back when the head dips: the cougar's stalk, Cole 2026-11-27)
@@ -914,18 +999,20 @@ export function faunaMaterial(motion) {
           // little where it must be, and the head turns back at the poll so the muzzle meets the grass:
           // animals/neck-dip.js, whose dipPoint is this same bend. Head up, or any other slot, the old nod.)
           float g = aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w;
+          ${motion.otterReady ? 'g = min(g, 0.0);' : motion.raccoonSkin ? RACCOON.head : ''}
           if (aAnim.w > 1.5 && g > 0.0 && uDipB.w > 0.0) {
             dipBend(p, n, g, false);
           } else { // (head up, alert or bugling: the dip slot below 0 nods up too)
             // (the skull, model-core SKULL_Z: ears, antlers, horns, the whole head turn as one; only the neck fades.
             // Faded, a rabbit's ears laid back behind the pivot stayed up while its face went down: Cole 2026-12-06)
-            float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * (aPivot.z > 0.5 ? 1.0 : smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x));
+            ${motion.coyoteSkin ? 'float nod = -min(g, 1.0) * uHead * smoothstep(aPivot.x, aPivot.x + uLength * (52.0 / 184.0), p.x);' : motion.beaverSkin ? 'float nod = -min(g, 1.0) * uHead * aPivot.z;' : motion.raccoonSkin ? RACCOON.nod : motion.birdSkin ? birdNod(motion.birdSkin.rig) : `
+            float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * (aPivot.z > 0.5 ? 1.0 : smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x));`}
             ${motion.canopyFeet ? `// (a howler's dawn roar, howler-roar.js: on a branch the slot below -1 carries -(1 + r); the head goes back
             // and the open mouth, the tongue slot, grows from its centre (aExt), shrunk to nothing the rest of the time)
             float roar = clamp(-g - 1.0, 0.0, 1.0);
             if (aPart > 8.5) p = aExt + (p - aExt) * roar;
             nod += ${ROAR_TILT.toFixed(2)} * roar * smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x);` : ''}
-            p = rotZ(p, aPivot, nod); n = rotZ(n, zero, nod);
+            p = rotZ(p, ${motion.coyoteSkin ? 'aPivot + vec3(uLength * (29.0 / 184.0), 0.0, 0.0)' : 'aPivot'}, nod); n = rotZ(n, zero, nod);
           }
         }
       }
@@ -933,25 +1020,46 @@ export function faunaMaterial(motion) {
       .replace('#include <beginnormal_vertex>', `
         float faunaTag = length(normal);
         vShine = floor(faunaTag * 0.5); vLight = faunaTag - 2.0 * vShine;
+        ${motion.bobcatSkin || motion.bakedEyes || motion.cougarSkin || motion.bearReady || motion.elk ? 'if (vShine == 2.0) vShine = 0.0; // (sculpted eyes take no highlight: 0018)' : ''}
         faunaNormal = normal / faunaTag;
         vec3 objectNormal = faunaNormal;
         vec3 faunaPosition = position;
         vMeat = 0.0; vDry = 0.0;
         ${coats ? 'vCoat = aCoat; vCoatP = position; // (the resting pose, so the markings move with the skin)' : ''}
         if (aAnim.x < -99999.0) { vec3 d = carcassDecay(); vDry = d.z; decay(faunaPosition, d.x, d.y); }
+        ${motion.douglasSkin ? 'douglasP = vec4(position, abs(aPart - 5.0) < 0.5 ? aExt.x : 0.0); vec3 restDouglas = faunaPosition;' : ''}
         animatePart(faunaPosition, objectNormal);
+        ${motion.townsendSkin ? 'townsendP = position;' + TOWNSEND_BLEND : ''}
+        ${motion.rabbitSkin ? 'rabbitP = position;' + RABBIT_VERTEX : ''}
+        ${motion.pondSkin ? POND_TURTLE_BLEND : ''}
+        ${motion.birdSkin ? birdBlend(motion.birdSkin.rig) : ''}
+        ${motion.troutSkin ? FISH_FINS : ''}
+        ${motion.frogSkin ? 'frogN = faunaNormal.y;' + FROG_VERTEX : ''}
+        ${motion.douglasSkin ? `
+        if (dot(aExtN,aExtN)<8.0 && aPart>0.5) {
+          faunaPosition=mix(restDouglas,faunaPosition,aExt.x);
+          objectNormal=normalize(mix(faunaNormal,objectNormal,aExt.x));
+        }` : ''}
+        ${motion.otterReady ? `
+        float reach = clamp(aAnim.w > 1.5 ? aAnim.w - 3.0 : aAnim.w, 0.0, 1.0);
+        if (reach > 0.0) {
+          faunaPosition = mix(faunaPosition, aExt, reach);
+          if (dot(aExtN, aExtN) < 2.0) objectNormal = normalize(mix(objectNormal, aExtN, reach));
+        }` : ''}
+        ${motion.raccoonSkin ? RACCOON.lower : ''}
+        ${motion.coyoteSkin ? COYOTE_BODY : ''}
         ${motion.felineWalk ? 'felineWalk(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)
       .replace('#include <begin_vertex>', `
-        float ph = animPhase(), gait = aAnim.y, fly = min(aAnim.z, 1.0), graze = aAnim.w; // (over 1: a landing bird's legs, animatePart)
+        float ph = animPhase(), gait = ${motion.birdSkin?.rig.cling || motion.birdSkin?.rig.hover ? 'max(aAnim.y, 0.0)' : 'aAnim.y'}, fly = min(aAnim.z, 1.0), graze = aAnim.w; // (over 1: a landing bird's legs, animatePart)
         vec3 transformed = faunaPosition;
         if (uPrimate > 2.5) {
           transformed -= (siamangHold(siamangWeights(ph, gait, fly)) - vec3(.14, 1.38, .02)) * uLength;
           transformed = rotZ(transformed, vec3(.14, 1.38, .02) * uLength, sin(ph) * .12 * gait * (1.0 - fly));
         }
-        transformed.y += abs(sin(ph)) * uBob * gait * (1.0 - max(fly, 0.0));
+        ${motion.rabbitSkin || motion.frogSkin ? '' : 'transformed.y += abs(sin(ph)) * uBob * gait * (1.0 - max(fly, 0.0));'} // (a hop's rise is in rabbitMove and frogMove)
         if (uWave > 0.0) {
           float t = clamp((uWaveHead - transformed.x) / uWaveLen, 0.0, 1.0);
           float wave = sin(transformed.x * uWaveK - ph * 1.4) * uWave * mix(uWaveMin, 1.0, pow(t, uWavePow)) * (uWaveRest + gait);
@@ -979,16 +1087,24 @@ export function faunaMaterial(motion) {
         ${coats.map((c, k) => `if (k == ${k}) return ${COAT_FN[c.kind]}(vCoat.xyz, vCoatP, base, uCoatA[${k}], uCoatB[${k}], uCoatDark[${k}], uCoatMid[${k}]);`).join('\n        ')}
         return base;
       }\n` : '';
-    shader.fragmentShader = 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
+    shader.fragmentShader = (motion.birdSkin ? motion.birdSkin.coat(ink, birdFeathers) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutCoat || '') + (motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' + motion.frogCoat : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      ${motion.townsendSkin ? 'diffuseColor.rgb = townsendCoat(townsendP, diffuseColor.rgb);' : ''}
+      ${motion.rabbitSkin ? 'diffuseColor.rgb = rabbitCoat(rabbitP, diffuseColor.rgb);' : ''}
+      ${motion.pondSkin ? 'diffuseColor.rgb = pondTurtleCoat(diffuseColor.rgb);' : ''}
+      ${motion.birdSkin ? 'diffuseColor.rgb = birdCoat(diffuseColor.rgb);' : ''}
+      ${motion.frogSkin ? `diffuseColor.rgb = ${motion.frogSkin}Coat(diffuseColor.rgb);` : ''}
+      ${motion.troutSkin ? `diffuseColor.rgb = ${motion.troutSkin}Coat(diffuseColor.rgb);` : ''}
+      ${motion.elk ? 'if (elkReady) diffuseColor.rgb = texture2D(elkCoat,elkUV).rgb;' : ''}
       ${coats ? 'if (vCoat.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, faunaCoat(diffuseColor.rgb), clamp((vCoat.w - floor(vCoat.w + 0.5)) * 2.2 + 1.0, 0.0, 1.0)); // (a slot a little under its number fades the markings out: Model.add, coatFade)' : ''}
+      ${motion.douglasSkin ? 'diffuseColor.rgb = douglasCoat(douglasP);' : ''}
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.268, 0.218, 0.164), vDry); // (the coat dulls as it dries: 0.55, 0.5, 0.44 on screen)
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.3, 0.035, 0.03), vec3(0.07, 0.04, 0.025), vDry), vMeat);
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.24), smoothstep(0.0, 0.008, vUnder) * (0.62 + 0.3 * smoothstep(0.01, 0.2, vUnder)));`);
   };
-  mat.customProgramCacheKey = () => `fauna:${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
+  mat.customProgramCacheKey = () => `fauna:${motion.birdSkin ? motion.birdSkin.key + (motion.hops ? '-hops:' : ':') : ''}${motion.pondSkin ? 'pond-turtle:' : ''}${motion.troutSkin ? motion.troutSkin + ':' : ''}${motion.frogSkin ? motion.frogSkin + ':' : ''}${motion.rabbitSkin ? 'rabbit:' : ''}${motion.townsendSkin ? 'townsend:' : ''}${motion.douglasSkin ? "douglas:" : ""}${motion.otterReady ? 'otter:' : ''}${motion.cougarSkin ? 'puma:' : ''}${motion.bearReady ? 'bear:' : ''}${motion.beaverSkin ? 'beaver:' : ''}${motion.raccoonSkin ? 'raccoon:' : ''}${motion.coyoteSkin ? 'gallop:' : ''}${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
   return mat;
 }
 
