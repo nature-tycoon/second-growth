@@ -199,12 +199,13 @@ export class ValleyMist {
     mist.uMistT.value = R.time;
     mist.uMistDensity.value = R.eyeOn ? DENSITY_EYE : DENSITY;
     mist.uMistMax.value = R.eyeOn ? MAX_EYE : MAX;
-    // lit as a bright, white, scattering layer: the sky's light from all round and some of the low
-    // sun's, a little dimmer than a white sheet facing up; carried by the light's tint like the
+    // Sky light and some low sunlight, carried by the same light tint as the
     // land under it (haze.uLightTint), so it goes rosy at dawn and blue by moonlight
     const c = mist.uMistColor.value, sun = R.sun, hemi = R.hemi;
     c.copy(hemi.color).multiplyScalar(hemi.intensity * 0.95);
     c.r += sun.color.r * sun.intensity * 0.32; c.g += sun.color.g * sun.intensity * 0.32; c.b += sun.color.b * sun.intensity * 0.32;
     c.multiplyScalar(MIST_LIGHT / Math.PI).multiply(tint);
+    const rgb = game.catalog.definition.look?.mistTint;
+    if (rgb) { c.r *= rgb[0]; c.g *= rgb[1]; c.b *= rgb[2]; }
   }
 }

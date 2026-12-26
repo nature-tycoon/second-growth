@@ -85,6 +85,17 @@ for (let s = 0; s < 4; s++) assert.ok(mistChance(defs.serengeti, s, 'clear') > 0
   const R = { weatherOn: true, dayCycleOn: true, eyeOn: false, time: 0, terrain, sun: { color: color(), intensity: 1 }, hemi: { color: color(), intensity: 1 } };
   const tint = { r: 1, g: 1, b: 1 };
   const vm = new ValleyMist(), dt = 0.25, steps = 360 / dt;
+  // Equal lights isolate the map tint. Switching farms must clear it.
+  const sample = definition => {
+    const layer = new ValleyMist();
+    layer.force = 1;
+    layer.update({ ...game, catalog: { definition } }, R, dt, 0.01, tint);
+    return mist.uMistColor.value.toArray();
+  };
+  const [red, green, blue] = sample(defs.pnw);
+  const neutral = sample(defs.weald);
+  assert.ok(neutral.every(v => v === neutral[0] && v > 0), 'Sussex stays neutral');
+  assert.ok(red > 0 && red < green && green <= blue && blue < neutral[0] * 0.65, 'PNW mist is cooler and dimmer under the same light');
   let misty = 0, midday = 0;
   for (let day = 0; day < 40; day++) {
     let dawn = 0;
