@@ -28,6 +28,12 @@ try {
   const finish = () => gl.finish();
   const draw = () => { renderer.draw(game, ui, 0); finish(); };
   for (let n = 0; n < 4; n++) draw();
+  // Sculpted animals' fur images arrive after the first frame. Wait for them, so the pictures show the
+  // fur and the texture count is the same on a fast or a slow machine.
+  const waiting = new Set();
+  renderer.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.userData?.coatReady) waiting.add(m.userData.coatReady); });
+  await Promise.all([...waiting, (await import('../js/render3d/animals/elk.js')).loadedCoats()]);
+  draw();
   // Production field-guide portraits make every adult appearance readable at inspection scale.
   // The actual world gallery still supplies rendering/work budgets and restore checks.
   let contact = null, portraits = [];
