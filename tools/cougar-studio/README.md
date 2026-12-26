@@ -141,6 +141,9 @@ the speed controls and capture twelve phases in Gallop.png.
 
 ## Walk
 
+In the game this clip is used only for swimming. On land the cougar walks by
+`js/render3d/animals/prowl.js` (decision 0077).
+
 Walk uses the same stance speed on all four feet. To lift the rear paws
 earlier, shorten both their stance time and travel proportionally. After
 animate.py run check_walk.py with the same Python environment. If the

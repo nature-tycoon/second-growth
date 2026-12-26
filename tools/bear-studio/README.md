@@ -47,7 +47,8 @@ its width as it loads (body 0.74, head 0.88) on all three skins. The generated f
 as tall; a summer bear is about half. The files in `assets/bear` keep the full width, so do not narrow them
 as well.
 
-The walk is `BEAR_WALK` in the same file, not the studio's Walk clip. Each fore paw lands a fifth of a cycle
+The walk is `BEAR_WALK` in the same file, not the studio's Walk clip: the bear's numbers for the walk it shares with
+the coyote, bobcat and cougar (`rolling-walk.js`, decision 0077). Each fore paw lands a fifth of a cycle
 after the hind paw on its side. It is worked out from rest position, so seam vertices move together. Its
 constants are in the studio's profile coordinates and its leg weights copy `rig()` in `build.py`: change both
 together. `ground-stride-browser-check` holds the feet to under 4% slip. Standing, drinking, lying and

@@ -785,7 +785,7 @@ export function faunaMaterial(motion, geo) {
       ${motion.cougarSkin ? COUGAR_SKIN : ''}
       ${motion.elk ? ELK_SKIN : ''}
       ${motion.bobcatSkin ? BOBCAT_DIP : ''}
-      ${motion.bearReady ? BEAR_WALK : ''}
+      ${motion.bearReady ? BEAR_WALK : motion.prowlWalk || ''}
       ${motion.rabbitSkin ? RABBIT_MOTION : ''}
       ${motion.frogMotion || ''}
       ${motion.birdSkin ? birdPose(motion.birdSkin.rig) : ''}
@@ -940,7 +940,8 @@ export function faunaMaterial(motion, geo) {
             float back = smoothstep(stance, 1.0, cycle);
             float stepX = (0.5 * stance - cycle + back) * uStride * gait * (1.0 - uDipD.w * min(1.0, dipR()));
             float stepY = 4.0 * back * (1.0 - back) * aPivot.y * 0.2 * gait - abs(sin(ph)) * uBob * gait;
-            ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : motion.bearReady ? 'stepX = stepY = 0.0; // (bearWalk moves the whole bear at once)' : ''}
+            ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : motion.bearReady ? 'stepX = stepY = 0.0; // (rollingWalk moves the whole bear at once)' : ''}
+            ${motion.prowlWalk ? `${motion.coyoteSkin ? '' : 'stepX *= strideScale(gait); '}stepX *= 1.0 - prowlShare(gait); stepY *= 1.0 - prowlShare(gait); // (walking, rollingWalk moves the legs: prowl.js)` : ''}
             // Keep the shoulder in the trunk and the whole paw together below the ankle.
             float span = 0.82 * aPivot.y;
             float weight = clamp((aPivot.y - position.y) / span, 0.0, 1.0);
@@ -1058,7 +1059,7 @@ export function faunaMaterial(motion, geo) {
         ${motion.raccoonSkin ? RACCOON.lower : ''}
         ${motion.coyoteSkin ? COYOTE_BODY : ''}
         ${motion.felineWalk ? 'felineWalk(faunaPosition, objectNormal);' : ''}
-        ${motion.bearReady ? 'bearWalk(faunaPosition, objectNormal);' : ''}
+        ${motion.bearReady || motion.prowlWalk ? 'rollingWalk(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)
@@ -1114,7 +1115,7 @@ export function faunaMaterial(motion, geo) {
       // (under the water: dimmed into the creek's green-grey, more the deeper it goes)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.24), smoothstep(0.0, 0.008, vUnder) * (0.62 + 0.3 * smoothstep(0.01, 0.2, vUnder)));`);
   };
-  mat.customProgramCacheKey = () => `fauna:${motion.birdSkin ? motion.birdSkin.key + (motion.hops ? '-hops:' : ':') : ''}${motion.pondSkin ? 'pond-turtle:' : ''}${motion.troutSkin ? motion.troutSkin + ':' : ''}${motion.frogSkin ? motion.frogSkin + ':' : ''}${motion.rabbitSkin ? 'rabbit:' : ''}${motion.townsendSkin ? 'townsend:' : ''}${motion.douglasSkin ? "douglas:" : ""}${motion.otterReady ? 'otter:' : ''}${motion.cougarSkin ? 'puma:' : ''}${motion.bearReady ? 'bear:' : ''}${motion.beaverSkin ? 'beaver:' : ''}${motion.raccoonSkin ? 'raccoon:' : ''}${motion.coyoteSkin ? 'gallop:' : ''}${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
+  mat.customProgramCacheKey = () => `fauna:${motion.birdSkin ? motion.birdSkin.key + (motion.hops ? '-hops:' : ':') : ''}${motion.pondSkin ? 'pond-turtle:' : ''}${motion.troutSkin ? motion.troutSkin + ':' : ''}${motion.frogSkin ? motion.frogSkin + ':' : ''}${motion.rabbitSkin ? 'rabbit:' : ''}${motion.townsendSkin ? 'townsend:' : ''}${motion.douglasSkin ? "douglas:" : ""}${motion.otterReady ? 'otter:' : ''}${motion.cougarSkin ? 'puma:' : ''}${motion.bearReady ? 'bear:' : ''}${motion.prowl ? 'prowl-' + motion.prowl + ':' : ''}${motion.beaverSkin ? 'beaver:' : ''}${motion.raccoonSkin ? 'raccoon:' : ''}${motion.coyoteSkin ? 'gallop:' : ''}${motion.bobcatSkin ? 'spring:' : ''}${motion.elk ? 'elk:' : ''}${motion.canopyWalkerMotion ? 'canopy-walker-joints' : motion.canopyHanging ? 'hanging-grips' : motion.canopyFeet ? 'grips' : motion.primate === 3 ? 'swing' : motion.primate === 2 ? 'clamber' : 'base'}${motion.billSweep ? ':bill-sweep' : ''}${motion.leapTail ? ':leap-tail' : ''}${motion.felineWalk ? ':feline-walk' : ''}${motion.sprawl ? ':sprawl' : ''}${coats ? ':coat=' + coats.map(c => c.kind).join(',') : ''}`;
   return mat;
 }
 

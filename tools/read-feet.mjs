@@ -10,7 +10,7 @@ export function readFeet({ source, uniforms, samples, frames }) {
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
     gl.attachShader(program, shader);
   }
-  attach(gl.VERTEX_SHADER, '#define attribute in\n#define varying out\nin vec3 position, normal; in vec2 uv; out vec2 foot;\n' + source);
+  attach(gl.VERTEX_SHADER, '#define attribute in\n#define varying out\n#define texture2D texture\nin vec3 position, normal; in vec2 uv; out vec2 foot;\n' + source);
   attach(gl.FRAGMENT_SHADER, 'out vec4 color; void main(){color=vec4(0.0);}');
   gl.transformFeedbackVaryings(program, ['foot'], gl.INTERLEAVED_ATTRIBS);
   gl.linkProgram(program);

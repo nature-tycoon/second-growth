@@ -1,4 +1,4 @@
-import { gallopScale } from './animals/coyote-gait.js';
+import { strideScale } from './animals/prowl.js';
 import { LEVEL, BORDER } from '../config.js';
 // Drawing walkers (part of Actors.update, actors.js): a land animal wading or swimming out of its
 // depth, its stride and gait (birds' wings blend here too), where its head is (grazing, drinking,
@@ -71,7 +71,7 @@ export function gait(c) {
     // (mo.cadence: a small animal that keeps up on quicker steps, the sculpted newt)
     // A sprint already accelerates the clock. Never add catch-up on top of it.
     const advance = mo.stride && moving && stride
-      ? Math.min(a.run > 1 ? tick : tick * 1.35 * (mo.cadence || 1), travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait) * (mo.coyoteSkin ? gallopScale(st.gait) : 1)))
+      ? Math.min(a.run > 1 ? tick : tick * 1.35 * (mo.cadence || 1), travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait) * strideScale(mo, st.gait)))
       : tick * (moving && stride ? stride.rate : 1);
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;
   }

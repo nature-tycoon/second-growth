@@ -1,11 +1,7 @@
-// Same stride multiplier for the actor's distance clock and the planted paw.
-const start = 1.03, full = 1.25, extension = .32;
-export function gallopScale(gait) {
-  const t = Math.min(1, Math.max(0, (gait - start) / (full - start)));
-  return 1 + extension * t*t*(3-2*t);
-}
-
-const blend = `smoothstep(${start}, ${full}, gait)`;
+import { RUN_BLEND } from './prowl.js';
+// The coyote's rotary gallop, blended in as it breaks into a run. (its walk and its stride's length: prowl.js)
+const start = 1.03, full = 1.25;
+const blend = RUN_BLEND;
 export const COYOTE_STEP = `
   float gallop = ${blend};
   if (gallop > 0.0) {
@@ -22,7 +18,7 @@ export const COYOTE_STEP = `
     float flight = clamp((c - support) / (1. - support), 0., 1.);
     float gather = sin(3.14159265 * flight);
     float arc = gather*gather;
-    float distancePerCycle = uStride * gait * (1. + ${extension} * gallop);
+    float distancePerCycle = uStride * gait * strideScale(gait);
     float dx = (.5*support - c + smoothstep(0., 1., flight)) * distancePerCycle;
     float swing = smoothstep(0.,1.,flight);
     float height = 4.*swing*(1.-swing)*.2*gait;

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
+import {prowls} from './prowl.js';
 import Usual from '../../../assets/cougar/Usual.js';
 import Far from '../../../assets/cougar/Far.js';
 import {starts,data} from '../../../assets/cougar/clips.js';
@@ -71,7 +72,7 @@ export function cougarSkin(m,s) {
   g.userData={ears,gloss,hard:[],cougarAtlas:close};
   m.eyeAt=point(.646,.718,.052); m.eyePivot=neck; m.noseAt=point(.725,.66,0);
   m.earMarks={base:point(.51,.775,.082),tip:point(.49,.85,.11)};
-  return {cougarSkin:true,sink:23.2,bob:0};
+  return {cougarSkin:true,sink:23.2,bob:0,stride:s.len*.78,...prowls('cougar')};
 }
 
 export function cougarMaterial(mat,geo) {
@@ -94,9 +95,10 @@ export function cougarMaterial(mat,geo) {
 // One shared palette. Positive fly values select a fractional row. Zero keeps
 // the regular idle, alert, remains and portrait poses. Advance by actual travel.
 export function cougarStep(c,travel) {
-  const {a,st,sc}=c;
-  const stride=a.hunt?.phase==='creep' ? .408/.68 : a.run>1 ? 2.16 : .362/.62;
-  st.legPhase=(st.legPhase??0)+travel*2*Math.PI/(sc*unit*stride);
+  const {a,st,sc,mo}=c;
+  // (walking, the shader's own stride, prowl.js, which narrows with the gait; the clips' strides are fixed)
+  const stride=a.hunt?.phase==='creep' ? .408/.68*unit : a.run>1 ? 2.16*unit : mo.stride*Math.max(.3,Math.min(1,st.gait));
+  st.legPhase=(st.legPhase??0)+travel*2*Math.PI/(sc*stride);
 }
 // The resting waterline of the animated lower lip, in model units. Correct
 // only the neck for bank height and torso pitch, leaving paw contacts intact.
@@ -129,6 +131,8 @@ export function cougarPose(c) {
     st.mealClip=null;
     if(!creep && st.gait<.01) return null;
     name=creep?'Stalk':a.run>1?'Run':'Walk';
+    // Row 0 is no clip: on land it walks as the bear does, in the shader (prowl.js). Walk is for swimming.
+    if(name==='Walk' && !c.swimming) return {row:0,weight:Math.min(1,st.gait)};
     t=(phase/(2*Math.PI))%1;
     weight=creep?1:Math.min(1,st.gait);
   }

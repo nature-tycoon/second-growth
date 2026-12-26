@@ -2,11 +2,11 @@
 
 ## Rules
 
-- **A walking mammal lands a hind foot, then the fore foot on the same side** (left hind, left fore, right hind, right fore). At a trot diagonal pairs land together. The shared walk's hind-leg timing lives in one place, `hindLag(gait)` in `js/render3d/animals/animal-material.js`. Anything that follows the hind beat (`felineWalk`'s pelvis sway and joint bends, `COYOTE_STEP`) calls it or uses the shared `lag`, never its own number.
+- **A walking mammal lands a hind foot, then the fore foot on the same side** (left hind, left fore, right hind, right fore). At a trot diagonal pairs land together. The shared walk's hind-leg timing lives in one place, `hindLag(gait)` in `js/render3d/animals/animal-material.js`. Anything that follows the hind beat (`felineWalk`'s pelvis sway and joint bends, `COYOTE_STEP`, `prowl.js`) calls it or uses the shared `lag`, never its own number.
 - **The fore foot lands 0.18 of a cycle after the hind.** From 0.2 up, the hind hoof of a long-legged grazer (gazelle, impala, giraffe, roe deer) swings into the fore hoof that is still lifting out of its way.
 - The lead holds at every walking pace (gait up to 1) and eases to the trot's half cycle by gait 1.3.
 - `COYOTE_STEP` blends landing times into its gallop. If the walk's timing changes, take the short way round the cycle again for each leg.
-- Animals with a movement of their own set their own timing: elk and black-tailed deer, cougar, bear (`bear-gait.js`), river otter, rabbit, vole, frogs, newt, turtle, sprawling reptiles.
+- Animals with a movement of their own set their own timing: elk and black-tailed deer, bear (`bear-gait.js`), river otter, rabbit, vole, frogs, newt, turtle, sprawling reptiles.
 - **Checks:** `node tools/footfall-order-browser-check.mjs --print` reads the landings of every planted walker from the real shader (order, lead, trot, smooth change of pace, clearance between the feet on one side). `ground-stride-browser-check` covers slip. Both read soles through `tools/read-feet.mjs`.
 
 ## History

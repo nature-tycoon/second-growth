@@ -2,6 +2,7 @@
 // as coincident vertices, so assign identical motion from rest coordinates.
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
+import {prowls} from './prowl.js';
 import Usual from '../../../assets/bobcat/Usual.js';
 
 // Only the usual skin needs to block spawning or a cold start.
@@ -76,7 +77,7 @@ export function bobcatSkin(m, s) {
   m.eyePivot = neck;
   m.noseAt = point(40,38,0);
   m.earMarks = {base:point(27,45,5),tip:point(26,53,6.7)};
-  return {sink:31*unit, bob:0.8*unit, leg:0.55, tail:0.24, bobcatSkin:true};
+  return {sink:31*unit, bob:0.8*unit, leg:0.55, tail:0.24, bobcatSkin:true, ...prowls('bobcat')};
 }
 
 // Interpolate the two authored whole-body offsets through 0, 1/2 and 1.

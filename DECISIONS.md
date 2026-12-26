@@ -78,3 +78,4 @@
 - [0074](docs/decisions/0074-animal-shadows.md) Animal shadows: body-shaped for walkers, birds and reef animals, tilted with the ground; discs for snakes, primates and remains (`animal-shadows.js`, `walker-shadow-check`)
 - [0075](docs/decisions/0075-living-water.md) Living water: creeks, rivers, ponds and marshes drawn in two layers, a stained and sunlit bed and a rippled, reflecting surface that runs with the current (`js/render3d/living-water.js`, `living-water-check`)
 - [0076](docs/decisions/0076-walk-footfall-order.md) Walk order: a hind foot, then the fore foot on its own side 0.18 of a cycle later, trot in diagonal pairs (`hindLag`, `footfall-order-browser-check`); which animals still have the old rigid leg swing
+- [0077](docs/decisions/0077-rolling-walk.md) The rolling walk shared by bear, coyote, bobcat and cougar, fitted by landmarks (`rolling-walk.js`, `prowl.js`, `strideScale`)

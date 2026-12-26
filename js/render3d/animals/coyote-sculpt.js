@@ -2,6 +2,7 @@
 // as coincident vertices, so assign identical motion from rest coordinates.
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
+import {prowls} from './prowl.js';
 import Usual from '../../../assets/coyote/Usual.js';
 
 // Only the usual skin needs to block spawning or a cold start.
@@ -82,7 +83,7 @@ export function coyoteSkin(m,s) {
   m.eyePivot=neck;
   m.noseAt=point(472,87,0);
   m.earMarks={base:point(400,50,22),tip:point(410,11,29)};
-  return {sink:146*unit,bob:3*unit,leg:.55,tail:.13,coyoteSkin:true,bakedEyes:true};
+  return {sink:146*unit,bob:3*unit,leg:.55,tail:.13,coyoteSkin:true,bakedEyes:true,...prowls('coyote')};
 }
 
 export function applyCoyoteCoat(mat,g) {

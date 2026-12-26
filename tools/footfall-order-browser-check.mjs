@@ -28,8 +28,8 @@ try {
     if (seen.has(shape) || ![1, 2, 3, 4].every(p => parts.has(p)) || mo.bird || mo.primate) { geo.dispose(); continue; }
     seen.add(shape);
     // (legs with a movement of their own: listed, not held to the shared walk's order)
-    const own = mo.elk ? 'elk rig' : mo.cougarSkin ? 'cougar rig' : mo.rabbitSkin ? 'hop' : mo.townsendSkin ? 'vole' : mo.frogSkin ? 'frog or newt' : mo.sprawl ? 'sprawl' : mo.otterReady ? 'otter' : !mo.stride ? 'old swing' : null;
-    const row = { map, key: def.key, kind: def.sprite.kind, legs: own || (mo.coyoteSkin ? 'shared + coyote' : mo.raccoonSkin ? 'shared + raccoon' : mo.bearReady ? 'bear' : mo.felineWalk ? 'shared + feline' : 'shared') };
+    const own = mo.elk ? 'elk rig' : mo.rabbitSkin ? 'hop' : mo.townsendSkin ? 'vole' : mo.frogSkin ? 'frog or newt' : mo.sprawl ? 'sprawl' : mo.otterReady ? 'otter' : !mo.stride ? 'old swing' : null;
+    const row = { map, key: def.key, kind: def.sprite.kind, legs: own || (mo.cougarSkin ? 'prowl, run clip' : mo.coyoteSkin ? 'shared + coyote' : mo.raccoonSkin ? 'shared + raccoon' : mo.bearReady ? 'bear' : mo.prowl ? 'prowl' : mo.felineWalk ? 'shared + feline' : 'shared') };
     rows.push(row);
     if (own) { geo.dispose(); continue; }
     const { mat, source, uniforms } = vertexProbe(faunaMaterial(mo)), { feet, skin } = soles(geo), samples = [];
@@ -59,9 +59,9 @@ for (const r of rows) {
   const bad = [];
   if (r.order !== 'LH LF RH RF') bad.push(`lands ${r.order}`);
   if (![...r.slow, ...r.walk].every(t => t > 0.15 && t < 0.3)) bad.push(`fore foot ${r.walk.map(t => t.toFixed(2))} after the hind`);
-  if (r.legs !== 'shared + coyote' && !r.fast.every(t => Math.abs(t - 0.5) < 0.03)) bad.push('no trot'); // (it gallops)
+  if (r.legs !== 'shared + coyote' && r.legs !== 'prowl, run clip' && !r.fast.every(t => Math.abs(t - 0.5) < 0.03)) bad.push('no trot'); // (they gallop)
   if (r.legs !== 'bear' && r.room < 0) bad.push(`hind paw passes the fore paw on its side by ${(-r.room).toFixed(2)} of its length`); // (the sculpted bear oversteps, its returning paw swung round: approved)
-  if (r.jump > 0.12) bad.push(`landing jumps ${r.jump.toFixed(2)} of a cycle as it speeds up`);
+  if (r.legs !== 'prowl, run clip' && r.jump > 0.12) bad.push(`landing jumps ${r.jump.toFixed(2)} of a cycle as it speeds up`);
   if (bad.length) wrong.push(`${r.map}/${r.key}: ${bad.join(', ')}`);
 }
 if (print) for (const r of rows) console.log(`${(r.map + '/' + r.key).padEnd(28)} ${r.kind.padEnd(12)} ${r.legs.padEnd(17)}${r.landings ? ` ${r.order}  hind to same-side fore: slow ${r.slow[0].toFixed(2)} walk ${r.walk[0].toFixed(2)} fast ${r.fast[0].toFixed(2)}  jump ${r.jump.toFixed(2)}  room ${r.room.toFixed(2)}` : ''}`);
