@@ -82,4 +82,4 @@ sculpted rock piles, no white line at the pool's edge, and the creek's own colou
 Blender model; loose stones seated by the game were used instead, so the pile follows an edited bank.
 Cost, median of synced draws on an M5 on battery, 2400x1500: at most 0.1 ms a frame with it shown against hidden, on High
 and Light, at zoom 1.1 and 4.5 (3,900 triangles, two draw calls, as before). Weak laptops and phones are not measured.
-Awaiting Cole's review in motion.
+Cole approved the look in motion, 2026-12-26.
