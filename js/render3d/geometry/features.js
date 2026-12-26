@@ -89,18 +89,6 @@ export function boardwalk() {
   for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) parts.push(at(prep(new THREE.BoxGeometry(0.05, 0.35, 0.05), 0x6a5238), x, -0.05, z));
   return merge(parts);
 }
-export function dam(seed) {
-  const r = mulberry32(seed);
-  const mound = prep(new THREE.IcosahedronGeometry(0.5, 1), 0x5a4430);
-  mound.scale(1.05, 0.25, 0.55); at(mound, 0, 0.02, 0);
-  const parts = [mound];
-  for (let k = 0; k < 14; k++) {
-    const c = prep(new THREE.CylinderGeometry(0.015, 0.02, 0.5 + r() * 0.3, 3), 0x8a6a4a);
-    c.rotateZ(Math.PI / 2 + (r() - 0.5) * 0.6); c.rotateY((r() - 0.5) * 0.8);
-    at(c, (r() - 0.5) * 0.6, 0.08 + r() * 0.06, (r() - 0.5) * 0.3); parts.push(c);
-  }
-  return merge(parts);
-}
 // A canal block: a wall of round piles driven in across a drainage canal (one tile, across x),
 // their tops a little uneven, a rail bolted along them, and dark peat and a few sandbags heaped
 // against the upstream (+z) face and up onto the banks at either end, so the peat stays wet.

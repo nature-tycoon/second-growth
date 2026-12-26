@@ -41,6 +41,7 @@ import pnwfarm from './pnwfarm-data.js';
 import rockpile, { bank as bankstone } from './rockpile-data.js';
 import deadwood from './deadwood-data.js';
 import * as NESTS from './nests-data.js';
+import beaverdam from './beaverdam-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -84,6 +85,8 @@ export const sculptedBankStone = () => unpack(bankstone, 0.001);
 export const sculptedDeadwood = (kind, seed = 0) => unpack(deadwood[kind][seed % deadwood[kind].length], 0.001);
 /** A bird's nest ('cup', 'platform'), 'chick' or 'duckling', one unit across (bird-nests.js); a nest's colours multiply its tint. */
 export const sculptedNest = name => unpack(NESTS[name], 0.001);
+/** One piece of a beaver dam, in its own colours: along x, crest at 0.16, sticks sloping down its +z (downstream) face. */
+export const beaverDam = () => unpack(beaverdam, 0.001);
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();

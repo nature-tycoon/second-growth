@@ -6,6 +6,8 @@ register('./three-loader.mjs', import.meta.url);
 const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 const { sculptedRocks, sculptedBankStone } = await import('../js/render3d/geometry/sculpted.js');
 const { building } = await import('../js/render3d/geometry/buildings.js');
+const { beaverDam } = await import('../js/render3d/geometry/sculpted.js');
+const { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
 
 // type: footprint, most triangles, how far a roof may hang over the footprint (above head height only)
 // (tall: the least height it stands, 1 unless given)
@@ -113,5 +115,23 @@ for (const [name, { tris, low, most }] of Object.entries(NEST)) {
   if (name !== 'cup' && name !== 'platform') continue;
   let floor = Infinity; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < .2 && p.getY(i) > .05) floor = Math.min(floor, p.getY(i));
   assert(floor > .1 && floor < .17, `${name}'s hollow is as deep as it was: ${floor}`);
+}
+
+// The beaver dam, one piece drawn on every edge a dam holds: no more triangles than the coded mound it replaced (248),
+// its bank up to the crest flora.js stretches it by (0.16) all along, reaching its neighbour, and low sticks, not posts.
+{
+  const g = beaverDam(), p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, at = new Vector3(), ray = new Raycaster();
+  assert(p.count / 3 <= 248, `beaver dam: ${p.count / 3} triangles, limit 248`);
+  for (let i = 0; i < p.count; i++) {
+    assert(Math.abs(p.getX(i)) < 0.75 && p.getY(i) < 0.27 && p.getZ(i) > -0.35 && p.getZ(i) < 0.48, `beaver dam stays a low bank: ${[p.getX(i), p.getY(i), p.getZ(i)]}`);
+    assert(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.03, 'beaver dam: unit normals');
+    assert(c.getX(i) >= 0 && c.getX(i) <= 1, 'beaver dam: colours in range');
+  }
+  const mesh = new Mesh(g, new MeshBasicMaterial({ side: DoubleSide }));
+  for (let x = -0.49; x < 0.5; x += 0.07) { // (a neighbour stands 1 / 1.15 along, so its ends must be solid too)
+    let top = -1;
+    for (let z = -0.1; z <= 0.1; z += 0.02) { ray.set(at.set(x, 1, z), new Vector3(0, -1, 0)); for (const h of ray.intersectObject(mesh)) top = Math.max(top, h.point.y); }
+    assert(top > 0.13, `beaver dam holds the water at x ${x.toFixed(2)}: ${top.toFixed(3)}`);
+  }
 }
 console.log('sculpted props: ok');
