@@ -1,9 +1,9 @@
 // Birds' nests in spring, drawing only (sim/bird-nests.js decides who nests where and when; idea
-// batch grazing-necks s5). Four small instanced meshes, each hidden (no draw call at all) when
+// batch grazing-necks s5). Small instanced meshes, each hidden (no draw call at all) when
 // empty, which is most of the year:
-//   bowls   a cup in a fork or a shrub, a flat stick platform on a crown's top, a grassy scrape on
-//           the ground: one twiggy bowl shape scaled and tinted by type; it grows while it is built
-//           and sags and shrinks through its last empty month
+//   bowls   a cup in a fork or a shrub, a grassy scrape on the ground: one twiggy bowl scaled and
+//           tinted by type; it grows while it is built and sags and shrinks through its last empty month
+//   platforms  a flat stick platform on a crown's top, the same size and hollow, in loose sticks
 //   holes   the dark mouth of a hole in a trunk or snag, or of a burrow in a creek bank
 //   chicks  a few downy heads in the bowl, gaping up when a parent lands with food (one at a time
 //           at a hole's mouth); bigger by the day until they fledge at the month's end
@@ -18,9 +18,10 @@
 // bird: lookMeshes, passed to drawLookThrough with the branch it sits on. Nothing more is drawn
 // unless a nesting bird is followed.
 // Only nests big enough on screen are drawn (a few pixels: so only nearby, or zoomed in), at most
-// CAP, so the cost stays a few dozen instances in four draw calls in the nesting month.
+// CAP, so the cost stays a few dozen instances in a draw call each in the nesting month.
+// The bowls, chicks and ducklings are modelled in Blender (tools/nests-studio, 0073).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import { sculptedNest } from './geometry/sculpted.js';
 import { withClouds } from './atmosphere.js';
 import { LEVEL } from '../config.js';
 import { treeHeight, treeLevel } from './tree-stature.js';
@@ -42,62 +43,8 @@ const WIDTH = { cup: 1.35, platform: 1.9, ground: 1.3, hole: 0.3, bank: 0.34 };
 const TINT = { cup: '#a08763', platform: '#8c7356', ground: '#b3a27c' };
 const birdLen = def => (def.sprite.len || def.sprite.size || 10) * adultAnimalScale(def.sprite);
 
-// A shallow twiggy bowl about one unit across and a quarter high, hollow on top: a lathe turned
-// from a rim profile, its rim roughened so it reads as woven twigs, not a pot.
-function bowlGeometry() {
-  const pts = [[0, 0.02], [0.3, 0], [0.43, 0.07], [0.5, 0.22], [0.47, 0.33], [0.36, 0.29], [0.27, 0.16], [0, 0.13]].map(([x, y]) => new THREE.Vector2(x, y));
-  const g = new THREE.LatheGeometry(pts, 12), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z);
-    const n = 1 + 0.08 * Math.sin(a * 7 + y * 20) + 0.05 * Math.sin(a * 13);
-    p.setXYZ(i, x * n, y + (r > 0.4 ? 0.035 * Math.sin(a * 9) + 0.02 * Math.sin(a * 23) : 0), z * n);
-  }
-  // woven: light and dark strands wound round it, the hollow darker
-  const g2 = g.toNonIndexed(), q = g2.attributes.position, col = new Float32Array(q.count * 3);
-  for (let i = 0; i < q.count; i++) {
-    const x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z);
-    const strand = 0.5 + 0.5 * Math.sin(a * 17 + y * 55) * Math.sin(a * 5 - y * 30);
-    const v = (0.62 + 0.5 * strand) * (r < 0.36 && y > 0.1 ? 0.55 : 1);
-    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v;
-  }
-  g2.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g2.deleteAttribute('uv'); g2.computeVertexNormals();
-  return g2;
-}
 // A dark disc one unit across facing +x (a hole's mouth).
 const holeGeometry = () => new THREE.CircleGeometry(0.5, 10).rotateY(Math.PI / 2);
-// A downy head one unit across, its bill (yellow at the gape) pointing up.
-function chickGeometry() {
-  const paint = (g, hex) => {
-    const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    return g.toNonIndexed();
-  };
-  const head = paint(new THREE.SphereGeometry(0.5, 7, 5), '#c2b49a'); // (pale down)
-  const bill = paint(new THREE.ConeGeometry(0.26, 0.5, 6).translate(0, 0.55, 0.05), '#f2b03a'); // (the bright gape parents feed into)
-  const g = mergeGeometries([head, bill]);
-  g.deleteAttribute('uv'); g.computeVertexNormals();
-  return g;
-}
-// A downy duckling one unit long, facing +z: a round body, dark brown above and yellow below, a
-// round head with a yellow face, a stub of a bill.
-function ducklingGeometry() {
-  const brown = new THREE.Color('#5b4730'), yellow = new THREE.Color('#d9c46e'), bill = new THREE.Color('#4a3e2c');
-  const paint = (g, pick) => {
-    g = g.toNonIndexed();
-    const p = g.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color();
-    for (let i = 0; i < p.count; i++) { pick(c, p.getX(i), p.getY(i), p.getZ(i)); a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    return g;
-  };
-  const body = paint(new THREE.SphereGeometry(0.5, 8, 6).scale(0.8, 0.62, 1).translate(0, 0.3, -0.05), (c, x, y) => c.copy(y > 0.36 ? brown : yellow));
-  const head = paint(new THREE.SphereGeometry(0.27, 7, 5).translate(0, 0.66, 0.33), (c, x, y, z) => c.copy(y > 0.78 || z < 0.25 ? brown : yellow));
-  const nib = paint(new THREE.ConeGeometry(0.08, 0.2, 5).rotateX(Math.PI / 2).translate(0, 0.62, 0.62), c => c.copy(bill));
-  const g = mergeGeometries([body, head, nib]);
-  g.deleteAttribute('uv'); g.computeVertexNormals();
-  return g;
-}
 // A twig (or a grub): one unit long along x.
 const bitGeometry = () => new THREE.CylinderGeometry(0.04, 0.05, 1, 4).rotateZ(Math.PI / 2);
 
@@ -165,19 +112,20 @@ function shrubSpot(w, nest, ground, len) {
 
 export class BirdNests {
   constructor(scene) {
-    this.bowls = instanced(scene, bowlGeometry(), 'nest-bowl', CAP, true, true);
+    this.bowls = instanced(scene, sculptedNest('cup'), 'nest-bowl', CAP, true, true);
+    this.platforms = instanced(scene, sculptedNest('platform'), 'nest-bowl', CAP, true, true);
     this.holes = instanced(scene, holeGeometry(), 'nest-hole', CAP);
-    this.chicks = instanced(scene, chickGeometry(), 'nest-chick', CAP * 4, true);
+    this.chicks = instanced(scene, sculptedNest('chick'), 'nest-chick', CAP * 4, true);
     this.bits = instanced(scene, bitGeometry(), 'nest-bit', CAP);
-    this.ducklings = instanced(scene, ducklingGeometry(), 'nest-duckling', BROOD_CAP, true);
+    this.ducklings = instanced(scene, sculptedNest('duckling'), 'nest-duckling', BROOD_CAP, true);
     this.broods = new Map(); // hen id -> { pts: [{ x, z, yaw, wob }], t, hx, hz, spd } (where her ducklings are: drawing only)
     this.tracked = false; // (putting the followed bird's nest into the lens twins too)
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
-    this.e = new THREE.Euler(); this.col = new THREE.Color(); this.dir = new THREE.Vector3(); this.X = new THREE.Vector3(1, 0, 0);
+    this.e = new THREE.Euler(); this.col = new THREE.Color(); this.dir = new THREE.Vector3(); this.X = new THREE.Vector3(1, 0, 0); this.Y = new THREE.Vector3(0, 1, 0); this.turn = new THREE.Quaternion();
     this.colors = Object.fromEntries(Object.entries(TINT).map(([k, v]) => [k, new THREE.Color(v)]));
     this.twig = new THREE.Color('#6b5236'); this.grub = new THREE.Color('#9fb05a'); this.dark = new THREE.Color('#120c08');
   }
-  get pools() { return [this.bowls, this.holes, this.chicks, this.bits, this.ducklings]; }
+  get pools() { return [this.bowls, this.platforms, this.holes, this.chicks, this.bits, this.ducklings]; }
   begin() { this.tracked = false; for (const p of this.pools) { p.n = 0; p.look.n = 0; } }
   put(p, x, y, z, sx, sy, sz, q, color) {
     if (this.tracked && p.look) this.put(p.look, x, y, z, sx, sy, sz, q, color);
@@ -242,7 +190,7 @@ export class BirdNests {
       this.q.setFromEuler(this.e.set(0, nest.side, 0));
       const flat = nest.type === 'platform' ? 0.5 : nest.type === 'ground' ? 0.45 : 1;
       this.col.copy(this.colors[nest.type] || this.colors.cup).multiplyScalar(0.75 + 0.25 * fade);
-      this.put(this.bowls, at.x, at.y, at.z, wide * grow * (0.75 + 0.25 * fade), wide * flat * grow * fade, wide * grow * (0.75 + 0.25 * fade), this.q, this.col);
+      this.put(nest.type === 'platform' ? this.platforms : this.bowls, at.x, at.y, at.z, wide * grow * (0.75 + 0.25 * fade), wide * flat * grow * fade, wide * grow * (0.75 + 0.25 * fade), this.q, this.col);
       if (p.phase !== 'chicks' || led) continue;
       if (trait(def, 'leadsBrood')) { this.inScrape(at, nest, len, time); continue; } // (ducklings, not gaping heads: their mother doesn't feed them)
       // the chicks: low in the cup, heads up and gaping when a parent lands, growing to fledging
@@ -251,7 +199,7 @@ export class BirdNests {
         const ang = nest.side + Math.PI + (k - (n - 1) / 2) * 0.9, rr = Math.min(wide * 0.2, 0.07); // (on the trunk side, never in the bark: the parent feeds them from the outer rim, sim/bird-nests.js RIM)
         const up = home ? 0.9 + 0.15 * Math.sin(time * 9 + k * 2) : 0.15 + 0.1 * Math.sin(time * 1.3 + k * 1.7 + a.id);
         this.q.setFromEuler(this.e.set(home ? 0 : 0.6 * Math.cos(ang), 0, home ? 0 : 0.6 * Math.sin(ang)));
-        this.put(this.chicks, at.x + Math.cos(ang) * rr, at.y + rim * 0.7 + up * h * 0.6, at.z + Math.sin(ang) * rr, h, h * (home ? 1.15 : 1), h, this.q);
+        this.put(this.chicks, at.x + Math.cos(ang) * rr, at.y + rim * 0.7 + up * h * 0.6, at.z + Math.sin(ang) * rr, h, h * (home ? 1.15 : 1), h, this.q.multiply(this.turn.setFromAxisAngle(this.Y, Math.PI / 2 - nest.side - (k - (n - 1) / 2) * 0.5))); // (gapes toward the rim the parent feeds from)
       }
     }
     this.tracked = false;
