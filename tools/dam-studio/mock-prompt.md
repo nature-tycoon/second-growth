@@ -18,4 +18,4 @@ Right: a low bank under a jammed, overlapping pile of tan and grey sticks lying 
 
 Wrong, to fix in the build: about 40 sticks, too many for 248 triangles (about 20 larger ones, no forks or grain); some tan sticks too orange (paler, greyer); many sticks lie along the dam (turn more to slope down with the flow); still a little tall and blocky (lower, rounder back); sticks end neatly at the cut ends (let some cross the joint, so a row of pieces doesn't show seams).
 
-Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before on the left, after on the right); the finished model awaits Cole's review.
+Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before on the left, after on the right); Cole approved the finished dam the same day.
