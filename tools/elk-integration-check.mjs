@@ -10,6 +10,22 @@ const { distantElk, elkUniforms } = await import('../js/render3d/animals/elk.js'
 const { default: build } = await import('../js/data/animals-pnw.js');
 const { gait } = await import('../js/render3d/actors-ground.js');
 const animals = createAnimals(build).animals;
+// The run: the trunk rocks, the head stays steadier than the trunk, and no leg is drawn longer than its bones
+// (it once ran as a level plank, its legs stretching 13% past their length).
+function runCheck(rig) {
+  const { data } = rig.texture.image, at = (frame, j) => data.subarray(((81 + frame) * 16 + j) * 4);
+  const place = (frame, j, [x, y]) => { const m = at(frame, j); return [m[0] * x - m[1] * y + m[2], m[1] * x + m[0] * y + m[3]]; };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const swing = j => { const a = Array.from({ length: 80 }, (_, f) => Math.atan2(at(f, j)[1], at(f, j)[0])); return Math.max(...a) - Math.min(...a); };
+  assert.ok(swing(0) > .15 && swing(0) < .35, 'the running trunk rocks: ' + swing(0));
+  assert.ok(swing(2) < swing(0) / 2, 'the running head stays steady: ' + swing(2));
+  for (let f = 0; f < 80; f++) for (const j of [3, 6, 9, 12]) {
+    const [hip, knee, ankle] = rig.bind.slice(j, j + 3);
+    assert.ok(dist(place(f, j, hip), place(f, 0, hip)) < rig.unit * .002, `leg ${j} leaves the body at ${f}`);
+    assert.ok(dist(place(f, j, knee), place(f, j + 1, knee)) < rig.unit * .002, `leg ${j} parts at the knee at ${f}`);
+    assert.ok(dist(place(f, j + 1, ankle), place(f, j + 2, ankle)) < rig.unit * .002, `leg ${j} parts at the ankle at ${f}`);
+  }
+}
 function check(cow, prefix) {
   const deer = !!cow.sprite.blacktail;
   const bull = maleLook(cow);
@@ -33,6 +49,7 @@ function check(cow, prefix) {
         // First rear ankle during support, ten frames into the 80-frame bound.
         const x = frame => rig.texture.image.data[(81 + frame) * 64 + 5 * 4 + 2];
         assert.ok(Math.abs((x(0) - x(10)) * 8 * advance(2) - rig.unit * .192) < .01);
+        runCheck(rig);
       } else assert.equal(rig.runStride, 2.60);
     }
     assert.equal(rigs.get(sex), rig);
