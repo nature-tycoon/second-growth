@@ -463,7 +463,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.9, RIPARIAN: 0.9, MEADOW: 0.7, SHRUB: 0.7, CREEK: 0.6 });
-    def({ key: 'grasssnake', huntsAshore: true, name: 'Grass snake', sci: 'Natrix helvetica', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'grasssnake', huntsAshore: true, activeForager: true, name: 'Grass snake', sci: 'Natrix helvetica', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.6, hr: 20, max: 6, sources: ['N', 'E', 'S'], mig: 0.25, breed: [3], litter: [3, 5], life: 12, mature: 2,
       prey: ['toad', 'newt'], preyPer: 4,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.3),
