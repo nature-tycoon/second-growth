@@ -31,6 +31,6 @@ Wrong, to fix in the build:
 - Chicks look feathered and nearly grown, with bodies and wings: only the head, neck and mouth show in the game (68 triangles), paler and downier.
 - The duckling's head and feet are large, and feather edges too fine: smaller head, soft patches of colour, and no feet unless they fit in 146 triangles (hidden on water).
 
-Open: the cup and the platform are one shape in the game today. Two shapes would look closer to this picture but add a draw call in the nesting month (and one in the tracking lens); measure before choosing.
+One shape or two: built as two. The platform's own shape costs one more draw call when a platform and another nest are both in view, and no more triangles (`one-or-two-shapes.jpg`).
 
-Status: awaiting Cole's review.
+Status: picture approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before and after in the game); awaiting Cole's review of the models. Built: cup 166 triangles, platform 166, chick 62, duckling 144.

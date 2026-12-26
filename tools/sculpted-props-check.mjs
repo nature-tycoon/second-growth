@@ -30,4 +30,20 @@ for (const { id } of BIOME_LIST)
     if (LIMIT[look]) (uses[look] ||= []).push(id);
   }
 assert.deepEqual(uses, { pnwbarn: ['pnw'] });
+// Birds' nests and young (js/render3d/bird-nests.js scales them): never more triangles than the coded ones they replaced, and
+// the old size, hollow, facing (+z) and ground line, so sitting birds and chicks fit. most: x, y, z reach from the middle or the ground.
+const { sculptedNest } = await import('../js/render3d/geometry/sculpted.js');
+const NEST = { cup: { tris: 168, low: 0, most: [.54, .38, .54] }, platform: { tris: 168, low: 0, most: [.6, .4, .6] }, chick: { tris: 68, low: -.5, most: [.54, .81, .5] }, duckling: { tris: 146, low: 0, most: [.41, .94, .73] } };
+for (const [name, { tris, low, most }] of Object.entries(NEST)) {
+  const g = sculptedNest(name), p = g.attributes.position, c = g.attributes.color; g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  assert(p.count / 3 <= tris, `${name}: ${p.count / 3} triangles, limit ${tris}`);
+  assert(Math.abs(min.y - low) < .02, `${name} stands at ${low}: ${min.y}`);
+  assert(Math.max(-min.x, max.x) <= most[0] && max.y <= most[1] && Math.max(-min.z, max.z) <= most[2], `${name} keeps its size: ${JSON.stringify(g.boundingBox)}`);
+  if (name === 'duckling') assert(max.z > .65 && min.z > -.56, 'the duckling faces +z');
+  for (let i = 0; i < c.count; i++) assert(c.getX(i) >= 0 && c.getX(i) <= 1.8, `${name}: colours in range`);
+  if (name !== 'cup' && name !== 'platform') continue;
+  let floor = Infinity; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < .2 && p.getY(i) > .05) floor = Math.min(floor, p.getY(i));
+  assert(floor > .1 && floor < .17, `${name}'s hollow is as deep as it was: ${floor}`);
+}
 console.log('sculpted props: ok');
