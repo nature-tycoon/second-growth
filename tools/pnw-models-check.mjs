@@ -45,6 +45,7 @@ const caps = {
   eagle: [1700, 3200, 7600],
   owl: [1700, 3200, 7600],
   hummingbird: [1200, 2400, 6400],
+  canada_goose: [1700, 3200, 7600], // (only flies over, on every map)
   barn_swallow: [1500, 3000, 7200], // (only flies over, on every map)
 };
 const programs = new Set();
