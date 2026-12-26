@@ -11,20 +11,64 @@ export function strideScale({ walkStride = 1, runStride = 1 }, gait) {
   return walkStride + (runStride - walkStride) * t * t * (3 - 2 * t);
 }
 
-// Lands by the shared walk's timing (hindLag), so the hand-over never moves a planted paw to another beat.
-// (the body's beat: 0.70 on from the leg clock, whose left fore lands at 0)
+// A leg is four bones, hip or shoulder to elbow or stifle, wrist or hock, foot, and the paw, each as long as in the
+// sculpt whatever the reach (slid or sheared to the paw instead, the legs stretched like rubber: Cole, 2026-12-26).
+// The paw is set down first, by the shared walk's timing (hindLag), so the hand-over to a run never moves a planted
+// paw to another beat. The foot stands on it, and the two upper bones are solved to meet between hip and foot.
+const vec = ([x, y]) => `vec2(${x.toFixed(1)}, ${y.toFixed(1)})`;
+const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow }) => `
+  vec2 turnBy(vec2 q, vec2 v) { return vec2(q.x * v.x - q.y * v.y, q.x * v.y + q.y * v.x); }
+  vec2 turnOf(vec2 from, vec2 to) { return vec2(dot(from, to), from.x * to.y - from.y * to.x) / dot(from, from); }
+  // How far the walk moves a leg's vertex at rest at u. ride: how far its hip has gone with the body.
+  vec3 legStep(vec3 u, bool fore, float side, float beat, float gait, float cut, vec2 ride) {
+    float g = min(gait, 1.0) * cut, S = uLength / LENGTH;
+    float land = (fore ? (side < 0.0 ? 0.5 : 0.0) : (side < 0.0 ? 0.0 : 0.5) - hindLag(gait)) + 0.7;
+    float c = fract(beat - land), b = smoothstep(SUPPORT, 1.0, c), f = 4.0 * b * (1.0 - b), peel = f * (1.0 - b) * (fore ? 0.7 : 0.9) * g;
+    vec2 j0, j1, j2, j3;
+    if (fore) {
+      if (side > 0.0) { ${fl.map((j, i) => `j${i} = ${vec(j)};`).join(' ')} } else { ${fr.map((j, i) => `j${i} = ${vec(j)};`).join(' ')} }
+    } else {
+      if (side > 0.0) { ${hl.map((j, i) => `j${i} = ${vec(j)};`).join(' ')} } else { ${hr.map((j, i) => `j${i} = ${vec(j)};`).join(' ')} }
+    }
+    // Paws step about a point set from the hip, so a sculpt posed mid-stance walks evenly.
+    float reach = (0.5 * SUPPORT - c + b) * uStride * strideScale(gait) * gait * cut / S;
+    vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? 0.45 : 1.0) + ${toe.toFixed(1)} * sin(peel));
+    // The heel comes up over a paw left behind, and the foot folds under as it swings.
+    float lean = fore ? 0.22 * reach / 70.0 - 0.45 * f * (1.0 - 0.5 * b) * g : 0.30 * reach / 70.0 - 0.30 * f * (1.0 - b) * g;
+    vec2 foot = vec2(cos(lean), sin(lean)), p2 = p3 + turnBy(foot, j2 - j3);
+    vec2 p0 = j0 + ride + vec2(reach * (fore ? ${glide[0].toFixed(2)} : ${glide[1].toFixed(2)}), fore ? 15.0 * f * g : 0.0); // (a swinging foreleg is lifted from the shoulder, or its elbow jabs up behind)
+    vec2 span = p2 - p0; float far = length(span), A = distance(j0, j1), B = distance(j1, j2);
+    float give = max(1.0, far / (A + B)); A *= give; B *= give; // (a hair's stretch at the very end of a reach, never a lifted paw)
+    float along = (A * A - B * B + far * far) / (2.0 * far), h2 = A * A - along * along;
+    float bend = sqrt(max(0.0, 0.5 * (h2 + sqrt(h2 * h2 + 2500.0 * g * g)))); // (rounded, so the joint never snaps straight)
+    vec2 way = span / far, p1 = p0 + way * along + (fore ? 1.0 : -1.0) * bend * vec2(way.y, -way.x);
+    vec2 at = p0 + turnBy(turnOf(j1 - j0, p1 - p0), u.xy - j0);
+    at = mix(p1 + turnBy(turnOf(j2 - j1, p2 - p1), u.xy - j1), at, smoothstep(j1.y - 26.0, j1.y + 26.0, u.y));
+    at = mix(p2 + turnBy(foot, u.xy - j2), at, smoothstep(j2.y - 16.0, j2.y + 16.0, u.y));
+    at = mix(p3 + turnBy(vec2(cos(peel), -sin(peel)), u.xy - j3), at, smoothstep(10.0, 28.0, u.y));
+    // A narrow track, the returning paw swung a little round.
+    return vec3(at - u.xy, side * clamp((173.0 - u.y) / 138.0, 0.0, 1.0) * g * (5.0 * f - ${narrow.toFixed(1)}));
+  }
+`;
+
 // flank: where the hind leg's hold on the skin ends and the fore leg's begins; chest: where the fore leg's ends.
 const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...rig }) => `
   float prowlShare(float gait) { return 1.0 - smoothstep(1.0, 1.12, gait); }
   float strideScale(float gait) { return mix(${rig.walkStride.toFixed(4)}, ${rig.runStride.toFixed(4)}, ${RUN_BLEND}); }
 ` + rollingWalk({
-  origin: 0, beat: 0.7, support: 0.62, stride: 'uStride * strideScale(gait)',
-  land: '(fore ? (side < 0.0 ? 0.5 : 0.0) : (side < 0.0 ? 0.0 : 0.5) - hindLag(gait)) + 0.7',
+  origin: 0, beat: 0.7, // (the body's beat: 0.70 on from the leg clock, whose left fore lands at 0)
   width: '', throat: `smoothstep(${t0}.0, ${t1}.0, u.y)`,
+  leg: LEG(rig).replaceAll('LENGTH', rig.length.toFixed(1)).replaceAll('SUPPORT', '0.62'),
   legs: `float side = u.z < 0.0 ? -1.0 : 1.0;
-    float hold = aPart > 4.5 && aPart < 5.5 ? 0.0 : smoothstep(0.0, 1.0, (abs(u.z) - 12.0) / 22.0 + (${rig.belly}.0 - u.y) / 25.0);
+    // (above the belly line the flank and shoulder skin goes with the thigh and upper arm, or they meet in a shelf)
+    float hold = aPart > 4.5 && aPart < 5.5 ? 0.0 : smoothstep(0.0, 1.0, (abs(u.z) - 12.0) / 22.0 + (${rig.belly}.0 - u.y) / (u.y < ${rig.belly}.0 ? 25.0 : 90.0));
     float front = hold * smoothstep(${f0}.0, ${f1}.0, u.x) * (1.0 - smoothstep(${c0}.0, ${c1}.0, u.x) * smoothstep(${rig.belly + 5}.0, ${rig.belly + 45}.0, u.y));
     float hind = hold * (1.0 - smoothstep(${h0}.0, ${h1}.0, u.x));`,
+  // (the trunk sinks as the legs spread and rises over a straight one: rise. The hips go with it)
+  pose: `float own = 1.0 - smoothstep(${rig.belly - 5}.0, 185.0, u.y);
+    vec3 at = mix(b, v, own * max(front, hind));
+    if (front * own > 0.0) at += front * own * legStep(u, true, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.52)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));
+    if (hind * own > 0.0) at += hind * own * legStep(u, false, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.32)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));`,
   entry: `    float gait = aAnim.y, cut = prowlShare(gait) * (1.0 - uDipD.w * min(1.0, dipR())) * (aAnim.z > -1.5 ? 1.0 - min(1.0, abs(aAnim.z)) : 1.0);
     if (gait <= 0.0 || cut <= 0.0) return;
     float run = 0.0, e = uLength * 0.002;
@@ -32,23 +76,26 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
   ...rig,
 });
 
-// (positions in the walk's units: a share of len times length; reaches as in bear-gait.js)
+// (positions in the walk's units: a share of len times length. fore, hind: the joints of the left leg, then the
+// right, from the hip down to the middle of the paw. under: how far ahead of the hip the paws step, fore and hind)
+const both = leg => [leg, leg];
 const RIGS = {
-  coyote: { walkStride: 0.84, runStride: 1.32, length: 262, // (its gallop: coyote-gait.js)
-    paws: [92, -120], under: [-8, 26], lift: 20, peel: 0.8, toe: 27, narrow: 5,
-    wrist: [4, 0.22], elbow: [9, 0.68], stifle: [10, 0.7], hock: [8, 0.38],
-    joints: [73, -84], hip: -79, shoulder: 73, belly: 124, flank: [-63, -10, -10, 37], chest: [94, 131], neck: [94, 173], throat: [150, 196], poll: [89, 189],
-    nod: [0.13, 0.03], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [2, 2.5], blade: [6, 4, 73, -84, 5] },
-  bobcat: { walkStride: 0.79, runStride: 1, length: 288,
-    paws: [109, -98], under: [-22, 15], lift: 19, peel: 0.8, toe: 27, narrow: 6,
-    wrist: [4, 0.2], elbow: [9, 0.63], stifle: [10, 0.65], hock: [8, 0.32],
-    joints: [75, -82], hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
-    nod: [0.14, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [2, 3], blade: [9, 5, 75, -82, 6] },
-  cougar: { walkStride: 1, runStride: 1, length: 343,
-    skew: [27, 41], paws: [89, -110], under: [0, 20], lift: 18, peel: 0.8, toe: 31, narrow: 6,
-    wrist: [4, 0.2], elbow: [9, 0.63], stifle: [10, 0.66], hock: [8, 0.36],
-    joints: [79, -86], hip: -86, shoulder: 79, belly: 106, flank: [-48, -3, 0, 38], chest: [110, 150], neck: [103, 172], throat: [154, 192], poll: [96, 182],
-    nod: [0.16, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [7, 6], rise: [2, 3], blade: [10, 5, 79, -86, 7] },
+  coyote: { walkStride: 0.74, runStride: 1.32, length: 262, // (its gallop: coyote-gait.js)
+    fore: both([[78, 178], [72, 115], [76, 38], [88, 8]]), hind: both([[-80, 178], [-82, 118], [-133, 58], [-122, 9]]),
+    under: [2, -22], lift: 20, toe: 27, glide: [0.28, 0.15], narrow: 5,
+    hip: -79, shoulder: 73, belly: 124, flank: [-63, -10, -10, 37], chest: [94, 131], neck: [94, 173], throat: [150, 196], poll: [89, 189],
+    nod: [0.13, 0.03], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [4, 6], blade: [6, 4, 73, -84, 5] },
+  bobcat: { walkStride: 0.72, runStride: 1, length: 288,
+    fore: both([[72, 176], [68, 112], [93, 34], [106, 9]]), hind: both([[-80, 178], [-66, 112], [-110, 52], [-102, 9]]),
+    under: [14, -12], lift: 19, toe: 27, glide: [0.28, 0.15], narrow: 6,
+    hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
+    nod: [0.14, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [4, 6], blade: [9, 5, 75, -82, 6] },
+  cougar: { walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
+    fore: [[[85, 173], [65, 111], [74, 34], [86, 9]], [[85, 173], [76, 111], [100, 34], [112, 9]]],
+    hind: [[[-77, 175], [-85, 121], [-122, 63], [-113, 9]], [[-77, 175], [-72, 121], [-85, 63], [-71, 9]]],
+    under: [10, -14], lift: 18, toe: 31, glide: [0.28, 0.15], narrow: 6,
+    hip: -86, shoulder: 79, belly: 106, flank: [-48, -3, 0, 38], chest: [110, 150], neck: [103, 172], throat: [154, 192], poll: [96, 182],
+    nod: [0.16, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [7, 6], rise: [4, 6], blade: [10, 5, 79, -86, 7] },
 };
 // What a sculpt's builder adds to its motion to walk this way.
 export const prowls = key => ({ prowl: key, prowlWalk: prowl(RIGS[key]), walkStride: RIGS[key].walkStride, runStride: RIGS[key].runStride,

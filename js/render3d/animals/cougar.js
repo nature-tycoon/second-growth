@@ -72,7 +72,7 @@ export function cougarSkin(m,s) {
   g.userData={ears,gloss,hard:[],cougarAtlas:close};
   m.eyeAt=point(.646,.718,.052); m.eyePivot=neck; m.noseAt=point(.725,.66,0);
   m.earMarks={base:point(.51,.775,.082),tip:point(.49,.85,.11)};
-  return {cougarSkin:true,sink:23.2,bob:0,stride:s.len*.78,...prowls('cougar')};
+  return {cougarSkin:true,sink:23.2,bob:0,stride:s.len*.72,...prowls('cougar')};
 }
 
 export function cougarMaterial(mat,geo) {

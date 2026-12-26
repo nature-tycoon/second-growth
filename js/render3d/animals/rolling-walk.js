@@ -1,40 +1,15 @@
 // One walk for the sculpted meat-eaters: a planted amble worked out for the black bear (approved by Cole,
 // 2026-12-26) and fitted to each animal by its landmarks. Shoulders and hips roll over the feet that bear the
-// weight, the joints fold as a paw comes forward, the paw peels off its toes, the head rides low and nods.
+// weight and the head rides low and nods. How a leg steps is the rig's own (leg, pose): the bear's in bear-gait.js,
+// the coyote's and cats' on bones of a fixed length in prowl.js.
 // It works from the rest position alone, so coincident seam vertices always move together.
 // A rig is in its own profile units: x forward, y up from the sole, the hip 173 high (rig.length: how many
 // of them make up the species' len), so every reach below scales with the leg. See 0077.
 const f = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
 
-// (skew: how much further forward the sculpt's right fore and hind paws stand than its left, for one posed mid-stance)
-const own = ({ skew }, v, leg, way) => skew ? `(side < 0.0 ? ${f(v + way * skew[leg])} : ${f(v)})` : f(v);
-
 export const rollingWalk = rig => `
   float rollBump(float h, float at, float half_) { float t = clamp((h - at) / half_, -1.0, 1.0); t = 1.0 - t * t; return t * t; }
-  // One leg's paw path and joints. h: 0 sole, 1 hip. beat: turns of the cycle.
-  vec3 rollStep(vec3 u, float h, float top, bool fore, float side, float beat, float gait, float run, float cut) {
-    float g = min(gait, 1.0) * cut, S = uLength / ${f(rig.length)};
-    float land = ${rig.land};
-    float c = fract(beat - land), support = mix(${f(rig.support)}, 0.42, run);
-    float b = smoothstep(support, 1.0, c), f = 4.0 * b * (1.0 - b), peel = f * (1.0 - b) * ${f(rig.peel)} * g;
-    vec2 d = vec2((0.5 * support - c + b) * ${rig.stride} * gait * cut / S, f * g * mix(${f(rig.lift)}, 30.0, run));
-    d.x += fore ? ${own(rig, rig.under[0], 0, -1)} * g : ${own(rig, rig.under[1], 1, -1)} * g; // (the sculpt stands with its hind paws set back; walking they reach under the belly)
-    d *= top;
-${rig.joints ? `    // Turn the limb about its hip as it reaches, not only slide it: slid, a long thigh thins to a band.
-    float axis = mix(fore ? ${own(rig, rig.paws[0], 0, 1)} : ${own(rig, rig.paws[1], 1, 1)}, fore ? ${f(rig.joints[0])} : ${f(rig.joints[1])}, h);
-    d.y += (u.x - axis) * d.x / 138.0 * smoothstep(0.10, 0.35, h) * (1.0 - smoothstep(0.60, 1.0, h));
-` : ''}    // The elbow folds back and the stifle forward with the hock behind, then the paw peels off its toes.
-    d.x += f * g * mix(1.0, 1.6, run) * (fore ? ${f(rig.wrist[0])} * rollBump(h, ${f(rig.wrist[1])}, 0.16) - ${f(rig.elbow[0])} * rollBump(h, ${f(rig.elbow[1])}, 0.30)
-      : ${f(rig.stifle[0])} * rollBump(h, ${f(rig.stifle[1])}, 0.34) - ${f(rig.hock[0])} * rollBump(h, ${f(rig.hock[1])}, 0.17));
-    float paw = 1.0 - smoothstep(0.10, 0.24, h);
-    vec2 arm = u.xy - vec2(fore ? ${own(rig, rig.paws[0], 0, 1)} : ${own(rig, rig.paws[1], 1, 1)}, 27.0); // (y up from the sole here)
-    float ca = cos(peel), sa = sin(peel);
-    d += paw * (vec2(arm.x * ca + arm.y * sa, arm.y * ca - arm.x * sa) - arm);
-    d.y += ${f(rig.toe)} * sa * (1.0 - smoothstep(0.10, 0.75, h));
-    // A narrow track, the returning paw swung a little round.
-    return vec3(d, side * top * g * (5.0 * f - ${f(rig.narrow)}));
-  }
-  // q is the vertex as already posed, rest where it was sculpted.
+${rig.leg}  // q is the vertex as already posed, rest where it was sculpted.
   vec3 rollMap(vec3 q, vec3 rest, float gait, float run, float cut) {
     const float TAU = 6.2831853;
     float S = uLength / ${f(rig.length)}, g = min(gait, 1.0) * cut, beat = animPhase() / TAU${rig.beat ? ` + ${f(rig.beat)}` : ''};
@@ -57,10 +32,7 @@ ${rig.joints ? `    // Turn the limb about its hip as it reaches, not only slide
     b.y += g * calm * flank * high * (${f(rig.blade[0])} * overF * rollBump(u.x, ${f(rig.blade[2])}, 60.0) + ${f(rig.blade[1])} * overH * rollBump(u.x, ${f(rig.blade[3])}, 65.0));
     b.x -= g * calm * flank * high * ${f(rig.blade[4])} * sin(TAU * (beat - 0.52)) * -rollBump(u.x, ${f(rig.blade[2])}, 60.0);
     ${rig.legs}
-    float h = u.y / 173.0, top = clamp((1.0 - h) / 0.80, 0.0, 1.0);
-    vec3 at = mix(b, v, top * max(front, hind));
-    if (front > 0.0) at += front * rollStep(u, h, top, true, side, beat, gait, run, cut);
-    if (hind > 0.0) at += hind * rollStep(u, h, top, false, side, beat, gait, run, cut);
+    ${rig.pose}
     at.x -= ${f(rig.origin)};
     return at * S;
   }
