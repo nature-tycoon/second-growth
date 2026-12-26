@@ -87,6 +87,28 @@ export function foamDot(color, far = false) {
   return foamLit(merge([tail(4, 0.05, 0.05, 0.17, 0.022, 0, 0.28), tail(3, 0.038, 0.035, 0.105, 0.026, 0.05, 0.4), tail(3, 0.038, 0.035, 0.115, 0.014, -0.05, 0.2)]));
 }
 
+// A wild rose: one flat, open flower of five broad, notched petals round a yellow heart, its face tipped outward along +x.
+// (bluer than look.flower: the game's warm sun turns a true pink peach)
+function wildRose(x, y, z, color, level) {
+  const R = [0.058, 0.082, 0.09][level], pos = [], nor = [], col = [], base = new THREE.Color(color), pink = new THREE.Color(base.r, base.g * 0.72, base.b * 1.55), pale = pink.clone().lerp(new THREE.Color(1, 0.82, 1.15), 0.45), gold = new THREE.Color('#f2c02e'), deep = new THREE.Color('#c98a1c');
+  const put = (r, a, h, c, out = 0.25) => { pos.push(Math.cos(a) * r, h, Math.sin(a) * r); nor.push(Math.cos(a) * out, 1, Math.sin(a) * out); col.push(c.r, c.g, c.b); };
+  for (let j = 0; j < 5; j++) {
+    const a = j * 1.2566 + 0.3;
+    if (level) { put(0, a, 0, pale); put(R, a + 0.56, 0.012, pink); put(R, a - 0.56, 0.012, pink); continue; } // (from play zoom, one triangle a petal)
+    const edge = [[0.62, 0.5], [0.97, 0.4], [1.02, 0.16], [0.93, 0], [1.02, -0.16], [0.97, -0.4], [0.62, -0.5]];
+    for (let k = 0; k < 6; k++) { put(0.006, a, 0, pale); for (const [r, b] of [edge[k], edge[k + 1]]) put(R * r, a + b, 0.016 * r * r + 0.006 * Math.abs(b), pink); }
+  }
+  const n = level === 0 ? 9 : level === 1 ? 5 : 3, r = level ? R * 0.3 : 0.017;
+  for (let j = 0; j < n; j++) { const a = j / n * 6.2832, b = (j + 1) / n * 6.2832; put(0, a, 0.02, gold); put(r, b, 0.008, gold, 0.8); put(r, a, 0.008, deep, 0.8); }
+  if (!level) for (let j = 0; j < 11; j++) { const a = j * 0.5712; put(0.013, a - 0.12, 0.008, deep); put(0.025, a, 0.013, gold); put(0.013, a + 0.12, 0.008, deep); }
+  const g = new THREE.BufferGeometry();
+  for (const [key, from] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(key, new THREE.Float32BufferAttribute(from, 3));
+  g.normalizeNormals();
+  return g.rotateZ(-0.55).translate(x, y, z);
+}
+/** The same flower at play zoom (10 triangles), and zoomed right out (8): fewer than the plain dot's 20, and no more than its 8. */
+export const roseDot = (color, far = false) => wildRose(0, 0, 0, color, far ? 2 : 1);
+
 function heads(form, points, color, lo) {
   const parts = [];
   for (const [x, y, z] of points) {
@@ -135,6 +157,8 @@ function heads(form, points, color, lo) {
       // red elderberry: an upright, lumpy cone of tiny creamy flowers on a branch tip (its foot is the point)
       parts.push(stem([x, y - 0.012, z], [x, y + 0.05, z], 0.004, '#9aa864', true), coneHeart(x, y, z, '#cfc79a'));
       for (const [a, rr, yy, r] of coneSpots(lo ? 14 : 44)) parts.push(prep(new THREE.ConeGeometry(r * 1.15, r * 0.9, 5, 1, true), color).rotateX(Math.PI * 0.32 * (1 - yy / 0.15)).rotateY(Math.PI / 2 - a).translate(x + Math.cos(a) * rr, y + yy, z + Math.sin(a) * rr));
+    } else if (form === 'wildrose') {
+      parts.push(wildRose(x, y, z, color, lo ? 1 : 0));
     } else if (form === 'foam') {
       // oceanspray: a big, loose, hanging plume of tiny cream flowers on side sprigs that droop from a bending stalk
       parts.push(stem([0, 0.004, 0], foamRachis(0.4), 0.003, '#a8a070', true), stem(foamRachis(0.4), foamRachis(0.8), 0.002, '#a8a070', true));
@@ -310,6 +334,14 @@ export function fruitHead(form, color) {
     for (const [x, z] of [[0, 0], [0.024, 0.012]]) {
       parts.push(stem([x * 0.3, 0.012, z * 0.3], [x, -0.004, z], 0.0016, twig, true), ball(x, -0.017, z, 0.011, color, false, 1.35));
       for (let j = 0; j < 4; j++) parts.push(petal(x, -0.033, z, j * 1.571, 0.009, 0.0025, -0.003, '#4a3a24', true));
+    }
+  } else if (form === 'rosehips') {
+    // Nootka rose: two or three big, round, smooth hips hanging on short red stalks, each with a dry crown at its foot
+    for (const [x, y, z, r] of [[0.004, -0.044, -0.004, 0.0185], [0.034, -0.034, 0.018, 0.016], [-0.02, -0.03, 0.026, 0.0145]]) {
+      const hip = prep(new THREE.SphereGeometry(1, 6, 3), color).scale(r, r * 1.08, r).translate(x, y, z), n = hip.attributes.normal, p = hip.attributes.position;
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, (p.getX(i) - x) / r, (p.getY(i) - y) / r + 0.15, (p.getZ(i) - z) / r); // (round, not faceted)
+      hip.normalizeNormals();
+      parts.push(hip, stem([x, y + r, z], [0, 0.002, 0], 0.0018, '#8a4a34', true), prep(new THREE.ConeGeometry(0.0075, 0.012, 4, 1, true), '#4a3a24').translate(x, y - r * 1.08 - 0.004, z));
     }
   } else if (form === 'pod') {
     // cacao: a long ridged pod hanging on a short stalk
