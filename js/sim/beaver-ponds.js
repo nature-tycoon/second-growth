@@ -127,13 +127,19 @@ export const meadowMoist = m => m && m < PENDING_SHALLOW ? 0.22 * (1 - m / MEADO
 
 // A farm saved before the water model ran beaver ponds by marks (16: drowned creek, 32: flooded
 // land). The model rebuilds the pond behind each standing dam, so the old pools go back to creek
-// and their flooded ground becomes meadow.
+// and their flooded ground becomes meadow. Round a dam still standing that ground is left damp soil, not
+// marsh: the old pool lay on both sides of its dam, and marsh walls the model's pond out (walled), so the ring
+// stayed in front of the dam and the pond behind it couldn't fill. The model floods what lies upstream again.
 export function migrateMarkedPools(w) {
-  const POOL_CREEK = 16, POOL_LAND = 32;
+  const POOL_CREEK = 16, POOL_LAND = 32, POOL_R = 4, standing = dams(w);
+  const kept = i => standing.some(j => Math.max(Math.abs(j % w.w - i % w.w), Math.abs(((j / w.w) | 0) - ((i / w.w) | 0))) <= POOL_R);
   for (let i = 0; i < w.n; i++) {
     if (!(w.marks[i] & (POOL_CREEK | POOL_LAND))) continue;
     if ((w.marks[i] & POOL_CREEK) && w.terrain[i] === T.POND) w.terrain[i] = T.CREEK;
-    else if ((w.marks[i] & POOL_LAND) && (w.terrain[i] === T.MARSH || w.terrain[i] === T.MUD)) meadowTile(w, i, w.terrain[i] === T.MARSH);
+    else if ((w.marks[i] & POOL_LAND) && (w.terrain[i] === T.MARSH || w.terrain[i] === T.MUD)) {
+      if (kept(i)) w.terrain[i] = T.MUD;
+      meadowTile(w, i, w.terrain[i] === T.MARSH);
+    }
     w.marks[i] &= ~(POOL_CREEK | POOL_LAND);
   }
 }

@@ -136,7 +136,7 @@ const unite = (a, b) => !a ? b && { ...b } : !b ? a : { x0: Math.min(a.x0, b.x0)
 
 function damKey(w) {
   let h = 2166136261;
-  for (const e of w.damEdges || []) h = Math.imul(h ^ (e[0] * 31 + e[1] * 7919), 16777619) >>> 0;
+  for (const [k, ax, ay] of w.damBelow || []) h = Math.imul(h ^ (k * 9 + ax * 3 + ay + 4), 16777619) >>> 0;
   for (const d of w.damSpills || []) h = Math.imul(h ^ (d.site * 7 + Math.round(d.crest * 100) * 131071 + d.edges.length), 16777619) >>> 0;
   return h;
 }
@@ -335,12 +335,12 @@ export function buildWater(t, whole = false) {
   // 3. one ring of bank tiles carries the neighbouring water level
   // (except the pond's level onto the dry ground just below a beaver dam: the dam holds the pond
   // off it, and the sheet carried over would run down the bank past the dam's mounds)
-  const belowDam = new Set();
-  for (const e of w.damEdges || []) belowDam.add(e[1]);
+  const belowDam = new Map(); // tile -> the way the dam above it faces
+  for (const [i, ax, ay] of w.damBelow || []) belowDam.set((Math.floor(i / w.w) - Y0) * TW + i % w.w - X0, [ax, ay]);
   for (let ty = X.y0; ty <= X.y1; ty++) for (let tx = X.x0; tx <= X.x1; tx++) {
     const k = ty * TW + tx;
     if (wet[k]) continue; // (a managed tile without water is bank too: the pond model's dry margins)
-    const below = belowDam.size > 0 && w.inb(tx + X0, ty + Y0) && belowDam.has(w.idx(tx + X0, ty + Y0));
+    const below = belowDam.get(k);
     // (the water beside it, or else at its corner: beside a steep creek, the creek a tile upstream
     // stood the bank's water up to 0.6 over the creek's own, and over a waterfall it held the
     // lip's level out over the pool below)
@@ -354,7 +354,7 @@ export function buildWater(t, whole = false) {
         const xx = tx + dx, yy = ty + dy;
         if (xx < 0 || yy < 0 || xx >= TW || yy >= TH) continue;
         const j = yy * TW + xx;
-        if (below && managed(j)) continue; // (the pond's water, held behind the dam; the creek below still banks it)
+        if (below && dx * below[0] + dy * below[1] < 0) continue; // (the pond's water, held behind the dam; the creek below still banks it)
         if (wet[j] && (L === -Infinity || (out ? level[j] < L : level[j] > L))) { L = level[j]; kd = kind[j]; pt = c.peat[j]; }
       }
       if (L > -Infinity) break;
@@ -376,24 +376,27 @@ export function buildWater(t, whole = false) {
   // 4. each corner's level
   const cornerLevel = c.cornerLevel;
   // fully clear at the outer edge of the bank ring, so shallows fade out instead of ending in a line
-  const vWet = (vx, vy) => {
+  // (past: only the tiles on the near side of a dam's line, see split)
+  const vWet = (vx, vy, past) => {
     for (const [dx, dy] of AROUND) {
       const tx = vx - X0 + dx, ty = vy - Y0 + dy;
+      if (past && past(tx, ty)) continue;
       if (tx >= 0 && ty >= 0 && tx < TW && ty < TH && wet[ty * TW + tx]) return true;
     }
     return false;
   };
-  const levelAt = (vx, vy) => {
+  const levelAt = (vx, vy, past) => {
     let L = -Infinity;
     for (const [dx, dy] of AROUND) {
       const tx = vx - X0 + dx, ty = vy - Y0 + dy;
+      if (past && past(tx, ty)) continue;
       if (tx < 0 || ty < 0 || tx >= TW || ty >= TH) continue;
       const l = level[ty * TW + tx];
       if (l === l && l > L) L = l;
     }
     // (at the bank ring's outer edge the sheet comes down to meet the ground, never ending in
     // mid-air along the tile line where the land falls away faster than the water can follow)
-    return L > -Infinity && !vWet(vx, vy) ? Math.min(L, w.vert(vx, vy)) : L;
+    return L > -Infinity && !vWet(vx, vy, past) ? Math.min(L, w.vert(vx, vy)) : L;
   };
   // (the corners of the window's tiles)
   const CX = { x0: X.x0, y0: X.y0, x1: X.x1 + 1, y1: X.y1 + 1 };
@@ -422,6 +425,27 @@ export function buildWater(t, whole = false) {
   const vLevel = (vx, vy) => {
     const tx = vx - X0, ty = vy - Y0;
     return tx >= 0 && ty >= 0 && tx <= TW && ty <= TH ? cornerLevel[ty * VW + tx] : levelAt(vx, vy);
+  };
+  // A dam holds its pond up on one side of its line and the creek runs on at its own level on the other, so the
+  // sheet is cut there: the tiles just below it (belowDam) have their own levels at the line's corners, taken from
+  // their own side only. Shared like the rest, the pond's level ran on over the dam and down a ramp a whole tile
+  // long, and the water seemed to pile up in front of the dam. The mounds stand over the cut (flora.js).
+  // split: tile -> its corners on the line, by corner: { level, wet }.
+  const split = c.split = new Map();
+  for (const [k, [ax, ay]] of belowDam) {
+    if (level[k] !== level[k]) continue;
+    const tx = k % TW, ty = (k / TW) | 0, past = (x, y) => (x - tx) * ax + (y - ty) * ay < 0, at = new Map();
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      if ((dx * 2 - 1) * ax + (dy * 2 - 1) * ay > 0) continue; // (the tile's far side)
+      const vx = tx + dx + X0, vy = ty + dy + Y0;
+      at.set((ty + dy) * VW + tx + dx, { level: levelAt(vx, vy, past), wet: vWet(vx, vy, past) });
+    }
+    split.set(k, at);
+  }
+  // the levels a tile's corners are drawn at, by corner
+  const levelIn = (x, y) => {
+    const at = split.size ? split.get((y - Y0) * TW + x - X0) : undefined;
+    return at ? (vx, vy) => at.get((vy - Y0) * VW + vx - X0)?.level ?? vLevel(vx, vy) : vLevel;
   };
   // the shore heights the ground's wet fringe reads, and where they moved (for a patch repaint: reshape)
   {
@@ -457,9 +481,9 @@ export function buildWater(t, whole = false) {
   const tiles = [], cells = [];
   for (let k = 0; k < TW * TH; k++) if (level[k] === level[k]) { tiles.push(k); cells.push([k % TW + X0, Math.floor(k / TW) + Y0]); }
   const waterAt = (x, z) => {
-    const xx = Math.floor(x), zz = Math.floor(z);
-    if ([vLevel(xx, zz), vLevel(xx + 1, zz), vLevel(xx + 1, zz + 1), vLevel(xx, zz + 1)].some(v => !Number.isFinite(v))) return NaN;
-    return surfaceHeight(vLevel, x, z) * LEVEL;
+    const xx = Math.floor(x), zz = Math.floor(z), at = levelIn(xx, zz);
+    if ([at(xx, zz), at(xx + 1, zz), at(xx + 1, zz + 1), at(xx, zz + 1)].some(v => !Number.isFinite(v))) return NaN;
+    return surfaceHeight(at, x, z) * LEVEL;
   };
   t.waterAt = waterAt; // (the drawn surface at a point, NaN off the water: animals swim by it)
   // Only scatter where all four corners share a water sheet (bankDetails). Near the change every cell is
@@ -495,7 +519,8 @@ export function buildWater(t, whole = false) {
       const tx = vx + dx, ty = vy + dy, k = ty * TW + tx;
       if (!wetAt(tx, ty) || kind[k] !== T.CREEK) continue;
       const fx = tileFlow[k * 2], fy = tileFlow[k * 2 + 1], l = Math.hypot(fx, fy) * 2.02, x = tx + X0 + 0.5, y = ty + Y0 + 0.5;
-      if (l > 1e-6) climb = Math.max(climb, surfaceHeight(vLevel, x + fx / l, y + fy / l) - surfaceHeight(vLevel, x - fx / l, y - fy / l));
+      const at = levelIn(tx + X0, ty + Y0);
+      if (l > 1e-6) climb = Math.max(climb, surfaceHeight(at, x + fx / l, y + fy / l) - surfaceHeight(at, x - fx / l, y - fy / l));
     }
     const f = Math.max(0, Math.min(1, (climb - CLIMB_EASE) / (CLIMB_STILL - CLIMB_EASE)));
     return 1 - (1 - STILL) * f * f * (3 - 2 * f);
@@ -538,7 +563,7 @@ export function buildWater(t, whole = false) {
       if (!moving(k)) continue;
       const x = (k % TW) + X0, y = Math.floor(k / TW) + Y0;
       // (from one edge to the edge opposite, as isFall measures the bed: not the tilt across the stream)
-      const l = [vLevel(x, y), vLevel(x + 1, y), vLevel(x + 1, y + 1), vLevel(x, y + 1)];
+      const at = levelIn(x, y), l = [at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1)];
       tileDrop[k] = Math.max(Math.abs(l[0] + l[1] - l[2] - l[3]), Math.abs(l[0] + l[3] - l[1] - l[2])) / 2;
     }
     if (!full) for (let k = 0; k < TW * TH; k++) if (tileDrop[k] !== c.tileDrop[k]) markTile(k);
@@ -615,6 +640,22 @@ export function buildWater(t, whole = false) {
   };
   // 6. each corner's vertex values
   const { cY, cCol, cDep, cRound, cRib, cWhite, cMarsh } = c, northRibbon = c.northRibbon;
+  // (the ribbon's edge at a corner, under water `dep` deep)
+  const ribbonAt = (vi, dep) => {
+    const vx = vi % VW + X0, vy = ((vi / VW) | 0) + Y0, nr = northRibbon.get(vy * 100000 + vx) ?? RIBBON_CAP * RIBBON_K;
+    let rib = w.inb(vx, vy) || (vx === w.w && vy >= 0 && vy <= w.h) || (vy === w.h && vx >= 0 && vx <= w.w) ? ribbon.edge(vy * RW + vx, dep) : nr;
+    // (on the fence row only where no farm water meets the corner: the border's water spilled over the
+    // farm's bare corners there; a two-tile creek's or a pond's own corners keep the farm's edge)
+    if (vy === 0 && !farmWetFence(vx)) rib = Math.min(rib, nr);
+    // (the farm creek's last NORTH_JOIN rows, where its own ribbon governs, near the line: the line bends
+    // there into the creek beyond, so they're drawn by it, with the farm ribbon's bed guard: never hiding
+    // water deeper than RIBBON_DEEP on the creek's own corners)
+    else if (vy >= 0 && vy <= NORTH_JOIN && vx >= 0 && vx <= w.w && northRibbon.has(vy * 100000 + vx) && nr > -RIBBON_K && ribbon.field[vy * RW + vx] < RIBBON_CAP) {
+      const b = ribbon.bed[vy * RW + vx];
+      rib = b ? Math.max(nr, dep - (b === 2 ? RIBBON_DEEP_HEAD : RIBBON_DEEP)) : nr;
+    }
+    return Math.min(rib, riverEdge(c.river, vi % VW, (vi / VW) | 0));
+  };
   for (let vi = 0; vi < nv; vi++) {
     if (!full && !dirty[vi]) continue;
     if (!present(vi)) continue;
@@ -624,21 +665,7 @@ export function buildWater(t, whole = false) {
     const cc = vColor(vx, vy), lv = vLevel(vx, vy);
     cY[vi] = lv * LEVEL; cMarsh[vi] = vMarsh(vx, vy);
     cDep[vi] = lv - w.vert(vx, vy); cRound[vi] = lv - smooth(vx, vy);
-    {
-      const nr = northRibbon.get(vy * 100000 + vx) ?? RIBBON_CAP * RIBBON_K;
-      cRib[vi] = w.inb(vx, vy) || (vx === w.w && vy >= 0 && vy <= w.h) || (vy === w.h && vx >= 0 && vx <= w.w) ? ribbon.edge(vy * RW + vx, cDep[vi]) : nr;
-      // (on the fence row only where no farm water meets the corner: the border's water spilled over the
-      // farm's bare corners there; a two-tile creek's or a pond's own corners keep the farm's edge)
-      if (vy === 0 && !farmWetFence(vx)) cRib[vi] = Math.min(cRib[vi], nr);
-      // (the farm creek's last NORTH_JOIN rows, where its own ribbon governs, near the line: the line bends
-      // there into the creek beyond, so they're drawn by it, with the farm ribbon's bed guard: never hiding
-      // water deeper than RIBBON_DEEP on the creek's own corners)
-      else if (vy >= 0 && vy <= NORTH_JOIN && vx >= 0 && vx <= w.w && northRibbon.has(vy * 100000 + vx) && nr > -RIBBON_K && ribbon.field[vy * RW + vx] < RIBBON_CAP) {
-        const b = ribbon.bed[vy * RW + vx];
-        cRib[vi] = b ? Math.max(nr, cDep[vi] - (b === 2 ? RIBBON_DEEP_HEAD : RIBBON_DEEP)) : nr;
-      }
-    }
-    cRib[vi] = Math.min(cRib[vi], riverEdge(c.river, vi % VW, (vi / VW) | 0));
+    cRib[vi] = ribbonAt(vi, cDep[vi]);
     // (the fence row's corners too, beside the creek beyond it: its bed drops a couple of levels in that
     // row on PNW, and full white there read as a flat pale apron at the fence, Cole 2026-11-25)
     cWhite[vi] = vy < 0 || (vy === 0 && northRibbon.has(vx)) ? Math.min(OUTSIDE_WHITE, vWhite(vx, vy)) : vWhite(vx, vy);
@@ -735,7 +762,7 @@ export function buildWater(t, whole = false) {
     const bend = A.aBend.array, round = A.aRound.array, white = A.aWhite.array, rib = A.aRibbon.array, marsh = A.aMarsh.array;
     const { cCur } = c;
     for (let i = lo; i <= hi; i++) {
-      const k = tileList[i], x = k % TW, y = (k / TW) | 0;
+      const k = tileList[i], x = k % TW, y = (k / TW) | 0, at = split.get(k);
       let od = i * 6;
       for (const [vx, vy] of [[x, y], [x + 1, y + 1], [x + 1, y], [x, y], [x, y + 1], [x + 1, y + 1]]) {
         const vi = vy * VW + vx;
@@ -744,6 +771,12 @@ export function buildWater(t, whole = false) {
         dep[od] = cDep[vi]; round[od] = cRound[vi]; rib[od] = cRib[vi]; white[od] = cWhite[vi]; marsh[od] = cMarsh[vi];
         flow[od * 2] = vertexFlow[vi * 3]; flow[od * 2 + 1] = vertexFlow[vi * 3 + 1]; bend[od] = vertexFlow[vi * 3 + 2];
         cur[od * 2] = cCur[vi * 2]; cur[od * 2 + 1] = cCur[vi * 2 + 1];
+        const cut = at?.get(vi); // (just below a dam: its own side's level)
+        if (cut) {
+          const dep1 = cut.level - w.vert(vx + X0, vy + Y0);
+          pos[od * 3 + 1] = cut.level * LEVEL; dep[od] = dep1; round[od] = cut.level - smooth(vx + X0, vy + Y0); rib[od] = ribbonAt(vi, dep1);
+          if (!cut.wet) col[od * 4 + 3] = 0;
+        }
         od++;
       }
     }

@@ -44,7 +44,10 @@ export function groundCentre(c) { return (c[0] + c[2]) / 2; }
 export const waterModel = {
   enabled: typeof location === 'undefined' || new URLSearchParams(location.search).get('water') !== '0',
 };
-export const waterModelOn = map => waterModel.enabled && map === 'pnw';
+// The maps it runs on, and whether their ponds are its basins too, or only their beaver ponds (constructor).
+const MODEL_MAPS = { pnw: { ponds: true }, weald: { ponds: false } };
+export const waterModelOn = map => waterModel.enabled && map in MODEL_MAPS;
+export const waterFor = (map, w, saved = null) => waterModelOn(map) ? new HollisWater(w, saved, MODEL_MAPS[map]) : null;
 
 // A beaver dam: about 1.1 m of water above the creek bed (a level is 2.4 m; real dams are mostly
 // under 1.5 m), lowered where the valley is flat enough that a pond would spread past DAM_CELLS
@@ -71,9 +74,16 @@ export const DAM_START = .13, DAM_RAISE = .15, DAM_BREACH = .2;
 // dam's water alone filled only its channel.
 export const FRINGE = .2, FRINGE_REACH = 4;
 
+// Which way a creek cut off from the river drains, as it is drawn (water-build.js): into a pond or marsh or off
+// the map only if nothing about as low is further down it (or a marsh beside a dam turned the dam to face it),
+// and to no outlet this far over its own lowest tile.
+const OUTLET_LAST = .05, OUTLET_OVER = .15;
+
 export class HollisWater {
-  constructor(w, saved = null) {
-    this.w = w; this.basins = []; this.hv = -1; this.near = null;
+  // ponds: the map's and the player's ponds are basins too, filled by rain and drawn down in summer (Hollis);
+  // false: only what beavers dam is, and other ponds stand as the map drew them (Sussex)
+  constructor(w, saved = null, { ponds = true } = {}) {
+    this.w = w; this.ponds = ponds; this.basins = []; this.hv = -1; this.near = null;
     this.base = w.terrain.slice(); this.published = w.terrain.slice();
     this.wetDays = new Uint16Array(w.n);
     w.waterLevel = new Float32Array(w.n).fill(NaN);
@@ -102,14 +112,48 @@ export class HollisWater {
     if (b > a) return Math.min(w.vert(x, y + 1), w.vert(x + 1, y + 1));
     return Math.min(w.vert(x, y), w.vert(x + 1, y));
   }
-  // Each creek tile's distance down the creek to the river (-1 off it), kept until the creek changes.
+  // Which way each creek tile drains, kept until the creek or the land changes: a flood rising from the river
+  // reaches each tile over the lowest sill on its way, and the tile drains to what reached it. (By the fewest
+  // steps to the river instead, a short cut a player dug from a high reach turned the creek below it uphill, and
+  // a dam there held its pond on the downstream side.) A reach cut off from the river drains into a pond or marsh
+  // beside it, or off the map, whichever is lowest, or else to its own lowest end: as drawn (water-build.js
+  // channelFlow, 0075). d: steps down (-1 not creek); next: the tile below it, -1 at its end.
   creekDist() {
-    const w = this.w, key = this.base.reduce((h, t, i) => t === T.CREEK || t === T.RIVER ? Math.imul(h ^ (i * 3 + t), 16777619) >>> 0 : h, 2166136261);
-    if (this.dist?.key === key) return this.dist.d;
-    const d = new Int32Array(w.n).fill(-1), next = new Int32Array(w.n).fill(-1), q = [];
-    for (let i = 0; i < w.n; i++) if (this.base[i] === T.RIVER) { d[i] = 0; q.push(i); }
-    for (let k = 0; k < q.length; k++) for (const j of neighbours(w, q[k])) if (d[j] < 0 && this.base[j] === T.CREEK) { d[j] = d[q[k]] + 1; next[j] = q[k]; q.push(j); }
-    this.dist = { key, d, next }; // (next: the tile below it on its way down to the river)
+    const w = this.w, key = this.base.reduce((h, t, i) => t === T.CREEK || t === T.RIVER || t === T.POND || t === T.MARSH ? Math.imul(h ^ (i * 32 + t), 16777619) >>> 0 : h, 2166136261);
+    if (this.dist?.key === key && this.dist.hv === w.hv) return this.dist.d;
+    const d = new Int32Array(w.n).fill(-1), next = new Int32Array(w.n).fill(-1), creek = i => this.base[i] === T.CREEK;
+    const queue = []; // (kept in order, lowest sill first, then first come: a few tiles long)
+    const push = (level, i, to, steps) => { let k = queue.length; while (k > 0 && queue[k - 1].level > level) k--; queue.splice(k, 0, { level, i, to, steps }); };
+    const flood = () => {
+      while (queue.length) {
+        const { level, i, to, steps } = queue.shift();
+        if (d[i] >= 0) continue;
+        d[i] = steps; next[i] = to;
+        for (const j of neighbours(w, i)) if (creek(j) && d[j] < 0) push(Math.max(level, this.nominal(j)), j, i, steps + 1);
+      }
+    };
+    for (let i = 0; i < w.n; i++) if (this.base[i] === T.RIVER) { d[i] = 0; for (const j of neighbours(w, i)) if (creek(j)) push(this.nominal(j), j, i, 1); }
+    flood();
+    for (let i0 = 0; i0 < w.n; i0++) {
+      if (!creek(i0) || d[i0] >= 0) continue;
+      const reach = new Set([i0]); for (const i of reach) for (const j of neighbours(w, i)) if (creek(j)) reach.add(j);
+      let low = i0, top = i0, out = Infinity;
+      for (const i of reach) { if (this.nominal(i) < this.nominal(low)) low = i; if (this.nominal(i) > this.nominal(top)) top = i; }
+      const outlet = (level, i, to) => { out = Math.min(out, level); push(level, i, to, 1); };
+      for (const i of reach) {
+        const x = i % w.w, y = Math.floor(i / w.w);
+        if (x === 0 || y === 0 || x === w.w - 1 || y === w.h - 1) outlet(this.nominal(i) + OUTLET_LAST, i, -1);
+        for (const j of neighbours(w, i)) if (this.base[j] === T.POND || this.base[j] === T.MARSH) outlet(Math.max(this.nominal(i), this.nominal(j)) + OUTLET_LAST, i, j);
+      }
+      if (out > this.nominal(low) + OUTLET_OVER) {
+        // (nothing it reaches is low enough: the water collects at the far end of its lowest stretch)
+        const floor = this.nominal(low) + .02, down = new Set([top]);
+        for (const i of down) { if (this.nominal(i) <= floor) low = i; for (const j of neighbours(w, i)) if (creek(j)) down.add(j); }
+        push(this.nominal(low), low, -1, 1);
+      }
+      flood();
+    }
+    this.dist = { key, hv: w.hv, d, next };
     return d;
   }
   // Is creek tile j, across the dam line, the creek above the dam come back round a meander? Its
@@ -119,14 +163,19 @@ export class HollisWater {
     for (let k = next[j], n = 0; k >= 0 && n < 4096; k = next[k], n++) if (side(k) <= 0) return true;
     return false;
   }
+  // The way the creek runs at `site`, [dx, dy]: hydraulic passage ignores the fish-blocking culvert. Null
+  // where the creek ends there with no way on.
+  runsTo(site) {
+    this.creekDist();
+    const w = this.w, j = this.dist.next[site];
+    return j < 0 ? null : [j % w.w - site % w.w, Math.floor(j / w.w) - Math.floor(site / w.w)];
+  }
   downstream(site) {
-    // Hydraulic passage ignores the fish-blocking culvert. River distance also
-    // follows the farm's right-angle ditch where elevation alone is ambiguous.
-    const w = this.w, d = this.creekDist();
-    const candidates = neighbours(w, site).filter(j => this.base[j] === T.CREEK || this.base[j] === T.RIVER);
-    candidates.sort((a, b) => (d[a] < 0 ? 1e6 + this.nominal(a) : d[a]) - (d[b] < 0 ? 1e6 + this.nominal(b) : d[b]));
-    const j = candidates[0];
-    return j == null ? [0, 1] : [j % w.w - site % w.w, Math.floor(j / w.w) - Math.floor(site / w.w)];
+    const w = this.w, to = this.runsTo(site);
+    if (to) return to;
+    // (at the creek's own end: on away from the creek that feeds it)
+    const j = neighbours(w, site).find(j => this.base[j] === T.CREEK);
+    return j == null ? [0, 1] : [site % w.w - j % w.w, Math.floor(site / w.w) - Math.floor(j / w.w)];
   }
   footprint(core, crest, kind, site, axis, occupied) {
     const w = this.w, reach = new Map(), q = [];
@@ -284,7 +333,11 @@ export class HollisWater {
     return feed < Infinity ? feed : null;
   }
   makeBasin(kind, site, core, previous, occupied) {
-    const axis = previous?.axis || this.downstream(site);
+    // (a dam saved, or left by a dig, facing straight up its creek turns round. Otherwise it stands as it was
+    // built: a marsh or a side creek dug beside it doesn't swing it sideways and empty its pond)
+    let axis = previous?.axis || this.downstream(site);
+    const to = kind === 'dam' && previous ? this.runsTo(site) : null;
+    if (to && to[0] === -axis[0] && to[1] === -axis[1]) axis = to;
     const initial = kind === 'pond' ? Math.min(...core.map(i => this.nominal(i))) : this.nominal(site);
     let crest = kind === 'pond' ? initial + .18 : (kind === 'dam' ? previous?.top : null) ?? previous?.crest ?? this.damCrest(site, axis, occupied);
     const top = kind === 'dam' ? crest : null; // (the crest it was built to: saved, so a bank raised again lets the pond back up)
@@ -379,7 +432,7 @@ export class HollisWater {
       for (let i = 0; i < w.n; i++) {
         // (open water only: a marsh is saturated ground that follows its own slope, so dug marsh
         // keeps its shallow water tile by tile instead of draining to one level across a hillside)
-        if (seen[i] || this.base[i] !== T.POND) continue;
+        if (!this.ponds || seen[i] || this.base[i] !== T.POND) continue;
         const core = [i]; seen[i] = 1;
         for (let k = 0; k < core.length; k++) for (const j of neighbours(w, core[k])) if (!seen[j] && this.base[j] === T.POND) { seen[j] = 1; core.push(j); }
         const matches = old.filter(b => b.kind === 'pond' && (core.includes(b.site) || b.core?.some(j => core.includes(j))));
@@ -470,11 +523,30 @@ export class HollisWater {
       }
       for (const i of b.fringe || []) if (w.waterOwner[i] < 0) { w.waterOwner[i] = k; w.waterManaged[i] = 1; w.terrain[i] = T.MARSH; } // (the pond's marsh margin: saturated, no water of its own drawn, so the pond's edge keeps its level)
     }
-    w.damEdges = this.basins.flatMap(b => b.dam || []); // (for the drawn water: not past a dam)
+    w.damBelow = this.basins.flatMap((b, k) => b.dam ? this.belowDam(b, k) : []); // (for the drawn water: not past a dam)
     // (full dams spilling over their crest, for the drawn spill: terrain.js)
     w.damSpills = this.basins.filter(b => b.kind === 'dam' && b.full && b.dam?.length).map(b => ({ site: b.site, crest: b.crest, axis: b.axis, edges: b.dam }));
     this.published.set(w.terrain);
     if (last.some((t, i) => t !== w.terrain[i])) { w.hydroDirty = true; w.renderDirty = true; }
+  }
+  // The tiles just below a dam's line, [tile, dx, dy] with the way it faces, where the drawn water steps down
+  // from the pond's level to the creek's: under its edges, on under any bank that also holds its pond, and one
+  // past each end (its corner is the last mound's). Not a creek bringing the pond's own water back over the line.
+  belowDam(b, k) {
+    const w = this.w, [ax, ay] = b.axis, x = b.site % w.w, y = Math.floor(b.site / w.w), px = Math.abs(ay), py = Math.abs(ax), out = [];
+    const edges = new Set(b.dam.map(e => e[1]));
+    const at = p => { const xx = x + px * p, yy = y + py * p; return w.inb(xx, yy) && w.inb(xx + ax, yy + ay) ? w.idx(xx, yy) : -1; };
+    if (at(0) < 0) return out;
+    out.push([at(0) + ax + ay * w.w, ax, ay]);
+    for (const dir of [-1, 1]) for (let p = dir; ; p += dir) {
+      const up = at(p), low = up + ax + ay * w.w;
+      if (up < 0) break;
+      const holds = edges.has(low) || (w.waterOwner[up] === k && Number.isFinite(w.waterLevel[up]));
+      if (!edges.has(low) && isWater(this.base[low])) break;
+      out.push([low, ax, ay]);
+      if (!holds) break;
+    }
+    return out;
   }
   note(i) {
     const k = this.w.waterOwner[i]; if (k < 0) return null;

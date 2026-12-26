@@ -160,7 +160,7 @@ check('A dam spans the creek bank to bank and its pond stops at the lowest bank 
     }
     if (b.dam.length > 1) spans++;
     // drawn water stops at the dam: none carried onto the dry ground just below it
-    for (const [, c] of b.dam) if (!isWater(w.terrain[c])) assert.ok(w.damEdges.some(e => e[1] === c));
+    for (const [, c] of b.dam) if (!isWater(w.terrain[c])) assert.ok(w.damBelow.some(([i]) => i === c));
   }
   assert.ok(tested >= 8 && spans >= 2, `${tested} dams, ${spans} wider than a tile`);
   // the pond fills to its crest, and a save keeps the crest and the dam's line

@@ -217,12 +217,14 @@ function waterState(t) {
   return out;
 }
 
-for (const map of maps) {
-  check(`${map}: the water patched after random changes near it matches a whole build`, () => {
+// (and round a full beaver dam, where the sheet steps down between tiles: 0034)
+for (const [map, dam] of [...maps.map(m => [m]), ...[['pnw', [54, 71]], ['weald', [66, 70]]].filter(([m]) => maps.includes(m))]) {
+  check(`${map}${dam ? ', a beaver dam' : ''}: the water patched after random changes near it matches a whole build`, () => {
     const { game, terrain: A } = make(map), w = game.world;
+    if (dam) { game.wildlife.buildDam(w.idx(...dam), 1); game.weather = 'rain'; for (let d = 0; d < 30; d++) game.water.step(game); A.buildWater(true); A.updateSurface(game); assert.ok(w.damBelow.length >= 3); }
     const B = new Terrain(new THREE.Scene(), atlas); B.setWorld(w, game.border); B.updateSurface(game); // (its banks scattered for this month too)
     const rnd = mulberry32(map.length * 7919 + 11);
-    const water = []; for (let i = 0; i < w.n; i++) if (isWater(w.terrain[i])) water.push(i);
+    const water = []; for (let i = 0; i < w.n; i++) if (isWater(w.terrain[i]) && (!dam || Math.max(Math.abs(i % w.w - dam[0]), Math.abs((i / w.w | 0) - dam[1])) <= 4)) water.push(i);
     if (!water.length) return; // (the reef's sea: no tiles of water to draw)
     const kinds = { patch: 0, whole: 0, same: 0 };
     for (let step = 0; step < FUZZ_STEPS; step++) {

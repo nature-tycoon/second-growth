@@ -120,7 +120,18 @@ check('Binary and legacy saves preserve water, wet days, and future evolution', 
   const legacy=structuredClone(saved);delete legacy.world.water;const l=new Game();assert.ok(l.restoreSave(legacy));assert.ok(l.water);assert.ok(l.water.basins.length>=2);
   const bad=structuredClone(saved);bad.world.water.basins[0].volume=-1;assert.throws(()=>new Game().restoreSave(bad),/reservoir/);
 });
-check('Reservoirs are exclusive to Hollis; all other maps keep their terrain and save schema', () => {
+check('Sussex runs only its beaver ponds on the model: the ponds it was made with stay as they were', () => {
+  const g=new Game();g.newGame(1987,'free','standard','weald');const w=g.world,was=w.terrain.slice();
+  g.weather='clear';g.day=50;for(let k=0;k<90;k++)g.water.step(g);
+  assert.equal(g.water.basins.length,0);assert.deepEqual(w.terrain,was);assert.ok(w.waterManaged.every(v=>!v));
+  g.wildlife.buildDam(w.idx(66,70),1);for(let k=0;k<10;k++)rain(g);
+  assert.deepEqual(g.water.basins.map(b=>b.kind),['dam']);
+  const r=new Game();assert.equal(r.restoreSave(compactSave(g.saveData())),true);assert.deepEqual(r.water.serialize(),g.water.serialize());assert.deepEqual(r.world.terrain,w.terrain);
+  // (a farm saved while the model briefly ran its ponds too, 0034: they go back to plain ponds)
+  const old=structuredClone(g.saveData()),pond=was.indexOf(T.POND);old.world.water.basins.push({kind:'pond',site:pond,crest:1,axis:[0,1],volume:1});
+  const o=new Game();assert.equal(o.restoreSave(old),true);assert.deepEqual(o.water.basins.map(b=>b.kind),['dam']);assert.equal(o.world.terrain[pond],T.POND);
+});
+check('Every other map has no reservoirs, and keeps its terrain and save schema', () => {
   for(const map of ['amazon','serengeti','atlanta','chinandega','sumatra','reef']){
     const g=new Game();g.newGame(1987,'free','standard',map);assert.equal(g.water,null);assert.equal(g.world.waterLevel,null);assert.equal(g.saveData().world.water,undefined);
   }

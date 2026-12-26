@@ -713,6 +713,7 @@ export class Terrain {
     }
     // (a dam starting or stopping spilling, or raised, redraws its spill)
     for (const d of w.damSpills || []) h = Math.imul(h ^ (d.site * 7 + Math.round(d.crest * 100) * 131071 + d.edges.length), 16777619) >>> 0;
+    for (const [i, dx, dy] of w.damBelow || []) h = Math.imul(h ^ (i * 9 + dx * 3 + dy + 4), 16777619) >>> 0; // (where the sheet steps down below a dam)
     return h;
   }
   floodKey() {
