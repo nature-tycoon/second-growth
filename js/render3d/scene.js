@@ -1895,7 +1895,7 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
     p.life -= dt;
     if (p.life <= 0) { fx.splice(k, 1); continue; }
     // (a ring on fresh water is drawn on the water itself; the reef's sea keeps the drawn-over one)
-    if (p.k === 'ring' && this.waterLife?.ring(p.x, p.z, p.s, p.max, 0.75)) { fx.splice(k, 1); continue; }
+    if (p.k === 'ring' && this.waterLife?.ring(p.x, p.z, p.s, p.max, 0.6)) { fx.splice(k, 1); continue; }
     if (p.k === 'down') {
       // (a feather drifting: up with the tug, then floating down, swaying, never below the ground it rose from)
       p.x += (p.vx + Math.sin(p.life * 5 + p.vz * 9) * 0.12) * dt; p.z += p.vz * dt; p.vy = Math.max(-0.12, p.vy - 1.2 * dt); p.y = Math.max(p.y0, p.y + p.vy * dt);

@@ -21,7 +21,7 @@ function batch(max, material) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(quad), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(quad.map((_, i) => i % 3 === 1 ? 1 : 0)), 3));
-  // iAt: where, and half its width. iLook: kind, how far on (0-1) or its own number, strength, heading. iTint: a leaf's colour, a stone's size, or how much a ring belongs to a wake
+  // iAt: where, and half its width. iLook: kind, how far on (0-1) or its own number, strength, heading. iTint: a leaf's colour, a stone's size, or how much a ring belongs to a wake and its own number
   for (const [name, size] of [['iAt', 4], ['iLook', 4], ['iTint', 3]]) {
     const a = new THREE.InstancedBufferAttribute(new Float32Array(max * size), size);
     a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a);
@@ -45,14 +45,20 @@ function material(time, noise) {
       varying vec2 vP; varying vec4 vLook; varying vec3 vTint; varying float vSize;\n` + shader.fragmentShader.replace('#include <color_fragment>', `
       float r = length(vP), a = 0.0;
       if (vLook.x < 0.5) {
-        // a ring: two or three ripples running outward. The side of each that leans away from the eye catches the
-        // sky and the side that leans toward it shows the dark water, which is what makes it stand up
-        float at = mix(0.1, 0.86, vLook.y), x = (r - at) * vSize / (0.032 + 0.022 * vLook.y);
+        // a ring: a couple of soft ripples running outward, on water that is never quite flat: noise (its own for each
+        // ring, vTint.y) bends the circle more as it spreads, and lets stretches of it sink away, so no two match.
+        // The side of each that leans away from the eye catches the sky and the side that leans toward it shows the
+        // dark water, which is what makes it stand up
+        vec3 n = texture2D(uNoiseW, vP * 0.17 + vec2(vTint.y, vTint.y * 7.3)).rgb;
+        float bent = r * (1.0 + ((n.r - 0.5) * 0.85 + (n.b - 0.5) * 0.12) * (0.35 + 0.65 * vLook.y));
+        float at = mix(0.1, 0.8, vLook.y), x = (bent - at) * vSize / (0.034 + 0.03 * vLook.y);
         vec2 eye = normalize((vec4(0.0, 0.0, 1.0, 0.0) * viewMatrix).xz + 1e-5), out2 = vP / max(r, 0.001);
-        float wave = sin(x * 1.9) * exp(-x * x * 0.22), lean = -dot(out2, eye) * wave;
-        diffuseColor.rgb = mix(vec3(0.015, 0.04, 0.045), vec3(0.8, 0.9, 0.95), smoothstep(-0.12, 0.12, lean + abs(wave) * 0.12));
+        // (the patch is turned to its heading, the eye isn't)
+        float cs = cos(vLook.w), sn = sin(vLook.w);
+        float wave = sin(x * 1.9) * exp(-x * x * 0.3), lean = -dot(vec2(cs * out2.x - sn * out2.y, sn * out2.x + cs * out2.y), eye) * wave;
+        diffuseColor.rgb = mix(vec3(0.03, 0.075, 0.085), vec3(0.6, 0.72, 0.77), smoothstep(-0.3, 0.3, lean + abs(wave) * 0.08));
         // (in a wake only the flanks last, so ring after ring draws out the two arms of a V, not a chain of circles)
-        a = (abs(lean) * 0.85 + abs(wave) * 0.15) * vLook.z * (1.0 - smoothstep(0.86, 1.0, r)) * mix(1.0, 0.12 + 1.15 * smoothstep(0.35, 0.95, abs(out2.y)), vTint.x);
+        a = (abs(lean) * 0.85 + abs(wave) * 0.1) * vLook.z * mix(0.2, 1.0, smoothstep(0.32, 0.58, n.g)) * (1.0 - smoothstep(0.8, 1.0, r)) * mix(1.0, 0.12 + 1.15 * smoothstep(0.35, 0.95, abs(out2.y)), vTint.x);
       } else if (vLook.x < 1.5) {
         // a stone in the current (+x is downstream): water heaped white against it, and two broken tails behind
         vec2 p = vP * vSize / vTint.x; // (in stone widths)
@@ -100,7 +106,7 @@ export class WaterLife {
     const t = this.terrain;
     const y = this.fresh ? t.waterAt?.(x, z) : NaN;
     if (!Number.isFinite(y) || !(this.terrain.depthAt(x, z) > 0)) return false;
-    const p = { x, z, y, r: 0.2 + 0.36 * size, life, max: life, s: strength, a: heading ?? 0, wake: heading == null ? 0 : 1 };
+    const p = { x, z, y, r: 0.2 + 0.36 * size, life, max: life, s: strength, a: heading ?? 0, wake: heading == null ? 0 : 1, own: this.random() };
     if (this.rings.length < RINGS) { this.rings.push(p); return true; }
     // full (a herd crossing): the ring farthest from the middle of the view gives way, or this one is left out
     const far = q => (q.x - this.mid[0]) ** 2 + (q.z - this.mid[1]) ** 2;
@@ -109,18 +115,20 @@ export class WaterLife {
     return true;
   }
 
-  // The rings an animal in the water makes: one every STRIDE as it goes, and now and then as it stands in a current.
+  // The rings an animal in the water makes: one every STRIDE or so as it goes (unevenly: evenly spaced ones read as a pattern), and now and then as it stands in a current.
   // st: its drawn state (Actors.pose), which keeps where the last one fell.
   wade(st, x, z, size, dt) {
     const d = Math.hypot(x - (st.ringX ?? 1e9), z - (st.ringZ ?? 1e9));
-    if (d < STRIDE) {
+    const gap = STRIDE * (st.ringGap ?? 1);
+    if (d < gap) {
       if (st.gait > 0.1 || this.random() > dt * 0.7) return;
       this.terrain.flowAt(x, z, this.flow);
       if (Math.hypot(...this.flow) < 0.2) return;
     }
-    const heading = d >= STRIDE && d < 1 ? Math.atan2(z - st.ringZ, x - st.ringX) : null;
-    st.ringX = x; st.ringZ = z;
-    this.ring(x, z, size * (0.9 + this.random() * 0.2), 1.5, 0.55, heading);
+    const heading = d >= gap && d < 1 ? Math.atan2(z - st.ringZ, x - st.ringX) : null;
+    st.ringX = x; st.ringZ = z; st.ringGap = 0.75 + this.random() * 0.7;
+    const off = () => (this.random() - 0.5) * 0.12 * size;
+    this.ring(x + off(), z + off(), size * (0.8 + this.random() * 0.4), 1.3 + this.random() * 0.4, 0.42 + this.random() * 0.2, heading);
   }
 
   // Every animal in view, as last drawn: wading, swimming, drinking, and fish that rise.
@@ -131,7 +139,7 @@ export class WaterLife {
       const surface = this.terrain.waterAt(a.x, a.y), wet = Number.isFinite(surface) && this.terrain.depthAt(a.x, a.y) > 0.01;
       if (!wet && !(a.drinkT > 0)) continue;
       const def = animalDef(a, game.catalog);
-      if (a.drinkT > 0 && !st.rippled) st.rippled = this.ring(a.x + Math.cos(st.yaw) * 0.3, a.y - Math.sin(st.yaw) * 0.3, 0.8, 1.8, 0.75);
+      if (a.drinkT > 0 && !st.rippled) st.rippled = this.ring(a.x + Math.cos(st.yaw) * 0.3, a.y - Math.sin(st.yaw) * 0.3, 0.8, 1.8, 0.6);
       if (!(a.drinkT > 0)) st.rippled = false;
       if (!wet) continue;
       // (under the water it leaves no wake, though a fish rises now and then and dimples the surface)
@@ -161,7 +169,7 @@ export class WaterLife {
       if (dt > 0) { t.flowAt(p.x, p.z, f); p.x += f[0] * CARRY * dt; p.z += f[1] * CARRY * dt; }
       const on = 1 - p.life / p.max;
       at.setXYZW(n, p.x, p.y + 0.012, p.z, p.r);
-      look.setXYZW(n, RING, 1 - (1 - on) ** 1.4, p.s * Math.min(1, on * 8) * (1 - on) ** 1.3, p.a); tint.setXYZ(n, p.wake, 0, 0);
+      look.setXYZW(n, RING, 1 - (1 - on) ** 1.4, p.s * Math.min(1, on * 8) * (1 - on) ** 1.3, p.a); tint.setXYZ(n, p.wake, p.own, 0);
       n++;
     }
     for (let k = this.leaves.length - 1; k >= 0; k--) {
