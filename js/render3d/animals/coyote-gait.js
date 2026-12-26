@@ -14,7 +14,8 @@ export const COYOTE_STEP = `
     bool fore = aPart < 2.5;
     // Interpolate landing times along the short arc of the cycle.
     // Mixing two posed legs instead would leave a hovering foot.
-    float shift = fore ? (aPart < 1.5 ? -.21 : .21) : (aPart < 3.5 ? -.29 : .29);
+    // (The left hind walks in at .82 and goes on round to 1.21, not back through half a cycle.)
+    float shift = fore ? (aPart < 1.5 ? -.21 : .21) : (aPart < 3.5 ? .71 : .29);
     float landing = (off > 1. ? .5 : 0.) - lag*(1.-gallop) + shift*gallop;
     float c = fract(ph * .159154943 - landing);
     float support = mix(stance, .328, gallop);
