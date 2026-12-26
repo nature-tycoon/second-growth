@@ -496,6 +496,15 @@ export function buildWater(t, whole = false) {
     c.fChanged[vi] = ax !== vertexFlow[vi * 3] || ay !== vertexFlow[vi * 3 + 1] ? 1 : 0;
     vertexFlow[vi * 3] = ax; vertexFlow[vi * 3 + 1] = ay; vertexFlow[vi * 3 + 2] = n ? b / n : 0;
   }
+  // (the current at a point, for what floats on it: water-life.js; and how deep the water is there)
+  t.flowAt = (x, z, out) => {
+    const u = x - X0, v = z - Y0, i = Math.floor(u), j = Math.floor(v);
+    if (i < 0 || j < 0 || i >= TW || j >= TH) { out[0] = out[1] = 0; return out; }
+    const fu = u - i, fv = v - j, k = (j * VW + i) * 3, m = k + VW * 3;
+    for (let c = 0; c < 2; c++) out[c] = (vertexFlow[k + c] * (1 - fu) + vertexFlow[k + 3 + c] * fu) * (1 - fv) + (vertexFlow[m + c] * (1 - fu) + vertexFlow[m + 3 + c] * fu) * fv;
+    return out;
+  };
+  t.depthAt = (x, z) => waterAt(x, z) - surfaceHeight((xx, zz) => w.vert(xx, zz), x, z) * LEVEL;
   // Falling water: how far the sheet drops across each moving tile, so a waterfall (landform.js
   // creekFalls) runs white over its lip and foams out across the pool at its foot, and a steep
   // cascade shows a little white. Each corner takes the most of the tiles round it.

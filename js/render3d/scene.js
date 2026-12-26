@@ -28,6 +28,7 @@ import { pluckTug } from './eating-pose.js';
 import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
+import { WaterLife } from './water-life.js';
 import { Actors } from './actors.js';
 import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
@@ -259,6 +260,7 @@ export class Renderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
     this.atlas = buildAtlas(this.catalog);
     this.terrain = new Terrain(this.scene, this.atlas);
+    this.waterLife = new WaterLife(this.scene, this.terrain); // (rings, wakes, white water, floating leaves)
     // far crowns as baked cards (decision 0042): quarter-size pictures (about 11 MB of graphics
     // memory instead of 43 per page) on phones, tablets, weak graphics and screens without Retina,
     // where a far crown is under 64 device pixels
@@ -1081,7 +1083,7 @@ export class Renderer {
     }
     this.catalog = game.catalog;
     this.world = game.world;
-    this.terrain.setWorld(game.world, game.border);
+    this.terrain.setWorld(game.world, game.border); this.waterLife.clear();
     this.seaSurface.setWorld(game.world);
     // (each building's geometry is its own, as when syncStructures removes one)
     for (const m of this.structs.values()) { this.scene.remove(m); m.geometry.dispose(); m.userData.boat?.geometry.dispose(); }
@@ -1539,6 +1541,7 @@ export class Renderer {
     const raining = game.weather === 'rain' && this.weatherOn !== false;
     this.terrain.rain.value += ((raining ? 1 : 0) - this.terrain.rain.value) * Math.min(1, dt * 1.5);
     this.terrain.tiles.wet.value += ((raining ? 1 : 0) - this.terrain.tiles.wet.value) * Math.min(1, dt * (raining ? 0.4 : 0.3)); // dries within a few seconds
+    this.waterLife.update(game, this.actors, wdt, this.eyeOn || this.zoom > 0.45, this.eyeOn ? this.eye.pos.x : this.target.x, this.eyeOn ? this.eye.pos.z : this.target.z);
     this.terrain.sky.value.copy(this.hemi.color);
     // (the web of sunlight on a creek's bed needs sun: living-water.js)
     this.terrain.sunny.value = clamp(tod.sun, 0, 1) * (1 - this.night) * (game.weather === 'rain' || game.weather === 'snow' ? 0.15 : game.weather === 'cloud' ? 0.5 : 1);
@@ -1837,7 +1840,8 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
     if (!w.inb(xi, yi)) continue;
     const i = w.idx(xi, yi), t = w.terrain[i], def = animalDef(a, game.catalog);
     const wet = isWater(t);
-    if (wet && st.gait > 0.3 && random() < dt * 1.8 * st.gait) fx.push({ k: 'wake', x: a.x, z: a.y, y: st.y, yaw: st.yaw, life: 1.3, max: 1.3, s: Math.max(0.5, (def.sprite.len || def.sprite.size || 10) / 38) });
+    // (on fresh water the wake is drawn on the water: water-life.js)
+    if (wet && !this.waterLife?.fresh && st.gait > 0.3 && random() < dt * 1.8 * st.gait) fx.push({ k: 'wake', x: a.x, z: a.y, y: st.y, yaw: st.yaw, life: 1.3, max: 1.3, s: Math.max(0.5, (def.sprite.len || def.sprite.size || 10) / 38) });
     else if (!wet && def.move === 'ground' && (def.sprite.len || 0) >= 20 && st.gait > 0.5 && (DRY.has(t) || game.catalog.definition.savanna && game.season > 0) && !(w.ground[i] && w.groundG[i] > 0.7 && !game.catalog.definition.savanna)
       && random() < dt * 1.4 * st.gait) fx.push({ k: 'dust', x: a.x - Math.cos(st.yaw) * 0.25, z: a.y + Math.sin(st.yaw) * 0.25, y: st.y, life: 1.6, max: 1.6, s: (def.sprite.len || 20) / 36 });
     // a raptor or owl plucking its catch sends up a little puff of feathers (or fur) with each tug,
@@ -1890,6 +1894,8 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
     const p = fx[k];
     p.life -= dt;
     if (p.life <= 0) { fx.splice(k, 1); continue; }
+    // (a ring on fresh water is drawn on the water itself; the reef's sea keeps the drawn-over one)
+    if (p.k === 'ring' && this.waterLife?.ring(p.x, p.z, p.s, p.max, 0.75)) { fx.splice(k, 1); continue; }
     if (p.k === 'down') {
       // (a feather drifting: up with the tug, then floating down, swaying, never below the ground it rose from)
       p.x += (p.vx + Math.sin(p.life * 5 + p.vz * 9) * 0.12) * dt; p.z += p.vz * dt; p.vy = Math.max(-0.12, p.vy - 1.2 * dt); p.y = Math.max(p.y0, p.y + p.vy * dt);
