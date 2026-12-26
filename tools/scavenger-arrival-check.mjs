@@ -25,7 +25,7 @@ for (const [map, hunterKey, preyKey, visitorKey, distance] of [
   wl.remove(prey, 'predation'); startFeed(wl, hunter, g.catalog.animal[hunterKey], prey);
   const carcass = wl.carcasses[0], life = carcass.t, meals = carcass.meals;
   // The hunter rests away from the route after its meal, without creating another kill.
-  hunter.wait = 100;
+  hunter.wait = 100; hunter.rounds = null; // (nor coming back to eat it itself, as a cougar does: hunter-rounds.js)
   const visitor = wl.spawn(g.catalog.animal[visitorKey], 40 + distance, 30, { silent: true });
   visitor.x = 40.5 + distance; visitor.y = 30.5; visitor.hunger = 40; visitor.wait = 0;
   const random = forcedSimRandom(); forceSimRandom(() => 0.1);

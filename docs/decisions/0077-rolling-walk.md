@@ -10,6 +10,7 @@
 - The shoulder's skin goes with the upper arm (`hold`), or they meet the belly in a hard shelf.
 - **Stride length has one source, `strideScale`** (`prowl.js`), read by the shader and by the leg clock (`actors-ground.js`, `cougarStep`). `cadence` lets the clock keep up with the shorter step. If these part, paws slide.
 - Landing times come from `hindLag` (0076), so a change of pace never moves a planted paw to another beat.
+- The cougar eases from the walk into the Stalk clip and out through a square stand (`st.low` in `cougarPose`, about 0.4 s); a rush breaks straight out of it.
 - Only the walk is here. By gait 1.12 the coyote's gallop (`coyote-gait.js`) and the bobcat's trot have the legs. The cougar's Run, Stalk, Leap, Eat and Drink are still clips. Its Walk clip is used only for swimming.
 - **The thigh turns as one piece** (`thigh`, `hind`). Its hold on the skin fades only about the hip and out across the flank, never through the thigh, or the knee is drawn out like a beak. Flank skin ahead of the thigh is towed by its edge (`edge`), not turned about the hip. No check covers this: look at the hindquarters close up.
 - **Checks:** `leg-length-browser-check`, `ground-stride-browser-check`, `footfall-order-browser-check`, `motion-sweep-check`; `node tools/animal-pilot.mjs pnw:<key> <tag>` films eight phases.

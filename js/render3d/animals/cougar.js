@@ -129,12 +129,19 @@ export function cougarPose(c) {
     weight=Math.min(1,Math.max(0,st.graze*2));
   } else {
     st.mealClip=null;
-    if(!creep && st.gait<.01) return null;
-    name=creep?'Stalk':a.run>1?'Run':'Walk';
+    // Into a stalk and out of it: the walk settles onto its paws, then the body sinks into the Stalk clip,
+    // rather than swapping one pose for the other in a frame. A rush breaks straight out of it.
+    const dt=Math.min(.1,Math.max(0,time-(st.lowAt??time)));
+    st.lowAt=time;
+    st.low=a.run>1 ? -1 : Math.max(-1,Math.min(1,(st.low??-1)+(creep?dt:-dt)*5)); // (-1 walking, 0 standing square, 1 low)
+    if(st.low>0) return {row:starts.Stalk+40*((phase/(2*Math.PI))%1),weight:st.low*st.low*(3-2*st.low)};
+    if(creep && a.run<=1 || st.low>-1 && a.run<=1) return {row:0,weight:Math.min(1,st.gait)*-st.low};
+    if(st.gait<.01) return null;
+    name=a.run>1?'Run':'Walk';
     // Row 0 is no clip: on land it walks as the bear does, in the shader (prowl.js). Walk is for swimming.
     if(name==='Walk' && !c.swimming) return {row:0,weight:Math.min(1,st.gait)};
     t=(phase/(2*Math.PI))%1;
-    weight=creep?1:Math.min(1,st.gait);
+    weight=Math.min(1,st.gait);
   }
   return {row:starts[name]+40*t,weight,lift:lift*weight};
 }

@@ -3,6 +3,7 @@
 ## Rules
 
 - Needs compete for time; none overrides the rest on a timer. Hunters' budget is data in `js/data/animal-activity.js` (`behavior.activity`: `hungry`, `digest`, `rest`/`bout`, `soar`); `prowl()` in `sim/animal-life.js` decides. Patrols, dormancy and bird routines use the same threshold (`huntHunger`).
+- A hunter that `travels` (0013) skips the fed and digesting rest in `prowl`: it lies up by its rounds, at a bed in cover.
 - Hunger counts from the end of a meal. Meal lengths keep kills per hunter near what the population balance assumed (4-day values crashed voles).
 - Hunts that can land (amends 0006): prey bolt from an approaching or creeping hunter only within 3 tiles or once the rush starts; flight builds to escape pace over half a day and tires after 1.5 days. 0026 later replaced the hunt itself.
 - Hawks hunt from the soar (scan every 0.3 day, stoop within 7 tiles).

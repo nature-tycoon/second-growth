@@ -126,6 +126,12 @@
 //                 squirrels by kind, the leaping monkeys by species)
 //   ranges        a hunter whose range runs over the neighbouring land too: while none live here,
 //                 one crosses the farm now and then, hunts a few days and moves on (wildlife-population.js)
+//   travels       a hunter whose home range is bigger than the farm: it keeps no core but goes from one
+//                 lying-up place to the next over all its ground, and back to a big kill until it is
+//                 eaten (sim/hunter-rounds.js, decision 0013). For a species with no rivals here
+//   stalker       a hunter that lives by the long stalk: it notices prey as it walks, goes low, freezes when
+//                 the prey looks up, and makes one short rush or gives up (animal-life.js PATIENT, decision
+//                 0026). The number scales its distances: 1 for a cougar on deer, less for a smaller cat
 //   tumbles       soaring or gliding, now and then it rolls right over and comes up level (a raven;
 //                 drawing only: actors-fly.js flightPose)
 //   carrionSoar   hungry with no carcass in sight, it goes up and searches from the soar (bird-behavior.js)
@@ -205,4 +211,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater';
+export const TRAIT_BOOLEANS = 'loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels';

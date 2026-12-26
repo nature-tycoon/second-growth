@@ -109,7 +109,7 @@ function draw(){
   if(e.motion.cougarSkin){
     const stalk=pose==='stalk'||pose==='creep', gait=['walk','run','creep'].includes(pose)?1:0;
     const a={state:stalk?'hunt':pose==='crop'?'feed':'idle',hunt:{phase:stalk?'creep':''},run:pose==='run'?2:0,drinkT:pose==='drink'?1:0};
-    const st={gait,leapU:({spring:0,air:.5,land:1})[pose]??-1,graze:head,mealStart:0,mealClip:pose==='drink'?'Drink':pose==='crop'?'Eat':null};
+    const st={gait,low:stalk?1:-1,leapU:({spring:0,air:.5,land:1})[pose]??-1,graze:head,mealStart:0,mealClip:pose==='drink'?'Drink':pose==='crop'?'Eat':null};
     const clip=cougarPose({a,st,time:1.8*Number(reachControl.value),phase:pose==='stalk'?0:phase});
     if(clip)e.anim.setXYZW(0,phase,clip.weight,clip.row,0);
   }

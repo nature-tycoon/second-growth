@@ -5,7 +5,8 @@ import { isMale } from './animals.js';
 const CAT = { kind: 'range', rivals: 'males' };
 const PROFILES = {
   bobcat: { ...CAT, rivals: 'same-sex' },
-  cougar: CAT, jaguar: CAT, ocelot: CAT, leopard: CAT,
+  // (no cougar: one at most lives on the farm, and it travels over all of it: sim/hunter-rounds.js)
+  jaguar: CAT, ocelot: CAT, leopard: CAT,
   tiger: { ...CAT, rivals: 'same-sex' },
   robin: { kind: 'nest', rivals: 'same-sex', seasonal: true, radius: 4 },
   cardinal: { kind: 'nest', rivals: 'same-sex', seasonal: true, radius: 4 },

@@ -132,7 +132,7 @@ export default function buildPnwAnimals(def) {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, SHRUB: 0.5, RIPARIAN: 0.6 });
     def({ key: 'cougar', fixedMax: true, name: 'Cougar', sci: 'Puma concolor', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.8, hr: 450, max: 1, sources: ['N'], mig: 0.3, breed: [], life: 12, mature: 2,
-      prey: ['deer', 'elk'], preyPer: 6,
+      prey: ['deer', 'elk'], preyPer: 6, travels: true, stalker: 1,
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'feline', cougarSculpt: true, len: 42, h: 16, leg: 16, color: '#b08a5e', belly: '#e0cfb0', dark: '#4d3a28', longtail: true },
       desc: 'The apex predator of Cascadia. Its presence keeps deer moving so streamside plants can recover.',

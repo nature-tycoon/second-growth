@@ -24,6 +24,7 @@ import { settle, landWalker } from './steering.js';
 import { preferTrailPath, rangeChoose, followLeaderTrip } from './animal-trails.js';
 import { swimDepth, fishDepth } from './waterline.js';
 import { trait } from '../data/animal-kinds.js';
+import { roundsChoose, travels } from './hunter-rounds.js';
 import { ensureHome, homeChoose, homeFalloff } from './home-range.js';
 import { markRisk, safety } from './predation-risk.js';
 import { passable, canLand, wader, shallowsFor } from './animal-terrain.js';
@@ -55,9 +56,9 @@ const climbDown = (a, b) => a.move === 'tree' && b.move !== 'tree';
 
 export class WildlifeIntent {
   startHunt(a, def, diet = preyFor(def, this.game), reach = 12, only = null) {
-    if (!canStartHunt(a) || huntSpent(a) || !diet) return false;
+    if (!canStartHunt(a) || huntSpent(a) || !diet || a.age < (a.stalkAfter || 0)) return false; // (stalkAfter: a stalker leaves the herds be a while after a try)
     reach = Math.min(reach, huntStyle(def).reach ?? reach); // (a snake strikes only at prey close by)
-    let best = null, bd = reach * reach;
+    let best = null, bd = huntStyle(def).patient ? Infinity : reach * reach; // (a patient stalker tries prey out in the open too)
     const preySet = new Set(diet.map(k => this.game.catalog.animal[k].index));
     const stalker = a.move !== 'fly' && huntStyle(def).closeIn > 0;
     for (const b of this.agents) {
@@ -188,7 +189,7 @@ export class WildlifeIntent {
     // Only an actual catch or carcass meal satisfies hunger.
     // (a swimmer in the crossing can't run or turn: the crocodiles' best chance all year)
     const swimmer = def.ambush && inCrossing(this, b);
-    if ((this.game.diff.ecology ? this.game.rng() : simRandom()) < predationCatchChance(this.game, b, def, swimmer ? 0.7 : catchOdds(this.game.catalog.animals[b.sp]))) {
+    if ((this.game.diff.ecology ? this.game.rng() : simRandom()) < predationCatchChance(this.game, b, def, swimmer ? 0.7 : catchOdds(this.game.catalog.animals[b.sp], def))) {
       const v = onTheWing(def) ? a.hunt?.v : null;
       a.state = 'idle'; a.wait = 1.5; endHunt(a);
       a.hunger = 0;
@@ -420,6 +421,7 @@ export class WildlifeIntent {
     if (!a.leaving && fishChoose(this, a, def)) return; // kingfishers, eagles and otters go fishing (fishing.js)
     if (!a.leaving && harem(this, a, def)) return;    // elk in the rut: bulls gather and guard harems
     if (this.drinks(def) && !a.leaving && this.waterhole(a, def)) return;
+    if (!a.leaving && roundsChoose(this, a, def)) return; // a hunter that travels: on to its next bed, or back to its kill
     if (!a.leaving && homeChoose(this, a, def)) return; // back from the water, a hunt or a scare
     if (!a.leaving && asleep(this) && primateRest(this, a, def)) return; // (at night a primate sleeps before it eats)
     if (!a.leaving && forageChoose(this, a, def)) return;
@@ -442,7 +444,7 @@ export class WildlifeIntent {
     }
     if (!a.leaving && rangeChoose(this, a, def)) return;
     // now and then, head off along a corridor to another patch of habitat
-    if (!a.leaving && !a.juvenile && !a.range && !hasTerritory(this, a, def) && !(def.familyHerd && inRut(this.game) && isMaleVariant(def, a)) && simRandom() < this.roamChance(def, a) * (a.home ? 0.15 : 1) && this.roam(a, def)) return;
+    if (!a.leaving && !a.juvenile && !a.range && !travels(def, a) && !hasTerritory(this, a, def) && !(def.familyHerd && inRut(this.game) && isMaleVariant(def, a)) && simRandom() < this.roamChance(def, a) * (a.home ? 0.15 : 1) && this.roam(a, def)) return;
     if (a.move === 'fly') {
       const r = Math.min(14, 4 + Math.sqrt(def.hr) * 0.8);
       let [x, y] = this.bestTileSample(def, a.x, a.y, r, 10, a);

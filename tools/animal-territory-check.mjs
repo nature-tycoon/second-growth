@@ -31,7 +31,7 @@ function spawn(g, key, x = 40.5, y = 30.5, male = true) {
 }
 function claim(g, a) { territorialChoose(g.wildlife, a, g.catalog.animals[a.sp]); assert.ok(hasTerritory(g.wildlife, a, g.catalog.animals[a.sp])); return a.territory.home; }
 check('Only explicitly researched species receive territorial profiles on every map', () => {
-  const selected = new Set(['bobcat', 'cougar', 'jaguar', 'ocelot', 'leopard', 'tiger', 'robin', 'cardinal', 'clownfish']);
+  const selected = new Set(['bobcat', 'jaguar', 'ocelot', 'leopard', 'tiger', 'robin', 'cardinal', 'clownfish']);
   let profiles = 0;
   for (const b of BIOME_LIST) {
     const g = setup(b.id);
@@ -40,7 +40,7 @@ check('Only explicitly researched species receive territorial profiles on every 
       if (d.behavior.territory) profiles++;
     }
   }
-  assert.equal(profiles, 10); // Ocelot appears in Amazon and Chinandega.
+  assert.equal(profiles, 9); // Ocelot appears in Amazon and Chinandega.
 });
 check('Residents keep stable home cores and same-sex rivals settle apart', () => {
   const g = setup(), a = spawn(g, 'bobcat'), d = g.catalog.animal.bobcat;
@@ -57,8 +57,8 @@ check('Opposite-sex ranges may overlap and dependent young never claim or become
   territorialChoose(g.wildlife, young, d); assert.equal(young.territory, undefined);
   assert.equal(territorialRivals(d, a, young, g.month), false); assert.equal(young.mom, b.id);
 });
-check('Male-only defense profiles do not make female cougars fight over overlapping ranges', () => {
-  const g = setup(), a = spawn(g, 'cougar', 40.5, 30.5, false), b = spawn(g, 'cougar', 40.5, 30.5, false), d = g.catalog.animal.cougar;
+check('Male-only defense profiles do not make female jaguars fight over overlapping ranges', () => {
+  const g = setup('amazon'), a = spawn(g, 'jaguar', 40.5, 30.5, false), b = spawn(g, 'jaguar', 40.5, 30.5, false), d = g.catalog.animal.jaguar;
   assert.equal(claim(g, a), claim(g, b)); assert.equal(territorialRivals(d, a, b, g.month), false);
 });
 check('Robin and cardinal defense is seasonal, and pairs can overlap', () => {

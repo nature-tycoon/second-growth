@@ -23,6 +23,7 @@ import { markRisk } from './predation-risk.js';
 import { inWood, settleBody } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { simRandom } from './sim-random.js';
+import { rememberKill, travels, goRound } from './hunter-rounds.js';
 import { insideNest } from './bird-nests.js';
 import { swoopStep, breakOff } from './raptor-swoop.js';
 
@@ -59,7 +60,17 @@ const KIND_STYLE = { feline: 'stalk', canine: 'chase', hyena: 'chase', snake: 's
 // (and no spring at the end: a low lunge to slap the prey's hind leg out from under it and grab)
 const CHEETAH = { ...STYLES.stalk, near: 8, rush: 5.5, sprint: 3.4, accel: 16, turn: 14, stamina: 2, patience: 0.5, closeIn: 0, pounce: { from: 0.9, arc: 0.06, fast: 1.25 } };
 const BLACKTIP = { ...STYLES.chase, rush: 6, sprint: 2.6, pounce: null }; // charges a surface fish from well back, and keeps it up across the flats
+// The long stalk (trait stalker): low from the moment it sees prey, slower, from cover to cover; it is
+// made out or thinks better of it more often than not (patience below), and has one short rush in it.
+const PATIENT = { ...STYLES.stalk, near: 9, creep: 0.45, rush: 2.8, stamina: 1.8, closeIn: 0.35, once: true, grab: 0.68, patient: true };
+const patients = new Map();
+function patientStyle(k) {
+  if (!patients.has(k)) patients.set(k, { ...PATIENT, near: PATIENT.near * k, rush: PATIENT.rush * k });
+  return patients.get(k);
+}
 export function huntStyle(def) {
+  const k = trait(def, 'stalker');
+  if (k) return patientStyle(k);
   if (def.behavior?.hunt === 'wade') return STYLES.wade;
   if (def.key === 'cheetah') return CHEETAH;
   if (def.key === 'blacktip') return BLACKTIP;
@@ -132,6 +143,7 @@ export const canStartHunt = a => a.state !== 'dormant' && !a.leaving && !a.fromF
 
 export function beginHunt(wl, a, def, b) {
   a.hunt = { phase: 'approach', age0: a.age, life0: lifeAge(a) }; a.gulp = null;
+  if (huntStyle(def).patient) a.hunt.patient = true;
   if (!PACK.has(def.key)) return;
   let remaining = def.behavior?.partners ?? 3;
   // the rest of the pride or pack nearby joins in, fanning out to either side
@@ -151,7 +163,9 @@ export function beginHunt(wl, a, def, b) {
 // 0021). At the other speeds the two clocks agree and it is free at once.
 export const huntSpent = a => lifeAge(a) < (a.huntFree || 0) - 1e-6;
 export function endHunt(a) {
-  if (a.hunt?.age0 != null) a.huntFree = a.hunt.life0 + a.age - a.hunt.age0;
+  // (a stalk given up before the rush took nothing: it holds up no other hunt but its own kind's, stalkAfter)
+  if (a.hunt?.age0 != null && !(a.hunt.patient && !a.hunt.rushed)) a.huntFree = a.hunt.life0 + a.age - a.hunt.age0;
+  if (a.hunt?.patient) a.stalkAfter = a.age + STALK.rest[0] + simRandom() * (STALK.rest[1] - STALK.rest[0]);
   a.hunt = null; a.assist = false; a.run = null; a.stoop = 0;
 }
 
@@ -184,23 +198,31 @@ export function huntStep(wl, a, def, b, sp) {
     else if ((H.since = (H.since || 0) + t) > 1.2) return letGo(wl, a, def, b, sp);
   }
   if (H.again > 0) H.again -= t; // (a second try gathers itself, and creeps or walks in, before it runs)
+  // (a patient stalker always stalks first, however close the prey was when it saw it: whether this try
+  // may end in a rush at all is settled there, `go` in patience)
+  if (S.patient && H.phase === 'approach' && d < S.near) { H.phase = 'creep'; H.stalk = 0; H.d0 = d; }
   if (H.phase === 'approach' || H.phase === 'creep') {
     if (H.again > 0) { if (S.near && H.phase !== 'creep') { H.phase = 'creep'; H.stalk = 0; } }
     // close enough to charge (a stalker still unseen in cover creeps closer first), or seen and
     // still near enough to run it down, or a stalk running long: now or never
-    else if (d < S.rush * (H.phase === 'creep' && !(b.alertT > 0) ? 1 - (H.cover || 0) * (S.closeIn || 0) : 1) || fled && d < S.rush * 1.8 ||
-      (H.phase === 'creep' && a.huntTime < 0.3)) startRush(wl, a, def, b, S, d);
+    else if (S.patient && H.phase === 'creep' ? wantsRush(a, b, S, H, d) : d < S.rush * (H.phase === 'creep' && !(b.alertT > 0) ? 1 - (H.cover || 0) * (S.closeIn || 0) : 1) || fled && d < S.rush * 1.8 && !S.patient ||
+      (H.phase === 'creep' && a.huntTime < 0.3 && !S.patient)) startRush(wl, a, def, b, S, d);
     else if (fled) return letGo(wl, a, def, b, sp); // (the stalk is blown, too far off to catch)
     else if (S.near && d < S.near && H.phase !== 'creep') {
       // a stalk takes the time it takes: the hunter doesn't give up halfway through one
-      H.phase = 'creep'; H.stalk = 0;
+      H.phase = 'creep'; H.stalk = 0; H.d0 = d;
       a.huntTime = Math.max(a.huntTime, S.creep ? (d - S.rush) / (def.speed * S.creep) + 2 : 2);
     }
   }
   // Stalking: it freezes whenever the prey looks up (an alert stare, decision 0006), and slips
   // from cover to cover (grass, brush) where there is any, which hides it from the prey (watch).
   let frozen = false;
-  if (H.phase === 'creep') {
+  if (H.phase === 'creep' && S.patient) {
+    frozen = patience(wl, a, def, b, S, H, d, t);
+    if (frozen == null) return letGo(wl, a, def, b, sp);
+    if ((H.coverT = (H.coverT || 0) - t) <= 0) stalkCover(wl, a, b, d, H);
+    H.hide = Math.min(0.7, STALK.low + (H.cover || 0) * 0.5 + (frozen ? 0.2 : 0));
+  } else if (H.phase === 'creep') {
     H.stalk = (H.stalk || 0) + t;
     frozen = b.alertT > 0 && b.state !== 'flee';
     if (frozen && H.stalk < 8) a.huntTime += t; // (the freeze doesn't count against the stalk)
@@ -298,11 +320,56 @@ const dt = (sp, def) => sp / Math.max(0.01, def.speed);
 // The cover a hunter stands in, as the prey sees it (0 out in the open).
 const openCover = (w, o, a) => w.inb(Math.floor(o.x), Math.floor(o.y)) ? Math.min(1, preyCover(w, { sp: o.sp, x: o.x, y: o.y }, w.catalog.animals[a.sp]) * 2) : 0;
 
+// Cover for a hunter at a point, 0 to 1: grass and brush, and for one that lives by the stalk the trunks
+// and roots of the wood too.
+function coverFor(w, a, pdef, x, y) {
+  if (!w.inb(Math.floor(x), Math.floor(y))) return 0;
+  const i = w.idx(Math.floor(x), Math.floor(y));
+  const wood = trait(w.catalog.animals[a.sp], 'stalker') && w.tree[i] && w.treeG[i] > 0.4 ? 0.5 : 0;
+  return Math.min(1, preyCover(w, { sp: a.sp, x, y }, pdef) * 2 + wood);
+}
+
+// The long stalk of a `patient` hunter (trait stalker), one step of the creep. The prey lifts its head
+// now and then to look about, and the cat freezes until it goes back to feeding. At each look it may be
+// made out, the likelier the closer and the more in the open: then the prey stares, and moves off.
+// Returns whether it is frozen, or null to give the stalk up.
+// `go`: how often a stalk ends in a rush at all (the rest it watches from close by, finds no opening
+// and leaves). That share, not the number of stalks, is what holds its kills per year (0026); at watch
+// pace only the calendar's share of stalks may (lifePace, 0021), so the player sees more tries, not more kills.
+const STALK = { low: 0.25, look: [0.8, 2.2], up: [0.4, 0.9], spot: 0.11, go: 1.5, watch: 1.5, days: 16, rest: [6, 12] };
+function patience(wl, a, def, b, S, H, d, t) {
+  H.go ??= simRandom() < STALK.go * Math.min(1, wl.lifePace ?? 1);
+  if (b.state === 'flee' || H.stalk > STALK.days || d > H.d0 + 4) return null;
+  H.stalk = (H.stalk || 0) + t;
+  a.huntTime = Math.max(a.huntTime, 1); // (it ends by itself, not on the hunt's own clock)
+  if (H.made) { if (!(b.alertT > 0)) { if (b.state !== 'hunt') bolt(wl, b, a, wl.game.catalog.animals[b.sp].speed * 1.4, 1.2); return null; } return true; }
+  if (!(b.alertT > 0) && (H.look = (H.look ?? 1) - t) <= 0 && (b.state === 'idle' || b.state === 'forage') && !b.restPose) {
+    H.look = STALK.look[0] + simRandom() * (STALK.look[1] - STALK.look[0]);
+    b.alertT = STALK.up[0] + simRandom() * (STALK.up[1] - STALK.up[0]);
+    if (b.state === 'idle') b.wait = Math.max(b.wait, b.alertT);
+    if (simRandom() < STALK.spot * (1 - (H.hide || 0)) * clamp(1.6 - d / S.near, 0.2, 1.3)) { H.made = true; b.alertT += 1; if (b.state === 'idle') b.wait = b.alertT; facePoint(b, a.x, a.y); }
+  }
+  if (b.alertT > 0) return true;
+  if (!H.go && d < S.rush + 1) { if ((H.held = (H.held || 0) + t) > STALK.watch) return null; return true; } // (no opening: it lies watching, then slips away)
+  return false;
+}
+// Near enough for its one rush: from closer the better it is hidden, and at once if it has been made out.
+const wantsRush = (a, b, S, H, d) => !!H.go && (H.made ? d < S.rush * 1.3 : !(b.alertT > 0) && d < S.rush * (1 - (H.cover || 0) * S.closeIn));
+
+// A stalker notices prey as it walks or rests, not only when it next decides what to do, so it never
+// strolls past a herd it might hunt (updateVigilance, every fifth of a day).
+function noticePrey(wl, a, def) {
+  if (!trait(def, 'stalker') || a.juvenile || a.mom != null || a.drinkT > 0) return;
+  if (a.waterTrip || a.age < (a.stalkAfter || 0) || a.hunger < (def.behavior.activity || activityProfileFor(def)).hungry) return goRound(wl, a, def);
+  // (nothing it can get at, or its last hunt not yet used up on the calendar, huntSpent: it keeps off them)
+  if ((a.state === 'walk' || a.state === 'idle') && !wl.startHunt(a, def, preyFor(def, wl.game), huntStyle(def).near)) goRound(wl, a, def);
+}
+
 // How well a stalker can hide on its way in to prey, 0 (open short grass, bare ground) to 1 (tall
 // grass, brush): the cover where the prey stands and one step back toward the hunter.
 export function stalkCoverAt(w, a, b) {
   const pdef = w.catalog.animals[b.sp], d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-  const at = (x, y) => w.inb(Math.floor(x), Math.floor(y)) ? Math.min(1, preyCover(w, { sp: a.sp, x, y }, pdef) * 2) : 0;
+  const at = (x, y) => coverFor(w, a, pdef, x, y);
   return Math.max(at(b.x, b.y), at(b.x + (a.x - b.x) / d, b.y + (a.y - b.y) / d));
 }
 
@@ -310,7 +377,7 @@ export function stalkCoverAt(w, a, b) {
 // thicker, so long as that still closes on it. Checked every quarter day, three spots ahead.
 function stalkCover(wl, a, b, d, H) {
   const w = wl.game.world, base = Math.atan2(b.y - a.y, b.x - a.x), pdef = wl.game.catalog.animals[b.sp];
-  const cover = (x, y) => w.inb(Math.floor(x), Math.floor(y)) ? Math.min(1, preyCover(w, { sp: a.sp, x, y }, pdef) * 2) : 0;
+  const cover = (x, y) => coverFor(w, a, pdef, x, y);
   H.coverT = 0.25;
   H.cover = cover(a.x, a.y);
   let best = -1;
@@ -322,6 +389,7 @@ function stalkCover(wl, a, b, d, H) {
 
 function startRush(wl, a, def, b, S, d) {
   const H = a.hunt;
+  H.rushed = true;
   H.surprise = H.phase === 'creep'; // (a stalker that crept in unseen: the prey is slower to react)
   H.phase = 'rush'; H.d0 = d; H.best = d; H.since = 0; H.hide = 0;
   H.t = H.stamina + 0.5;
@@ -334,7 +402,7 @@ function startRush(wl, a, def, b, S, d) {
 // false when it has none left.
 export function pressOn(wl, a, def) {
   const S = huntStyle(def), H = a.hunt;
-  if (!H || !(S.stamina > 0)) return false;
+  if (!H || !(S.stamina > 0) || S.once) return false; // (once: one rush, and it lets it go)
   H.stamina = (H.stamina ?? S.stamina) - S.stamina * 0.35;
   if (H.stamina <= S.stamina * 0.1) return false;
   H.miss = 0.3; H.best = null; H.since = 0;
@@ -423,6 +491,7 @@ export function startFeed(wl, a, def, b) {
   c.meals0 = c.meals; c.feed = a.feedT;
   addCarcass(wl, c);
   a.carcass = c.id;
+  if (travels(def, a)) rememberKill(a, c);
 }
 
 // A snake holds its catch in its coils until it stops breathing, then works it down whole, head
@@ -574,7 +643,8 @@ const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
 const JINK = { cut: 1.4, turn: 40, t: 0.18, pace: 0.85, odds: 0.7, n: 3, rest: 0.4 };
 // The catch roll on contact (0.45, decision 0026): a little higher on prey that jinks, so its
 // hunters kill about as often as before the jink, which cost them about 7% of their kills.
-export const catchOdds = pdef => trait(pdef, 'jinks') ? 0.48 : 0.45;
+// (`grab`, in the style: a hunter with only one rush in it, that others get by several grabs)
+export const catchOdds = (pdef, def = null) => def && huntStyle(def).grab || (trait(pdef, 'jinks') ? 0.48 : 0.45);
 function jinkLine(wl, a, th, dt, look, safe) {
   const J = a.jink ||= { t: 0, n: 0, wait: 0, near: false, hd: 0 };
   J.wait -= dt;
@@ -712,6 +782,7 @@ export function updateVigilance(wl, dt) {
   wl.vigilanceWait = 0.2;
   const hunters = wl.predatorAgents = wl.agents.filter(o => !o.leaving && preyFor(wl.game.catalog.animals[o.sp], wl.game));
   if (!hunters.length) return;
+  for (const a of hunters) noticePrey(wl, a, wl.game.catalog.animals[a.sp]);
   for (const a of wl.agents) {
     if (a.leaving || a.fromFire || a.state === 'dormant' || a.state === 'flee' && !a.play) continue;
     const def = wl.game.catalog.animals[a.sp];
@@ -806,14 +877,15 @@ export function prowl(wl, a, def) {
   // (a snake that cruises for its food keeps still through the cold months, by its winter den: awake for
   // a spell on a clear day, one that set off foraging lost its den and stayed out all winter)
   if (def.activeForager && dormancySeason(wl.game, def)) { a.wait = 0.4 + simRandom() * 0.8; return true; }
-  if (h < p.fed) {
+  if (h < p.fed && !travels(def, a)) { // (one that travels lies up by its rounds, in cover: hunter-rounds.js)
     const lie = () => { a.wait = p.bout[0] + simRandom() * (p.bout[1] - p.bout[0]); return true; };
     if (h < p.digest) return lie();
     if (p.soar && simRandom() < p.soar && soar(wl, a, def)) return true;
     if (simRandom() < p.rest) return lie();
   }
-  if (p.seek && h >= p.hungry && wl.paced() && wl.startHunt(a, def, diet, 8)) return true;
+  if (p.seek && h >= p.hungry && (trait(def, 'stalker') || wl.paced()) && wl.startHunt(a, def, diet, 8)) return true;
   if (p.lieInWait) return h >= p.hungry && lieInWait(wl, a, def, diet, p);
+  if (a.age < (a.stalkAfter || 0) || travels(def, a)) return false; // (a stalker that has just tried moves on; one that travels meets its prey on its rounds)
   if (h < p.search || simRandom() < 0.5) return false;
   // (a hungry red-tail searches from the soar, and stoops from up there)
   if (p.soar && soar(wl, a, def)) return true;
@@ -866,7 +938,7 @@ function lieInWait(wl, a, def, diet, p) {
 
 // Scavengers (and the hunter's pack) come to a carcass and feed.
 export function scavenge(wl, a, def) {
-  if (a.state === 'dormant' || !wl.carcasses.length || a.juvenile || a.hunger < 3) return false;
+  if (a.state === 'dormant' || !wl.carcasses.length || a.juvenile || a.hunger < 3 || travels(def, a)) return false; // (one that travels goes back to its kill on its rounds)
   const scav = SCAVENGERS.has(def.key);
   let c = null, bd = Infinity;
   for (const k of wl.carcasses) {
@@ -902,6 +974,7 @@ export function feedAt(a, c) {
   c.meals--; a.hunger = 0;
   a.state = 'feed'; a.feedT = 1 + simRandom() * 1.5; a.feedAt = [c.x, c.y]; a.carcass = c.id;
   a.flying = false; a.path = null;
+  if (a.rounds && a.rounds.kill === c.id) rememberKill(a, c); // (and back again later: hunter-rounds.js)
   // A carcass lies on the ground, so a bird eats down there with it, even on a tile with a tree
   // (drawn on the ground, not in the crown overhead; the flag clears when the meal ends).
   if (a.move === 'fly') { a.birdGround = true; a.bird = null; a.alt = 0; }
