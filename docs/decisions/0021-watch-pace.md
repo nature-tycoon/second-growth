@@ -2,10 +2,10 @@
 
 ## Rules
 
-- Watch pace is `WATCH_PACE`, speed index 4 (after fastest, so saved speeds 1–3 keep their meaning; key `0`): the calendar runs at 0.13 days a second while animals and visitors run at `ANIMAL_SPEEDS[4]` 0.45. Sky: `DAY_PACE`, `NIGHT_PACE`.
+- Watch pace is `WATCH_PACE`, speed index 4 (after fastest, so saved speeds 1–3 keep their meaning; key `0`): the calendar runs at 0.13 / 3 days a second (a month in just under 4 minutes, a year in about 46) while animals and visitors run at `ANIMAL_SPEEDS[4]` 0.45, so animals live about 10 days to one of the calendar. Sky (its own clock, about 18 minutes a day): `DAY_PACE`, `NIGHT_PACE`.
 - Compare speeds by value, never by index: `SPEEDS` for anything that follows the days (ground repaint, plant rebuild throttles in `scene.js`), `ANIMAL_SPEEDS` for anything that follows the animals (`canopy-motion.js`, `canopy-grips.js`). The save contract allows `0` to `SPEEDS.length - 1`.
 - Life stages (grown, old, independent, size) read `lifeAge(a)` (`a.age - a.lag`), never `a.age`; `a.age` stays the animals' clock for behaviour timers.
-- Anything that can start a hunt at any moment goes through `Wildlife.paced()` (`lifePace`), so tries per calendar day don't grow with animal pace.
+- Anything that can start a hunt at any moment goes through `Wildlife.paced()` (`lifePace`), so tries per calendar day don't grow with animal pace. A hunt also uses up its length on the calendar before the next (`huntSpent`, `a.huntFree` in `lifeAge` days, set by `endHunt`), and only the calendar's share of fishing strikes take a drawn fish (`fishStrike`, the bear's swipe outside the salmon run). A new way to kill or catch needs one of these.
 - Population-changing rules run on the calendar (births, arrivals, departures, mortality, hunger, the daily hunt roll); keep new ones there.
 - Watch mode switches to watch pace on entry (every way in but the time-lapse) and puts back the speed from before on leaving (`Watch.speedBefore`), unless the speed was changed meanwhile (the player, or a fire's pause). The top letterbox bar says the speed in plain words (`paceWords`, `Watch.showPace`; `UI.setSpeed` refreshes it). Check `watch-lock-browser-check`.
 - Pause freezes the drawn world: `Renderer.draw` advances `this.time` (animation, wind, water, clouds, fire, boats), `todClock` (sky and light), the pollinators, lightning and the 2D effects (rain, snow, fireflies, leaves) by `wdt`, which is 0 at speed 0. Camera moves, eases and the interface keep real `dt`. A new drawn clock reads `this.time` or `wdt`, never `performance.now()` (Jacob, 2026-11-14: the sky, rain, insects and rutting elk ran on while paused).
@@ -105,3 +105,25 @@ and is left alone. A keystone moment during watching drops to normal speed and c
 pace as before (it restores the speed it found). Nothing about the speed is saved beyond
 `game.speed` itself, which already allows index 4.
 
+### The calendar three times slower (2026-12-26)
+
+Cole wants to watch seasonal behaviour (eggs, raising young), and at 0.13 days a second eggs lasted
+about 23 seconds. The calendar went to 0.13 / 3; the animals stayed at 0.45. The sky already ran on
+its own clock, so a year of watching now holds about 2½ days and nights instead of under one. The
+top bar says minutes once a month passes 100 seconds ("a month every 4 min").
+
+The animals now live 10.4 days to one of the calendar (was 3.5), which showed two more things tied to
+the wrong clock: a hunt fills about five animal days, hardly any calendar at watch pace, so a hunter
+was soon free for the next day's roll, and fishers were hungry again within hours. Restored Hollis,
+three years at normal speed then two at each ratio (four run seeds, mean of the last year):
+
+| animal days per calendar day | hunts | voles | garter snakes | cutthroat | health |
+|---|---|---|---|---|---|
+| 1 | 72 | 36.7 | 3.7 | 6.6 | 0.37 |
+| 3.46 (before) | 99 | 33.0 | 4.5 | 6.6 | 0.40 |
+| 10.4, nothing else changed | 113 | 19.5 | 1.4 | 3.4 | 0.37 |
+| 10.4, with `huntFree` and paced catches | 111 | 29.0 | 3.6 | 7.0 | 0.38 |
+
+Voles still end a little lower than at normal speed after 90 minutes of watching; one farm's seeds
+range as widely. Hunts come about as often per season as before, so about three times less often per
+minute watched.

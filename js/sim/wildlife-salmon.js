@@ -118,7 +118,8 @@ export class WildlifeSalmon {
       facePoint(a, f.x, f.y);
       if (bd < SALMON_REACH * SALMON_REACH) {
         // the swipe
-        if ((this.game.diff.ecology ? this.game.rng() : simRandom()) < predationCatchChance(this.game, f, def, 0.22)) {
+        // (outside the salmon run, at watch pace, only the calendar's share of swipes land: Wildlife.paced, 0021)
+        if ((run || this.paced()) && (this.game.diff.ecology ? this.game.rng() : simRandom()) < predationCatchChance(this.game, f, def, 0.22)) {
           if (this.game.diff.ecology) a.hunger = 0;
           this.game.onPredation(a, f);
           const fx = f.x, fy = f.y;

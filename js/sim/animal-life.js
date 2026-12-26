@@ -131,7 +131,7 @@ export const canStartHunt = a => a.state !== 'dormant' && !a.leaving && !a.fromF
   a.state !== 'feed' && a.state !== 'forage' && (a.state !== 'flee' || a.play);
 
 export function beginHunt(wl, a, def, b) {
-  a.hunt = { phase: 'approach' }; a.gulp = null;
+  a.hunt = { phase: 'approach', age0: a.age, life0: lifeAge(a) }; a.gulp = null;
   if (!PACK.has(def.key)) return;
   let remaining = def.behavior?.partners ?? 3;
   // the rest of the pride or pack nearby joins in, fanning out to either side
@@ -140,12 +140,18 @@ export function beginHunt(wl, a, def, b) {
     if (remaining <= 0) break;
     if (o === a || o.sp !== a.sp || !canStartHunt(o) || o.state !== 'idle' || young(o, def) || dist(o, a) > 7) continue;
     o.state = 'hunt'; o.target = b.id; o.huntTime = a.huntTime; o.path = null; o.assist = true;
-    o.hunt = { phase: 'approach', flank: side * (1.1 + simRandom() * 0.8) };
+    o.hunt = { phase: 'approach', age0: o.age, life0: lifeAge(o), flank: side * (1.1 + simRandom() * 0.8) };
     side = -side; remaining--;
   }
 }
 
+// A hunt takes several days of the animals' clock. At watch pace that is hardly any time on the
+// calendar, so the hunter would be free to try again far more often in a season and eat its prey
+// out: until the calendar has caught up with the hunt it starts no other (huntFree, in lifeAge days;
+// 0021). At the other speeds the two clocks agree and it is free at once.
+export const huntSpent = a => lifeAge(a) < (a.huntFree || 0) - 1e-6;
 export function endHunt(a) {
+  if (a.hunt?.age0 != null) a.huntFree = a.hunt.life0 + a.age - a.hunt.age0;
   a.hunt = null; a.assist = false; a.run = null; a.stoop = 0;
 }
 

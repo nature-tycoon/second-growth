@@ -6,7 +6,7 @@
 // resident adult females nest. Births are untouched (the population tick draws game.rng, never the
 // nests' simRandom). A save keeps the nest as a copy; an alarm drops the load.
 // cud-and-squirrels s4: a duck leads her brood off the nest and onto water within the chick phase
-// (leadsBrood); colonial birds (herons) nest together, one slot each on a tree, the platforms standing
+// (leadsBrood) and keeps it with her about RAISE days; colonial birds (herons) nest together, one slot each on a tree, the platforms standing
 // into the next spring.
 //   node tools/bird-nest-check.mjs [--report]
 import assert from 'node:assert/strict';
@@ -69,6 +69,7 @@ function spring(map, seed) {
         if (a.nest.k != null) out.colony.set(a.id, a.nest);
         if (trait(def, 'leadsBrood') && p?.phase === 'chicks') {
           o.broodT = (o.broodT || 0) + 1;
+          (o.broodDays ??= [t, t])[1] = t;
           if (N.withBrood(a) && isWater(w.terrain[w.idx(Math.floor(a.x), Math.floor(a.y))])) o.broodWater = (o.broodWater || 0) + 1;
           if (a.state === 'fly' && a.birdGoal?.kind === 'gather') out.bad.push(`${def.key} ${a.id} gathering food for ducklings`);
         }
@@ -86,6 +87,7 @@ function spring(map, seed) {
       }
     }
   }
+  for (const [id, o] of by) o.lost = !wl.agents.some(a => a.id === id && !a.leaving); // (died or left)
   for (const o of by.values()) out.byType[o.type] = (out.byType[o.type] || 0) + 1;
   out.nests = by.size;
   return { g, out };
@@ -133,6 +135,10 @@ for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 220)], ['weald', +(
   // ducks: every brood that hatched with time to go was led onto water
   const ducks = all.filter(o => o.broodT > 20 && o.sat > 0); // (a hen a hawk kept off her eggs all month leads no brood)
   if (report) for (const o of ducks) console.log('  brood', o.key, 'on water', ((o.broodWater || 0) / o.broodT).toFixed(2));
+  // (a duck's habitat is water, its nest on land: tested against the nest's own tile, no duck on the
+  // Pacific Northwest map ever nested. Hollis has several hens every spring; Sussex may by chance have none that sat)
+  if (map === 'pnw') assert.ok(ducks.length >= 1, 'pnw: no duck nested and hatched a brood');
+  for (const o of ducks) assert.ok(o.broodDays[1] - o.broodDays[0] > N.RAISE * 0.8 || o.lost, `${map} ${o.key}: her brood stayed ${(o.broodDays[1] - o.broodDays[0]).toFixed(1)} days, not about ${N.RAISE}`);
   assert.ok(ducks.length === 0 || ducks.some(o => o.broodWater / o.broodT > 0.3), `${map}: no duck took her brood onto the water`);
   // heronries: one slot per platform on a tree, and this spring's together (within a few tiles of each other)
   const col = [...out.colony.values()], keys = new Set(), w = g.world, start = Math.max(...col.map(n => n.start));

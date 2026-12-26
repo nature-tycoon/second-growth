@@ -7,7 +7,7 @@ import { cap, preyFor, isMaleVariant } from '../data/animals.js';
 import { huntHunger } from '../data/animal-activity.js';
 import { predationCatchChance, preyCover } from './ecological-pressure.js';
 import { animalRadius } from './animal-positioning.js';
-import { onTheWing, huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
+import { onTheWing, huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, huntSpent, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
 import { birdChoose, carryCatch, birdAlarm } from './bird-behavior.js';
 import { breakOff, leaveStep } from './raptor-swoop.js';
 import { nestChoose, insideNest } from './bird-nests.js';
@@ -53,7 +53,7 @@ const climbDown = (a, b) => a.move === 'tree' && b.move !== 'tree';
 
 export class WildlifeIntent {
   startHunt(a, def, diet = preyFor(def, this.game), reach = 12, only = null) {
-    if (!canStartHunt(a) || !diet) return false;
+    if (!canStartHunt(a) || huntSpent(a) || !diet) return false;
     reach = Math.min(reach, huntStyle(def).reach ?? reach); // (a snake strikes only at prey close by)
     let best = null, bd = reach * reach;
     const preySet = new Set(diet.map(k => this.game.catalog.animal[k].index));

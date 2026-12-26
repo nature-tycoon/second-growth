@@ -28,7 +28,7 @@ import { treeHeight, treeLevel } from './tree-stature.js';
 import { treeTrunk, snagSpot, snagTop } from '../sim/ground-obstacles.js';
 import { leanShift } from '../sim/tree-lean.js';
 import { adultAnimalScale } from './animal-scale.js';
-import { nestPhase, calendar, onSnag, HOLE_H, SIT, LEAVE, MOUTH } from '../sim/bird-nests.js';
+import { nestPhase, calendar, onSnag, HOLE_H, SIT, LEAVE, RAISE, MOUTH } from '../sim/bird-nests.js';
 import { trait } from '../data/animal-kinds.js';
 import { LOOK_LAYER, withLookShift } from './look-through.js';
 import { snagBank } from './actors-fly.js';
@@ -38,6 +38,7 @@ const CAP = 32, MIN_PX = 4; // nests drawn at once; the least a nest's width on 
 // how far up the tree as built (treeLevel's scale), and the bowl's width as a share of the bird's length
 const UP = { cup: 0.5, platform: 0.97 };
 const colonyUp = k => UP.platform - 0.08 * k; // (a heronry's other platforms, lower round the crown)
+const FAR = 3; // tiles behind their mother that ducklings out of view rejoin her
 const BROOD_CAP = 96, LOOK_NEAR = 10; // ducklings drawn at once; how near the followed bird its nest is shown through cover (tiles)
 const WIDTH = { cup: 1.35, platform: 1.9, ground: 1.3, hole: 0.3, bank: 0.34 };
 const TINT = { cup: '#a08763', platform: '#8c7356', ground: '#b3a27c' };
@@ -160,7 +161,7 @@ export class BirdNests {
       this.tracked = (a === A.followAgent || a === game.selectedAgent) && p.phase !== 'empty' && Math.hypot(a.x - nest.x, a.y - nest.y) < LOOK_NEAR;
       // a duck's brood, out of the nest and after her (drawn wherever she is, nest on screen or not)
       const led = p.phase === 'chicks' && trait(def, 'leadsBrood') && t - nest.start - SIT >= LEAVE;
-      if (led) this.brood(A, game, w, a, nest, len, size, time, dt);
+      if (led) this.brood(A, game, w, a, nest, len, size, time, dt, Math.min(1, (t - nest.start - SIT) / RAISE));
       if (shown >= CAP) continue; // (a brood is kept up past the cap: else it would start again at the nest)
       // (a first, rough cull on the nest's tile before working out its exact spot; nest.x, y are tiles)
       const gy = w.heightAt(nest.x, nest.y) * LEVEL;
@@ -218,7 +219,8 @@ export class BirdNests {
   // round her; on the water they float and bob. They go no faster than a little over her pace (her
   // drawn speed), so a sudden move of hers is run after, not jumped to; while she flies (put up by a
   // hawk) they keep still where they are. Drawn when a few pixels across, like the nests.
-  brood(A, game, w, a, nest, len, size, time, dt) {
+  // They grow all the while (u: 0 hatched, 1 grown), to about half her length.
+  brood(A, game, w, a, nest, len, size, time, dt, u) {
     const st = A.pose.get(a.id), hx = st ? st.x : a.x, hz = st ? st.z : a.y;
     let b = this.broods.get(a.id);
     if (!b || b.nestAt !== nest.start) {
@@ -229,8 +231,12 @@ export class BirdNests {
     b.seen = true;
     const hs = dt > 0 ? Math.hypot(hx - b.hx, hz - b.hz) / dt : 0;
     b.spd += (Math.min(hs, 3) - b.spd) * Math.min(1, dt * 3); b.hx = hx; b.hz = hz;
-    const flying = a.flying || a.state === 'fly', h = len * 0.28, gap = h * 1.8;
-    const most = (b.spd * 1.6 + len * 0.8) * dt; // (how far a duckling can run this frame)
+    const flying = a.flying || a.state === 'fly', h = len * (0.28 + 0.2 * u), gap = h * 1.8;
+    // (left behind, by a hawk's scare or a spell at a fast game speed: they hurry after her, and far
+    // behind with none of them in view they are put back in line astern of her)
+    const lead = b.pts[0], behind = Math.hypot(lead.x - hx, lead.z - hz), seen = (x, z) => { const g = w.heightAt(x, z) * LEVEL; return !A.view.enabled || A.view.visible(x, g - 1, g + 2, z, 1); };
+    if (behind > FAR && !flying && !b.pts.some(d => seen(d.x, d.z))) b.pts.forEach((d, k) => { d.x = hx - (hx - lead.x) / behind * gap * (k + 1); d.z = hz - (hz - lead.z) / behind * gap * (k + 1); });
+    const most = (b.spd * 1.6 + len * 0.8) * (1 + 2 * Math.min(1, Math.max(0, behind - 1) / 2)) * dt; // (how far a duckling can run this frame)
     let px = hx, pz = hz, still = b.spd < len * 0.15;
     const yaw = st ? st.yaw : -(a.heading || 0); // (her facing: forward is (cos, -sin) of it, as drawCatch reads it)
     for (let k = 0; k < b.pts.length; k++) {

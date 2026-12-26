@@ -468,6 +468,7 @@ addPatterns([
   [/^(\d+) birds$/, '$1 aves'],
   [/^Locked on (.+)$/, 'Siguiendo a $1'],
   [/^a month every (\d+) s$/, 'un mes cada $1 s'],
+  [/^a month every (\d+) min$/, 'un mes cada $1 min'],
   [/^(\d+) adults have gone at least (\d+) days without a meal\. Restore connected prey habitat; these adults cannot breed until they feed and may move away\.$/, '$1 adultos llevan al menos $2 días sin comer. Restaurá hábitats conectados para las presas; estos adultos no pueden tener crías hasta comer y pueden irse.'],
   [/^Predators here: (\d+)\. Potential hunters: (.+)\. Successful catches reduce this population; habitat and shelter help survivors recover\.$/, 'Depredadores aquí: $1. Cazadores posibles: $2. Las capturas reducen esta población; el hábitat y los refugios ayudan a los sobrevivientes a recuperarse.'],
   [/^Mulch establishment protection: (\d+) days remaining\.$/, 'Protección de abono y hojarasca: quedan $1 días.'],

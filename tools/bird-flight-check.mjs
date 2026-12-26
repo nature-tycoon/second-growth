@@ -22,6 +22,7 @@ import { mulberry32 } from '../js/rng.js';
 import { passable, canLand } from '../js/sim/animal-terrain.js';
 import { trait } from '../js/data/animal-kinds.js';
 import { PASSAGE_SPECIES } from '../js/data/bird-passage.js';
+import { insideNest } from '../js/sim/bird-nests.js';
 import { spawnPassage } from '../js/sim/bird-passage.js';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
@@ -85,6 +86,7 @@ for (const map of ['pnw', 'atlanta']) {
     }
     if (f < 40) continue;
     for (const a of wl.agents) {
+      if (insideNest(a)) { prev.delete(a.id); open.delete(a.id); continue; } // (sitting out of sight in its hole, not drawn: it comes out in a fresh pose)
       const def = g.catalog.animals[a.sp], st = actors.pose.get(a.id);
       if (!st || st.visible === false || st.wing == null) continue;
       const p = prev.get(a.id), style = trait(def, 'flightStyle') || 'steady';
