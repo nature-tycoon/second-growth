@@ -107,7 +107,7 @@ export function leafColor(p, phase) {
   return paletteLeafColor(p, phase, p.mapId || 'pnw');
 }
 
-const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a', huckleberry: '#86ad4a', redelder: '#97897a', oceanspray: '#8b7c69' };
+const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a', huckleberry: '#86ad4a', redelder: '#97897a', oceanspray: '#8b7c69', snowberry: '#8f7f6d' };
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
@@ -277,6 +277,17 @@ export class Flora {
       this.geos.set(key + ':spots', spots);
     }
     return spots;
+  }
+
+  // Berries that stay on as the leaves turn and fall (look.winterBerries: the snowberry): a cluster to a twig end, never two,
+  // at the same ends in leaf and bare. (key: the bush's pool, for its spots)
+  twigBerries(p, key, x, y, g, sx, sy, sz, sc, rot, dim) {
+    const form = fruitForm(p), col = p.look.berry, spots = this.shrubSpots(key), cr = Math.cos(rot), sr = Math.sin(rot);
+    const heads = this.pool(`shrubfruit:${form}:${col}`, () => Botanical.fruitHead(form, col), this.grass, { shadow: false, kind: 'shrub', far: () => Botanical.marbleDot(col, true) }, () => Botanical.marbleDot(col), 'lo');
+    for (let k = 0, n = 4 + Math.round(g * 5), first = Math.floor(hash2(x, y, 110) * spots.length); k < n; k++) {
+      const [ox, oy, oz] = spots[(first + k * 7) % spots.length];
+      heads.add(sx + (ox * cr + oz * sr) * sc, sy + oy * sc, sz + (-ox * sr + oz * cr) * sc, sc, sc, sc, hash2(x, y, 130 + k) * 6.28, [dim, dim, dim]);
+    }
   }
 
   // Simpler models when zoomed out; grass blades vanish once they'd be too small to see.
@@ -690,6 +701,7 @@ export class Flora {
           const twigs = own ? this.pool(`twig:${model}:${v}`, () => G.sculptedBareShrub(model, tseed, 0), this.bark, { far: () => G.sculptedBareShrub(model, tseed, 3) }, () => G.sculptedBareShrub(model, tseed, 1), () => G.sculptedBareShrub(model, tseed, 2))
             : this.pool(`twig:${v}`, () => G.twigs(300 + v), this.bark);
           twigs.add(sx, sy, sz, sc, sc * (p.key === 'willow' && !own ? 1.6 : 1), sc, rot, stem.map(c => c * dim));
+          if (p.look.winterBerries && own && g > 0.3) this.twigBerries(p, `twig:${model}:${v}`, x, y, g, sx, sy, sz, sc, rot, dim);
         } else {
           const type = p.look.type;
           const shape = shrubShape(p);
@@ -704,7 +716,9 @@ export class Flora {
           // torch ginger's flowers are torches on stalks of their own, and pandan's fruit hangs under its tufts, not dots among the leaves
           const accCol = shape === 'ginger' && phase === 'bloom' ? p.look.flower : shape === 'pandan' && phase === 'fruit' ? p.look.berry : null;
           if (accCol && g > 0.3) this.pool(`shrub:acc:${shape}:${v}`, () => G.accent(shape, sseed), this.shrubs, { kind: 'shrub', far: () => G.accent(shape, sseed, 3) }, () => G.accent(shape, sseed, 1)).add(sx, sy, sz, sc, sc, sc, rot, vary(rgb(accCol).map(c => c * dim), x, y, 9, 0.06));
-          const dotCol = accCol ? null : phase === 'bloom' && p.look.flower ? rgb(p.look.flower) : phase === 'fruit' && p.look.berry ? rgb(p.look.berry) : null;
+          const twigEnds = p.look.winterBerries && (phase === 'fruit' || phase === 'fall');
+          if (twigEnds && g > 0.3) this.twigBerries(p, `shrub:${shape}:${v}`, x, y, g, sx, sy, sz, sc, rot, dim);
+          const dotCol = accCol || twigEnds ? null : phase === 'bloom' && p.look.flower ? rgb(p.look.flower) : phase === 'fruit' && p.look.berry ? rgb(p.look.berry) : null;
           if (dotCol && g > 0.3) {
             const n = 4 + Math.round(g * 5);
             const flowering = phase === 'bloom', fruiting = !flowering;

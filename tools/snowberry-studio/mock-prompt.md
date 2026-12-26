@@ -14,4 +14,4 @@ Right: low, wide, dense thicket from a wide patch of ground, uneven top with twi
 
 Wrong, to fix in the build: a patch of bare soil under it (leave out); stems too thick and evenly spaced at the foot, like a row of posts (thinner, uneven, some leaning); hundreds of small leaves, far too many triangles and specks at play zoom (fewer, larger leaves in clear masses); some clusters buried in the leaves (keep them on the outside, where they show); leaves a little too blue and glossy like a eucalyptus (softer, greyer green).
 
-Status: waiting for Cole's approval.
+Status: approved by Cole (2026-12-25), built with those fixes (`game-close.jpg`, `game-views.jpg`); the finished plant waits for Cole's approval.

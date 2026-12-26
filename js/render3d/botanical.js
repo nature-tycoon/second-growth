@@ -65,6 +65,12 @@ export function coneDot(color, far = false) {
   return merge([ring(0.05, 0, 0, 0.034), ring(0.035, 0.05, 0.034, 0.096), ring(0, 0.035, 0.096, 0.146)]);
 }
 
+// A snowberry cluster as small as it shows at play zoom, two uneven knots of white; one farther out.
+export function marbleDot(color, far = false) {
+  const knot = (r, x, y, z) => prep(new THREE.OctahedronGeometry(r), color).rotateY(0.5).translate(x, y, z);
+  return far ? knot(0.05, 0, 0, 0) : merge([knot(0.044, 0.014, 0.004, 0), knot(0.036, -0.026, -0.008, 0.012)]);
+}
+
 // An oceanspray's plume: hung from 0, bending outward along +x and down, loose and uneven, widest a third of the way down.
 const foamRachis = t => [0.062 * t * (1.3 - 0.3 * t), 0.012 + 0.02 * t - 0.185 * t * t - 0.02 * t];
 // (soft light on the whole spray, not on each floret: every face turned outward from its heart and up)
@@ -148,6 +154,12 @@ function heads(form, points, color, lo) {
       for (let j = 0; j < n; j++) {
         const p = along((j + 0.7) / (n + 0.4)), b = [p[0], p[1] - 0.016, p[2]];
         parts.push(stem(p, b, 0.0014, '#b2525a', true), centre(b[0], b[1] - 0.008, b[2], 0.0085, 0.012, color, lo));
+      }
+    } else if (form === 'pinkbells') {
+      // snowberry: a few tiny open pink bells nodding in a knot at a twig's end
+      for (let j = 0; j < (lo ? 3 : 5); j++) {
+        const a = j * 2.39996, rr = j ? 0.017 : 0;
+        parts.push(prep(new THREE.CylinderGeometry(0.004, 0.0105, 0.018, 5, 1, false), color).rotateX(0.35).rotateY(a).translate(x + Math.cos(a) * rr, y + 0.004 - 0.005 * (j % 2), z + Math.sin(a) * rr));
       }
     } else if (form === 'catkin') {
       // spiked pepper's fruit: a slim, pale spike that rises from the leaves, then curves over
@@ -352,6 +364,14 @@ export function fruitHead(form, color) {
     for (let j = 0; j < 3; j++) {
       const a = j * 2.0944, x = Math.cos(a) * 0.028, z = Math.sin(a) * 0.028, y = -0.012 - 0.009 * j;
       parts.push(stem([x * 0.9, 0.012, z * 0.9], [x, y + 0.012, z], 0.0013, '#6f9440', true), ball(x, y, z, 0.0135, color));
+    }
+  } else if (form === 'marbles') {
+    // snowberry: a tight cluster of plump round berries on one short stalk, a big one in front and the rest packed behind it
+    parts.push(stem([0, 0.008, 0], [0, -0.012, 0], 0.002, twig, true));
+    for (const [x, y, z, r] of [[0.014, -0.004, 0.003, 0.019], [-0.010, 0, 0.014, 0.018], [-0.008, 0.003, -0.014, 0.0175], [0.007, -0.026, 0.011, 0.017], [0.005, -0.025, -0.012, 0.0165], [-0.015, -0.021, 0, 0.017]]) {
+      const g = ball(x, y, z, r, color), c = g.attributes.color, p = g.attributes.position; // (waxy: grey-green where each berry tucks under, or the cluster is a flat white flower)
+      for (let k = 0; k < c.count; k++) { const t = Math.min(1, Math.max(0, ((p.getY(k) - y) / r + 1) * 0.62 + (y + 0.026) * 6)); c.setXYZ(k, c.getX(k) * (0.62 + 0.38 * t), c.getY(k) * (0.68 + 0.32 * t), c.getZ(k) * (0.62 + 0.38 * t)); }
+      parts.push(g);
     }
   } else if (form === 'figs') {
     // figs: round, in twos and threes along a twig

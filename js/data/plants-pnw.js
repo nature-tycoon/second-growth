@@ -81,7 +81,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Wild rose whose hips hang on into winter, feeding birds when little else is left.' });
   def({ key: 'snowberry', name: 'Common snowberry', sci: 'Symphoricarpos albus', layer: 1, clonal: true, moist: [0.1, 0.75], light: [0.35, 1],
     grow: 0.009, spread: 0.014, radius: 3, life: 30, browse: 0.5, cost: 8,
-    look: { type: 'shrub', leaf: '#7b9c67', flower: '#f2c6d2', bloom: [3], berry: '#f4f6f4', fruit: [6, 7, 8, 9, 10], fall: '#a39a5a', deciduous: true, small: true },
+    look: { type: 'shrub', leaf: '#6f8a68', flower: '#f2c6d2', bloom: [3], berry: '#f4f6f4', fruit: [6, 7, 8, 9, 10], fall: '#9aa860', deciduous: true, small: true, model: 'snowberrybush', flowerHead: 'pinkbells', fruitHead: 'marbles', winterBerries: true },
     desc: 'Tough, thicket-forming shrub with white berries that persist through winter.' });
   def({ key: 'oregongrape', name: 'Tall Oregon grape', sci: 'Mahonia aquifolium', layer: 1, clonal: true, moist: [0.1, 0.7], light: [0.1, 1], soil: 0.2,
     grow: 0.006, spread: 0.01, radius: 3, life: 40, cost: 10,
