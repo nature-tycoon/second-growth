@@ -26,13 +26,13 @@ vec3 birdCoat(vec3 base) {
     base = mix(base, ${ink('#e9e4da')}, 0.92 * spot * smoothstep(-0.35 - wide, -0.1 + wide, web) * step(0.12, from));
   }
   if (birdF.z < 0.0) base = mix(base, mix(base * mix(vec3(3.0, 2.4, 2.8), vec3(2.2, 1.9, 1.9), smoothstep(-1.0, -0.5, birdUp)), base * 1.1, smoothstep(-0.55, 0.0, birdUp)), birdF.w); // (the underwing and undertail hang in their own shade over green ground, as the hawk's)
-  if (abs(birdF.z) > 2.9 && abs(birdF.z) < 3.5 && birdF.z > 0.0) base = mix(base, base * vec3(1.38, 1.5, 1.62), smoothstep(0.35, 1.0, birdUp)); // (a glossy sheen where the blue looks up at the sky)
-  ${feathers('#33353d', '#283750')}
+  if (abs(birdF.z) > 2.9 && abs(birdF.z) < 3.5 && birdF.z > 0.0) base = mix(base, base * vec3(1.25, 1.3, 1.34), smoothstep(0.35, 1.0, birdUp)); // (a glossy sheen where the blue looks up at the sky)
+  ${feathers('#33353d', '#253145')}
   vec3 q = vec3(birdP.x / ${K} + 700.0, birdP.y / ${K} + ${SOLE.toFixed(1)}, abs(birdP.z) / ${K});
   float px = max(length(fwidth(q)), 0.001), fray = 1.4 * sin(q.x * 0.31 + q.z * 0.23) + 0.9 * sin(q.z * 0.55 - q.x * 0.17), soft = 1.2 + px;
   vec2 a = q.xy - vec2(790.0, 215.0);
   float tail = -(a.x * ${Math.cos(TILT).toFixed(4)} + a.y * ${Math.sin(TILT).toFixed(4)}), back = -a.x * ${Math.sin(TILT).toFixed(4)} + a.y * ${Math.cos(TILT).toFixed(4)};
-  vec3 blue = ${ink('#2a3b56')} * mix(vec3(1.0), vec3(1.38, 1.5, 1.62), smoothstep(0.35, 1.0, birdUp)), rust = ${ink('#8c4229')};
+  vec3 blue = ${ink('#27344a')} * mix(vec3(1.0), vec3(1.25, 1.3, 1.34), smoothstep(0.35, 1.0, birdUp)), rust = ${ink('#8c4229')};
   // warm buff below, the blue back's edge along the flank
   vec3 belly = mix(${ink('#d9a878')}, ${ink('#dcb68e')}, smoothstep(250.0, 330.0, tail));
   float side = ${line('tail', [[-60, 30], [-20, 12], [40, 2], [140, -6], [240, -5], [320, -5], [390, -7]])};

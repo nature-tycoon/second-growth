@@ -51,5 +51,5 @@ CAPS=(1500,3000,7200);K=.0165;X0=700
 KEEP=lambda w,x,Y,h:[w.__setitem__(h>250,.3),w.__setitem__((x>866)&(h>268),.62),w.__setitem__((h<70)&(Y>16),.3)]
 THIGH_JOINT=(692,28,72);BEAT=(28,46);ARM_ROOT=(748,27)
 NECK_EASE=(26,80);THIGH_EASE=(80,28,10,9,640,20)
-C=dict(back='2a3b56',crown='2a3b56',rust='8c4229',band='26344b',breast='d9a878',vent='dcb68e',bill='242324',leg='4a3a36',claw='26201f',white='e9e4da',
-       covert='283750',flight='33353d',edge='4a4e58',outer='2c2e34',tail='292e3a',shoulder='2a3b56',lining='cbb293',under='75706c')
+C=dict(back='27344a',crown='27344a',rust='8c4229',band='232f42',breast='d9a878',vent='dcb68e',bill='242324',leg='4a3a36',claw='26201f',white='e9e4da',
+       covert='253145',flight='33353d',edge='4a4e58',outer='2c2e34',tail='292e3a',shoulder='27344a',lining='cbb293',under='75706c')
