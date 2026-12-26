@@ -1,5 +1,5 @@
 // Rings, wakes, white water and floating leaves (js/render3d/water-life.js, decision 0075): capped, only on the
-// water, carried downstream, still while paused, none on the reef, and never touching the simulation.
+// water, carried downstream, still while paused, only explicit contacts on the reef, and never touching the simulation.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
@@ -76,5 +76,34 @@ assert.equal(scene.children.filter(m => m.material === life.material).length, 2,
 console.log('PASS caps, drift and staying on the water');
 
 const reef = make('reef'); assert.equal(reef.life.fresh, false); reef.life.update(reef.g, reef.actors, 1 / 30, true, 60, 60);
-assert.equal(reef.life.ring(60, 60), false, 'the reef keeps its own rings'); assert.ok(!reef.life.stones);
-console.log('PASS the reef is left alone');
+assert.equal(reef.life.ring(60, 60), false, 'no implicit reef rings'); assert.ok(!reef.life.stones);
+console.log('PASS no automatic reef rings');
+
+// Surface impacts on the reef have an explicit height. Never draw a wake for a fish at depth.
+assert.ok(reef.life.ring(60, 60, 0.5, 1, 0.5, null, 2));
+reef.life.update(reef.g, reef.actors, 0.1, true, 60, 60);
+assert.equal(reef.life.rings[0].y, 2);
+assert.equal(reef.life.moving.renderOrder, 6);
+
+const { footfallMesh, kickDust, splash, updateFootfalls, LIMIT } = await import('../js/render3d/footfall.js');
+const fx = [], mesh = footfallMesh(t.noise);
+const renderer = { trailFx: fx, footfalls: mesh, waterLife: life, actors: { view: { visible: () => true } } };
+life.clear();
+const surface = life.surface(rx, rz);
+splash(fx, () => 0.5, rx, surface, rz, 1);
+updateFootfalls(renderer, 0.12);
+assert.ok(fx.every(p => p.y > surface));
+const heldSpray = JSON.stringify(fx);
+updateFootfalls(renderer, 0);
+assert.equal(JSON.stringify(fx), heldSpray);
+updateFootfalls(renderer, 0.4);
+assert.equal(fx.length, 0);
+assert.ok(life.rings.length > 0 && life.rings.length < 15);
+assert.equal(mesh.visible, false);
+for (let i = 0; i < LIMIT; i++) kickDust(fx, () => 0.5, 1, 0, 2, 0, 1);
+updateFootfalls(renderer, 0.1);
+assert.equal(mesh.geometry.instanceCount, LIMIT);
+assert.ok(fx.every(p => p.x < 1 && p.y > 0));
+updateFootfalls(renderer, 1);
+assert.equal(mesh.visible, false);
+console.log('PASS spray returns, pause, dust direction, particle cap and empty batch');

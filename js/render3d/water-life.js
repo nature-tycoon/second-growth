@@ -17,7 +17,7 @@ const STRIDE = 0.17, RING = 0, STONE = 1, LEAF = 2;
 const CARRY = 0.55;
 
 const quad = [-1, 0, -1, -1, 0, 1, 1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1];
-function batch(max, material) {
+export function patchBatch(max, material) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(quad), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(quad.map((_, i) => i % 3 === 1 ? 1 : 0)), 3));
@@ -89,7 +89,7 @@ export class WaterLife {
   constructor(scene, terrain) {
     this.scene = scene; this.terrain = terrain;
     this.material = material(terrain.time, terrain.noise);
-    this.moving = batch(RINGS + LEAVES, this.material);
+    this.moving = patchBatch(RINGS + LEAVES, this.material);
     this.stones = null; this.rings = []; this.leaves = [];
     this.random = mulberry32(0x77617465); // (visual only: never the game's stream)
     this.mid = [0, 0]; this.bankVersion = -1; this.flow = [0, 0];
@@ -97,15 +97,18 @@ export class WaterLife {
   }
   clear() { this.rings.length = this.leaves.length = 0; this.bankVersion = -1; }
 
-  // Fresh water, not the reef's sea (which keeps the rings drawn over the picture: scene.js drawTrails).
   get fresh() { return !this.terrain.catalog?.definition.look.underwater; }
 
-  // A ring spreading from (x, z). size: 1 is a drinking deer's. False where there's no fresh water drawn, for the
-  // caller to draw its own (the reef's sea).
-  ring(x, z, size = 1, life = 1.5, strength = 0.6, heading = null) {
-    const t = this.terrain;
-    const y = this.fresh ? t.waterAt?.(x, z) : NaN;
-    if (!Number.isFinite(y) || !(this.terrain.depthAt(x, z) > 0)) return false;
+  // Only explicit surface contacts on the reef. A swimming fish can be far below the sea.
+  surface(x, z, seaY = null) {
+    if (!this.fresh) return seaY;
+    const t = this.terrain, y = t.waterAt?.(x, z);
+    return Number.isFinite(y) && t.depthAt(x, z) > 0 ? y : null;
+  }
+
+  ring(x, z, size = 1, life = 1.5, strength = 0.6, heading = null, seaY = null) {
+    const y = this.surface(x, z, seaY);
+    if (!Number.isFinite(y)) return false;
     const p = { x, z, y, r: 0.2 + 0.36 * size, life, max: life, s: strength, a: heading ?? 0, wake: heading == null ? 0 : 1, own: this.random() };
     if (this.rings.length < RINGS) { this.rings.push(p); return true; }
     // full (a herd crossing): the ring farthest from the middle of the view gives way, or this one is left out
@@ -166,7 +169,7 @@ export class WaterLife {
       const p = this.rings[k];
       p.life -= dt;
       if (p.life <= 0) { this.rings[k] = this.rings[this.rings.length - 1]; this.rings.pop(); continue; }
-      if (dt > 0) { t.flowAt(p.x, p.z, f); p.x += f[0] * CARRY * dt; p.z += f[1] * CARRY * dt; }
+      if (dt > 0 && this.fresh) { t.flowAt(p.x, p.z, f); p.x += f[0] * CARRY * dt; p.z += f[1] * CARRY * dt; }
       const on = 1 - p.life / p.max;
       at.setXYZW(n, p.x, p.y + 0.012, p.z, p.r);
       look.setXYZW(n, RING, 1 - (1 - on) ** 1.4, p.s * Math.min(1, on * 8) * (1 - on) ** 1.3, p.a); tint.setXYZ(n, p.wake, p.own, 0);
@@ -188,6 +191,7 @@ export class WaterLife {
       tint.setXYZ(n, p.c.r, p.c.g, p.c.b);
       n++;
     }
+    this.moving.renderOrder = this.fresh ? 3 : 6; // reef sea draws at 5
     G.instanceCount = n; this.moving.visible = n > 0;
     if (n) for (const a of [at, look, tint]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
     if (t.banks && this.bankVersion !== t.banks.version) this.layStones();
@@ -205,7 +209,7 @@ export class WaterLife {
     }
     if (this.stones) { this.scene.remove(this.stones); this.stones.geometry.dispose(); this.stones = null; }
     if (!list.length) return;
-    const mesh = this.stones = batch(list.length, this.material), A = mesh.geometry.attributes;
+    const mesh = this.stones = patchBatch(list.length, this.material), A = mesh.geometry.attributes;
     list.forEach(([p, y, s, a], n) => {
       const r = p.size * 2.6; // (the patch's half-width; its middle lies one stone downstream)
       A.iAt.setXYZW(n, p.x + Math.cos(a) * p.size * 1.15, y + 0.01, p.z + Math.sin(a) * p.size * 1.15, r);

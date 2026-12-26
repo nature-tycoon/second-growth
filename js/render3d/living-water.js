@@ -9,6 +9,7 @@
 // Portal 2", 2010). They're laid on the map, not along the channel, so confluences and pond mouths have no seam.
 // Decision 0075.
 
+import { RAIN_RIPPLES } from './rain-ripples.js';
 import * as THREE from 'three';
 import { haze, MELT_GLSL, CLOUD_NOISE } from './atmosphere.js';
 import { mist, MIST_GLSL } from './valley-mist.js';
@@ -135,7 +136,7 @@ export function surfaceLook(mat, time, noise, rain) {
     shader.vertexShader = VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_SET}`)
       // (still at the bank, so the waterline doesn't wander)
       .replace('transformed.y +=', 'transformed.y += smoothstep(0.0, 0.16, aDepth) *');
-    shader.fragmentShader = 'uniform float uRain;\n' + FRAG + shader.fragmentShader
+    shader.fragmentShader = 'uniform float uRain;\n' + RAIN_RIPPLES + FRAG + shader.fragmentShader
       .replace('#include <color_fragment>', `
       float shoreD = shoreDepth(), murk = murkOf(), speed = length(vFlow);
       if (shoreD <= 0.0) discard;
@@ -174,14 +175,7 @@ export function surfaceLook(mat, time, noise, rain) {
           glitter += vec2(-fine.y, fine.x) * 0.42 * gust;
         #endif
         slope *= (0.21 + 0.15 * speed + 0.06 * uRain) * gust * smoothstep(0.0, 0.07, shoreD);
-        // rain rings: expanding circles in a grid of cells, each on its own clock
-        if (uRain > 0.01) {
-          vec2 c = vWXZ * 2.2, ci = floor(c), cf = fract(c) - 0.5;
-          float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), ph = fract(uTime * 0.9 + h);
-          vec2 o = cf - (vec2(fract(h * 7.1), fract(h * 3.7)) - 0.5) * 0.5;
-          float rr = length(o), x = (rr - ph * 0.42) / 0.035;
-          slope += o / max(rr, 0.01) * x * exp(-x * x) * (1.0 - ph) * uRain * step(0.45, h) * 0.9;
-        }
+        if (uRain > 0.01) slope += rainSlope(vWXZ + 0.012 * big.xy, uTime) * uRain * smoothstep(0.0, 0.045, shoreD);
         normal = normalize((viewMatrix * vec4(-slope.x, 1.0, -slope.y, 0.0)).xyz);
       }`)
       .replace('#include <opaque_fragment>', `

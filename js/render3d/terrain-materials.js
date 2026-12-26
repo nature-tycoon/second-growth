@@ -1,4 +1,5 @@
 // Ground texture blending, floodwater and falling water.
+import { RAIN_RIPPLES } from './rain-ripples.js';
 import * as THREE from 'three';
 import { snow, SNOW_RGB } from './snow.js';
 import { hash2 } from '../rng.js';
@@ -348,7 +349,7 @@ export function floodLook(mat, time, noise, rain, sky) {
         wp = mat2(m1, m2) * aCurrent;
         wj = mat2(wd, vec2(-wd.y, wd.x)) * mat2(m1.x, m2.x, m1.y, m2.y);
       }`);
-    shader.fragmentShader = 'uniform float uTime;\nuniform sampler2D uNoiseW;\nuniform float uRain;\nuniform vec3 uSky;\nvarying float vRibbon;\nvarying float vWhite;\nvarying float vRound;\nvarying float vQual;\nvarying float vBend;\nvarying float vDepth;\nvarying vec2 vFlow;\nvarying vec2 vCurrent;\nvarying vec2 vWXZ;\n' + shader.fragmentShader
+    shader.fragmentShader = RAIN_RIPPLES + 'uniform float uTime;\nuniform sampler2D uNoiseW;\nuniform float uRain;\nuniform vec3 uSky;\nvarying float vRibbon;\nvarying float vWhite;\nvarying float vRound;\nvarying float vQual;\nvarying float vBend;\nvarying float vDepth;\nvarying vec2 vFlow;\nvarying vec2 vCurrent;\nvarying vec2 vWXZ;\n' + shader.fragmentShader
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       {
         // drifting ripples: two layers of noise sliding past each other tilt the normal; on moving
@@ -358,6 +359,7 @@ export function floodLook(mat, time, noise, rain, sky) {
         float n1 = texture2D(uNoiseW, r1).r, n2 = texture2D(uNoiseW, r2).r;
         float n1x = texture2D(uNoiseW, r1 + vec2(0.02, 0.0)).r, n1z = texture2D(uNoiseW, r1 + vec2(0.0, 0.02)).r;
         vec3 tilt = vec3(n1x - n1 + (n2 - 0.5) * 0.05, 0.0, n1z - n1 - (n2 - 0.5) * 0.05) * 0.9;
+        if (uRain > 0.01) tilt.xz -= rainSlope(vWXZ, uTime) * uRain;
         normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz);
       }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -421,15 +423,6 @@ export function floodLook(mat, time, noise, rain, sky) {
           float wh = vWhite * (0.55 + 0.45 * smoothstep(0.35, 0.75, (s1 + s2) * 0.5 + (boil - 0.5) * 0.3));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.9, 0.9), wh * 0.85);
           diffuseColor.a = max(diffuseColor.a, wh * 0.92 * step(0.001, diffuseColor.a));
-        }
-        // rain rings: expanding circles in a grid of cells, each on its own clock
-        if (uRain > 0.01) {
-          vec2 c = vWXZ * 2.2, ci = floor(c), cf = fract(c) - 0.5;
-          float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453);
-          float ph = fract(uTime * 0.9 + h);
-          vec2 o = (vec2(fract(h * 7.1), fract(h * 3.7)) - 0.5) * 0.5;
-          float rr = length(cf - o), ring = smoothstep(0.035, 0.0, abs(rr - ph * 0.42)) * (1.0 - ph);
-          diffuseColor.rgb += vec3(0.12) * ring * uRain * step(0.45, h); // only some cells ring at a time
         }
       }`);
   };

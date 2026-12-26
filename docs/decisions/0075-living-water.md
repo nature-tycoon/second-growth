@@ -16,10 +16,14 @@
 - A wake is rings dropped along the animal's path (`wade`), strong at the flanks. At most `RINGS` 96 and `LEAVES` 40; when full, the ring farthest from the middle of the view goes. Fish leave none, only a rare rise.
 - No ring is a perfect circle: noise of its own (`own`) bends it and sinks stretches of it, and wakes drop them at uneven gaps. Keep them faint, never near-white. A wake's patch is turned to its heading, so turn its slope back before comparing it with the eye.
 - White water follows the stones drawn (`Riverbanks.drawnStones`; Fast draws half), so none is left without its stone. Stones standing in a creek are `mid` in `riverbanks.js`: scenery only, creek tiles, top just clear of the water.
-- The river's banks are one smooth, wandering line each (`river-edge.js`), passed through `aRibbon` like a creek's (0055): only corners beside the river are cut, mouths stay open, and at most about a tile of river is left bare where its tiles jump. `Terrain.depthAt` is the depth as drawn; `waterAt` (levels, animals) ignores both cuts. The reef keeps its old rings (`drawTrails`).
+- The river's banks are one smooth, wandering line each (`river-edge.js`), passed through `aRibbon` like a creek's (0055): only corners beside the river are cut, mouths stay open, and at most about a tile of river is left bare where its tiles jump. `Terrain.depthAt` is the depth as drawn; `waterAt` (levels, animals) ignores both cuts. Reef impacts use an explicit sea level and draw after the sea. Never put freshwater drift or submerged fish wakes there.
 - Checks: `living-water-check`, `water-life-check`, `river-edge-check`, `riverbank-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
+- Rain bends the lit normal on both fresh water and floods (`rain-ripples.js`). Keep the impacts small and faint, with new centres each cycle. Dust and spray share one depth-tested batch (`footfall.js`, 400 particles including the feather allowance). Queue contacts after posing, before WaterLife updates. Never project a fallback circle on dry land.
 
 ## History
+
+2026-12-26 — Replaced the overlay ellipses with stride-driven dust, ballistic spray and surface ripples. Dust uses the drawn stride and subsides on wet ground. Only some falling droplets leave an echo, so one splash cannot fill the ring pool. Cole wanted the rain more subtle, so the returning wave is weaker and the leading wave smaller.
+
 
 Cole, 2026-12-26: the last redo "looks flat and fake" and no longer matches the new models. Findings, research, options turned down (mirror reflections, bending the bed through a copy of the frame) and the first test are in [the proposal](../proposals/water-2026-12.md).
 
