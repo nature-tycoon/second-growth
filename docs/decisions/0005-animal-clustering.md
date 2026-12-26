@@ -5,8 +5,10 @@
 - Non-reef ground movers may cross passable, non-burning dry ground when roaming or dispersing to another suitable patch (supersedes 0003's elk-only scope). That ground supplies no suitability or capacity. Buildings, deep water and species fences still block. Water and canopy specialists keep their corridor rules.
 - Roaming and flight destinations are weighted by available room through a sparse occupancy field that counts animals already en route (stencil radius at most 3 tiles); crowding lowers weight, never blocks.
 - Non-cervid herds keep stable membership through the saved `herdOf` field (living nearby leaders, max size, distance limit); formation slots grow with population and body size. Cervid families, bachelors, harems and mother/young keep their own rules.
+- Young that leave home (`disperse`) count their kind by where each is heading, like roaming. Animals that live alone (`livesAlone`: walkers that arrive by ones and twos, or the trait `loner`) go on to `roam` when every spot within reach is poor or taken (and take the best near spot if `roam` finds none).
+- Each mother has a litter before any has a second; among those that live alone, the one with the fewest neighbours breeds first, as in real voles, whose crowded females breed less. This moves births, it doesn't add or remove any.
 - No population, feeding, habitat-capacity or predator formula changes. Natural gathering at scarce food, water and nests is legitimate.
-- Checks: `node tools/animal-clustering-check.mjs` (`--audit` for before/after), `node tools/animal-clustering-soak.mjs`, cervid, positioning, animal-life and wildlife-behavior checks.
+- Checks: `node tools/animal-clustering-check.mjs` (`--audit` for before/after), `node tools/crowding-probe.mjs [maps] [seeds] [years] [--watch]` (animals on the busiest screen, and how many the habitat alone would give), `node tools/animal-clustering-soak.mjs`, cervid, positioning, animal-life and wildlife-behavior checks.
 
 ## History
 
@@ -68,3 +70,13 @@ saves acquire the corrected behavior on subsequent movement decisions.
 The audit does not claim visual review of every species or eliminate natural
 aggregation at scarce food, water, nesting sites and connected treetops. Meals,
 canopy structure and social behavior still legitimately gather animals.
+
+### 2026-12-26: litters in knots (watching-closely S4)
+
+Cole: "way too many animals in screen". `crowding-probe` counts the busiest screen against the same groups dealt
+out over their habitat. PNW at zoom 1 matched (10.8 against 10.1: the number of elk and deer, 0033); at zoom 2.3 it
+didn't (19.8 against 13.1), mostly voles: mothers were drawn with replacement, littermates dispersed by where their
+kin stood, and dispersal reached about 15 steps, so a small patch kept every litter born in it. After: 18.0, worst
+tenth 30 to 24, close vole pairs 25.7 to 16.3. Tried and dropped: grown loners leaving a crowd (no gain over 12
+farms, and close to 0013's rule against movement made to spread animals out). Sussex dormice are `loner: false`:
+they don't cross open ground. Births stay as many; 42 PNW farms each way kept every species.

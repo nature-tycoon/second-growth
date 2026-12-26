@@ -150,6 +150,8 @@
 //                 the forelegs bent and the front end lowered (dogs, bears); it gets a neck dip used only then
 //   earMood       how far its ears move by mood, laid back, pricked or flat (render3d/animals/ear-mood.js;
 //                 default 1, every pinna ear): small round ears move less, a horse's long ones more
+//   loner         lives alone: its young leave a full patch for empty ground (wildlife-shared.js
+//                 livesAlone); unset, any walker that arrives by ones and twos with no herd or dam
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
 //                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
 //                 England, not at home in America (sim/bark-stripping.js, decision 0067)
@@ -203,4 +205,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater';
+export const TRAIT_BOOLEANS = 'loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater';

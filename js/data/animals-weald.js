@@ -179,7 +179,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MATURE_FOREST: 0.6, RIPARIAN: 0.6 });
-    def({ key: 'dormouse', eatsMast: 0, name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'dormouse', loner: false, eatsMast: 0, name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.7, hr: 6, max: 20, sources: ['N', 'E'], mig: 0.15, breed: [3, 4], litter: [2, 4], life: 4, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] ? 1 : 0.3) * (0.4 + 0.6 * Math.min(1, W.berries[i] + W.nectar[i])),
       req: g => Math.min(1, stat(g, 'thicket') / 300),

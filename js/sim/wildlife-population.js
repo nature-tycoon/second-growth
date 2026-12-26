@@ -23,7 +23,7 @@ import { simRandom } from './sim-random.js';
 import { swimDepth } from './waterline.js';
 import { strandedDies } from './fish-wriggle.js';
 import { crossingColumn } from './migration-route.js';
-import { territory, Animal, inRiver, spotIn, WITH_MOM } from './wildlife-shared.js';
+import { territory, livesAlone, Animal, inRiver, spotIn, WITH_MOM } from './wildlife-shared.js';
 import { waitAtFence, waitingAtFence, waterGapClosed } from './fence-gate.js';
 
 const LEAVE_DAYS = 20; // (days a leaving animal has to get off the map: a walk off takes one or two)
@@ -437,16 +437,34 @@ export class WildlifePopulation {
         // female adult, or any adult at all if there are no females)
         const females = def.familyHerd ? null : adults.filter(a => !isMale(def, a));
         const mothers = def.familyHerd ? adults.filter(a => !isMaleVariant(def, a)) : females.length ? females : adults;
+        // (each mother has her litter before any has a second: drawn with replacement, a few voles bore
+        // most of the month's litters, and a dozen young lay on one spot)
+        // (and of those that live alone, one with room round her breeds before one in a crowd, as voles
+        // do: as many young, born where the ground is empty)
+        const kin = livesAlone(def) ? mine.slice() : null;
+        const roomy = kin ? (list, from) => {
+          let best = 0, least = Infinity;
+          for (let q = 0; q < list.length; q++) {
+            const k = (from + q) % list.length, f = list[k];
+            let n = 0;
+            for (const o of kin) if ((o.x - f.x) ** 2 + (o.y - f.y) ** 2 < 9) n++;
+            if (n < least) { least = n; best = k; }
+          }
+          return best;
+        } : (list, from) => from;
+        let due = mothers.slice();
         const pairs = def.familyHerd ? (adults.length > mothers.length ? mothers.length : 0) : Math.floor(adults.length / 2);
         for (let p = 0; p < pairs && pop < K * 1.15; p++) {
           if (rng() > 0.75 * (1 - pop / Math.max(K, 1))) continue;
-          const parentA = def.familyHerd ? mothers.splice(Math.floor(rng() * mothers.length), 1)[0] : mothers[Math.floor(rng() * mothers.length)];
+          if (!due.length) due = mothers.slice();
+          const parentA = due.splice(roomy(due, Math.floor(rng() * due.length)), 1)[0];
           const n = def.litter[0] + Math.floor(rng() * (def.litter[1] - def.litter[0] + 1));
           for (let k = 0; k < n && this.recruitmentRoom(def) > 0; k++) {
             const pos = this.randomPassableNear(def, parentA.x - 0.5, parentA.y - 0.5, 1) || [Math.floor(parentA.x), Math.floor(parentA.y)];
             const young = this.spawn(def, pos[0], pos[1], { age: 0 });
             if (WITH_MOM[def.key]) young.mom = parentA.id;
             if (disperses(def)) young.disperse = true; // (once independent it leaves home: see disperse())
+            kin?.push(young);
             pop++; st.births++;
           }
           if (st.births === n) game.notify(`${cap(many(def))} have raised young here for the first time!`, 'good', parentA);

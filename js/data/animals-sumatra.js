@@ -188,7 +188,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ INVASIVE: 1, FARM: 0.6, SHRUB: 0.5, MEADOW: 0.4, YOUNG_FOREST: 0.3 });
-    def({ key: 'woodrat', name: 'Malaysian wood rat', sci: 'Rattus tiomanicus', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'woodrat', loner: true, name: 'Malaysian wood rat', sci: 'Rattus tiomanicus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.2, hr: 1.2, max: 90, minK: 2, groupSize: [2, 4], sources: ['W'], mig: 0.6, breed: [0, 2, 4, 6, 8, 10], litter: [3, 6], life: 1, mature: 0.25,
       suit: (W, i) => w[W.habitat[i]] * fruit(W, i, 0.6),
       sprite: { kind: 'rodent', len: 12, color: '#7a6650', belly: '#c8b8a0', show: 1.2 },

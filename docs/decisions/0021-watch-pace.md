@@ -134,4 +134,11 @@ ducklings are on the water about 5 minutes of a spring, a year holds about 1.7 d
 bar says "a month every 3 min". The table above is for the slower 0.13 / 3; the fixes stay. At 0.065
 (6.9 animal days per calendar day), 12 more run seeds ended at 35.0 voles against 33.7 at normal speed.
 Of the first four seeds one lost nearly all its voles (0.8) and the others held 31 to 33: one farm in 16
-at watch pace, none of 16 at normal speed, not traced.
+at watch pace, none of 16 at normal speed.
+
+Traced 2026-12-26 (watching-closely S4), not chance: 4 of 19 farms ended with 5 voles or fewer at watch pace, 0 of 20
+at normal speed, 55 kills against 35 in two years. Vole kills per 100 hunter-days, normal and watch (four farms that
+crashed): coyote 3.7 and 5.5, owl 2.0 and 4.0, hawk 1.3 and 2.7, bobcat 0.8 and 1.6. `paced()` and `huntSpent` hold back
+hunts started at any moment, but a hungry hunter's search walk (`prowl`) covers about 7 times the ground per calendar
+day, so it is near prey when the daily roll comes and spends fewer days hungry. Spreading the voles out (0005) ended
+the crashes (0 of 20), not the extra kills. A hunting change should compare kills per hunter-day at both paces.

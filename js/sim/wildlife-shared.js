@@ -3,6 +3,7 @@
 
 import { T, clamp } from '../config.js';
 import { passable } from './animal-terrain.js';
+import { trait } from '../data/animal-kinds.js';
 
 // Every animal carries the same fields, declared here in one order (unused ones stay undefined).
 // Behaviours add their own state as they go, and without this nearly every animal ended up with
@@ -61,6 +62,11 @@ export const WITH_MOM = {
 
 // How far (in tiles) an animal that lives alone keeps from others of its kind; 0 for herds and groups.
 export const territory = def => def.herd || def.familyHerd || def.patrol || def.reef ? 0 : clamp(Math.sqrt(def.hr) * 0.6, 1, 3);
+
+// Walkers that live alone (the trait `loner`, else those that arrive by ones and twos and have no herd
+// or dam): their young set out across the farm when the ground near home is full
+// (WildlifeIntent.disperse), and a mother with room round her breeds first (monthlyWork).
+export const livesAlone = def => trait(def, 'loner') ?? (def.move === 'ground' && territory(def) > 0 && !def.damBuilder && !def.domestic && !(def.groupSize?.[1] > 2));
 
 // Where in tile j this animal walks: a small sideways offset of its own on the way through, and
 // a spot of its own anywhere in the tile when it's the last one (same tile, same spot, so it

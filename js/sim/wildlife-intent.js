@@ -32,12 +32,14 @@ import { wriggleOut, wriggleOn } from './fish-wriggle.js';
 import { simRandom } from './sim-random.js';
 import { restChoose, wake } from './lying-rest.js';
 import { routeWeight, stepWeight, driftRow, grassGone, greenSpot } from './migration-route.js';
-import { swimmer, territory, standable, inRiver, inCrossing, WITH_MOM } from './wildlife-shared.js';
+import { swimmer, territory, livesAlone, standable, inRiver, inCrossing, WITH_MOM } from './wildlife-shared.js';
 
 let stamp = null, parent = null, bfsQ = null, depth = null, stampN = 1;
 
 // ...but only between two open sides: a diagonal step past a bank corner would cut across land.
 const cutsCorner = (W, x, y, dx, dy, ok) => dx && dy && !(ok(y * W + x + dx) && ok((y + dy) * W + x));
+
+const TAKEN = 0.12; // (disperse's score for a spot not worth settling: poor ground, or fair ground with neighbours)
 
 // how old (in days) a youngster is when it goes its own way
 const independentAge = def => (WITH_MOM[def.key] ? Math.min(WITH_MOM[def.key], def.mature || 1) : (def.mature || 1) * 0.5) * DAYS_PER_YEAR;
@@ -292,7 +294,14 @@ export class WildlifeIntent {
     if (!depth || depth.length < n) depth = new Int16Array(n);
     const keep = Math.max(2, territory(def) * 1.5);
     const minD = Math.round(clamp(2 + Math.sqrt(def.hr) * 1.2, 4, 12)), maxD = minD * 3;
-    const kin = this.agents.filter(o => o !== a && o.sp === a.sp && !o.leaving && Math.abs(o.x - a.x) < maxD + keep && Math.abs(o.y - a.y) < maxD + keep);
+    // (where its kind is heading, not where it stands: littermates leave the same day, and each took
+    // the same empty patch, so the whole litter moved there together)
+    const kin = [];
+    for (const o of this.agents) {
+      if (o === a || o.sp !== a.sp || o.leaving) continue;
+      const x = o.trip != null ? o.trip % W + 0.5 : o.x, y = o.trip != null ? (o.trip / W | 0) + 0.5 : o.y;
+      if (Math.abs(x - a.x) < maxD + keep && Math.abs(y - a.y) < maxD + keep) kin.push({ x, y });
+    }
     const corridor = j => travelCorridor(w, a, def, map, j), swim = swimRoute(this, a, def); // (as roam)
     stampN++;
     let head = 0, tail = 0, pick = -1, bs = 0;
@@ -317,9 +326,13 @@ export class WildlifeIntent {
         stamp[j] = stampN; parent[j] = i; depth[j] = depth[i] + 1; bfsQ[tail++] = j;
       }
     }
-    if (pick < 0) return false;
     const path = [];
-    for (let i = pick; i !== start && i >= 0; i = parent[i]) path.push(i);
+    for (let i = pick; i !== start && i >= 0; i = parent[i]) path.push(i); // (before roam, which searches with the same arrays)
+    // (nowhere near, or only spots its kind has filled: one that lives alone sets out across the farm,
+    // or takes the best spot near when there is no other habitat to go to. Voles born in a strip of
+    // creek bank stayed knotted there with the big meadow empty)
+    if (bs < TAKEN && livesAlone(def) && this.roam(a, def)) return true;
+    if (pick < 0) return false;
     a.path = path; a.state = 'walk'; a.trip = pick; a.home = null;
     return true;
   }
