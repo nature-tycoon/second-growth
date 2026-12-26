@@ -1,6 +1,6 @@
 # Barn swallow (passing flocks, five maps)
 
-`Swallow-v03`, built fresh by Claude Code (2026-12-25) with the shared bird method in [robin-studio](../robin-studio/README.md). Awaiting Cole's review. The body and face follow a Google Gemini side view. Its above, below, front and rear views came later and were used to check the finished model; Gemini drew the wings too short (1.3 times the body), so the wings and tail follow a real bird's published measurements (17 to 19 cm long with the streamers, 32 to 34.5 cm across).
+`Swallow-v03`, built fresh by Claude Code (2026-12-25) with the shared bird method in [robin-studio](../robin-studio/README.md). Approved by Cole on 2026-12-25. The body and face follow a Google Gemini side view. Its above, below, front and rear views came later and were used to check the finished model; Gemini drew the wings too short (1.3 times the body), so the wings and tail follow a real bird's published measurements (17 to 19 cm long with the streamers, 32 to 34.5 cm across).
 
 The swallow is one of `PASSAGE_SPECIES` (`js/data/bird-passage.js`): it only flies over, on `pnw`, `atlanta`, `chinandega`, `sumatra` and `weald`. Its flocks, speed, weave and `size: 11` are unchanged. The field guide shows it standing, so its rest pose is a proper one.
 
