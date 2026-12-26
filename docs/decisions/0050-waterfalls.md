@@ -22,21 +22,29 @@ steep steps, no player tool.
   its level to no tile, while the steep reach below the pool is passable riffle both ways (0034), so the
   pool holds a few fish, not all: `fish-falls-marsh-check`. Beavers: `damCrest` passes over a head whose pond
   would stand more than 0.12 over a fall's foot (it would stand flat up the face).
-- Drawing (`terrain.js`): the bank ring takes the water beside it before the water at its corner (it took
-  the highest of all eight, so beside any steep creek the drawn water stood up to 0.6 over the creek's own,
-  over its banks, and a fall's lip level spread over its pool). `aWhite` whitens water whose sheet drops
-  more than 0.9 across a tile (a steep reach's 0.6 stays clear). `buildFalls` draws a fall as a drawn rock
-  ledge (`fallRock`: one opaque flat-shaded mesh, the top just under the lip's water for `FALL_RUN` of the
-  tile, a face curving down behind the water, wings tapering into the banks) and falling water off it
-  (`falls`, `fallMesh` with `fallLook`'s material: a sheet on a t² arc over `FALL_TRAVEL`, thick and glassy
-  at the lip, thinning into white streaks; a foam disc on the drawn pool surface; four mist puffs that fade
-  out in a wide view). One mesh of each for all falls; a full dam's spill (`spills`) is the same water,
-  thinner, no rock or mist. Drawing only, built when the water rebuilds: nothing per frame but the shader.
+- Drawing (`js/render3d/waterfall.js`; `buildFalls` in `terrain.js` finds the falls and hands over a strip each), after
+  Cole's chosen picture (`tools/waterfall-studio/mock-waterfall.jpg`). One mesh of stones (`fallRocks`), one of water
+  (`fallingWater`) for all falls; a full dam's spill (`spills`) is the same water, thinner, no stones or mist. Built when
+  the water rebuilds: nothing per frame but the shader.
+- The bank ring takes the water beside it before the water at its corner (it took the highest of all eight, so beside any
+  steep creek the drawn water stood up to 0.6 over the creek's own, and a fall's lip level spread over its pool).
+- Stones (`STONES`) are five smooth shapes from Blender (`tools/waterfall-studio/build.py`), never faceted. Each `bank`
+  stone is seated on the ground under it: don't bake the pile into one model, or raising a bank buries it and lowering
+  one leaves it in the air. They draw before the water's bed layer (`renderOrder` -1.5), so that layer tints what stands
+  under water; drawn later they show through as pale blocks.
+- The curtain is the creek's own colour and silt (`aQual`, `fallQuality`). It leaves the creek at the creek's surface,
+  UPSTREAM of the lip, so no line shows. Its pattern is laid out in time since the brow (`aFall.y`) and moves by
+  `FALL_SPEED`: real falling speed. Its four gaps have fixed places and a limited width; torn by noise alone, the
+  curtain lost half its width at times.
+- `aWhite` leaves out a fall's tile (`fallen`, `water-build.js`): white on the sheet under the curtain ran up the banks. It
+  still whitens a sheet dropping more than 0.9 a tile, as beyond the north fence.
 - Winter ice (drawing only, no state): `FALL_ICE` (smoothstep 0.3-0.75 of the eased snowpack `snow.uSnow`, so
   after two or more snowy days, thawing as the snowpack melts) freezes the sheet's sides into a rim with
-  icicle columns (at most 0.3 of the width each side: the middle always runs), puts shelf ice round the foam
-  disc's rim, and glazes the rock where `aIce` says spray wets it (`rockIce`); the rock's dry tops take snow
+  icicle columns (at most 0.3 of the width each side: the middle always runs), puts ragged shelf ice on the pool,
+  and glazes the stones where `aRock.x` says spray wets them (`rockLook`); their dry tops take snow
   (`withSnowTops`). There is no temperature in the game: the snowpack is the cold signal.
+- Look at it with `nice -n 15 node tools/waterfall-studio/capture.mjs <outDir>`: all four sides, muddy, dusk, night, ice, Fast,
+  Light, moments apart, and a dam's spill. Set `r.time`, not `terrain.time`, which each draw overwrites.
 - Water round a fall reads as running downhill (all creeks, drawing only, `terrain-materials.js`): the
   ripple noise (`r1`, `r2`, `broken`) is read at `p - vFlow t`, which moves it downstream (`+` ran it
   upstream), and on moving water `waves()` is laid out along `aCurrent` and turned so the waves' mean travel
@@ -48,7 +56,7 @@ steep steps, no player tool.
   at eye level; `natureMix.falls` plays a recorded bed (`RECORDED_BEDS.falls`). Real recordings only (0002).
   Check: `node tools/nature-audit-check.mjs`.
 - Check: `node tools/waterfall-check.mjs` (which maps get falls, pool level against tail-out and banks,
-  a year, save/load, edits and a dug pond beside it, fish, beaver crest, the drawn ledge, sheet, foam, mist).
+  a year, save/load, edits and a dug pond beside it, fish, beaver crest, the drawn stones and how they sit, curtain, foam, mist).
 
 ## History
 
@@ -67,3 +75,8 @@ ledge + water + mist). The flat curtain read as a tilted pale slab. The ledge an
 ramp stays, the rock stands on it, and the water's arc lands at 0.95 of the tile, just above the ramp. Rock
 wings sink toward their ends so they meet a bank at any height without an open side.
 
+2026-12-26: rebuilt on the new water (0073) from the picture Cole chose on 2026-12-25 over a four-stream and a
+two-boulder version: one curtain that tears into strands with dark rock behind, stones of mixed sizes up both banks,
+moss and a few tufts, foam in soft rings. Changed from the picture, as its brief asked: smooth stones to match the
+sculpted rock piles, no white line at the pool's edge, and the creek's own colour. The brief had the ledge as one
+Blender model; loose stones seated by the game were used instead, so the pile follows an edited bank. PERF

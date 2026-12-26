@@ -19,6 +19,7 @@ import { T, LEVEL, isWater } from '../config.js';
 import { WATER_FILL } from '../sim/waterline.js';
 import { surfaceHeight } from './riverbanks.js';
 import { creekRibbon, ribbonKind, RIBBON_CAP, RIBBON_K, RIBBON_DEEP, RIBBON_DEEP_HEAD } from './creek-ribbon.js';
+import { FALL_MIN } from '../maps/landform.js';
 import { northCreekAt, NORTH_JOIN } from '../maps/water-shape.js';
 
 const FILL = WATER_FILL;
@@ -496,9 +497,9 @@ export function buildWater(t, whole = false) {
     c.fChanged[vi] = ax !== vertexFlow[vi * 3] || ay !== vertexFlow[vi * 3 + 1] ? 1 : 0;
     vertexFlow[vi * 3] = ax; vertexFlow[vi * 3 + 1] = ay; vertexFlow[vi * 3 + 2] = n ? b / n : 0;
   }
-  // Falling water: how far the sheet drops across each moving tile, so a waterfall (landform.js
-  // creekFalls) runs white over its lip and foams out across the pool at its foot, and a steep
-  // cascade shows a little white. Each corner takes the most of the tiles round it.
+  // Falling water: how far the sheet drops across each moving tile, so a steep cascade shows a little white and a
+  // waterfall (landform.js creekFalls) is known. Each corner takes the most of the tiles round it, waterfalls left
+  // out: their curtain and foam are drawn whole (waterfall.js), and white here ran up the banks beside them.
   {
     const tileDrop = new Float32Array(TW * TH);
     for (const k of tiles) {
@@ -512,11 +513,12 @@ export function buildWater(t, whole = false) {
     c.tileDrop = tileDrop;
   }
   const tileDrop = c.tileDrop;
+  const fallen = (tx, ty) => tileDrop[ty * TW + tx] >= FALL_MIN && w.inb(tx + X0, ty + Y0); // (buildFalls draws one there)
   const vWhite = (vx, vy) => {
     let d = 0;
     for (const [dx, dy] of AROUND) {
       const tx = vx - X0 + dx, ty = vy - Y0 + dy;
-      if (tx >= 0 && ty >= 0 && tx < TW && ty < TH) d = Math.max(d, tileDrop[ty * TW + tx]);
+      if (tx >= 0 && ty >= 0 && tx < TW && ty < TH && !fallen(tx, ty)) d = Math.max(d, tileDrop[ty * TW + tx]);
     }
     return d <= 0.9 ? 0 : Math.min(1, (d - 0.9) / 0.8); // (a steep reach's 0.6 a tile stays clear; a fall's 2 runs white)
   };

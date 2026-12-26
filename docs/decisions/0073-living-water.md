@@ -10,7 +10,7 @@
 - Lay ripples on the map (`vWXZ`). Only the drawn-out threads use the channel's coordinates (`vCurrent`), faded where those bunch up (pond mouths, stretch ends).
 - Light comes from the lit material (`reflectedLight`), so night, weather, clouds, mist and golden hour need no code here. The bed layer isn't lit: it takes `uSunny` from scene.js and leaves mist and the far edge's melt alone.
 - `waterQ` 0.56 and up is clear, 0.2 and down is silt (`murkOf`). A creek must visibly clear as its banks grow back, and brown water must stay brown under a blue sky (`stained`).
-- No painted white: riffles are steeper ripples in thin fast water. `aWhite` still whitens cascades and falls.
+- No painted white: riffles are steeper ripples in thin fast water. `aWhite` still whitens cascades; a waterfall's white is its own (0050).
 - Fast (`WATER_FAST`) drops the threads and the bed lines' wobble. Light (`LIGHT_DETAIL`) also drops fine ripples, glints and bed lines.
 - Checks: `living-water-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
 
