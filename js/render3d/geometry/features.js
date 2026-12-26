@@ -106,17 +106,6 @@ export function stump(seed) {
   }
   return wobble(merge(parts), 0.006, seed);
 }
-export function rocks(seed) {
-  const r = mulberry32(seed);
-  const parts = [];
-  for (let k = 0; k < 5; k++) {
-    const g = prep(new THREE.DodecahedronGeometry(0.08 + r() * 0.08, 0), 0x8f8b84);
-    g.scale(1, 0.7, 1); at(g, (r() - 0.5) * 0.4, 0.05, (r() - 0.5) * 0.4);
-    shadeVerts(g, () => 0.85 + r() * 0.3);
-    parts.push(g);
-  }
-  return merge(parts);
-}
 export function brushPile(seed) {
   const r = mulberry32(seed);
   const parts = [];

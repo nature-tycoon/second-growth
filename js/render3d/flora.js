@@ -946,8 +946,8 @@ export class Flora {
           // stones turned up by loosening the soil (tools.js STONES): a small, low heap off the tile's middle
           if (w.featureAge[i] === STONES && !(w.marks[i] & PLACED)) {
             const s = 0.45 + hash2(x, y, 72) * 0.25, sx = x + 0.3 + hash2(x, y, 73) * 0.4, sz = y + 0.3 + hash2(x, y, 74) * 0.4;
-            this.pool(`rocks:${v}`, () => G.rocks(950 + v), this.small).add(sx, hAt(sx, sz) - 0.01, sz, s, s * 0.8, s, rot, [0.92, 0.9, 0.86]);
-          } else this.pool(`rocks:${v}`, () => G.rocks(950 + v), this.small).add(cx, cy, cz, 1, 1, 1, rot, [1, 1, 1]);
+            this.pool(`rocks:${v}`, () => G.sculptedRocks(v), this.small).add(sx, hAt(sx, sz) - 0.01, sz, s, s * 0.8, s, rot, [0.92, 0.9, 0.86]);
+          } else this.pool(`rocks:${v}`, () => G.sculptedRocks(v), this.small).add(cx, cy, cz, 1, 1, 1, rot, [1, 1, 1]);
           break;
         }
         case F.BRUSH: this.pool('brush', () => G.brushPile(970), this.bark).add(cx, cy, cz, 1, 1, 1, rot, [1, 1, 1]); break;

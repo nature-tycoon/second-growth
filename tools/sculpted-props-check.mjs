@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
+const { sculptedRocks, sculptedBankStone } = await import('../js/render3d/geometry/sculpted.js');
 const { building } = await import('../js/render3d/geometry/buildings.js');
 
 // type: footprint, most triangles, how far a roof may hang over the footprint (above head height only)
@@ -37,4 +38,33 @@ for (const { id } of BIOME_LIST)
     if (LIMIT[look]) (uses[look] ||= []).push(id);
   }
 assert.deepEqual(uses, { pnwbarn: ['pnw'], pnwhouse: ['pnw'], pnwsilo: ['pnw'], pnwshed: ['pnw'], pnwtractor: ['pnw'] });
+
+// The rock pile (F.ROCKS), on every map and by the hundred: two shapes, no dearer, wider or taller than the coded pile
+// was, reaching under the ground so none floats on a slope, and no green in it (moss is wrong on the dry maps).
+for (const v of [0, 1]) {
+  const g = sculptedRocks(v), p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
+  assert(p.count / 3 <= 180, `rocks ${v}: ${p.count / 3} triangles, limit 180`);
+  let low = 0, top = 0;
+  for (let i = 0; i < p.count; i++) {
+    assert(Math.abs(p.getX(i)) <= 0.31 && Math.abs(p.getZ(i)) <= 0.29, `rocks ${v} stays the old pile's size`);
+    low = Math.min(low, p.getY(i)); top = Math.max(top, p.getY(i));
+    assert(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.03, `rocks ${v}: unit normals`);
+    assert(c.getY(i) <= Math.max(c.getX(i), c.getZ(i)) + 0.004, `rocks ${v}: no moss`);
+  }
+  assert(low < -0.045 && low > -0.07 && top > 0.12 && top < 0.17, `rocks ${v} sits as the old pile did: ${low} to ${top}`);
+}
+assert.deepEqual(sculptedRocks(2).attributes.position.array, sculptedRocks(0).attributes.position.array, 'two shapes only');
+// The single stone strewn along creek banks (riverbanks.js), by the hundred: as cheap and as wide as the ball it replaced,
+// standing as tall, with a foot deep enough for a sloping bank.
+{
+  const g = sculptedBankStone(), p = g.attributes.position, c = g.attributes.color;
+  assert(p.count / 3 <= 20, `bank stone: ${p.count / 3} triangles, limit 20`);
+  let low = 0, top = 0;
+  for (let i = 0; i < p.count; i++) {
+    assert(Math.hypot(p.getX(i), p.getZ(i)) <= 1.1, 'bank stone stays its size');
+    assert(c.getX(i) === c.getY(i) && c.getY(i) === c.getZ(i) && c.getX(i) <= 1, 'bank stone: shade only, the game tints it');
+    low = Math.min(low, p.getY(i)); top = Math.max(top, p.getY(i));
+  }
+  assert(low < -1.3 && top > 0.8 && top <= 1, `bank stone: ${low} to ${top}`);
+}
 console.log('sculpted props: ok');
