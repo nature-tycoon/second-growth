@@ -936,7 +936,7 @@ export class Renderer {
     const weatherOn = this.weatherOn !== false;
     W.storm += ((wx === 'rain' ? 1 : wx === 'snow' ? 0.55 : 0) - W.storm) * k;
     W.snow += ((wx === 'snow' && weatherOn ? 1 : 0) - W.snow) * Math.min(1, dt * 1.5);
-    const near = (wx === 'rain' ? 3 : wx === 'snow' ? 2 : wx === 'cloud' ? 7 : EYE_FOG_NEAR) * (1 - 0.5 * this.dawn);
+    const near = (wx === 'rain' ? 3 : wx === 'snow' ? 2 : wx === 'cloud' ? 10 : EYE_FOG_NEAR) * (1 - 0.5 * this.dawn);
     const far = Math.min(wx === 'rain' ? 22 : wx === 'snow' ? 18 : wx === 'cloud' ? 31 : EYE_FAR, EYE_FAR - 8 * this.dawn);
     W.near += (near - W.near) * k; W.far += (far - W.far) * k;
     const fog = this.scene.fog;
@@ -1462,7 +1462,8 @@ export class Renderer {
     haze.uHazeSpan.value = Math.max(8, this.vh / (2 * this.ppu * Math.sin(EL)));
     const humid = game.catalog.definition.id === 'amazon' || game.catalog.definition.id === 'sumatra';
     const hazeTo = balance.haze * (humid ? 1.25 : 1) * (this.light ? .75 : 1) * (0.6 + .4 * Math.min(1, tod.sun));
-    haze.uHazeAmount.value += (hazeTo - haze.uHazeAmount.value) * k;
+    // Ease the overhead veil even while away, so returning to it has no fade-in.
+    this.overheadHaze = first ? hazeTo : this.overheadHaze + (hazeTo - this.overheadHaze) * k;
     haze.uHazeColor.value.copy(this.hemi.color).multiplyScalar(.5 * (0.65 + .35 * Math.min(1, Math.max(tod.sun, 1 - this.night)))); // (a veil as light as the sky until nightfall)
     // the season, the dry glare, the golden hour and the night as a tint on the light (WASH_*)
     const wash = haze.uLightTint.value;
@@ -1572,6 +1573,8 @@ export class Renderer {
     this.lap('animals');
     this.updateLightning(wdt, game);
     this.updateEye(dt, game);
+    // Only the selected camera contributes haze. The overhead gradient follows the map azimuth.
+    haze.uHazeAmount.value = this.eyeOn ? 0 : this.overheadHaze;
     const cam = this.eyeOn ? this.eye.camera : this.camera;
     if (!this.eyeOn) this.updateAnimalCamera(dt);
     this.rockBoats();

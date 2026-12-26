@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 
 export const EYE_FAR = 34;      // scene units (tiles) the eye sees before the haze closes in
-export const EYE_FOG_NEAR = 9;
+export const EYE_FOG_NEAR = 15;
 export const WATER_FAR = 14;    // under the sea the water closes in much sooner (see Renderer.updateEye)
 const LOWEST = 0.3; // the eye stays this far above the ground: a tortoise's own eye height is down among the grass blades
 const WALK_UP = 0.6;    // walking: the eye's height above the ground
