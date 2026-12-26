@@ -16,7 +16,7 @@ export function strideScale({ walkStride = 1, runStride = 1 }, gait) {
 // The paw is set down first, by the shared walk's timing (hindLag), so the hand-over to a run never moves a planted
 // paw to another beat. The foot stands on it, and the two upper bones are solved to meet between hip and foot.
 const vec = ([x, y]) => `vec2(${x.toFixed(1)}, ${y.toFixed(1)})`;
-const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, pick, toe, glide, narrow }) => `
+const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow }) => `
   vec2 turnBy(vec2 q, vec2 v) { return vec2(q.x * v.x - q.y * v.y, q.x * v.y + q.y * v.x); }
   vec2 turnOf(vec2 from, vec2 to) { return vec2(dot(from, to), from.x * to.y - from.y * to.x) / dot(from, from); }
   // How far the walk moves a leg's vertex at rest at u. ride: how far its hip has gone with the body.
@@ -32,11 +32,11 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, pick, toe, glide, na
     }
     // Paws step about a point set from the hip, so a sculpt posed mid-stance walks evenly.
     float reach = (0.5 * SUPPORT - c + b) * uStride * strideScale(gait) * gait * cut / S;
-    vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? ${pick.toFixed(2)} : 1.0) + ${toe.toFixed(1)} * sin(peel));
+    vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? 0.45 : 1.0) + ${toe.toFixed(1)} * sin(peel));
     // The heel comes up over a paw left behind, and the foot folds under as it swings.
-    float lean = fore ? 0.22 * reach / 70.0 - 0.6 * f * (1.0 - 0.5 * b) * g : 0.30 * reach / 70.0 - 0.30 * f * (1.0 - b) * g;
+    float lean = fore ? 0.22 * reach / 70.0 - 0.45 * f * (1.0 - 0.5 * b) * g : 0.30 * reach / 70.0 - 0.30 * f * (1.0 - b) * g;
     vec2 foot = vec2(cos(lean), sin(lean)), p2 = p3 + turnBy(foot, j2 - j3);
-    vec2 p0 = j0 + ride + vec2(reach * (fore ? ${glide[0].toFixed(2)} : ${glide[1].toFixed(2)}), fore ? 24.0 * f * g : 0.0); // (a swinging foreleg is lifted from the shoulder, or its elbow jabs up behind)
+    vec2 p0 = j0 + ride + vec2(reach * (fore ? ${glide[0].toFixed(2)} : ${glide[1].toFixed(2)}), fore ? 15.0 * f * g : 0.0); // (a swinging foreleg is lifted from the shoulder, or its elbow jabs up behind)
     vec2 span = p2 - p0; float far = length(span), A = distance(j0, j1), B = distance(j1, j2);
     float give = max(1.0, far / (A + B)); A *= give; B *= give; // (a hair's stretch at the very end of a reach, never a lifted paw)
     float along = (A * A - B * B + far * far) / (2.0 * far), h2 = A * A - along * along;
@@ -77,24 +77,23 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
 });
 
 // (positions in the walk's units: a share of len times length. fore, hind: the joints of the left leg, then the
-// right, from the hip down to the middle of the paw. under: how far ahead of the hip the paws step, fore and hind.
-// lift: how high a hind paw is carried; pick: the front's share of it. Any lower and the front paws drag)
+// right, from the hip down to the middle of the paw. under: how far ahead of the hip the paws step, fore and hind)
 const both = leg => [leg, leg];
 const RIGS = {
   coyote: { walkStride: 0.74, runStride: 1.32, length: 262, // (its gallop: coyote-gait.js)
     fore: both([[78, 178], [72, 115], [76, 38], [88, 8]]), hind: both([[-80, 178], [-82, 118], [-133, 58], [-122, 9]]),
-    under: [2, -22], lift: 20, pick: 0.85, toe: 27, glide: [0.28, 0.15], narrow: 5,
+    under: [2, -22], lift: 20, toe: 27, glide: [0.28, 0.15], narrow: 5,
     hip: -79, shoulder: 73, belly: 124, flank: [-63, -10, -10, 37], chest: [94, 131], neck: [94, 173], throat: [150, 196], poll: [89, 189],
     nod: [0.13, 0.03], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [4, 6], blade: [6, 4, 73, -84, 5] },
   bobcat: { walkStride: 0.72, runStride: 1, length: 288,
     fore: both([[72, 176], [68, 112], [93, 34], [106, 9]]), hind: both([[-80, 178], [-66, 112], [-110, 52], [-102, 9]]),
-    under: [14, -12], lift: 19, pick: 0.95, toe: 27, glide: [0.28, 0.15], narrow: 6,
+    under: [14, -12], lift: 19, toe: 27, glide: [0.28, 0.15], narrow: 6,
     hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
     nod: [0.14, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [4, 6], blade: [9, 5, 75, -82, 6] },
   cougar: { walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
     fore: [[[85, 173], [65, 111], [74, 34], [86, 9]], [[85, 173], [76, 111], [100, 34], [112, 9]]],
     hind: [[[-77, 175], [-85, 121], [-122, 63], [-113, 9]], [[-77, 175], [-72, 121], [-85, 63], [-71, 9]]],
-    under: [10, -14], lift: 18, pick: 1.1, toe: 31, glide: [0.28, 0.15], narrow: 6,
+    under: [10, -14], lift: 18, toe: 31, glide: [0.28, 0.15], narrow: 6,
     hip: -86, shoulder: 79, belly: 106, flank: [-48, -3, 0, 38], chest: [110, 150], neck: [103, 172], throat: [154, 192], poll: [96, 182],
     nod: [0.16, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [7, 6], rise: [4, 6], blade: [10, 5, 79, -86, 7] },
 };
