@@ -820,7 +820,7 @@ export class UI {
   }
   // What an animal is doing, in a few words (the inspector's Status line, and watch mode's caption).
   agentStatus(a, def = animalDef(a, this.game.catalog)) {
-    const hunt = { creep: 'Stalking prey', rush: 'Chasing prey', circle: 'Circling over prey', ease: 'Giving up the chase' }[a.hunt?.phase] || 'Hunting';
+    const hunt = { creep: 'Stalking prey', rush: 'Chasing prey', circle: 'Circling over prey', ease: 'Giving up the chase', climb: 'Climbing for another dive', leave: 'Giving up the chase' }[a.hunt?.phase] || 'Hunting';
     const birdStatus = { trunk: 'Pecking at a tree trunk', forage: 'Pecking for food', perch: 'Resting on a perch', preen: 'Preening feathers', bathe: 'Bathing at the water’s edge', nest: 'Visiting a nest site', fruit: 'Eating fruit in a treetop', rest: 'Resting', soar: a.bird?.carcass != null ? 'Circling down to a carcass' : 'Soaring over open ground' }[a.bird?.kind];
     const fishStyle = def.behavior.fishing?.style;
     const fishStatus = a.fishing?.phase === 'dive' ? (fishStyle === 'plunge' || fishStyle === 'dive' ? 'Diving for a fish' : fishStyle === 'dip' ? 'Dipping at the surface for a fish' : 'Swooping on a fish')

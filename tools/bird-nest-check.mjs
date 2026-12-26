@@ -95,12 +95,13 @@ const results = {};
 // (pnw: whether a heron nests on Hollis by the fourth spring is chance; before backlog s9 only run seed 7 of 7, 11, 23, 31 had one, after it 31; after sussex-herds s2's longer lying bouts 7, 11, 29, 37, 53, of which only 53 also before it)
 // (weald: whether the hen woodpecker is seen sitting inside her hole in the sampled days is chance too; after backlog s10's mast feeding
 // moved the run, seed 13's pair nested but no sitting was sampled, seed 11's hen sat inside 8 times)
-for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 53)], ['weald', +(process.env.WEALD_SEED || 11)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
+for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 220)], ['weald', +(process.env.WEALD_SEED || 11)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
+  // (after the raptors' longer dives, 2026-12-26, none of the first eight had one; of seeds 201-224 eight did, before and after)
   // (pnw: a seed that grows no heron here may on another machine: float results differ a hair between macOS and CI's Linux,
   // and seed 53 nested a heron on the Mac but not on CI. Take the first seed whose spring has a heronry; the rules are tested on it)
   // (weald likewise: take the first seed on which a hen is sampled sitting inside; after the 2026-12-15 edge
   // browsing moved the run, seed 11's woodpeckers nested but none was sampled inside)
-  const seeds = map === 'pnw' && !process.env.PNW_SEED ? [seed, 31, 7, 11, 29, 37, 13, 17, 19, 23]
+  const seeds = map === 'pnw' && !process.env.PNW_SEED ? [seed, 218, 211, 214, 219, 53, 31, 7, 13, 17]
     : map === 'weald' && !process.env.WEALD_SEED ? [seed, 13, 7, 23, 29, 31] : [seed];
   const satInside = out => [...out.seen.values()].some(o => o.type === 'hole' && o.inside > 0);
   let run; for (const s of seeds) { run = spring(map, s); if (map === 'pnw' ? run.out.colony.size : map !== 'weald' || satInside(run.out)) break; }
