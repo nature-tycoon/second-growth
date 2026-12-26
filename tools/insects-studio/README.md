@@ -1,6 +1,6 @@
 # Flower visitors (PNW): western tiger swallowtail, mourning cloak, yellow-faced bumblebee
 
-`Insects-v05`, built by Claude Code from `mock.jpg` (one Gemini picture, `mock-prompt.md`), whose picture Cole approved on 2026-12-25. The finished models are waiting for Cole's approval.
+`Insects-v05`, built by Claude Code from `mock.jpg` (one Gemini picture, `mock-prompt.md`), whose picture Cole approved on 2026-12-25. Cole approved the finished models the same day.
 
 `./all.sh PACKET Insects-vNN` builds everything in a few seconds: the master `.blend` and `.ply` in the packet (`tools/release-output/wildlife/pnw/insects` in the main checkout, not in git) and `js/render3d/animals/sculpted-insects-data.js`. `form.py` holds the wing outlines, markings and colours, traced from the picture; `build.py` makes the bodies and cuts each wing along its own markings, so the pattern is crisp with no texture and no new shader. `sculpted-insects.js` mirrors the wings and folds them. A map asks for one with `insectSculpt` in its pollinator sprite.
 
