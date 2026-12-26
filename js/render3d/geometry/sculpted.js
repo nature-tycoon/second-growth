@@ -37,6 +37,7 @@ import snowberrybush from './snowberry-data.js';
 import nootkarose from './nootkarose-data.js';
 import scotchbroom from './broom-data.js';
 import pnwbarn from './pnwbarn-data.js';
+import deadwood from './deadwood-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -71,6 +72,9 @@ export function sculptedBuilding(look) {
   g.userData.smooth = true;
   return g;
 }
+
+/** Dead wood: kind is snag, log, stump, brush or litter; every map shares them, and flora.js tints and squashes them as they rot. */
+export const sculptedDeadwood = (kind, seed = 0) => unpack(deadwood[kind][seed % deadwood[kind].length], 0.001);
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();
