@@ -33,4 +33,6 @@ The proposal asked for Fast and Light no dearer than before. Fast is about 0.15 
 
 The drawn pattern moved downstream at 70 of 72 creek and river spots (PNW, Sussex, Sumatra), by matching pictures 0.12 s apart. The ripple texture takes about 47 ms to make, once, while the game loads. One more draw call and one more shader program.
 
+Cole approved the look in motion, 2026-12-26.
+
 Next, not built: rings and wakes from animals, white water round stones, drifting leaves (proposal, phase 2).
