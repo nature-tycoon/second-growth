@@ -18,6 +18,7 @@ import { rippleMap } from './ripple.js';
 import { applyRaccoonCoat, RACCOON } from './raccoon-sculpt.js';
 import { applyBeaverCoat } from './beaver-sculpt.js';
 import { applyBearCoat } from './bear-sculpt.js';
+import { BEAR_WALK } from './bear-gait.js';
 import { cougarMaterial, COUGAR_SKIN } from './cougar.js';
 import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
 import { ELK_SKIN, elkUniforms } from './elk.js';
@@ -778,6 +779,7 @@ export function faunaMaterial(motion, geo) {
       ${motion.cougarSkin ? COUGAR_SKIN : ''}
       ${motion.elk ? ELK_SKIN : ''}
       ${motion.bobcatSkin ? BOBCAT_DIP : ''}
+      ${motion.bearReady ? BEAR_WALK : ''}
       ${motion.rabbitSkin ? RABBIT_MOTION : ''}
       ${motion.frogMotion || ''}
       ${motion.birdSkin ? birdPose(motion.birdSkin.rig) : ''}
@@ -931,7 +933,7 @@ export function faunaMaterial(motion, geo) {
             float back = smoothstep(stance, 1.0, cycle);
             float stepX = (0.5 * stance - cycle + back) * uStride * gait * (1.0 - uDipD.w * min(1.0, dipR()));
             float stepY = 4.0 * back * (1.0 - back) * aPivot.y * 0.2 * gait - abs(sin(ph)) * uBob * gait;
-            ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : ''}
+            ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : motion.bearReady ? 'stepX = stepY = 0.0; // (bearWalk moves the whole bear at once)' : ''}
             // Keep the shoulder in the trunk and the whole paw together below the ankle.
             float span = 0.82 * aPivot.y;
             float weight = clamp((aPivot.y - position.y) / span, 0.0, 1.0);
@@ -1049,6 +1051,7 @@ export function faunaMaterial(motion, geo) {
         ${motion.raccoonSkin ? RACCOON.lower : ''}
         ${motion.coyoteSkin ? COYOTE_BODY : ''}
         ${motion.felineWalk ? 'felineWalk(faunaPosition, objectNormal);' : ''}
+        ${motion.bearReady ? 'bearWalk(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)
