@@ -1540,6 +1540,8 @@ export class Renderer {
     this.terrain.rain.value += ((raining ? 1 : 0) - this.terrain.rain.value) * Math.min(1, dt * 1.5);
     this.terrain.tiles.wet.value += ((raining ? 1 : 0) - this.terrain.tiles.wet.value) * Math.min(1, dt * (raining ? 0.4 : 0.3)); // dries within a few seconds
     this.terrain.sky.value.copy(this.hemi.color);
+    // (the web of sunlight on a creek's bed needs sun: living-water.js)
+    this.terrain.sunny.value = clamp(tod.sun, 0, 1) * (1 - this.night) * (game.weather === 'rain' || game.weather === 'snow' ? 0.15 : game.weather === 'cloud' ? 0.5 : 1);
     // a low, warm sun flashes off the water: sharper and stronger highlights toward golden hour and
     // sunset (and dawn), none of it under the midday sun or the blue moonlight (WATER_GLINT)
     {

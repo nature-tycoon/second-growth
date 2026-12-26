@@ -9,7 +9,7 @@ import * as S from '../render/sprites.js';
 import { withClouds } from './atmosphere.js';
 import { hash2 } from '../rng.js';
 export { buildAtlas } from './terrain-atlas.js';
-import { noiseTexture, groundDetail, waves, waterLook, fallLook, rockIce } from './terrain-materials.js';
+import { noiseTexture, groundDetail, waves, floodLook, fallLook, rockIce } from './terrain-materials.js';
 import { withSnowTops } from './snow.js';
 import { trailSurface } from '../sim/animal-trails.js';
 import { TRAIL_RESOLUTION } from '../data/animal-trails.js';
@@ -18,6 +18,7 @@ import { Riverbanks, bankAllowed, surfaceHeight } from './riverbanks.js';
 import { PALETTES, paletteLeafColor, pastureColor } from './palettes.js';
 import { WATER_FILL } from '../sim/waterline.js';
 import { FALL_MIN } from '../maps/landform.js';
+import { surfaceLook, bedMaterial } from './living-water.js';
 import { buildWater as buildWaterMesh, flowCoords } from './water-build.js';
 import { stubble } from '../sim/hay.js';
 const STUBBLE = [0.88, 0.8, 0.54]; // (the colour of fresh hay stubble)
@@ -126,11 +127,13 @@ export class Terrain {
     this.tiles = { density: { value: null }, trailVisible: { value: 1 }, soil: { value: new THREE.Color() }, tint: { value: null }, tex: { value: null }, origin: { value: new THREE.Vector2() }, size: { value: new THREE.Vector2(1, 1) }, wet: { value: 0 }, hRange: { value: new THREE.Vector2(0, 1) } };
     this.material = withClouds(groundDetail(new THREE.MeshLambertMaterial({ map: atlas.tex, vertexColors: true }), this.noise, this.tiles));
     this.rain = { value: 0 }; this.sky = { value: new THREE.Color(0.8, 0.86, 0.9) };
-    this.waterMat = withClouds(waterLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 140, specular: 0xb4ccd8, depthWrite: false }), this.time, 1), this.time, this.noise, this.rain, this.sky));
-    // floodwater uses the same living water as ponds and rivers (silty, running downhill: see buildFlood)
-    // (FLOOD: one even muddy sheet with a soft edge, not the river's depth tint and silt plume: terrain-materials.js)
-    this.floodMat = withClouds(waterLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 110, specular: 0x9aaab0, depthWrite: false }), this.time, 0.45), this.time, this.noise, this.rain, this.sky));
-    this.floodMat.defines = { FLOOD: '' };
+    this.waterMat = withClouds(surfaceLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 210, specular: 0x9fb4bd, depthWrite: false }), this.time, 1), this.time, this.noise, this.rain));
+    // what lies under the water, darkened and lit through it: drawn first, over the same mesh (living-water.js)
+    this.sunny = { value: 1 }; // (how strongly the sun throws light on the bed: scene.js)
+    this.bedMat = bedMaterial(this.time, this.noise, this.sunny);
+    // floodwater: silty, running downhill (see buildFlood)
+    // (one even muddy sheet with a soft edge, not the river's depth tint and silt plume: terrain-materials.js)
+    this.floodMat = withClouds(floodLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 110, specular: 0x9aaab0, depthWrite: false }), this.time, 0.45), this.time, this.noise, this.rain, this.sky));
     // falling water (waterfalls, dam spills) and the wet rock ledge a fall pours off: see buildFalls
     this.viewH = { value: 800 }; // (the view's height in CSS pixels: scene.js sets it each frame, for the mist's fade)
     this.fallMat = withClouds(fallLook(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), this.time, this.noise, this.viewH));
@@ -145,7 +148,13 @@ export class Terrain {
 
   // The Fast graphics setting draws the ground with one texture pick per pixel instead of two.
   setFast(on, lite = false) {
-    for (const mat of [this.material, this.waterMat]) {
+    for (const mat of [this.waterMat, this.bedMat]) {
+      const defines = mat.defines ||= {};
+      if (!!defines.WATER_FAST === on) continue;
+      if (on) defines.WATER_FAST = 1; else delete defines.WATER_FAST;
+      mat.needsUpdate = true;
+    }
+    for (const mat of [this.material, this.waterMat, this.bedMat]) {
       const defines = mat.defines ||= {};
       if (!!defines.LIGHT_DETAIL === lite) continue;
       if (lite) defines.LIGHT_DETAIL = 1; else delete defines.LIGHT_DETAIL;
@@ -177,6 +186,7 @@ export class Terrain {
     g.setAttribute('aShore', new THREE.BufferAttribute(new Float32Array(n * 12), 2));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 12), 2));
     this.mesh = new THREE.Mesh(g, this.material);
+    this.mesh.renderOrder = -2; // (first, so the water can stain it before anything stands on it: living-water.js)
     this.mesh.receiveShadow = true;
     this.scene.add(this.mesh);
     this.tint = new Float32Array(n * 3);
@@ -927,7 +937,7 @@ export class Terrain {
   // how much of the ground within a couple of tiles is under water, so the depth, and the waterline
   // where it crosses zero, are smooth and rounded; a corner touching dry ground is always under it,
   // so the waterline lies inside the flooded tiles (it was cut off along their edges). The shader
-  // (FLOOD in waterLook) draws it one even colour and thins it to nothing at that waterline.
+  // (floodLook) draws it one even colour and thins it to nothing at that waterline.
   // It runs downhill, carrying the drifting silt and streaks of the water shader with it.
   // Over the river or creek it rose from it carries on at that water's surface for a few tiles,
   // thinning with distance from the flooded ground, so the silt clouds out into the channel

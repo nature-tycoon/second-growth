@@ -691,10 +691,12 @@ export function buildWater(t, whole = false) {
       g.boundingSphere = null; // (recounted for culling when next drawn)
     }
   }
-  if (prev) { t.scene.remove(prev); if (prev.geometry !== g) prev.geometry.dispose(); }
+  if (prev) { t.scene.remove(prev); t.scene.remove(t.waterBed); if (prev.geometry !== g) prev.geometry.dispose(); }
   t.water = new THREE.Mesh(g, t.waterMat);
   t.water.renderOrder = 2;
-  t.scene.add(t.water);
+  t.waterBed = new THREE.Mesh(g, t.bedMat); // (the same mesh, over the ground and under everything else: living-water.js)
+  t.waterBed.renderOrder = -1;
+  t.scene.add(t.waterBed, t.water);
   t.buildFalls(tiles, tileDrop, wet, vLevel, vColor, vertexFlow);
   t.refreshWaterQuality();
   t.waterPatch = full ? 'whole' : 'patch';

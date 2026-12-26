@@ -236,7 +236,7 @@ check('Drawn water runs downhill round the fall: its current, ripples and waves,
   // (the shader: the ripple noise is read at p - v t, which moves it along +v, downstream; the streaks,
   // wavelets and white water at p.x - t, along the current)
   const t0 = new Terrain(new THREE.Scene(), atlas), sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <normal_fragment_begin>\n#include <emissivemap_fragment>\n#include <color_fragment>' };
-  t0.waterMat.onBeforeCompile(sh, {});
+  t0.floodMat.onBeforeCompile(sh, {}); // (creeks, rivers and ponds: living-water-check)
   const advect = [...sh.fragmentShader.matchAll(/([+-])\s*(vFlow|d)\s*\*\s*uTime/g)].map(m => m[1]);
   assert.ok(advect.length >= 4 && advect.every(x => x === '-'), `noise carried by the current: ${advect.join(' ')}`);
   const along = [...sh.fragmentShader.matchAll(/p\.x \* [\d.]+ ([+-]) uTime/g)].map(m => m[1]);

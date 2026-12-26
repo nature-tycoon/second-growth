@@ -46,7 +46,7 @@ function dispose(){
     for(const f of v.flora.geos.values())for(const g of [f,...Object.values(f),...Object.values(f.lo||{})])if(g?.isBufferGeometry)geos.add(g);
     for(const g of geos)g.dispose();
     for(const m of [v.flora.foliage,v.flora.shrubs,v.flora.grass,v.flora.tallGrass,v.flora.bark,v.flora.small,v.flora.contact,
-      v.terrain.material,v.terrain.waterMat,v.terrain.floodMat,v.terrain.skirtMat,v.terrain.overlayMat,v.terrain.previewMat])m.dispose();
+      v.terrain.material,v.terrain.waterMat,v.terrain.bedMat,v.terrain.floodMat,v.terrain.skirtMat,v.terrain.overlayMat,v.terrain.previewMat])m?.dispose();
     v.terrain.noise.dispose();v.terrain.tiles.tex.value?.dispose();v.terrain.tiles.tint.value?.dispose();v.sun.shadow.dispose();
   }views=[];
 }
