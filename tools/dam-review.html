@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — Beaver dam review</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:16px;background:#eef0e8;color:#27392d;font:15px system-ui}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 12px}
+main{display:grid;grid-template-columns:repeat(2,560px);gap:12px}canvas,img{width:560px;height:300px;display:block;border-radius:6px;object-fit:cover}figure{margin:0}figcaption{padding:4px 0 6px}</style>
+<h1>Beaver dam</h1><p>Five pieces in a line, as the game bows and stretches them. Before and after in the game: dam-studio/game-views.jpg.</p><main></main>
+<script type="module">
+import * as THREE from 'three';
+import { beaverDam } from '../js/render3d/geometry.js';
+const W = 560, H = 300, gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(2); gl.setSize(W, H); gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true;
+const main = document.querySelector('main');
+const add = (el, text) => { const f = document.createElement('figure'), t = document.createElement('figcaption'); t.textContent = text; f.append(el, t); main.append(f); };
+// name, turn from downstream, elevation, half height of the view, the pieces' heights
+for (const [name, turn, el, hh, tall] of [['young, low', .5, 34, .75, .55], ['full grown', .5, 34, .75, 1.1], ['the tallest', .5, 34, .9, 1.8], ['from the pond', 3.6, 34, .75, 1.1], ['eye level', .35, 6, .55, 1.1], ['close, a joint', .3, 24, .4, 1.1], ['play zoom', .785, 34, 4, 1.1]])
+  {
+    const shape = beaverDam(), scene = new THREE.Scene(); scene.background = new THREE.Color(el < 10 ? '#b9cbd6' : '#7d8f5a');
+    scene.add(new THREE.HemisphereLight('#e4eeff', '#497552', 1.16)); const sun = new THREE.DirectionalLight('#fff3dc', 2.65); sun.position.set(-3, 5.5, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .01;
+    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(sun);
+    const flat = (color, y, z0, z1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(30, z1 - z0).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color })); m.position.set(0, y, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); };
+    flat('#6d8a3c', 0, -15, 15); flat('#47707c', .16 * tall - .025, -15, -.1); flat('#5a7f86', .015, 0, 15);
+    for (let p = -2; p <= 2; p++) { const m = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(p, 0, -.16 * (1 - (p / 3) ** 2)); m.scale.set(1.15, tall * (1 - .08 * Math.abs(p)), 1); m.castShadow = m.receiveShadow = true; scene.add(m); }
+    const hw = hh * W / H, e = THREE.MathUtils.degToRad(el), cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, .1, 60), at = new THREE.Vector3(name.startsWith('close') ? .5 : 0, .08, 0);
+    cam.position.set(Math.sin(turn) * Math.cos(e), Math.sin(e), Math.cos(turn) * Math.cos(e)).multiplyScalar(20).add(at); cam.lookAt(at); gl.render(scene, cam);
+    const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.getContext('2d').drawImage(gl.domElement, 0, 0); add(c, `${name} · ${shape.attributes.position.count / 3} triangles a piece`);
+  }
+const im = new Image(); im.src = 'dam-studio/mock-dam.jpg'; await im.decode(); add(im, 'The approved mock');
+document.title += ' ready';
+</script></html>
