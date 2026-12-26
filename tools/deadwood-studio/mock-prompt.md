@@ -24,4 +24,4 @@ Wrong, to fix in the build:
 
 `floorLitter` is not in the picture; it takes the same colours and soft shapes.
 
-Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`, `game-views-2.jpg`: before on the left, after on the right). The finished set awaits his review.
+Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`, `game-views-2.jpg`: before on the left, after on the right). Cole approved the finished set the same day.
