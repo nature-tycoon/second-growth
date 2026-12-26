@@ -11,6 +11,8 @@
 - **Stride length has one source, `strideScale`** (`prowl.js`), read by the shader and by the leg clock (`actors-ground.js`, `cougarStep`). `cadence` lets the clock keep up with the shorter step. If these part, paws slide.
 - Landing times come from `hindLag` (0076), so a change of pace never moves a planted paw to another beat.
 - Only the walk is here. By gait 1.12 the coyote's gallop (`coyote-gait.js`) and the bobcat's trot have the legs. The cougar's Run, Stalk, Leap, Eat and Drink are still clips. Its Walk clip is used only for swimming.
+- **Front paws are lifted as high as the bear's**, 11-13% of hip height (`pick`). Calm a high elbow with the shoulder's rise and the wrist's fold, never by lowering the paw: it drags. `leg-length-browser-check` measures both faults.
+- Judge a walk over moving ground. On the spot, a dragged paw looks planted.
 - **Checks:** `leg-length-browser-check`, `ground-stride-browser-check`, `footfall-order-browser-check`, `motion-sweep-check`; `node tools/animal-pilot.mjs pnw:<key> <tag>` films eight phases.
 
 ## History
@@ -22,3 +24,5 @@ Turning the bear's walk into a shared function left its shader the same, compare
 First tried with the clock's old limit: a stalking coyote's paws slid 14%. With `cadence`, 0.1%.
 
 Same day, Cole: much better, but the legs "stretch in a really weird way". They were sheared to the paws' places, and ran from 0.68 to 1.25 of their length. On bones they stay between 0.8 and 1.2, about as steady as the bear's. The limits left are skin blending at the elbows and knees.
+
+Same day, Cole: the walks "still drag weirdly". To calm the elbows the front paws had been lowered to 5-7% of hip height, and made 19-49% of their way forward skimming the ground (the bear's: 8% walking, 15% at a slow walk). Lifted again. In a live game at normal speed planted paws slip 1-3% walking and stalking. The large slip a chase shows (bobcat 34%) is nearly all its pounce, in the air: quickening the leg clock for it only made the legs whirr.
