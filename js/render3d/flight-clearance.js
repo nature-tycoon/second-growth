@@ -27,6 +27,13 @@ export function canopyTop(w, plants, x, y, ux = 0, uy = 0, ahead = 1.4) {
 // How far over the crowns a flier keeps (scene units; a tile is 1): a bird's body plus a little
 // air, and more for a flock passing over, which holds one height for the whole crossing.
 export const CANOPY_GAP = 0.2, PASSAGE_GAP = 0.8;
+// Where a flier is coming in to land (scene ground x, y): its flight's goal, a perch it carries its
+// catch to, or the one it flies to as it gives up a hunt (sim/raptor-swoop.js); null when it isn't.
+export function landingGoal(a) {
+  if (a.state === 'fly') return a.tx == null ? null : [a.tx, a.ty];
+  if (a.state === 'carry') return a.carry?.phase === 'lift' && !a.carry.low ? [a.carry.tx, a.carry.ty] : null;
+  return a.state === 'hunt' && a.hunt?.phase === 'leave' ? a.hunt.to : null;
+}
 // Whether a flier is on its way down through the trees, where it doesn't have to clear them: a
 // stoop onto prey, the last tile before it lands (a perch, the ground under the trees, a carcass),
 // or the end of a vulture's spiral. Pollinators flit among the flowers, in crowns too, and a low
@@ -35,11 +42,13 @@ export function descending(a, def, mx = 0, my = 0) {
   const kind = def.sprite.kind;
   if (kind === 'butterfly' || kind === 'bee' || kind === 'hummer' && a.state !== 'fly') return true;
   if (trait(def, 'flitsLow')) return true; // (a dipper skims the creek under the alders, never over them)
-  if (a.stoop > 0 || a.state === 'idle') return true; // (idle in the air: settling where it arrived)
+  // (climbing out of a stoop, it rises over the crowns as in any flight)
+  if (a.stoop > 0 && a.hunt?.phase !== 'climb' && a.hunt?.phase !== 'leave' || a.state === 'idle' || a.state === 'feed' && !a.flying) return true; // (idle or eating in the air: settling where it arrived)
   if (a.carry?.low) return true;
   if (a.bird?.kind === 'soar' && a.bird.carcass != null) return a.bird.t < 0.6;
   // (coming in to land: within a tile of its goal and not moving away from it)
-  if (a.state === 'fly' && a.tx != null) return Math.hypot(a.tx - a.x, a.ty - a.y) < 1 && (a.tx - a.x) * mx + (a.ty - a.y) * my >= 0;
+  const to = landingGoal(a);
+  if (to) return Math.hypot(to[0] - a.x, to[1] - a.y) < 1 && (to[0] - a.x) * mx + (to[1] - a.y) * my >= 0;
   return false;
 }
 // The heading a flier is travelling on, as a unit vector: the way it actually moved since it was
@@ -111,19 +120,21 @@ export function smoothSeabed(w, x, y) {
 // travelling, so taking off from a perch, rising over the crowns or dropping in to land is a
 // sloping swoop, not a pop. Every bird (and bat) shares it. `rate` (per second) is how hard it
 // heads for the target, `speed` its travel over the ground (tiles a second), dt the frame's seconds.
+// `pull` (a hunter breaking off or climbing out of its dive): how hard it checks a fall, swinging
+// through the height it is making for rather than stopping dead at it.
 // Returns the new height; keeps its climb rate in st.birdVy.
 export const CLIMB_BASE = 1.4, CLIMB_SLOPE = 1.1, CLIMB_ACCEL = 9;
-export function easeBirdHeight(st, y, rate, speed, dt) {
+export function easeBirdHeight(st, y, rate, speed, dt, pull = 0) {
   if (!(dt > 0)) return st.birdY;
   const cap = CLIMB_BASE + CLIMB_SLOPE * Math.min(4, speed);
   // (and no faster than it can brake from by the time it gets there, so a climb rounds off into
   // level flight instead of stopping dead at the top)
   const gap = y - st.birdY, brake = Math.sqrt(2 * CLIMB_ACCEL * 0.8 * Math.abs(gap));
   const want = Math.sign(gap) * Math.min(cap, Math.abs(gap) * rate, brake);
-  const vy = st.birdVy || 0, dv = CLIMB_ACCEL * dt;
+  const vy = st.birdVy || 0, dv = (vy < 0 && want > vy ? Math.max(pull, CLIMB_ACCEL) : CLIMB_ACCEL) * dt;
   st.birdVy = vy + Math.max(-dv, Math.min(dv, want - vy));
   let next = st.birdY + st.birdVy * dt;
-  if ((y - st.birdY) * (y - next) < 0) { next = y; st.birdVy = 0; } // (arrived: no overshoot)
+  if ((y - st.birdY) * (y - next) < 0 && !(pull && Math.abs(st.birdVy) > 1)) { next = y; st.birdVy = 0; } // (arrived: no overshoot)
   return next;
 }
 

@@ -2,6 +2,7 @@
 // as coincident vertices, so assign identical motion from rest coordinates.
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
+import {bearGirth} from './bear-gait.js';
 import Usual from '../../../assets/bear/Usual.js';
 
 // Only the usual skin needs to block spawning or a cold start.
@@ -37,13 +38,16 @@ export function bearSkin(m,s) {
   const parts = attr('aPart', 1), pivot = attr('aPivot'), mid = attr('aExt'), end = attr('aExtN');
   const ears = [], gloss = [], colour = new T.Color(), fallback = bytes(record.rgb);
   const scale = s.len / 300;
-  const point = (x,y,z) => [(x-255)*scale,(289-y)*scale,z*scale];
+  // (z in the sculpt's own width, drawn slimmer: bearGirth)
+  const point = (x,y,z) => [(x-255)*scale,(289-y)*scale,z*bearGirth(x).f*scale];
   const neck = point(292,119,0);
   for (let i = 0; i < count; i++) {
     const k = 8*i, x = 255+data[k]/100, y = 289-data[k+1]/100, z = data[k+2]/100;
     const side = Math.sign(z), lateral = Math.abs(z);
     p.setXYZ(i, ...point(x,y,z));
-    normal.setXYZ(i, data[k+3]/32767, data[k+4]/32767, data[k+5]/32767);
+    const {f,slope} = bearGirth(x), nz = data[k+5]/32767/f;
+    const nx = data[k+3]/32767-z*slope*nz, ny = data[k+4]/32767, size = Math.hypot(nx,ny,nz) || 1;
+    normal.setXYZ(i, nx/size, ny/size, nz/size);
     uv.setXY(i, data[k+6]/32767, data[k+7]/32767);
     colour.setRGB(fallback[i*3]/255, fallback[i*3+1]/255, fallback[i*3+2]/255, T.SRGBColorSpace);
     rgb.setXYZ(i, colour.r, colour.g, colour.b);

@@ -29,6 +29,7 @@ import { sculptedInsect } from './sculpted-insects.js';
 import { redlegged } from './redlegged.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
+import { BEAR_STRIDE } from './bear-gait.js';
 import { cougarSkin } from './cougar.js';
 import { bobcatSkin } from './bobcat-sculpt.js';
 import { neckDip } from './neck-dip.js';
@@ -71,8 +72,8 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
       if (s.brushSculpt) { brushRabbit(m, s); mo.rabbitSkin = true; mo.head = 0.8; mo.leg = 0.35; mo.stride = 10; mo.bob = 0.9; mo.sink = 3.5; break; }
       rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
     case 'bear':
-      if (s.bearSculpt) { bearSkin(m, s); mo.bearReady = bearReady; }
-      else bear(m, s);
+      if (s.bearSculpt) { bearSkin(m, s); mo.bearReady = bearReady; mo.leg = 0.38; mo.stride = s.len * BEAR_STRIDE; mo.bob = 0; mo.sink = s.leg + s.h * 0.45; break; }
+      bear(m, s);
       mo.leg = 0.38; mo.bob = 0.6; mo.sink = s.leg + s.h * 0.45; break;
     case 'capybara': capybara(m, s); mo.leg = 0.45; mo.bob = 0.4; mo.sink = s.len * 0.3; break;
     case 'tapir': tapir(m, s); mo.leg = 0.45; mo.bob = 0.3; mo.sink = s.leg + s.h * 0.4; break;

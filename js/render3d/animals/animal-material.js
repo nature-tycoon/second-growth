@@ -18,6 +18,7 @@ import { rippleMap } from './ripple.js';
 import { applyRaccoonCoat, RACCOON } from './raccoon-sculpt.js';
 import { applyBeaverCoat } from './beaver-sculpt.js';
 import { applyBearCoat } from './bear-sculpt.js';
+import { BEAR_WALK } from './bear-gait.js';
 import { cougarMaterial, COUGAR_SKIN } from './cougar.js';
 import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
 import { ELK_SKIN, elkUniforms } from './elk.js';
@@ -775,10 +776,16 @@ export function faunaMaterial(motion, geo) {
       }`}
       // In a grazer's dip the forehand goes down (neck-dip.js forehand): the body, neck, head and tail
       // turn nose down about the hind hips, and the forelegs fold so their hooves stay put (dipFold).
+      // A hind leg's lead over the fore leg diagonally opposite, in turns of the cycle (negative: it lands
+      // later). At a walk that lands it 0.18 before the fore paw on its own side, as real mammals walk; by a
+      // trot the diagonal pair lands together. Any longer before (0.2 up) and a long-legged grazer's hind hoof
+      // swings into the fore hoof still lifting out of its way. Checked by footfall-order-browser-check.
+      float hindLag(float gait) { return -0.32 * (1.0 - smoothstep(1.0, 1.3, gait)); }
       ${motion.felineWalk ? FELINE_WALK : ''}
       ${motion.cougarSkin ? COUGAR_SKIN : ''}
       ${motion.elk ? ELK_SKIN : ''}
       ${motion.bobcatSkin ? BOBCAT_DIP : ''}
+      ${motion.bearReady ? BEAR_WALK : ''}
       ${motion.rabbitSkin ? RABBIT_MOTION : ''}
       ${motion.frogMotion || ''}
       ${motion.birdSkin ? birdPose(motion.birdSkin.rig) : ''}
@@ -923,16 +930,17 @@ export function faunaMaterial(motion, geo) {
           // (head down grazing on the move, short steps: a full stride swung the forelegs up into the dipped face)
           float fl = max(max(fly, 0.0), air) * (1.0 - stand), lp = max(-fly, 0.0);
           if (uStride > 0.0 && fly == 0.0 && gait > 0.0) {
-            // Four beats at a walk, diagonal pairs at a trot. The paw stays level through
+            // Four beats at a walk, each hind paw then the fore paw on its own side (hindLag),
+            // diagonal pairs at a trot. The paw stays level through
             // stance, even on a folded leg. Only lift on the return, easing both ends.
             float trot = smoothstep(0.85, 1.3, gait);
-            float lag = aPart > 2.5 ? 0.22 * (1.0 - trot) : 0.0;
+            float lag = aPart > 2.5 ? hindLag(gait) : 0.0;
             float cycle = fract((ph + off) * 0.159154943 + lag);
             float stance = 0.56 - 0.14 * trot;
             float back = smoothstep(stance, 1.0, cycle);
             float stepX = (0.5 * stance - cycle + back) * uStride * gait * (1.0 - uDipD.w * min(1.0, dipR()));
             float stepY = 4.0 * back * (1.0 - back) * aPivot.y * 0.2 * gait - abs(sin(ph)) * uBob * gait;
-            ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : ''}
+            ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : motion.bearReady ? 'stepX = stepY = 0.0; // (bearWalk moves the whole bear at once)' : ''}
             // Keep the shoulder in the trunk and the whole paw together below the ankle.
             float span = 0.82 * aPivot.y;
             float weight = clamp((aPivot.y - position.y) / span, 0.0, 1.0);
@@ -1050,6 +1058,7 @@ export function faunaMaterial(motion, geo) {
         ${motion.raccoonSkin ? RACCOON.lower : ''}
         ${motion.coyoteSkin ? COYOTE_BODY : ''}
         ${motion.felineWalk ? 'felineWalk(faunaPosition, objectNormal);' : ''}
+        ${motion.bearReady ? 'bearWalk(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)
@@ -1145,7 +1154,7 @@ const FELINE_WALK = `
     float front = smoothstep(-0.18, 0.18, x);
     float trunk = leg ? 1.0 : 1.0 - smoothstep(0.29, 0.48, abs(x));
     float load = sin(ph - 0.15);
-    float sway = mix(-0.016 * cos(ph - 0.15), 0.026 * load, front);
+    float sway = mix(-0.016 * sin(ph - 0.15 + 6.283185 * hindLag(gait)), 0.026 * load, front);
     p.z += scale * trunk * sway * smoothstep(0.18, 0.86, h);
     // Carry the blade back and up under load, then forward under the skin.
     float side = leg ? sign(aPivot.z) : clamp(position.z * 11.0 / uLength, -1.0, 1.0);
@@ -1156,8 +1165,7 @@ const FELINE_WALK = `
     // Flex on recovery. Elbow folds back, stifle forward and hock back.
     // A smooth bump at each joint keeps the paw rigid below 0.14 hip height.
     bool fore = aPart < 2.5;
-    float lag = 0.22 * (1.0 - smoothstep(0.85, 1.3, gait));
-    float beat = ph + (fore ? 0.0 : 6.283185 * lag + 3.141593);
+    float beat = ph + (fore ? 0.0 : 6.283185 * hindLag(gait) + 3.141593);
     float fold = smoothstep(0.08, 1.0, -side * sin(beat - 0.15));
     vec2 t = clamp((h - vec2(fore ? 0.56 : 0.50, 0.25)) / vec2(0.36, 0.11), -1.0, 1.0);
     vec2 arc = 1.0 - t * t;

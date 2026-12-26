@@ -12,8 +12,9 @@ import { inRiver } from './animals.js';
 import { followCervid } from './cervid-groups.js';
 import { travelSpeed } from './climb-pace.js';
 import { preyCover } from './ecological-pressure.js';
-import { birdAlarm, soar, circleDown, SOAR_LOOK } from './bird-behavior.js';
+import { birdAlarm, soar, circleDown } from './bird-behavior.js';
 import { activityProfileFor } from '../data/animal-activity.js';
+import { dormancySeason } from '../data/animal-dormancy.js';
 import { territorialRivals } from '../data/animal-territories.js';
 import { territoryArrive } from './animal-territory.js';
 import { wakeDormant } from './animal-dormancy.js';
@@ -23,6 +24,7 @@ import { inWood, settleBody } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { simRandom } from './sim-random.js';
 import { insideNest } from './bird-nests.js';
+import { swoopStep, breakOff } from './raptor-swoop.js';
 
 // How each kind of hunter closes in (decision 0026). approach, creep and sprint are multiples of its
 // usual speed; it creeps once inside `near` tiles and rushes once inside `rush` tiles. The rest is
@@ -45,8 +47,8 @@ const STYLES = {
   strike: { approach: 0, near: 3.5, creep: 0, rush: 1.6, sprint: 6, accel: 90, turn: 25, stamina: 0.6, patience: 0.25, reach: 3.5, hidden: 0.7 },
   // crocodiles and monitors inch closer, then lunge
   ambush: { approach: 0.8, near: 4, creep: 0.5, rush: 1.5, sprint: 3.2, accel: 24, turn: 8, stamina: 1.2, patience: 0.5 },
-  // raptors and fishing birds circle, then dive (a missed dive climbs and circles again)
-  stoop: { approach: 1.2, near: 0, creep: 1, rush: 2.2, sprint: 2.8, circle: true, stamina: 2 },
+  // raptors and fishing birds circle, then dive (a missed dive climbs and circles again): raptor-swoop.js
+  stoop: { approach: 1.2, near: 0, rush: 2.2, stamina: 2 },
   // stalk on foot, then strike
   wade: { approach: 0.65, near: 4, creep: 0.35, rush: 1.15, sprint: 1.8, grounded: true, accel: 10, turn: 10, stamina: 0.8, patience: 0.4, closeIn: 0.3 },
   // otters, bears and the rest
@@ -64,6 +66,9 @@ export function huntStyle(def) {
   if (def.move === 'fly') return STYLES.stoop;
   return STYLES[KIND_STYLE[def.sprite.kind]] || STYLES.pursue;
 }
+
+// Whether it hunts on the wing (raptor-swoop.js) rather than on foot.
+export const onTheWing = def => def.move === 'fly' && !huntStyle(def).grounded;
 
 // The leap this hunter ends a chase with, or null: cats on anything, foxes and coyotes on small prey
 // (a high mousing arc). Wolves, wild dogs and hyenas run prey down and grab it (huntStep's lunge).
@@ -152,21 +157,19 @@ export function endHunt(a) {
 export function huntStep(wl, a, def, b, sp) {
   const S = huntStyle(def), H = a.hunt || (a.hunt = { phase: 'approach' });
   const d = dist(a, b), t = dt(sp, def);
-  // A raptor or owl catches only once its dive has brought it all the way down, not by passing
-  // over (or perching beside) its prey at treetop height.
-  const aerial = def.move === 'fly' && !S.grounded, down = () => !aerial || a.stoop >= 1;
   H.stamina ??= S.stamina;
   // which way the prey is going and how fast (smoothed), so a chase can aim ahead of it
   if (H.bx != null && t > 0) { const k = 1 - Math.exp(-t * 6); H.vx += ((b.x - H.bx) / t - H.vx) * k; H.vy += ((b.y - H.by) / t - H.vy) * k; }
   else { H.vx = 0; H.vy = 0; }
   H.bx = b.x; H.by = b.y;
+  if (onTheWing(def)) return t > 0 && swoopStep(wl, a, def, b, S, H, t, sp);
   if (H.phase === 'ease') return ease(wl, a, def, S, t, sp);
   if (H.stumble > 0) H.stumble -= t;
   if (H.leap) return leapStep(wl, a, def, b, H, t, sp);
   if (H.miss > 0) H.miss -= t; // (just after a miss the prey has jinked free: no second grab at once)
   const touch = !(H.miss > 0);
   if (S.grounded && d < 1.15 && touch) { a.run = 0; H.v = 0; return true; } // a long bill reaches into the shallows
-  if (d * d < 0.25 && down() && touch) return true;
+  if (d * d < 0.25 && touch) return true;
   // the prey has seen it and is running (from it or its pack)
   const fled = b.state === 'flee' && !(b.fleeDelay > 0) && (b.threat === a.id || byId(wl, b.threat)?.sp === a.sp);
   // a stalk the prey is drawing away from is given up early, not followed for days
@@ -177,13 +180,11 @@ export function huntStep(wl, a, def, b, sp) {
   if (H.again > 0) H.again -= t; // (a second try gathers itself, and creeps or walks in, before it runs)
   if (H.phase === 'approach' || H.phase === 'creep') {
     if (H.again > 0) { if (S.near && H.phase !== 'creep') { H.phase = 'creep'; H.stalk = 0; } }
-    else if (aerial && H.perch && d < S.rush + 1.4) startRush(wl, a, def, b, S, d); // (from a perch it drops straight on)
-    else if (S.circle && d < S.rush + 1.4) { H.phase = 'circle'; H.t = 0.5 + simRandom() * 0.8; H.ang = Math.atan2(a.y - b.y, a.x - b.x); }
     // close enough to charge (a stalker still unseen in cover creeps closer first), or seen and
     // still near enough to run it down, or a stalk running long: now or never
     else if (d < S.rush * (H.phase === 'creep' && !(b.alertT > 0) ? 1 - (H.cover || 0) * (S.closeIn || 0) : 1) || fled && d < S.rush * 1.8 ||
       (H.phase === 'creep' && a.huntTime < 0.3)) startRush(wl, a, def, b, S, d);
-    else if (fled && !aerial) return letGo(wl, a, def, b, sp); // (the stalk is blown, too far off to catch)
+    else if (fled) return letGo(wl, a, def, b, sp); // (the stalk is blown, too far off to catch)
     else if (S.near && d < S.near && H.phase !== 'creep') {
       // a stalk takes the time it takes: the hunter doesn't give up halfway through one
       H.phase = 'creep'; H.stalk = 0;
@@ -200,42 +201,22 @@ export function huntStep(wl, a, def, b, sp) {
     if ((H.coverT = (H.coverT || 0) - t) <= 0) stalkCover(wl, a, b, d, H);
     H.hide = S.hidden ?? Math.min(0.7, (H.cover || 0) + (frozen ? 0.3 : 0));
   } else H.hide = H.phase === 'approach' ? S.hidden || 0 : 0;
-  if (H.phase === 'circle') {
-    // wheel over the prey a couple of times, then fold and drop
-    H.t -= t;
-    a.run = 1.1;
-    // (a hoverer, a buzzard, stops wheeling for its last moments and hangs on beating wings where it
-    // is, turned to its prey, then drops: no closer than the circle, so the dive and its odds are as before)
-    H.hover = trait(def, 'hovers') && H.t < HOVER_T;
-    if (H.t <= 0) { H.hover = false; startRush(wl, a, def, b, S, d); }
-    else if (H.hover) { wl.stepToward(a, b.x, b.y, sp * 0.04); return false; }
-    // (aimed a little way round ahead, so it faces along the turn even when a step is tiny: soarStep)
-    else { H.ang += sp / 1.5; wl.stepToward(a, b.x + Math.cos(H.ang + SOAR_LOOK) * 1.5, b.y + Math.sin(H.ang + SOAR_LOOK) * 1.5, sp * 1.15); return false; }
-  }
   let mul = H.phase === 'rush' ? S.sprint : H.phase === 'creep' ? S.creep : S.approach;
   if (H.phase === 'rush') {
-    if (aerial) {
-      H.t -= t;
-      // the dive reaches the ground as it comes over the prey, and can only fall so fast (about a
-      // quarter of a second on screen): one that starts right above its prey drops, it doesn't snatch
-      a.stoop = Math.min(clamp(1 - (d - 0.5) / Math.max(0.3, (H.d0 || 2) - 0.5), 0, 1), (a.stoop || 0) + t * 8);
-      if (H.t <= 0) return letGo(wl, a, def, b, sp);
-    } else {
-      // The chase lasts as long as its wind (running flat out uses it up, easing off saves it) and
-      // while it gains, or at least holds its ground: falling well behind, or a while with no gain, ends it.
-      H.stamina -= t * (H.v || 0) / S.sprint;
-      if (H.best == null || d < H.best - 0.05) { H.best = d; H.since = 0; } else H.since = (H.since || 0) + t;
-      if (H.stamina <= 0 || H.since > S.patience || d > H.best + 2) return letGo(wl, a, def, b, sp);
-      const P = pounceFor(wl, def, S, b);
-      // (it springs only out of a burst of speed, at no more than twice the pace it runs: crept up
-      // close it pounced at once from a walk, 3.6 times as fast in one frame, a jaguar 2026-11-24.
-      // Started very close, it still pounces, capped the same way in startLeap. The cheetah's pounce
-      // starts within 0.9 anyway: for it only the cap applies)
-      if (P && touch && d < P.from && d > 0.55 && ((H.v || 0) >= S.sprint * P.fast / 2 || d < 0.9)) return startLeap(wl, a, def, b, S, P, H, d, t, sp);
-      if (d < 1.2) mul *= 1.3; // (the last bound or lunge onto it)
-      H.lunge = !P && d < 1.2 ? 1 - d / 1.2 : 0; // (a dog or hyena drives its head and forequarters in to grab)
-    }
-  } else if (H.phase === 'creep' && !aerial) {
+    // The chase lasts as long as its wind (running flat out uses it up, easing off saves it) and
+    // while it gains, or at least holds its ground: falling well behind, or a while with no gain, ends it.
+    H.stamina -= t * (H.v || 0) / S.sprint;
+    if (H.best == null || d < H.best - 0.05) { H.best = d; H.since = 0; } else H.since = (H.since || 0) + t;
+    if (H.stamina <= 0 || H.since > S.patience || d > H.best + 2) return letGo(wl, a, def, b, sp);
+    const P = pounceFor(wl, def, S, b);
+    // (it springs only out of a burst of speed, at no more than twice the pace it runs: crept up
+    // close it pounced at once from a walk, 3.6 times as fast in one frame, a jaguar 2026-11-24.
+    // Started very close, it still pounces, capped the same way in startLeap. The cheetah's pounce
+    // starts within 0.9 anyway: for it only the cap applies)
+    if (P && touch && d < P.from && d > 0.55 && ((H.v || 0) >= S.sprint * P.fast / 2 || d < 0.9)) return startLeap(wl, a, def, b, S, P, H, d, t, sp);
+    if (d < 1.2) mul *= 1.3; // (the last bound or lunge onto it)
+    H.lunge = !P && d < 1.2 ? 1 - d / 1.2 : 0; // (a dog or hyena drives its head and forequarters in to grab)
+  } else if (H.phase === 'creep') {
     // it keeps pace with prey wandering off, rather than creeping on as it draws away
     const away = (H.vx * (b.x - a.x) + H.vy * (b.y - a.y)) / Math.max(d, 0.01) / Math.max(0.01, def.speed);
     mul = frozen ? 0 : clamp(away + 0.15, S.creep, Math.max(S.creep, S.approach));
@@ -245,10 +226,6 @@ export function huntStep(wl, a, def, b, sp) {
   if (H.flank && H.phase !== 'rush' && d > 1.5) {
     const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
     tx += -uy * H.flank; ty += ux * H.flank;
-  }
-  if (aerial) {
-    a.run = mul;
-    return ((wl.stepToward(a, tx, ty, sp * mul) && tx === b.x) || (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 0.25) && down();
   }
   // a chase aims where the prey will be by the time it gets there, not where it is
   if (H.phase === 'rush' || fled) { const lead = Math.min(0.5, d / Math.max(0.5, (H.v || 0) * def.speed)); tx += H.vx * lead; ty += H.vy * lead; }
@@ -337,16 +314,11 @@ function stalkCover(wl, a, b, d, H) {
   }
 }
 
-const HOVER_T = 0.3; // (how long before the drop a hoverer hangs still: about a third of its circling)
 function startRush(wl, a, def, b, S, d) {
   const H = a.hunt;
   H.surprise = H.phase === 'creep'; // (a stalker that crept in unseen: the prey is slower to react)
   H.phase = 'rush'; H.d0 = d; H.best = d; H.since = 0; H.hide = 0;
-  if (def.move === 'fly' && !S.grounded) {
-    const sprint = def.speed * S.sprint;
-    // long enough to close the gap on prey running at just over half its speed
-    H.t = Math.max(1.2, d / (sprint * 0.45) * 1.6);
-  } else H.t = H.stamina + 0.5;
+  H.t = H.stamina + 0.5;
   a.huntTime = Math.max(a.huntTime, H.t + 1);
   if (!a.assist) alarm(wl, a, def, b, H.t);
 }
@@ -360,11 +332,7 @@ export function pressOn(wl, a, def) {
   H.stamina = (H.stamina ?? S.stamina) - S.stamina * 0.35;
   if (H.stamina <= S.stamina * 0.1) return false;
   H.miss = 0.3; H.best = null; H.since = 0;
-  const b = byId(wl, a.target);
-  if (def.move === 'fly' && !S.grounded) {
-    H.phase = 'circle'; H.t = 0.6 + simRandom() * 0.6; a.stoop = 0;
-    H.ang = b ? Math.atan2(a.y - b.y, a.x - b.x) : 0;
-  } else { H.phase = 'rush'; H.v = (H.v || 0) * 0.4; }
+  if (onTheWing(def)) H.phase = 'climb'; else { H.phase = 'rush'; H.v = (H.v || 0) * 0.4; }
   a.huntTime = Math.max(a.huntTime, H.stamina + 1.5);
   return true;
 }
@@ -374,7 +342,8 @@ export function pressOn(wl, a, def) {
 export function huntCooldown(a, b) { a.huntCool = b.id; a.huntCoolUntil = a.age + 3 + simRandom() * 3; }
 export function letGo(wl, a, def, b, sp) {
   huntCooldown(a, b);
-  if (def.move === 'fly' && !huntStyle(def).grounded || !(a.hunt?.v > 0.3)) return giveUp(wl, a);
+  if (onTheWing(def)) return breakOff(wl, a, def) ? false : giveUp(wl, a);
+  if (!(a.hunt?.v > 0.3)) return giveUp(wl, a);
   a.hunt.phase = 'ease';
   return ease(wl, a, def, huntStyle(def), dt(sp, def), sp);
 }
@@ -388,7 +357,7 @@ function ease(wl, a, def, S, t, sp) {
 }
 
 // Out of breath: the hunt failed. Stand and recover; the prey keeps running.
-function giveUp(wl, a) {
+export function giveUp(wl, a) {
   a.state = 'idle'; a.wait = 1.5 + simRandom() * 1.5;
   if (a.move === 'fly') a.flying = false;
   endHunt(a);
@@ -398,7 +367,7 @@ function giveUp(wl, a) {
 // The rush is on: the target bolts a beat later at its own species' escape pace,
 // and anything nearby the hunter would
 // also take scatters away from it.
-function alarm(wl, pred, pdef, target, time) {
+export function alarm(wl, pred, pdef, target, time) {
   const preySet = new Set((preyFor(pdef, wl.game) || []).map(k => wl.game.catalog.animal[k]?.index));
   for (const o of wl.agents) {
     if (o === pred || o.leaving || o.state === 'hunt' || o.state === 'dormant') continue;
@@ -411,7 +380,10 @@ function alarm(wl, pred, pdef, target, time) {
       continue;
     }
     if (o === target) {
+      const running = o.state === 'flee' && !(o.fleeDelay > 0);
       if (o.move !== 'fly' && !o.flying) bolt(wl, o, pred, odef.speed * 1.9, time + 0.6, (pred.hunt?.surprise ? 0.2 : 0.12) + simRandom() * (pred.hunt?.surprise ? 0.25 : 0.18));
+      // (already running from a diver, it runs on: stopping to look back, it spun half round and back in a step)
+      if (running && onTheWing(pdef)) o.fleeDelay = 0;
     } else if (o.state !== 'flee') bolt(wl, o, pred, odef.speed * (1.6 + simRandom() * 0.4), 0.7 + simRandom() * 0.6, 0.05 + simRandom() * 0.25);
   }
 }
@@ -772,7 +744,7 @@ export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
   if (!p) return false;
   // A stalk or an approach is a hunter in view, not yet an attack: prey bolts once it is close
   // or the rush (or a raptor's circling) begins, and before that watches it and moves off.
-  const d = Math.sqrt(bd), urgent = d < 3 * (1 - hiddenBy(wl, p)) || p.state === 'hunt' && (p.hunt?.phase === 'rush' || p.hunt?.phase === 'circle');
+  const d = Math.sqrt(bd), urgent = d < 3 * (1 - hiddenBy(wl, p)) || p.state === 'hunt' && (p.hunt?.phase === 'rush' || p.hunt?.phase === 'circle' || p.hunt?.phase === 'climb');
   if (urgent) {
     // Preserve a useful escape already under way rather than repeatedly replacing
     // the next waypoint before a swimmer or climber can reach it.
@@ -825,6 +797,9 @@ export function prowl(wl, a, def) {
   if (!diet || def.reef || a.juvenile) return false;
   const p = def.behavior.activity || activityProfileFor(def), h = a.hunger;
   if (wl.drinks(def) && a.thirst / drinkEvery(wl, a, def) > Math.max(1, h / p.hungry)) return false; // (off to drink)
+  // (a snake that cruises for its food keeps still through the cold months, by its winter den: awake for
+  // a spell on a clear day, one that set off foraging lost its den and stayed out all winter)
+  if (def.activeForager && dormancySeason(wl.game, def)) { a.wait = 0.4 + simRandom() * 0.8; return true; }
   if (h < p.fed) {
     const lie = () => { a.wait = p.bout[0] + simRandom() * (p.bout[1] - p.bout[0]); return true; };
     if (h < p.digest) return lie();

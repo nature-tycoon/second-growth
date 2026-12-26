@@ -184,6 +184,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {boolean} [soar] a raptor that circles high over open ground between perches
  * @property {boolean} [ambush]
  * @property {boolean} [huntsAshore] a semi-aquatic hunter that also hunts away from the water's edge (a garter snake)
+ * @property {boolean} [activeForager] a snake that cruises about looking for prey, with pauses to bask, rather than lying in wait (animal-activity.js)
  * @property {boolean} [noDrink]
  * @property {boolean} [quick]
  * @property {boolean} [domestic]
@@ -356,7 +357,7 @@ export function assertSeedMix(m, plant, path = 'mix') {
   // Repeated keys are intentional weights (for example, the reef's starter mix).
 }
 
-const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
+const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore activeForager noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
 const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches eatsMast browseShare crownLeap groundForage stripsBark berryMeal raidsNests';
 const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat drinkPose climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const IUCN_CATEGORIES = Object.freeze(['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD']);

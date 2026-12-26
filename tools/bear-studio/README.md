@@ -37,3 +37,18 @@ matched performance profiles before integration. Do not ship the preview hook.
 The face bake requires the original 1536 × 1024 front.png in
 tools/release-output/wildlife/pnw/bear/. The portrait supplies pigment on
 forward surfaces. The crease on the side follows the sculpt. The face board also uses quarter.png and side.png and adds a previous column when pre-ears captures exist.
+
+## Width and walk in the game
+
+Approved by Cole, 2026-12-26: this width and this walk.
+
+The sculpt is drawn slimmer than it was modelled: `bearGirth` in `js/render3d/animals/bear-gait.js` scales
+its width as it loads (body 0.74, head 0.88) on all three skins. The generated front view made it 70% as wide
+as tall; a summer bear is about half. The files in `assets/bear` keep the full width, so do not narrow them
+as well.
+
+The walk is `BEAR_WALK` in the same file, not the studio's Walk clip. Each fore paw lands a fifth of a cycle
+after the hind paw on its side. It is worked out from rest position, so seam vertices move together. Its
+constants are in the studio's profile coordinates and its leg weights copy `rig()` in `build.py`: change both
+together. `ground-stride-browser-check` holds the feet to under 4% slip. Standing, drinking, lying and
+swimming still use the shared poses.

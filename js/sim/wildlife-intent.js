@@ -7,8 +7,9 @@ import { cap, preyFor, isMaleVariant } from '../data/animals.js';
 import { huntHunger } from '../data/animal-activity.js';
 import { predationCatchChance, preyCover } from './ecological-pressure.js';
 import { animalRadius } from './animal-positioning.js';
-import { huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
+import { onTheWing, huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
 import { birdChoose, carryCatch, birdAlarm } from './bird-behavior.js';
+import { breakOff, leaveStep } from './raptor-swoop.js';
 import { nestChoose, insideNest } from './bird-nests.js';
 import { climberChoose, climberDrink, fullTrees } from './climbers.js';
 import { raidChoose } from './nest-raids.js';
@@ -160,14 +161,18 @@ export class WildlifeIntent {
   huntUpdate(a, def, sp, dt) {
     // A difficulty change also stops hunts that only exist in Challenging.
     if (!preyFor(def, this.game)) { a.state = 'idle'; a.wait = 1; a.flying = false; endHunt(a); return; }
+    if (a.hunt?.phase === 'leave') { leaveStep(this, a, def, sp, dt); return; } // (a bird that let its prey go, flying to a perch)
+    // (a bird on the wing never just stops in the air when its hunt is off: it flies to a perch)
+    const off = () => onTheWing(def) && breakOff(this, a, def) && (leaveStep(this, a, def, sp, dt), true);
     a.huntTime -= dt;
     const b = this.ids.get(a.target);
     if (!b || b.leaving || a.huntTime <= 0) {
+      if (off()) return;
       a.state = 'idle'; a.wait = 1; endHunt(a);
       if (this.game.diff.ecology && a.move === 'fly') a.flying = false;
       return;
     }
-    if (!canHuntPrey(this, a, def, b)) { a.state = 'idle'; a.wait = 1; endHunt(a); return; }
+    if (!canHuntPrey(this, a, def, b)) { if (off()) return; a.state = 'idle'; a.wait = 1; endHunt(a); return; }
     if (a.move === 'fly' && !huntStyle(def).grounded && a.alt < 1) a.alt = Math.min(1, a.alt + dt * 2); // (a soaring hawk starts from higher up)
     // (a climbing hunter on the ground goes up the trunk after prey in the trees, as a pine marten
     // follows a grey squirrel up: from a tree tile it climbs and the chase goes on through the crowns)
@@ -182,6 +187,7 @@ export class WildlifeIntent {
     // (a swimmer in the crossing can't run or turn: the crocodiles' best chance all year)
     const swimmer = def.ambush && inCrossing(this, b);
     if ((this.game.diff.ecology ? this.game.rng() : simRandom()) < predationCatchChance(this.game, b, def, swimmer ? 0.7 : catchOdds(this.game.catalog.animals[b.sp]))) {
+      const v = onTheWing(def) ? a.hunt?.v : null;
       a.state = 'idle'; a.wait = 1.5; endHunt(a);
       a.hunger = 0;
       if (swimmer) a.crossRest = this.game.day + 2;
@@ -189,6 +195,9 @@ export class WildlifeIntent {
       markRisk(this, b.sp, b.x, b.y, 1); // its kind will remember this place
       this.remove(b, 'predation');
       if (!carryCatch(this, a, def, b)) startFeed(this, a, def, b);
+      // (a strike's last speed runs out along the ground, over prey to be carried or eaten there: carryUpdate)
+      if (v && a.state === 'feed' && a.prey) { a.state = 'carry'; a.carry = { phase: 'mantle', t: 0, eat: true }; }
+      if (a.carry && v) a.carry.v = v;
     } else {
       if (this.game.diff.ecology) this.evadeHunt(b, a);
       missed(this, b, a);
