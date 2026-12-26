@@ -40,6 +40,8 @@ forward surfaces. The crease on the side follows the sculpt. The face board also
 
 ## Width and walk in the game
 
+Approved by Cole, 2026-12-26: this width and this walk.
+
 The sculpt is drawn slimmer than it was modelled: `bearGirth` in `js/render3d/animals/bear-gait.js` scales
 its width as it loads (body 0.74, head 0.88) on all three skins. The generated front view made it 70% as wide
 as tall; a summer bear is about half. The files in `assets/bear` keep the full width, so do not narrow them
