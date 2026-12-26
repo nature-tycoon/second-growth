@@ -34,7 +34,7 @@
         "shadows_dropped": false,
         "far_models": false,
         "triangles": 545452,
-        "draw_calls": 75,
+        "draw_calls": 89,
         "zoom": 0.7,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
         "renderer_revision": "dev",
