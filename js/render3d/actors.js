@@ -199,7 +199,7 @@ export class Actors {
       const c = beginAnimal(this, fr, a);
       if (!c) continue;
       drawnHeight(this, c);
-      birdHeight(c);
+      birdHeight(this, c);
       canopyHeight(c);
       munchTarget(c);
       turnBody(c);

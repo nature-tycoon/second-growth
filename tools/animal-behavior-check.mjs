@@ -6,7 +6,7 @@ import { ANIMAL, ANIMALS, isMale } from '../js/data/animals.js';
 import { PLANT, PLANTS } from '../js/data/plants.js';
 import { T, H, F, DAYS_PER_YEAR } from '../js/config.js';
 import { forageChoose, forageUpdate, foodAt, cleanerChoose } from '../js/sim/animal-foraging.js';
-import { greet, arrive, missed, beginHunt, huntStyle, fleeFire } from '../js/sim/animal-life.js';
+import { greet, arrive, missed, beginHunt, huntStyle, onTheWing, fleeFire } from '../js/sim/animal-life.js';
 import { passable } from '../js/sim/animal-terrain.js';
 const g = new Game(); let checks = 0;
 const check = (name, fn) => { fn(); checks++; console.log('PASS ' + name); };
@@ -81,7 +81,7 @@ check('Waders stalk on foot and strike nearby shoreline fish; raptors still dive
   w.terrain[i+1]=T.POND;w.distWater.fill(1);assert.equal(huntStyle(ANIMAL.heron).grounded,true);
   assert(wl.startHunt(a,ANIMAL.heron));assert.equal(a.flying,false);
   const rng=g.rng;g.rng=()=>0;try{rig(()=>wl.update(.05));}finally{g.rng=rng;}assert(!wl.agents.includes(b));assert.equal(a.state,'feed');assert.equal(a.alt,0);
-  reset('pnw');assert.equal(huntStyle(ANIMAL.hawk).circle,true);
+  reset('pnw');assert.equal(onTheWing(ANIMAL.hawk),true);assert.equal(onTheWing(ANIMAL.heron),false);
 });
 check('Grounded hunting cannot chase a fish across a deep-water barrier',()=>{
   const {wl,w}=reset('atlanta','challenging'),a=spawn('heron'),b=spawn('bluegill',45,30);

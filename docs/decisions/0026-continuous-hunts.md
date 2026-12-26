@@ -2,7 +2,7 @@
 
 ## Rules
 
-- One hunt for every hunter on every map: `huntStep` in `sim/animal-life.js` (approach, creep, rush, circle, `ease`). Hunts move only through `wl.stepToward` (0025); a pounce moves along the ground through it too.
+- One hunt for every hunter on every map: `huntStep` in `sim/animal-life.js` (approach, creep, rush, `ease`); a bird hunting on the wing (`onTheWing`) goes through `swoopStep` in `sim/raptor-swoop.js` instead (0012). Hunts move only through `wl.stepToward` (0025); a pounce moves along the ground through it too.
 - Balance anchor: each species' kills per year stay where they were tuned, not real per-hunt success rates. The catch roll on contact is unchanged (`predationCatchChance`). Anything that changes escape odds needs kills measured before and after (`hunt-check` and `predation-soak`, or more seeds), and the catch odds retuned with it if they move.
 - Prey with the `jinks` trait (rabbits, gazelles, impala, deer by kind; elk and sambar opt out) cut sideways in flight as a rushing hunter springs or comes within a body length (`JINK`, `jinkLine`), at most 3 times a flight. While the prey is cutting, `huntStep` gives the hunter no close-range turn boost and no snap onto it, so it overshoots.
 - Per-style numbers live in `STYLES` (stalk, cheetah, chase, ambush, strike, wade, pursue, stoop): `accel`, `turn`, stamina, patience, `pounce`, `reach`.

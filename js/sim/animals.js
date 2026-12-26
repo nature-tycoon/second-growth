@@ -115,9 +115,11 @@ export class Wildlife {
     // (a fire is noticed within a few hours of game time)
     if ((this.fireCheck = (this.fireCheck || 0) - dt) <= 0) { this.fireCheck = 0.2; fleeFire(this); }
     const familyLag = rangePaces(this);
-    for (let k = this.agents.length - 1; k >= 0; k--) {
+    // (a hunter's kill drops its prey from the list, which can slide the hunter itself into the next place: it steps once)
+    for (let k = this.agents.length - 1, done = null; k >= 0; k--) {
       const a = this.agents[k];
-      if (!a) continue;
+      if (!a || a === done) continue;
+      done = a;
       const def = this.game.catalog.animals[a.sp];
       if (def.reef && w.inb(Math.floor(a.x), Math.floor(a.y)) &&
         !passable(w, w.idx(Math.floor(a.x), Math.floor(a.y)), a) && !this.recoverReef(a)) continue;

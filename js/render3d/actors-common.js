@@ -4,7 +4,7 @@
 import { billAt, gripAt } from './animals/sculpted-bird.js';
 import * as THREE from 'three';
 import { cougarPose } from './animals/cougar.js';
-import { LEVEL, BORDER, isWater, T, F as FEAT, clamp, lifeAge } from '../config.js';
+import { LEVEL, BORDER, isWater, T, F as FEAT, clamp, lifeAge, ANIMAL_SPEEDS } from '../config.js';
 import { drawDef, animalDef } from '../data/animals.js';
 import { moodLook } from './lizard-mood.js';
 import { trait } from '../data/animal-kinds.js';
@@ -28,7 +28,9 @@ export const PX = 1 / 50; // sprite pixels to scene units
 // yaw is minus the simulation's heading (x east, z south). `ease` is per frame ease k (about 6 a
 // second); `max` caps the radians it turns this frame.
 const ABOUT_FACE = 2.8; // (radians: a turn this near a half circle is an about-face, see turnToward)
-export const TURN = { body: 1.6, cling: 3, canopy: 1.2, ape: 0.7, snap: Infinity }; // (ape: an orangutan's long body swings round slowly)
+// How many times faster than normal the game is played (at least 1: watch pace and checks count as normal).
+export const playPace = game => Math.max(1, (ANIMAL_SPEEDS[game.speed] || 0) / ANIMAL_SPEEDS[1]);
+export const TURN = { body: 1.6, flight: 3, cling: 3, canopy: 1.2, ape: 0.7, snap: Infinity }; // (ape: an orangutan's long body swings round slowly)
 export function turnToward(st, target, ease, k, max = Infinity) {
   let d = target - st.yaw; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2;
   // An about-face can go either way round. One straight after another (within about a second,
@@ -323,7 +325,7 @@ export function crownTile(A, c) {
 
 // face the way it's moving: the one turn
 export function turnBody(c) {
-  const { a, st, k, flying, cling, munch, returning } = c;
+  const { game, def, a, st, k, flying, cling, munch, returning } = c;
   const dx = a.x - st.px, dz = a.y - st.py, yaw0 = st.yaw, gait0 = st.gait;
   const moving = a.state !== 'idle' && (dx * dx + dz * dz > 1e-7 || flying);
   // The one turn: to the simulation's heading, which wins over small spacing corrections (they
@@ -331,9 +333,12 @@ export function turnBody(c) {
   // clings to, or the starfish it eats. Climbers on a branch and an orangutan on the ground
   // re-take this turn below with their own target and pace.
   const heading = a.heading;
+  // (a bird on a flight line of its own, hunting or laden, sim/raptor-swoop.js: that line already turns
+  // like a body, so it is followed closely, and as closely at the faster speeds of play)
+  const steered = def.move === 'fly' && flying && (a.state === 'hunt' || a.state === 'carry');
   const body = cling ? { target: cling.yaw, ease: cling.grip ? TURN.canopy : TURN.cling }
     : munch >= 0 && st.munch > 0.01 && !returning ? { target: Math.atan2(-(st.munchAt[2] - a.y), st.munchAt[0] - a.x), ease: TURN.body }
-    : heading != null ? { target: -heading, ease: TURN.body }
+    : heading != null ? { target: -heading, ease: steered ? TURN.flight * playPace(game) : TURN.body }
     : dx * dx + dz * dz > 1e-6 ? { target: Math.atan2(-dz, dx), ease: TURN.body } : null;
   if (body) turnToward(st, body.target, body.ease, k);
   c.dx = dx; c.dz = dz; c.yaw0 = yaw0; c.gait0 = gait0; c.moving = moving; c.heading = heading; c.body = body;
