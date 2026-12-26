@@ -37,6 +37,7 @@ import snowberrybush from './snowberry-data.js';
 import nootkarose from './nootkarose-data.js';
 import scotchbroom from './broom-data.js';
 import pnwbarn from './pnwbarn-data.js';
+import pnwfarm from './pnwfarm-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -64,7 +65,7 @@ export const sculptedSeed = (name, lo = false) => SEEDS[name] ? unpack(SEEDS[nam
 export const hasSculptedSeed = name => !!SEEDS[name];
 
 /** A building modelled in Blender, in its own colours; null if this look has none. smooth: it's drawn with soft shading, not in flat facets. */
-const BUILDINGS = { pnwbarn };
+const BUILDINGS = { pnwbarn, ...pnwfarm };
 export function sculptedBuilding(look) {
   if (!Object.hasOwn(BUILDINGS, look)) return null;
   const g = unpack(BUILDINGS[look], 0.001);
