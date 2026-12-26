@@ -93,6 +93,13 @@ cause, not only the creek.
   the whole height grid back). Loading marks dug creek only where the fresh map has none, so a cut
   through an old save's ground the fresh map has as creek loads as the map's own (not graded again,
   never lowered): accepted. Check: `node tools/creek-cutoff-check.mjs`.
+- **PNW's creek carries straight on out of its ditch** (2026-12-26, Cole: "this kink in it where it enters
+  the farm"): `PNW_NORTH` (js/world.js) runs due north a few rows, then bends away north-west a little more
+  each row; its turn through the fence 36° -> 13° a tile (`offmap-creek-check`, limit 20°). It runs through
+  the intro film's stage, so the film lays its old course and kept corners itself
+  (`tools/intro-film-creek.mjs`, `northCreekKeep`): never bend the game's creek for the film again.
+  A save holds the channel carved when it was made, so `restoreSave` puts the land beyond the north fence
+  back as generated before `Border` carves it. What follows on PNW's film stage describes the film's course.
 - **The starting creek runs on beyond the north fence** (2026-11-22, ideas batch creeks-fps session 9;
   drawing only): a map's `northCreek(y)` (its creek's own line, y < 0) is laid into the drawn border
   by `outsideCreek` at the end of the `Border` constructor (every new game and every load), at the

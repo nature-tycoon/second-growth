@@ -10,7 +10,8 @@
 // - its water sits on its banks: at its drawn edge the sheet is never more than FLOAT_MAX over the
 //   ground, and inside its ribbon the ground stands over the water at under DRY_MAX of the samples;
 // - no step in the sheet where it crosses the fence; deer waiting at the fence by it stand clear of it;
-// - carving it again (every load) moves nothing.
+// - carving it again (every load) moves nothing, and a save carved along another course loads without that
+//   old channel, its farm's own ground untouched.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
@@ -38,7 +39,8 @@ const FLOAT_MAX = 0.35;  // (height levels, 10 cm: the farm creek's own drawn ed
 const DRY_MAX = 0.015;   // (PNW bends round its film stage's uncut corners, pnwNorthKeep: a slight bank bulge there, 0.6%)
 const JOIN_TURN = 45;    // (degrees between one-tile chords of its middle line through the fence, before -> after 2026-11-25:
 // pnw 51 -> 37, chinandega 58 -> 44 (its farm creek zigzags to the fence), serengeti 33 -> 34, sumatra 34 -> 23, atlanta 28 -> 27,
-// amazon 13 -> 9. PNW's is held by its farm creek's own tiles running due south to the fence and the film's stage, 0054)
+// amazon 13 -> 9)
+const JOIN_TURN_MAP = { pnw: 20 }; // (36 -> 13 on 2026-12-26: its creek carries straight on out of the ditch before it bends, Cole: "this kink")
 const JOIN_MAX = 0.12;   // (height levels between the sheet either side of the fence)
 
 const args = process.argv.slice(2), report = args.includes('--report');
@@ -134,7 +136,7 @@ for (const map of maps) {
       if (turn > worst) { worst = turn; at0 = p[1]; }
     }
     if (report) console.log(`  ${map}: through the fence its middle turns at most ${worst.toFixed(0)}° a tile (at row ${at0.toFixed(1)})`);
-    check(`${map}: through the fence it bends gradually (under ${JOIN_TURN}° a tile)`, () => assert.ok(mid.length > 30 && worst <= JOIN_TURN, `${worst.toFixed(0)}° at row ${at0.toFixed(1)}`));
+    check(`${map}: through the fence it bends gradually (under ${JOIN_TURN_MAP[map] ?? JOIN_TURN}° a tile)`, () => assert.ok(mid.length > 30 && worst <= (JOIN_TURN_MAP[map] ?? JOIN_TURN), `${worst.toFixed(0)}° at row ${at0.toFixed(1)}`));
   }
   // on its banks: the depth at each drawn edge, and ground over the water inside the ribbon
   let float = 0, where = null, dry = 0, inside = 0, farmFloat = 0;
@@ -187,6 +189,14 @@ for (const map of maps) {
     const vh = w.vh.slice();
     outsideCreek(w, game.border, course, BORDER, game.catalog.definition.northCreekKeep, game.catalog.definition.northCreekHalf);
     assert.ok(vh.every((v, i) => v === w.vh[i]), 'the land moved');
+  });
+  check(`${map}: a save carved along another course loads with this one's`, () => {
+    const data = game.saveData(), vh = new Float32Array(data.world.arrays.vh.slice().buffer), i = w.vi(course(0) - 5, -3), farm = w.vi(course(0) - 5, 3);
+    vh[i] -= 3; vh[farm] -= 0.25; // (an old gorge west of the creek; and ground the player lowered on the farm)
+    data.world.arrays.vh = new Uint8Array(vh.buffer);
+    const g2 = new Game();
+    assert.ok(g2.restoreSave(data), 'the save loads');
+    assert.ok(g2.world.vh.every((v, k) => k === farm ? v === vh[farm] : v === w.vh[k]), 'the old channel stayed, or the farm moved');
   });
 }
 console.log(`\n${checks} passed, ${failed} failed`);

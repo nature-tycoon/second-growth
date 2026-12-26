@@ -25,6 +25,7 @@ import { muxMp4, muxWebm } from './video-mux.mjs';
 import { FPS, SECONDS, LAYERS, TIME_OF_DAY, BEATS, SOUND, SLOWMO, HUSH } from './intro-film-shots.mjs';
 import { SHOTS, ANIMALS, animalAt, cameraAt, mapAt as planMap, realAt } from './intro-film-plan.mjs';
 import { makeProbe, meshGround } from './intro-film-probe.mjs';
+import { useFilmCreek } from './intro-film-creek.mjs';
 import { northCreekBank } from '../js/maps/water-shape.js';
 import { LEVEL } from '../js/config.js';
 
@@ -47,6 +48,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const lerp = (a, b, t) => a + (b - a) * t;
 const rateAt = t => SLOWMO.find(([a, b]) => t >= a && t < b)?.[2] ?? 1; // the world's clock in the slow motion
 window.introFilm = { ready: false };
+useFilmCreek(); // (before either farm is made)
 
 // ------------------------------------------------------------------ the two farms
 function startGame() {

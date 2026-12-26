@@ -3,7 +3,7 @@
 import buildPnwPlants from '../data/plants-pnw.js';
 import buildPnwAnimals from '../data/animals-pnw.js';
 import { PNW_GOALS, PNW_CHAIN } from '../sim/goals.js';
-import { generateFarm, pnwBorderCell, pnwNorthCreek, pnwNorthKeep } from '../world.js';
+import { generateFarm, pnwBorderCell, pnwNorthCreek } from '../world.js';
 
 export default {
   id: 'pnw',
@@ -40,7 +40,6 @@ export default {
   clay: 0.5, // how well the soil holds standing water through the wet months (0034 wallows): the damp ground lies on compacted till, a hardpan; the outwash drains
   borderCell: pnwBorderCell,
   fencedCreek: true, // (its ditch comes in at the north fence, held shut to arrivals while the fence stands: waterGapClosed, 0053)
-  northCreekKeep: pnwNorthKeep,
   northCreek: pnwNorthCreek, // (its creek carried on through the drawn land beyond the north fence, outsideCreek)
   northCreekHalf: 0.72, // (drawn that wide beyond the fence: as wide as its ditch draws on the farm, about 1.4 tiles; offmap-creek-check)
   // (old pasture is Townsend's vole country, and a red-tailed hawk hunts it; American crows work
