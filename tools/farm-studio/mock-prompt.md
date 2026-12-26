@@ -20,4 +20,4 @@ Right: all four read at once and belong with the barn (faded red, grey metal wit
 
 To change when building: house too short and toylike (stretch it along the ridge to fill 3x2, porch across most of the front); silo too squat (keep today's height, narrower, with more hoops); thin boards, roof seams, ladder rungs, window panes and tyre tread vanish at play zoom (fewer, wider, or left out); tractor engine and grille too detailed for its one tile (plain shapes, which also keeps it clear of any maker's look); colours start paler than the picture, as the barn's `RED`.
 
-Status: picture approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before on the left, after on the right); the models await Cole's review.
+Status: picture approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before on the left, after on the right); Cole approved the finished models the same day.
