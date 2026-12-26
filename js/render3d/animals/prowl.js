@@ -16,7 +16,7 @@ export function strideScale({ walkStride = 1, runStride = 1 }, gait) {
 // The paw is set down first, by the shared walk's timing (hindLag), so the hand-over to a run never moves a planted
 // paw to another beat. The foot stands on it, and the two upper bones are solved to meet between hip and foot.
 const vec = ([x, y]) => `vec2(${x.toFixed(1)}, ${y.toFixed(1)})`;
-const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow }) => `
+const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, edge }) => `
   vec2 turnBy(vec2 q, vec2 v) { return vec2(q.x * v.x - q.y * v.y, q.x * v.y + q.y * v.x); }
   vec2 turnOf(vec2 from, vec2 to) { return vec2(dot(from, to), from.x * to.y - from.y * to.x) / dot(from, from); }
   // How far the walk moves a leg's vertex at rest at u. ride: how far its hip has gone with the body.
@@ -30,6 +30,8 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow }
     } else {
       if (side > 0.0) { ${hl.map((j, i) => `j${i} = ${vec(j)};`).join(' ')} } else { ${hr.map((j, i) => `j${i} = ${vec(j)};`).join(' ')} }
     }
+    // Flank skin ahead of the thigh is towed by its edge. Turned about the hip itself, so far out, it swung and folded.
+    vec2 w = fore ? u.xy : vec2(mix(u.x, min(u.x, ${edge.toFixed(1)}), smoothstep(j2.y + 10.0, j1.y, u.y)), min(u.y, j0.y));
     // Paws step about a point set from the hip, so a sculpt posed mid-stance walks evenly.
     float reach = (0.5 * SUPPORT - c + b) * uStride * strideScale(gait) * gait * cut / S;
     vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? 0.45 : 1.0) + ${toe.toFixed(1)} * sin(peel));
@@ -42,12 +44,12 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow }
     float along = (A * A - B * B + far * far) / (2.0 * far), h2 = A * A - along * along;
     float bend = sqrt(max(0.0, 0.5 * (h2 + sqrt(h2 * h2 + 2500.0 * g * g)))); // (rounded, so the joint never snaps straight)
     vec2 way = span / far, p1 = p0 + way * along + (fore ? 1.0 : -1.0) * bend * vec2(way.y, -way.x);
-    vec2 at = p0 + turnBy(turnOf(j1 - j0, p1 - p0), u.xy - j0);
-    at = mix(p1 + turnBy(turnOf(j2 - j1, p2 - p1), u.xy - j1), at, smoothstep(j1.y - 26.0, j1.y + 26.0, u.y));
-    at = mix(p2 + turnBy(foot, u.xy - j2), at, smoothstep(j2.y - 16.0, j2.y + 16.0, u.y));
-    at = mix(p3 + turnBy(vec2(cos(peel), -sin(peel)), u.xy - j3), at, smoothstep(10.0, 28.0, u.y));
+    vec2 at = p0 + turnBy(turnOf(j1 - j0, p1 - p0), w - j0);
+    at = mix(p1 + turnBy(turnOf(j2 - j1, p2 - p1), w - j1), at, smoothstep(j1.y - 26.0, j1.y + 26.0, u.y));
+    at = mix(p2 + turnBy(foot, w - j2), at, smoothstep(j2.y - 16.0, j2.y + 16.0, u.y));
+    at = mix(p3 + turnBy(vec2(cos(peel), -sin(peel)), w - j3), at, smoothstep(10.0, 28.0, u.y));
     // A narrow track, the returning paw swung a little round.
-    return vec3(at - u.xy, side * clamp((173.0 - u.y) / 138.0, 0.0, 1.0) * g * (5.0 * f - ${narrow.toFixed(1)}));
+    return vec3(at - w, side * clamp((173.0 - u.y) / 138.0, 0.0, 1.0) * g * (5.0 * f - ${narrow.toFixed(1)}));
   }
 `;
 
@@ -58,17 +60,20 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
 ` + rollingWalk({
   origin: 0, beat: 0.7, // (the body's beat: 0.70 on from the leg clock, whose left fore lands at 0)
   width: '', throat: `smoothstep(${t0}.0, ${t1}.0, u.y)`,
-  leg: LEG(rig).replaceAll('LENGTH', rig.length.toFixed(1)).replaceAll('SUPPORT', '0.62'),
+  leg: LEG({ ...rig, edge: h0 }).replaceAll('LENGTH', rig.length.toFixed(1)).replaceAll('SUPPORT', '0.62'),
   legs: `float side = u.z < 0.0 ? -1.0 : 1.0;
     // (above the belly line the flank and shoulder skin goes with the thigh and upper arm, or they meet in a shelf)
     float hold = aPart > 4.5 && aPart < 5.5 ? 0.0 : smoothstep(0.0, 1.0, (abs(u.z) - 12.0) / 22.0 + (${rig.belly}.0 - u.y) / (u.y < ${rig.belly}.0 ? 25.0 : 90.0));
     float front = hold * smoothstep(${f0}.0, ${f1}.0, u.x) * (1.0 - smoothstep(${c0}.0, ${c1}.0, u.x) * smoothstep(${rig.belly + 5}.0, ${rig.belly + 45}.0, u.y));
-    float hind = hold * (1.0 - smoothstep(${h0}.0, ${h1}.0, u.x));`,
+    // The thigh turns as one piece: its hold fades about the hip, where little moves, and out across the flank, but not
+    // through the thigh itself, or the knee is drawn out of it like a beak. (behind, it lets go of the tail's root)
+    float thigh = aPart > 4.5 && aPart < 5.5 ? 0.0 : smoothstep(0.0, 1.0, (abs(u.z) - 12.0) / 22.0 + max(0.0, ${rig.belly}.0 - u.y) / 25.0 - max(0.0, u.y - ${rig.belly}.0) / 45.0 * (1.0 - smoothstep(-130.0, -100.0, u.x)));
+    float hind = thigh * (1.0 - smoothstep(${h0}.0, ${h1 + 25}.0, u.x)) * (1.0 - smoothstep(140.0, 205.0, u.y));`,
   // (the trunk sinks as the legs spread and rises over a straight one: rise. The hips go with it)
   pose: `float own = 1.0 - smoothstep(${rig.belly - 5}.0, 185.0, u.y);
-    vec3 at = mix(b, v, own * max(front, hind));
+    vec3 at = mix(b, v, max(own * front, hind));
     if (front * own > 0.0) at += front * own * legStep(u, true, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.52)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));
-    if (hind * own > 0.0) at += hind * own * legStep(u, false, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.32)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));`,
+    if (hind > 0.0) at += hind * legStep(u, false, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.32)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));`,
   entry: `    float gait = aAnim.y, cut = prowlShare(gait) * (1.0 - uDipD.w * min(1.0, dipR())) * (aAnim.z > -1.5 ? 1.0 - min(1.0, abs(aAnim.z)) : 1.0);
     if (gait <= 0.0 || cut <= 0.0) return;
     float run = 0.0, e = uLength * 0.002;
