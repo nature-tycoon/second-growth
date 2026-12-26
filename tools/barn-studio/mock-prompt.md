@@ -16,4 +16,4 @@ Right: low walls under a big gambrel roof that flares at the eaves, sagging ridg
 
 Wrong, to fix in the build: more fine detail than the animals and plants (wood grain, thin roof seams, streaky rust: use fewer, wider boards and seams, and soft patches of colour); edges a little hard (round them); doors small for a hay barn (wider and taller); window panes and door handles too small to show at play zoom (leave out or simplify).
 
-Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before on the left, after on the right); the finished barn is waiting for Cole's review.
+Status: approved by Cole (2026-12-25) and built with those fixes (`game-views.jpg`: before on the left, after on the right); Cole approved the finished barn the same day.
