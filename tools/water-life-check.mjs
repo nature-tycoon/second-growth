@@ -19,7 +19,7 @@ function make(map) {
 const { g, scene, t, life, actors } = make('pnw'), w = g.world, f = [0, 0];
 g.speed = 1;
 const tick = (dt = 1 / 30) => life.update(g, actors, dt, true, 60, 60);
-const spots = kind => [...Array(w.n).keys()].filter(i => w.terrain[i] === kind).map(i => [i % w.w + 0.5, (i / w.w | 0) + 0.5]).filter(([x, z]) => t.depthAt(x, z) > 0.05);
+const spots = kind => [...Array(w.n).keys()].filter(i => w.terrain[i] === kind).map(i => [i % w.w + 0.5, (i / w.w | 0) + 0.5]).filter(([x, z]) => t.depthAt(x, z) > 0.03);
 const river = spots(T.RIVER), creek = spots(T.CREEK);
 
 // nothing going on: nothing drawn but the stones' white water, all of it at drawn stones in a current
