@@ -8,13 +8,13 @@ const { BIOME_LIST, mapCatalog } = await import('../js/biome.js');
 
 // [close, light]: never above what the drawn-by-code model it replaced cost. The light one is what
 // players see at the usual zoom, by the thousand, so its limit matters most.
-const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12], bulrush: [128, 64], sloughsedge: [55, 11], wildrye: [52, 12], camas: [184, 64], yarrow: [184, 64], oregonsunshine: [184, 64] };
+const LIMIT = { swordfern: [192, 60], skunkcabbage: [132, 52], lupine: [296, 104], cattail: [24, 6], fireweed: [184, 64], fescue: [52, 12], bulrush: [128, 64], sloughsedge: [55, 11], reedcanary: [44, 9], wildrye: [52, 12], camas: [184, 64], yarrow: [184, 64], oregonsunshine: [184, 64] };
 const BLOOM_LIMIT = { skunkcabbage: [120, 36], lupine: [336, 224], fireweed: [336, 224], camas: [336, 224], yarrow: [640, 320], oregonsunshine: [304, 80] }; // (its flowers, against the coded blossom)
 const BLOOM_TALL = { lupine: 2.4, camas: 2.4, yarrow: 2.5, oregonsunshine: 1.6 }; // (spires stand clear of the leaves; other flowers stay within 1.15 of them)
 const SEED_LIMIT = { fireweed: [128, 16] }; // (its down in autumn, against the coded seed heads)
 const TOPS = { fireweed: 0.52 }; // (spires that carry on the leafy stems instead of rising from the ground: the tallest tip allowed)
-const HEADS_LIMIT = { cattail: [22, 20], fescue: [18, 9], wildrye: [26, 12], sloughsedge: [33, 8], bulrush: [32, 16] }; // (its stalks and heads: the coded head was a loose 20-triangle dot at every zoom, so close up the leaves give back the 2 over)
-const TALL = { cattail: [0.35, 0.6], bulrush: [0.45, 0.7] }; // (lowest and highest top; the others 0.15 to 0.4)
+const HEADS_LIMIT = { cattail: [22, 20], fescue: [18, 9], wildrye: [26, 12], sloughsedge: [33, 8], bulrush: [32, 16], reedcanary: [12, 3] }; // (its stalks and heads: the coded head was a loose 20-triangle dot at every zoom, so close up the leaves give back the 2 over)
+const TALL = { cattail: [0.35, 0.6], bulrush: [0.45, 0.7], reedcanary: [0.3, 0.45] }; // (lowest and highest top; the others 0.15 to 0.4)
 const tris = g => g.attributes.position.count / 3;
 for (const [name, limits] of Object.entries(LIMIT)) for (const v of [0, 1]) for (const lo of [false, true]) {
   const g = G.sculpted(name, v, lo), n = tris(g), label = `${name} ${v} ${lo ? 'light' : 'close'}`;
@@ -89,9 +89,10 @@ for (const [name, limits] of Object.entries(HEADS_LIMIT)) for (const lo of [fals
   if (name !== 'sloughsedge') for (const v of [0, 1]) assert.ok(n + tris(G.sculpted(name, v, lo)) <= LIMIT[name][+lo] + (name === 'bulrush' ? 0 : 20), `${label}: a clump with heads costs no more than the coded one with its dot`);
   for (const key of ['position', 'normal', 'color']) assert.ok(g.attributes[key].array.every(Number.isFinite), `${label}: ${key} is sound`);
   g.computeBoundingBox(); const b = g.boundingBox;
-  if (G.isSingleSculpt(name)) { // (tufts on the plant's own stems, under their points)
+  if (G.isSingleSculpt(name) && b.min.y > 0.05) { // (tufts on the plant's own stems, under their points)
     const plant = G.sculpted(name, 0, lo); plant.computeBoundingBox();
     assert.ok(b.min.y > 0.25 && b.max.y < plant.boundingBox.max.y - 0.02, `${label}: hang below the points of the stems`);
+    assert.equal(name, 'bulrush', `${label}: only the bulrush's heads hang on the plant's own stems`);
   } else assert.ok(b.min.y >= -0.01 && b.min.y < 0.03 && b.max.y < 0.7, `${label}: stalks from the ground`);
 }
 // Crowns (shape.model in tree-shapes.js): [close, play zoom, distant], against 2252, 568 and 176 for the coded fir 2604, 656 and 224 for the coded cedar, and 3532, 888 and 288 for the coded hemlock.

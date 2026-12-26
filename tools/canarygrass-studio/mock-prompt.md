@@ -14,4 +14,4 @@ Right: a solid stand with no tufts; stout upright stems of nearly one height; br
 
 To fix in the build: paler, yellower green (this is a deep blue-green, too near the sedge); plumes softer and looser, less like lavender or wheat; fuller low down, so stems do not show as a row of bamboo canes; far fewer stems and blades, broader, at play zoom; plumes straw when ripe.
 
-Status: waiting for Cole's approval.
+Status: mock approved by Cole with these fixes (2026-12-25), built (`game-play.jpg`, `game-close.jpg`, `game-eye.jpg`: before on the left; June, September, winter from the top). The finished plant waits for Cole's approval.

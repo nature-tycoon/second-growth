@@ -59,7 +59,7 @@ export default function buildPnwPlants(def, mix, get) {
     desc: 'Glowing yellow spathes in March swamps. Bears dig it up after hibernation.' });
   def({ key: 'canarygrass', name: 'Reed canarygrass', sci: 'Phalaris arundinacea', layer: 0, native: false, invasive: true,
     moist: [0.5, 1], light: [0.4, 1], wetOK: true, grow: 0.035, spread: 0.02, radius: 3, life: 30, compete: 0.6, graze: 0.2, cost: 0,
-    look: { type: 'tallgrass', leaf: '#8fae62', dry: '#c7b683' },
+    look: { type: 'tallgrass', model: 'reedcanary', mat: true, leaf: '#6b9058', dry: '#a08f63', head: '#8c8286', ripe: '#a7a27c' },
     desc: 'INVASIVE. Chokes wet meadows and ditches in dense mats. Shade from trees is its weakness.' });
 
   // ---------- Shrubs ----------
