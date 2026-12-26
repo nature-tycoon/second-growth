@@ -11,6 +11,8 @@
 
 ## History
 
+Approved by Cole, 2026-12-26, from the before/after film of all 58 species.
+
 2026-12-26. Fixing the black bear's stiff walk showed that the shared walk had the order backwards: a hind foot was followed by the fore foot diagonally opposite. Measured on all 58 species that use it: left hind, right fore, right hind, left fore, the same-side fore foot landing 0.67 of a cycle after the hind at a walk and 0.72 at a creep. After: 0.18 for all 58, and a trot at gait 1.35 as before. The coyote's full gallop is unchanged.
 
 A lead of 0.23 was tried first. Clearance between the feet on one side, in body lengths, for the gazelle: 0.05 before the change, -0.10 at 0.23, about 0.01 at 0.18.
