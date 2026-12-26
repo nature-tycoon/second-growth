@@ -35,6 +35,7 @@ import redelder from './redelder-data.js';
 import oceanspraybush from './oceanspray-data.js';
 import snowberrybush from './snowberry-data.js';
 import nootkarose from './nootkarose-data.js';
+import scotchbroom from './broom-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -72,7 +73,7 @@ function unpack([xyz, nor, rgb, tri], shade) {
   return g;
 }
 
-const SHRUBS = { blackberry, salalbush, oregongrape, vinemaplebush, salmonberrybush, redosier, sitkawillow, huckleberrybush, redelder, oceanspraybush, snowberrybush, nootkarose }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
+const SHRUBS = { blackberry, salalbush, oregongrape, vinemaplebush, salmonberrybush, redosier, sitkawillow, huckleberrybush, redelder, oceanspraybush, snowberrybush, nootkarose, scotchbroom }; // (never a name that is also a look.type: 'salal' would change the Amazon's and Sumatra's too)
 export const isSculptedShrub = name => name in SHRUBS;
 
 const spotsOf = ([, , , , at]) => Array.from({ length: at.length / 3 }, (_, i) => [0, 1, 2].map(k => at[i * 3 + k] * 1e-4));
