@@ -25,6 +25,7 @@ import { treefrog } from './treefrog.js';
 import { roughNewt } from './rough-newt.js';
 import { garterSnake } from './garter-snake.js';
 import { littleBrownBat } from './little-brown-bat.js';
+import { sculptedInsect } from './sculpted-insects.js';
 import { redlegged } from './redlegged.js';
 import { beaverSkin } from './beaver-sculpt.js';
 import { bearSkin, bearReady } from './bear-sculpt.js';
@@ -87,8 +88,8 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
       mo.flap = 2.6;
       if (s.myotisSculpt) { Object.assign(mo, littleBrownBat(m, s)); break; } // (the sculpted little brown bat: little-brown-bat.js)
       bat(m, s); break;
-    case 'butterfly': butterfly(m, s); mo.flap = 1.7; mo.leg = 0; mo.tail = 0; break;
-    case 'bee': bee(m, s); mo.flap = 9; mo.leg = 0.2; mo.tail = 0; break;
+    case 'butterfly': if (s.insectSculpt) Object.assign(mo, sculptedInsect(m, s)); else butterfly(m, s); mo.flap = 1.7; mo.leg = 0; mo.tail = 0; break;
+    case 'bee': if (s.insectSculpt) Object.assign(mo, sculptedInsect(m, s)); else bee(m, s); mo.flap = 9; mo.leg = 0.2; mo.tail = 0; break;
     case 'seacucumber': seaCucumber(m, s); mo.leg = 0; mo.tail = 0; break;
     case 'urchin': seaUrchin(m, s); mo.leg = 0; mo.tail = 0; break;
     case 'beetle': beetle(m, s); mo.leg = 0.7; mo.tail = 0; break;

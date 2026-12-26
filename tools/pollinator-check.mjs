@@ -37,4 +37,24 @@ for (const map of ['pnw', 'atlanta', 'amazon', 'reef', 'sumatra', 'chinandega', 
     geo.dispose(); n++;
   }
 }
+// The sculpted insects (sprite.insectSculpt, tools/insects-studio): each level under what the old model drew there, wings mirrored
+// about the body, spread flat in aExt, and (a butterfly's) closed up over the back at rest without passing through each other.
+const CAPS = { swallowtail: [5151, 6040, 6936], mourningcloak: [4587, 5420, 6316], yellowfacedbee: [1348, 1480, 3872] };
+const { default: data } = await import('../js/render3d/animals/sculpted-insects-data.js');
+const sculpted = (await import('../js/maps/pnw.js')).default.look.ambience.pollinators.map(e => e.sprite).filter(s => s?.insectSculpt);
+assert.deepEqual(sculpted.map(s => s.insectSculpt).sort(), Object.keys(data).sort(), 'every sculpted insect is used, and every one used exists');
+for (const s of sculpted) for (const [level, o] of [{ far: true }, {}, { close: true }].entries()) {
+  const { geo, motion } = buildSpecies({ key: 'p', sprite: s }, o), { position: p, aExt: e, aPart: part } = geo.attributes, where = `${s.insectSculpt} level ${level}`;
+  assert.ok(motion.ownLevels, `${where}: brings its own levels`);
+  assert.ok(geo.index.count / 3 <= CAPS[s.insectSculpt][level], `${where}: ${geo.index.count / 3} triangles`);
+  let left = 0, right = 0, spread = 0, tall = 0, crossed = 0;
+  for (let i = 0; i < p.count; i++) {
+    const side = part.getX(i) === 6 ? 1 : part.getX(i) === 7 ? -1 : 0; if (!side) continue;
+    side > 0 ? left++ : right++; spread = Math.max(spread, side * e.getZ(i)); tall = Math.max(tall, p.getY(i) - e.getY(i));
+    if (side * p.getZ(i) < -0.05) crossed++;
+  }
+  assert.ok(left && left === right, `${where}: a wing on each side`);
+  if (!data[s.insectSculpt].flat) { assert.ok(tall > spread * 0.7, `${where}: wings close up over the back`); assert.equal(crossed, 0, `${where}: closed wings stay on their own side`); }
+  geo.dispose();
+}
 console.log(`${n} pollinators on 7 maps build at the wildlife's scale.`);
