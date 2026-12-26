@@ -534,6 +534,7 @@ export class Flora {
         const lush = game.catalog.definition.look.lush && (type === 'forb' || type === 'tallforb') && g >= 0.3;
         const titan = type === 'titan'; // (one to a tile, a little tree of a leaf, so drawn with the shrubs)
         const bunch = !!p.look.bunch; // (a bunchgrass whose model is a whole bunch: fewer of them, apart, with ground between)
+        const solid = !!p.look.mat; // (a grass that runs underground into one unbroken stand: as many tufts, but spread evenly, not in clumps with bare gaps)
         const n0 = titan ? 1 : bunch ? (g < 0.65 ? 3 : 4) : lush ? (g < 0.65 ? 4 : 6) : g < 0.3 ? 4 : g < 0.65 ? (grassy ? 4 : 3) : (type === 'fern' || type === 'skunk' || type === 'tallforb' ? 3 : grassy ? 7 : 4); // a healthy sward fills its tile
         // meadow patches: thicker, taller and deeper green in some places, thinner and more golden in others
         const pt = meadowPatch(x + 0.5, y + 0.5), aquaticT = type === 'lily' || type === 'cattail' || type === 'tule';
@@ -542,8 +543,9 @@ export class Flora {
         const drift = 0.35 + 1.6 * clamp((pt.lush - 0.3) / 0.4, 0, 1);
         // and a sward comes in clumps a couple of tiles across with thin, near-bare ground between
         // (clumpMask): a tile's tufts run from one to nearly twice the usual
-        const mask = aquaticT || titan || lush ? 1 : clumpMask(x, y);
-        const n = Math.max(1, Math.round((aquaticT ? n0 : n0 * (0.6 + pt.lush * 0.8) * mask) * (this.light ? 0.5 : 1)));
+        const mask = aquaticT || titan || lush || solid ? 1 : clumpMask(x, y);
+        const n = solid ? Math.floor(n0 * (this.light ? 0.5 : 1) + hash2(x, y, 19) * 0.99) // (on Light graphics half of seven is three on some tiles and four on others)
+          : Math.max(1, Math.round((aquaticT ? n0 : n0 * (0.6 + pt.lush * 0.8) * mask) * (this.light ? 0.5 : 1)));
         const phase = phaseAt(p, x, y);
         // (cut for hay a short while ago: short, pale stubble, no flowers or seed heads; sim/hay.js)
         const stub = inside && !aquaticT ? stubble(w, i, game.day) : 0;
@@ -551,11 +553,11 @@ export class Flora {
         const spent = !!(p.look.model && p.dormant) && phase !== 'bloom' && phase !== 'spring' && (phase !== 'green' || p.dormant.includes(month));
         const look = spent && phase !== 'winter' ? 'fall' : phase, col0 = aquaticT ? leafColor(p, look) : patchColor(leafColor(p, look), pt);
         const col = stub ? col0.map((c, j) => c + (STRAW[j] - c) * 0.55 * stub) : col0;
-        const hy = stub ? 1 - 0.6 * stub : spent ? 0.45 : 1;
+        const hy = stub ? 1 - 0.6 * stub : spent ? 0.45 : solid && phase === 'winter' ? 0.6 : 1; // (a mat's dead leaves sink into thatch for the winter, under its standing stalks)
         // grasses grow in clumps: one or two centres per tile that the tufts gather round
         // (a beaver meadow's sedge stands on tussocks: hummocks of root and old leaf, one under each clump: 0034)
         const tussock = inside && type === 'sedge' && isMeadow(w, i);
-        const clumps = tussock ? 2 : bunch ? 0 : grassy || form && !p.aquatic ? 1 + (hash2(x, y, 17) < 0.5 ? 1 : 0) : 0;
+        const clumps = tussock ? 2 : bunch || solid ? 0 : grassy || form && !p.aquatic ? 1 + (hash2(x, y, 17) < 0.5 ? 1 : 0) : 0;
         if (tussock) for (let c = 0; c < clumps; c++) {
           const hx = x + 0.2 + hash2(x, y, 14 + c) * 0.6, hz = y + 0.2 + hash2(x, y, 15 + c) * 0.6, hs = 0.8 + hash2(x, y, 16 + c) * 0.5;
           this.pool(`hummock:${v}`, () => G.hummock(1200 + v), this.grass, { shadow: false, kind: 'grass' }).add(hx, hAt(hx, hz) - 0.005, hz, hs, hs * (0.6 + 0.4 * g), hs, hash2(x, y, 18 + c) * 6.28, vary([dim, dim, dim], x, y, c));
@@ -585,7 +587,7 @@ export class Flora {
           }
         }
         const flowerLeaves = form && !model && (type === 'forb' || type === 'tallforb');
-        const mat = tall ? this.tallGrass : this.grass;
+        const mat = tall || solid ? this.tallGrass : this.grass; // (stout stems sway less: in the soft grass's wind, tall plumes cross)
         const pool = titan ? this.pool(`tuft:${bloomT}:${v}`, () => G.tuft(bloomT, tseed), this.shrubs, { kind: 'shrub' }, () => G.tuft(bloomT, tseed, true))
           : flowerLeaves ? this.pool(`tuft:flower:${leafForm}:${v}`, () => botanical.foliage, mat, { shadow: false, kind: 'grass' }, () => botanical.lo.foliage)
           : form && !model ? this.pool(`tuft:flower:${type}:${leafForm}:${v}`, () => G.merge([G.tuft(drawType,tseed),botanical.foliage]), mat, { shadow: false, kind: 'grass' }, () => G.merge([G.tuft(drawType,tseed,true),botanical.lo.foliage]))
@@ -598,7 +600,8 @@ export class Flora {
         const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedBloom(model, true))
           : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
         const stalksUp = p.look.evergreen ? month > 0 && month < 8 : phase !== 'spring' && !(bunch && phase === 'winter'); // (an evergreen has no spring or winter phase: its stalks stand April to October)
-        const stalks = G.hasSculptedHeads(model) && stalksUp && !(bunch && stub) ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
+        const stalks = G.hasSculptedHeads(model) && stalksUp && !stub ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
+        const headCol = stalks && rgb(p.look.ripe && phase !== 'green' ? p.look.ripe : p.look.head); // (look.ripe: heads that change colour once the summer green is over)
         const petals = ownBloom ? rgb(p.look.flower).map(c => c * dim) : [dim, dim, dim]; // (its flowers take the flower colour here; the others carry theirs)
         const seedHeads = G.hasSculptedSeed(model) ? (phase === 'late' || phase === 'fall' ? this.pool(`seed:${model}`, () => G.sculptedSeed(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedSeed(model, true)) : null)
           : flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
@@ -609,7 +612,7 @@ export class Flora {
         const accCol = type === 'pitcher' ? rgb(p.look.flower || '#a8442e') : rgb(p.look.head || SPADIX);
         for (let k = 0; k < n; k++) {
           let px = x + 0.08 + hash2(x, y, 20 + k) * 0.84, pz = y + 0.08 + hash2(x, y, 40 + k) * 0.84;
-          if (bunch) { px = x + 0.04 + (hash2(x, y, 20) + k * 0.7549) % 1 * 0.92; pz = y + 0.04 + (hash2(x, y, 40) + k * 0.5698) % 1 * 0.92; } // (evenly spread, never on top of each other)
+          if (bunch || solid) { px = x + 0.04 + (hash2(x, y, 20) + k * 0.7549) % 1 * 0.92; pz = y + 0.04 + (hash2(x, y, 40) + k * 0.5698) % 1 * 0.92; } // (evenly spread, never on top of each other)
           if (titan) { px = x + 0.3 + hash2(x, y, 20) * 0.4; pz = y + 0.3 + hash2(x, y, 40) * 0.4; }
           if (clumps && k % 3 !== 2) { // two in three tufts close in round a clump; the rest scatter between
             const c = k % clumps, a = hash2(x, y, 21 + k) * 6.28, r = Math.sqrt(hash2(x, y, 41 + k)) * 0.2;
@@ -627,7 +630,7 @@ export class Flora {
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
           const turn = hash2(x, y, 80 + k) * 6.28;
           (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
-          if (stalks && (single || k % 2 === 0)) stalks.add(px, py, pz, sc, sc, sc, turn, vary(rgb(p.look.head).map(c => c * dim), x, y, k, 0.035));
+          if (stalks && (single || k % 2 === 0)) stalks.add(px, py, pz, sc, sc, sc, turn, vary(headCol.map(c => c * dim), x, y, k, 0.035));
           if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035));
           if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);

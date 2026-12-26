@@ -13,6 +13,7 @@ import wildrye, { heads as wildryeHeads } from './wildrye-data.js';
 import camas, { bloom as camasBloom } from './camas-data.js';
 import yarrow, { bloom as yarrowBloom } from './yarrow-data.js';
 import sloughsedge, { heads as sloughsedgeHeads } from './sloughsedge-data.js';
+import reedcanary, { heads as reedcanaryHeads } from './reedcanary-data.js';
 import douglasfir from './douglasfir-data.js';
 import redcedar from './redcedar-data.js';
 import hemlock from './hemlock-data.js';
@@ -33,9 +34,9 @@ import huckleberrybush from './huckleberry-data.js';
 import redelder from './redelder-data.js';
 import oceanspraybush from './oceanspray-data.js';
 
-const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush };
+const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
-const HEADS = { cattail: cattailHeads, fescue: fescueHeads, wildrye: wildryeHeads, sloughsedge: sloughsedgeHeads, bulrush: bulrushHeads };
+const HEADS = { cattail: cattailHeads, fescue: fescueHeads, wildrye: wildryeHeads, sloughsedge: sloughsedgeHeads, bulrush: bulrushHeads, reedcanary: reedcanaryHeads };
 const SEEDS = { fireweed: fireweedSeed };
 
 /** @param {string} name look.model  @param {number} variant  @param {boolean} [lo] the light version, shown at play zoom */
