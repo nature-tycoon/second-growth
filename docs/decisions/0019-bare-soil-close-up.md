@@ -14,6 +14,10 @@
 
 ## History
 
+### Mineral surfaces and fields, 2026-12-26
+
+Road and trail tiles rotate independently, so long wheel ruts made right angles at random boundaries. `paintMineral` uses short washes and grouped stones instead. Field rows keep matching endpoints across variants. At close zoom the ground shader keeps 28% of the underlying painted texture on fully bare, soft-edged ground and uses larger, lower-contrast clods and fewer bright pebbles. The same packed samples and distance fades still apply.
+
 ### Grass and woodland litter, 2026-12-26
 
 `paintGround` in `js/render/sprites.js` groups tapered marks over small washes in the cached 64px turf and litter sprites. Adjacent atlas variants rotate independently. Clip the radius of each wash to its distance from the edge, since a broad stroke cut off at the boundary reveals the square grid at close zoom. This keeps the existing texture size, sampling and shader work.

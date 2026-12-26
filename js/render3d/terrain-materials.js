@@ -55,7 +55,7 @@ float soilDetail(float fp, float size) { return 1.0 - smoothstep(0.2, 0.5, fp / 
 vec3 bareEarth(vec3 col, vec2 p, float fp, float mud, float wet, float stony, float sand, out float h) {
   float soft = max(mud, wet);
   // crumbs: small rounded clods, each its own shade, darker down between them
-  float size = mix(0.04, 0.065, mud), detail = soilDetail(fp, size);
+  float size = mix(0.052, 0.082, mud), detail = soilDetail(fp, size);
   vec3 c = col;
   h = 0.0;
   // (the Fast setting keeps just the grit below: no clods, stones or bump)
@@ -74,17 +74,17 @@ vec3 bareEarth(vec3 col, vec2 p, float fp, float mud, float wet, float stony, fl
     }
     float aa = fp / size * 0.7 + 1e-4;
     float lump = smoothstep(0.0, 0.7, d2 - d1) * (1.0 - sand);
-    c *= (1.0 + (fract(id * 3.1) - 0.5) * 0.18 * (1.0 - sand)) * (0.93 + 0.11 * lump + 0.07 * sand);
+    c *= (1.0 + (fract(id * 3.1) - 0.5) * 0.14 * (1.0 - sand)) * (0.93 + 0.11 * lump + 0.07 * sand);
     h = lump * size * (0.04 + 0.05 * fract(id * 5.3)) * (1.0 - 0.6 * soft);
-    // one clod in many is a pebble (most of them, on gravel; none in sand): a rounded stone, greyer
+    // one clod in many is a pebble (about half, on gravel; none in sand): a rounded stone, greyer
     // and paler than the soil, darker round its rim
-    float pebOn = step(mix(0.95 + mud * 0.03, 0.3, stony) + sand, id), r = 0.2 + 0.12 * fract(id * 13.7) + 0.12 * stony;
+    float pebOn = step(mix(0.95 + mud * 0.03, 0.52, stony) + sand, id), r = 0.16 + 0.19 * fract(id * 13.7) + 0.075 * stony;
     float peb = pebOn * (1.0 - smoothstep(r - aa, r + aa, d1));
     float dome = max(0.0, 1.0 - d1 * d1 / (r * r));
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
-    vec3 stone = mix(col, vec3(lum), 0.35 + 0.3 * fract(id * 2.9)) * (1.2 + 0.4 * fract(id * 7.3)) * (0.7 + 0.35 * sqrt(dome));
+    vec3 stone = mix(col, vec3(lum), 0.24 + 0.28 * fract(id * 2.9)) * (1.04 + 0.32 * fract(id * 7.3)) * (0.7 + 0.35 * sqrt(dome));
     c = mix(c, stone, peb);
-    h += peb * size * 0.1 * dome;
+    h += peb * size * 0.065 * dome;
     h *= detail;
     c = mix(col, c, detail);
   }
@@ -92,9 +92,9 @@ vec3 bareEarth(vec3 col, vec2 p, float fp, float mud, float wet, float stony, fl
   // fine grit: crumbs and pale specks of sand far smaller than the clods
   vec3 grit = texture2D(uNoise, p * 7.5 + 0.31).rgb;
   float g1 = grit.r, g2 = grit.b;
-  c *= 1.0 + (g1 - 0.5) * 0.22 * soilDetail(fp, 0.014);
+  c *= 1.0 + (g1 - 0.5) * 0.16 * soilDetail(fp, 0.014);
   c = mix(c, col * 1.4, smoothstep(0.72 - sand * 0.12, 0.8, g2) * 0.45 * soilDetail(fp, 0.006) * (1.0 - soft));
-  h += (g1 - 0.5) * 0.0012 * soilDetail(fp, 0.014);
+  h += (g1 - 0.5) * 0.00085 * soilDetail(fp, 0.014);
   return c;
 }
 `;
@@ -210,10 +210,10 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
           soilStony = (tileStony(ta) + tileStony(tb)) * 0.5; soilSand = (tileSand(ta) + tileSand(tb)) * 0.5;
         #endif
         // up close, bare ground trades its texture, stretched into blurry blades and blobs, for its
-        // average colour, which the painted clods and stones below take over;
+        // average colour, retaining a little of the wash beneath the clods and stones;
         // plowed furrows (crisp tiles) are real shapes and stay
         float soilFlat = soilBare * soilNear * step(0.5, own.b);
-        if (soilFlat > 0.004) sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, tileMean(map, ta), soilFlat);
+        if (soilFlat > 0.004) sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, tileMean(map, ta), 0.72 * soilFlat);
         diffuseColor *= sampledDiffuseColor;
       #endif
       // the tile's colour (what grows there, the season), read smoothly at the same wandering
