@@ -259,7 +259,7 @@ export function anchorPose(c) {
     st.pitch = (st.pitch || 0) + ((grip ? (grip.pitch - bark.lean) * (st.sinking ? 0.5 : 1) : 1.2) - (st.pitch || 0)) * Math.min(1, k * 2);
     if (grip) {
       // (a sculpted climber: it hops up to its next hold, and chisels in blows, drawing back slowly and striking fast)
-      bark.shown += (bark.hold - bark.shown) * Math.min(1, frameDt * 14);
+      bark.shown += clamp((bark.hold - bark.shown) * Math.min(1, frameDt * 14), -0.8 * frameDt, 0.8 * frameDt); // (no faster than its body follows: a long shuffle down left it above its feet)
       const blow = (time * 3.2 + a.id * 0.37) % 1, back = blow < 0.72 ? 0.5 - 0.5 * Math.cos(blow / 0.72 * Math.PI) : 1 - ((blow - 0.72) / 0.28) ** 2;
       st.work = (st.work || 0) + (((a.bird?.kind === 'trunk' || a.bird?.cling) && Math.sin(time * 0.9 + a.id * 2.1) > 0.1 ? 1 : 0) - (st.work || 0)) * Math.min(1, frameDt * 8);
       st.graze = st.work * (1 - 0.75 * back);
