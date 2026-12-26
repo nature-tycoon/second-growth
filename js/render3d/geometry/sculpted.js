@@ -36,6 +36,7 @@ import oceanspraybush from './oceanspray-data.js';
 import snowberrybush from './snowberry-data.js';
 import nootkarose from './nootkarose-data.js';
 import scotchbroom from './broom-data.js';
+import pnwbarn from './pnwbarn-data.js';
 
 const MODELS = { swordfern, skunkcabbage, lupine, cattail, fireweed, fescue, wildrye, camas, yarrow, oregonsunshine, sloughsedge, bulrush, reedcanary };
 const BLOOMS = { skunkcabbage: skunkcabbageBloom, lupine: lupineBloom, fireweed: fireweedBloom, camas: camasBloom, yarrow: yarrowBloom, oregonsunshine: oregonsunshineBloom };
@@ -61,6 +62,15 @@ export const hasSculptedHeads = name => !!HEADS[name];
 /** The down a model lets go between its flowers and winter, in its own colours, drawn at the plant's own place. */
 export const sculptedSeed = (name, lo = false) => SEEDS[name] ? unpack(SEEDS[name][lo ? 1 : 0], 0.01) : null;
 export const hasSculptedSeed = name => !!SEEDS[name];
+
+/** A building modelled in Blender, in its own colours; null if this look has none. smooth: it's drawn with soft shading, not in flat facets. */
+const BUILDINGS = { pnwbarn };
+export function sculptedBuilding(look) {
+  if (!Object.hasOwn(BUILDINGS, look)) return null;
+  const g = unpack(BUILDINGS[look], 0.001);
+  g.userData.smooth = true;
+  return g;
+}
 
 function unpack([xyz, nor, rgb, tri], shade) {
   const g = new THREE.BufferGeometry();

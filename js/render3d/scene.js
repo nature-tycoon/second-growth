@@ -269,6 +269,7 @@ export class Renderer {
     this.actors.terrain = this.terrain; // (for the drawn water surface)
     this.seaSurface = new SeaSurface(this.scene);
     this.structMat = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 1.1));
+    this.smoothStructMat = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true })), 1.1)); // (Blender-built ones: rounded, not faceted)
     this.structs = new Map();
     this.time = 0;
     this.lastDay = -1; this.lastFlora = 0; this.editDirty = false;
@@ -1106,7 +1107,8 @@ export class Renderer {
         return;
       }
       const look = this.catalog.definition.look.structures?.[s.type] || s.type;
-      const m = new THREE.Mesh(building(look, s.w, s.h), this.structMat); // (a map can draw a building its own way: the reef's boat landing is a jetty)
+      const shape = building(look, s.w, s.h);
+      const m = new THREE.Mesh(shape, shape.userData.smooth ? this.smoothStructMat : this.structMat); // (a map can draw a building its own way: the reef's boat landing is a jetty)
       m.position.set(s.x + s.w / 2, w.tileH(s.x, s.y) * LEVEL, s.y + s.h / 2);
       if (s.turn) m.rotation.y = Math.PI; // (a building that faces north, onto the street behind it)
       m.castShadow = true; m.receiveShadow = true;
