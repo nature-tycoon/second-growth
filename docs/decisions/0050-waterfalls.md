@@ -34,8 +34,9 @@ steep steps, no player tool.
   under water; drawn later they show through as pale blocks.
 - The curtain is the creek's own colour and silt (`aQual`, `fallQuality`). It leaves the creek at the creek's surface,
   UPSTREAM of the lip, so no line shows. Its pattern is laid out in time since the brow (`aFall.y`) and moves by
-  `FALL_SPEED`: real falling speed. Its four gaps have fixed places and a limited width; torn by noise alone, the
-  curtain lost half its width at times.
+  `FALL_SPEED`: real falling speed. Clear water falls as one solid sheet, silty water as separate
+  streams (Cole's choice), the gaps closing as the creek clears (`vClean`). The four gaps have fixed places and a
+  limited width; torn by noise alone, the curtain lost half its width at times.
 - `aWhite` leaves out a fall's tile (`fallen`, `water-build.js`): white on the sheet under the curtain ran up the banks. It
   still whitens a sheet dropping more than 0.9 a tile, as beyond the north fence.
 - Winter ice (drawing only, no state): `FALL_ICE` (smoothstep 0.3-0.75 of the eased snowpack `snow.uSnow`, so
@@ -83,3 +84,5 @@ Blender model; loose stones seated by the game were used instead, so the pile fo
 Cost, median of synced draws on an M5 on battery, 2400x1500: at most 0.1 ms a frame with it shown against hidden, on High
 and Light, at zoom 1.1 and 4.5 (3,900 triangles, two draw calls, as before). Weak laptops and phones are not measured.
 Cole approved the look in motion, 2026-12-26.
+The curtain was first torn into four streams, as in the picture; Cole then chose a solid sheet for clear water
+and kept the streams for murky water, the same day.

@@ -12,7 +12,7 @@ const SHOTS = {
   close: {}, closer: { zoom: 9 }, left: { turn: 1 }, back: { turn: 2 }, right: { turn: 3 }, play: { zoom: 1.1 }, mid: { zoom: 2.4 },
   // (a fifth of a second apart, then minutes later: it must have moved, and still hang together)
   move1: { zoom: 7, time: 8.2 }, move2: { zoom: 7, time: 8.4 }, move3: { zoom: 7, time: 8.6 }, late1: { zoom: 7, time: 95 }, late2: { zoom: 7, time: 412 }, late3: { zoom: 7, time: 3605 },
-  spill: { zoom: 6, spill: true }, murky: { q: 0.15 }, dusk: { hour: 0.855 }, night: { hour: 0.95 }, ice: { month: 10, snow: 1 },
+  spill: { zoom: 6, spill: true }, murky: { q: 0.15 }, clearing: { q: 0.38 }, dusk: { hour: 0.855 }, night: { hour: 0.95 }, ice: { month: 10, snow: 1 },
   fast: { quality: 'fast' }, light: { quality: 'light' },
 };
 const names = Object.keys(SHOTS).filter(n => !only.length || only.includes(n));

@@ -13,7 +13,7 @@ import { tuft } from './geometry/groundcover.js';
 import shapes from './geometry/fallstone-data.js';
 
 const lin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-// a small seeded random stream (the same stones and strands for a fall every time it's drawn)
+// a small seeded random stream (the same stones and foam for a fall every time it's drawn)
 const hashRand = seed => { let h = (seed * 2654435761) >>> 0 || 1; return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -30,7 +30,7 @@ const WARM = [0.55, 0.51, 0.46], BLUE = [0.45, 0.48, 0.5], PALE = [0.62, 0.6, 0.
 // Each stone: x across from the middle of the stream, t down the tile, h its middle (0 the pool, 1 the lip), half sizes
 // (across, up, along), turn, shape, colour, moss (0-1) and how wet the spray keeps it (0-1).
 const STONES = [
-  // behind the curtain, seen dark through its gaps
+  // behind the curtain, seen faintly through it and past its edges
   { x: -0.22, t: 0.5, h: 0.62, s: [0.16, 0.13, 0.13], turn: 0.3, k: 1, c: DARK, wet: 1 },
   { x: 0.06, t: 0.52, h: 0.58, s: [0.17, 0.13, 0.13], turn: -0.4, k: 2, c: BLUE, wet: 1 },
   { x: 0.27, t: 0.55, h: 0.46, s: [0.14, 0.14, 0.13], turn: 0.9, k: 0, c: DARK, wet: 1 },
@@ -187,7 +187,7 @@ export function fallingWater(strips, waterAt, mat) {
       for (let c = 0; c <= COLS; c++) {
         const v = c / COLS, u = edge + (1 - 2 * edge) * v, p = P(u, t);
         if (t < 0) p[1] = drawn(p[0], p[2], p[1] - 0.012) + 0.012;
-        // (a slow swell across it, so it isn't a flat board: strands stand forward of the gaps)
+        // (a slow swell across it, so it isn't a flat board)
         if (tau > 0) { const out = 0.03 * Math.min(1, tau * 2) * Math.sin(v * 17 + s.seed) * (s.rocks ? 1 : 0.4); p[0] += dx / l * out; p[2] += dz / l * out; }
         put(p, [0, 1, 0], v, [v, s.run ? tau : Math.max(0, tau), s.thick, 0]);
       }
@@ -247,8 +247,8 @@ export function fallQuality(mesh, world) {
 
 export const FALL_SPEED = 1.1; // (how much of a fall's time passes in a second: 5 m takes about one)
 // How falling water looks. The curtain: aFall.x across it (0-1), aFall.y time since the brow (0, to 1 at the pool), aFall.z
-// how full it runs. Patterns ride that time, so they gather speed and draw out as they drop. Whole and glassy at the brow,
-// it tears into strands with gaps between, white along the torn edges and whiter as it falls.
+// how full it runs. Patterns ride that time, so they gather speed and draw out as they drop. Clear
+// water stays one solid sheet, glassy at the brow and whiter as it falls; silty water parts into streams.
 // Foam: aFall.x out from the landing (0-1), aFall.y round it (0-1). Mist: aFall.xy the corner (-1..1), aFall.z its size;
 // it fades out as a tile gets small on screen (viewH: the view's height in CSS pixels), so a wide view draws none.
 export function fallLook(mat, time, noise, viewH) {
@@ -288,14 +288,15 @@ export function fallLook(mat, time, noise, viewH) {
           float strand = texture2D(uNoiseW, vec2(u * 2.1 + 0.4, fell * 0.17)).r;
           float fine = texture2D(uNoiseW, vec2(u * 4.6 + 0.31, fell * 0.42)).r;
           float clots = texture2D(uNoiseW, vec2(u * 3.1 + 0.7, fell * 1.15)).r;
-          // four gaps open below the brow, widest half way down, and narrow again in the spray at the foot. Each wanders
+          // silty water runs as separate streams, clear water as one solid sheet (Cole, 2026-12-26); between, the gaps close as
+          // the creek clears. Four of them open below the brow, widest half way down, and narrow again in the spray at the foot. Each wanders
           // and breathes slowly about its own place, its edges frayed by what falls past: torn by noise alone, the curtain
           // lost half its width at times
-          float whole = 1.0, torn = 0.0;
-          for (int k = 0; k < 4; k++) {
+          float whole = 1.0, torn = 0.0, murk = 1.0 - vClean;
+          if (murk > 0.001) for (int k = 0; k < 4; k++) {
             float i = float(k), top = 0.24 + 0.1 * sin(i * 2.7 + uTime * 0.17);
             float mid = 0.17 + i * 0.22 + 0.03 * sin(uTime * 0.23 + i * 2.4) + (strand - 0.5) * 0.06;
-            float wide = (0.046 + 0.02 * sin(uTime * 0.31 + i * 4.0) + (1.0 - full) * 0.03) * smoothstep(top, top + 0.32, v) * (1.0 - 0.75 * smoothstep(0.68, 1.0, v)) * (0.6 + 0.8 * clots);
+            float wide = (0.046 + 0.02 * sin(uTime * 0.31 + i * 4.0) + (1.0 - full) * 0.03) * smoothstep(top, top + 0.32, v) * (1.0 - 0.75 * smoothstep(0.68, 1.0, v)) * (0.6 + 0.8 * clots) * murk;
             float past = abs(u - mid) - wide, there = smoothstep(0.0, 0.012, wide);
             whole = min(whole, 1.0 - there * (1.0 - smoothstep(-0.006, 0.01, past)));
             torn = max(torn, there * (1.0 - smoothstep(0.006, 0.04, past)));

@@ -205,6 +205,7 @@ check('Drawn: stones and falling water between them (curtain, foam, mist), its f
   fallLook(new THREE.MeshLambertMaterial(), { value: 0 }, null, { value: 800 }).onBeforeCompile(fs);
   assert.ok(fs.uniforms.uSnow === snow.uSnow && fs.fragmentShader.includes(FALL_ICE), 'the falling water freezes with the snowpack');
   assert.ok(FALL_SPEED > 0.7 && FALL_SPEED < 1.6 && fs.fragmentShader.includes('v - uTime * ' + FALL_SPEED.toFixed(2)), 'its pattern falls, about as fast as water does');
+  assert.ok(fs.fragmentShader.includes('murk = 1.0 - vClean') && fs.fragmentShader.includes('* clots) * murk;'), 'its gaps open only as the water silts');
   // (every layer on the rock and the water (clouds, snow tops, ice) declares each uniform once: a repeat fails to compile)
   for (const mat of [t.rockMat, t.fallMat]) {
     const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>\n#include <project_vertex>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <fog_fragment>' };
