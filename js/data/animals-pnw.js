@@ -347,8 +347,8 @@ export default function buildPnwAnimals(def) {
   {
     const w = habW({ MEADOW: 0.8, MARSH: 0.6, RIPARIAN: 0.8, SHRUB: 0.5, FARM: 0.1 });
     def({ key: 'gartersnake', name: 'Common garter snake', sci: 'Thamnophis sirtalis', iucn: 'LC', group: 'Amphibians & reptiles', move: 'semi',
-      speed: 0.6, hr: 10, max: 12, sources: ['N', 'E', 'S', 'W'], mig: 0.35, breed: [4], litter: [3, 5], life: 6,
-      prey: ['treefrog'], preyPer: 3, huntsAshore: true,
+      speed: 0.6, hr: 10, max: 12, sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [4], litter: [3, 5], life: 6,
+      prey: ['treefrog'], preyPer: 3, huntsAshore: true, activeForager: true,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 5, 0.3) * (W.distRocks[i] <= 3 ? 1 : 0.6),
       sprite: { kind: 'snake', size: 18, color: '#2a3a2a', stripe: '#e8d23a', side: '#b03a2a', garterSculpt: true },
       desc: 'Harmless and colorful. Hunts frogs and slugs near water, warms up on rock piles.',

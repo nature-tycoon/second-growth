@@ -14,6 +14,7 @@ import { travelSpeed } from './climb-pace.js';
 import { preyCover } from './ecological-pressure.js';
 import { birdAlarm, soar, circleDown } from './bird-behavior.js';
 import { activityProfileFor } from '../data/animal-activity.js';
+import { dormancySeason } from '../data/animal-dormancy.js';
 import { territorialRivals } from '../data/animal-territories.js';
 import { territoryArrive } from './animal-territory.js';
 import { wakeDormant } from './animal-dormancy.js';
@@ -796,6 +797,9 @@ export function prowl(wl, a, def) {
   if (!diet || def.reef || a.juvenile) return false;
   const p = def.behavior.activity || activityProfileFor(def), h = a.hunger;
   if (wl.drinks(def) && a.thirst / drinkEvery(wl, a, def) > Math.max(1, h / p.hungry)) return false; // (off to drink)
+  // (a snake that cruises for its food keeps still through the cold months, by its winter den: awake for
+  // a spell on a clear day, one that set off foraging lost its den and stayed out all winter)
+  if (def.activeForager && dormancySeason(wl.game, def)) { a.wait = 0.4 + simRandom() * 0.8; return true; }
   if (h < p.fed) {
     const lie = () => { a.wait = p.bout[0] + simRandom() * (p.bout[1] - p.bout[0]); return true; };
     if (h < p.digest) return lie();
