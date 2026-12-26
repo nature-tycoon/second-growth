@@ -62,6 +62,40 @@ export const TURF = 20, BED = 21, LITTER = 22, RUBBLE = 23;
 export const TURF_BASE = '#dfe4d2', DUFF_BASE = '#5a4c36', BED_BASE = '#7a6a50', GRAVEL_BASE = '#a39b8a';
 const FIELD = ['#8a6848', '#93704c', '#85634a', '#6e553e'];
 
+// Neutral 3D atlas marks. The tile tint supplies the local plant or forest-floor
+// colour. Keep the marks broken and low contrast since tiles rotate independently.
+function paintGround(ctx, r, litter) {
+  ctx.fillStyle = TURF_BASE;
+  ctx.fillRect(0, 0, SPR, SPR);
+  for (let i = 0; i < 24; i++) {
+    const x = r() * SPR, y = r() * SPR, angle = r() * Math.PI * 2;
+    const wash = i % 2 ? 'rgba(109,132,130,0.09)' : 'rgba(255,255,226,0.24)';
+    for (let j = 0; j < 3; j++) {
+      // Taper the broad marks before a tile boundary so no straight cut shows.
+      const u = x + r() * 10 - 5, v = y + r() * 10 - 5;
+      const edge = Math.min(u, v, SPR - u, SPR - v);
+      if (edge > 1) ellipse(ctx, u, v, Math.min(edge, 3 + r() * 6), Math.min(edge, 2 + r() * 2), wash, angle + r());
+    }
+    // A loose fan of grass strokes, or a fallen leaf with a lighter folded edge.
+    const count = litter ? 2 : 4;
+    for (let j = 0; j < count; j++) {
+      const a = angle + (litter ? r() * 4 : j * 0.42);
+      const u = x + r() * 9 - 4.5, v = y + r() * 9 - 4.5;
+      const len = 2 + r() * 5, width = litter ? 1.6 : 0.85;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const mx = u + dx * len * 0.38, my = v + dy * len * 0.38;
+      ctx.fillStyle = litter ? (j ? '#b4a787' : '#aaab95') : (j < 2 ? '#b1c1ab' : '#f7f7dc');
+      ctx.beginPath();
+      ctx.moveTo(u, v);
+      ctx.lineTo(mx - dy * width, my + dx * width);
+      ctx.lineTo(u + dx * len, v + dy * len);
+      ctx.lineTo(mx + dy * width, my - dx * width);
+      ctx.fill();
+      if (litter) line(ctx, u, v, mx - dy * width, my + dx * width, '#fff2bc');
+    }
+  }
+}
+
 export function terrainSprite(t, season, v, catalog = activeCatalog) {
   return cached(`${catalog.definition.id}:t${t}|${season}|${v}`, () => {
     const [c, ctx] = mk(SPR, SPR);
@@ -103,23 +137,22 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
         }
         break;
       }
-      case T.SOIL: case T.DUFF: case LITTER: {
-        // The 3D atlas uses neutral litter. The tint supplies the woodland brown
-        // or the map's own colour (Serengeti's red laterite). Icons keep their colour.
+      case TURF: case LITTER:
+        paintGround(ctx, r, t === LITTER);
+        break;
+      case T.SOIL: case T.DUFF: {
         const litter = t === T.DUFF && catalog.definition.look.litter;
-        const base = t === T.SOIL ? '#86684a' : t === LITTER ? TURF_BASE : litter || DUFF_BASE;
+        const base = t === T.SOIL ? '#86684a' : litter || DUFF_BASE;
         ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
         for (let k = 0; k < 8; k++) ellipse(ctx, r() * S, r() * S, 6 + r() * 8, 4 + r() * 5, rgba(shade(base, (r() - 0.5) * 0.3), 0.6));
         specks(70, [shade(base, -0.3), shade(base, 0.18), shade(base, 0.3)]);
-        if (t === T.DUFF || t === LITTER) {
-          const light = t === LITTER ? '#fff7b8' : litter ? '#c4a46a' : '#8a5a32';
-          const dark = t === LITTER ? '#958567' : litter ? '#b08e5c' : '#6b4a2a';
+        if (t === T.DUFF) {
+          const light = litter ? '#c4a46a' : '#8a5a32';
+          const dark = litter ? '#b08e5c' : '#6b4a2a';
           for (let k = 0; k < 40; k++) {
             const x = r() * S, y = r() * S, a = r() * Math.PI;
             line(ctx, x, y, x + Math.cos(a) * 3, y + Math.sin(a) * 3, r() < 0.5 ? light : dark, 1);
           }
-        }
-        if (t === T.DUFF) {
           for (let k = 0; k < 3; k++) ellipse(ctx, r() * S, r() * S, 4 + r() * 5, 3 + r() * 3, rgba(litter ? '#8a9a4a' : '#5f7a3a', litter ? 0.4 : 0.55));
         }
         break;
@@ -157,17 +190,6 @@ export function terrainSprite(t, season, v, catalog = activeCatalog) {
         for (let k = 0; k < 10; k++) ellipse(ctx, r() * S, r() * S, 6 + r() * 8, 3 + r() * 4, rgba(shade(base, (r() - 0.5) * 0.2), 0.7));
         for (let k = 0; k < 26; k++) ellipse(ctx, r() * S, r() * S, 1 + r() * 1.6, 0.8 + r() * 1.2, shade('#a08868', (r() - 0.5) * 0.5));
         for (let k = 0; k < 6; k++) { const x = r() * S, y = r() * S; line(ctx, x, y, x + 5, y + 1, rgba('#8a7050', 0.4), 1); }
-        break;
-      }
-      case TURF: {
-        // neutral grass texture, tinted by the plant growing on the tile
-        const base = TURF_BASE;
-        ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
-        for (let k = 0; k < 10; k++) ellipse(ctx, r() * S, r() * S, 6 + r() * 9, 4 + r() * 6, rgba(shade(base, (r() - 0.5) * 0.16), 0.7));
-        for (let k = 0; k < 150; k++) {
-          const x = r() * S, y = r() * S, l = 2 + r() * 4;
-          line(ctx, x, y, x + (r() - 0.5) * 2, y - l, shade(base, (r() - 0.6) * 0.35), 1);
-        }
         break;
       }
       case BED: {

@@ -14,6 +14,10 @@
 
 ## History
 
+### Grass and woodland litter, 2026-12-26
+
+`paintGround` in `js/render/sprites.js` groups tapered marks over small washes in the cached 64px turf and litter sprites. Adjacent atlas variants rotate independently. Clip the radius of each wash to its distance from the edge, since a broad stroke cut off at the boundary reveals the square grid at close zoom. This keeps the existing texture size, sampling and shader work.
+
 ### Submerged ground, 2026-12-11
 
 The first blend excluded freshwater tiles and the whole reef. That left sharp patches beneath
