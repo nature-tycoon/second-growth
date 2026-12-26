@@ -26,7 +26,7 @@ const layers = () => {
   assert.ok(!t.bedMat.transparent && t.waterMat.transparent, 'the bed layer is drawn among the solid things, before fish and lily pads');
 };
 layers();
-const w = g.world, dry = i => [...Array(9)].every((_, k) => { const x = i % w.w + k % 3 - 1, y = (i / w.w | 0) + (k / 3 | 0) - 1; return x > 5 && y > 5 && x < w.w - 6 && y < w.h - 6 && [T.PASTURE, T.SOIL].includes(w.terrain[w.idx(x, y)]); });
+const dryIn = (w, i) => (i => [...Array(9)].every((_, k) => { const x = i % w.w + k % 3 - 1, y = (i / w.w | 0) + (k / 3 | 0) - 1; return x > 5 && y > 5 && x < w.w - 6 && y < w.h - 6 && [T.PASTURE, T.SOIL].includes(w.terrain[w.idx(x, y)]); }))(i), w = g.world, dry = i => dryIn(w, i);
 g.money = 1e6; const tools = new ToolActions(g);
 const at = [...Array(w.n).keys()].find(dry), count = () => t.water.geometry.attributes.position.count, before = count();
 tools.apply('pond', [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => at + y * w.w + x)));
@@ -34,6 +34,33 @@ g.refreshEnvironment(); t.refreshWater?.(); t.buildWater();
 assert.notEqual(count(), before, 'a pond dug'); layers();
 t.wc = null; t.buildWater(); layers();
 console.log('PASS two layers, one mesh, in order, after an edit and a whole rebuild');
+
+// a new game or a loaded farm takes the last land's water away whole: its bed layer, left behind, stained the new
+// land with the old one's shores (a dark, hard-edged shape beside PNW's creek)
+const g2 = restoredGame('weald');
+for (const at of [g2, g, g2, g]) { t.setWorld(at.world, at.border); layers(); }
+console.log('PASS one land\'s water at a time');
+
+// marsh water is marsh alone (aMarsh): not a pond, a creek, or the pasture a beaver's pond has flooded
+{
+  const g = restoredGame('pnw'), w = g.world, scene = new THREE.Scene(), t = new Terrain(scene, atlas), act = new ToolActions(g); g.money = 1e6;
+  const spots = [...Array(w.n).keys()].filter(i => dryIn(w, i)), marsh = spots[0], pond = spots.find(i => Math.abs(i % w.w - marsh % w.w) > 8);
+  const square = i => [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => i + y * w.w + x));
+  act.apply('marsh', square(marsh)); act.apply('pond', square(pond)); // (a dug pond's outer corners are marsh: its middle isn't)
+  const c = [...Array(w.n).keys()].filter(i => w.terrain[i] === T.CREEK && i % w.w > 9 && i % w.w < w.w - 9 && i / w.w > 9 && i / w.w < w.h - 9);
+  g.wildlife.buildDam(c[c.length >> 1], 1); g.weather = 'rain'; for (let d = 0; d < 30; d++) g.water.step(g);
+  g.refreshEnvironment(); w.hv++; t.setWorld(w, g.border);
+  const { pos, m } = { pos: t.water.geometry.attributes.position, m: t.water.geometry.attributes.aMarsh };
+  const over = i => { const x = i % w.w + 0.5, y = Math.floor(i / w.w) + 0.5, out = []; for (let v = 0; v < m.count; v++) if (Math.abs(pos.getX(v) - x) < 0.51 && Math.abs(pos.getZ(v) - y) < 0.51) out.push(m.getX(v)); return out; };
+  const all = (i, want, what) => { const got = over(i); assert.ok(got.length && got.every(v => v === want), `${what}: aMarsh ${want} (${got.slice(0, 4)})`); };
+  all(marsh, 1, 'marsh'); assert.ok(Math.max(...over(pond)) <= 0.25, 'pond'); all(c[2], 0, 'creek');
+  const wet = i => t.wc.wet[(Math.floor(i / w.w) - t.Y0) * t.TW + i % w.w - t.X0]; // (land the water stands on, not the bank it is drawn up to)
+  const flooded = [...Array(w.n).keys()].filter(i => wet(i) && ![T.CREEK, T.POND, T.MARSH, T.RIVER].includes(w.terrain[i]));
+  assert.ok(flooded.length, 'the dam floods some land');
+  const by = [-2, -1, 0, 1, 2], near = i => by.some(y => by.some(x => w.terrain[i + y * w.w + x] === T.MARSH));
+  for (const i of flooded.filter(i => !near(i))) all(i, 0, 'flooded land');
+  console.log(`PASS marsh water on marsh alone (${flooded.length} tiles of flooded land without it)`);
+}
 
 // the shaders, as three.js would be given them
 const chunks = ['beginnormal_vertex', 'begin_vertex', 'project_vertex'], frag = ['color_fragment', 'normal_fragment_begin', 'lights_fragment_end', 'opaque_fragment'];

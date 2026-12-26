@@ -53,15 +53,18 @@ export function rippleTexture() {
 
 const VERT = `
 attribute float aDepth; attribute vec2 aFlow; attribute vec2 aCurrent; attribute float aQual;
-attribute float aRound; attribute float aRibbon; attribute float aWhite;
+attribute float aRound; attribute float aRibbon; attribute float aWhite; attribute float aMarsh;
 varying float vDepth; varying vec2 vFlow; varying vec2 vCurrent; varying float vQual;
-varying float vRound; varying float vRibbon; varying float vWhite; varying vec2 vWXZ;
+varying float vRound; varying float vRibbon; varying float vWhite; varying float vMarsh; varying vec2 vWXZ;
 `;
-const VERT_SET = 'vDepth = aDepth; vFlow = aFlow; vCurrent = aCurrent; vQual = aQual; vRound = aRound; vRibbon = aRibbon; vWhite = aWhite; vWXZ = position.xz;';
+const VERT_SET = 'vDepth = aDepth; vFlow = aFlow; vCurrent = aCurrent; vQual = aQual; vRound = aRound; vRibbon = aRibbon; vWhite = aWhite; vMarsh = aMarsh; vWXZ = position.xz;';
+// Marsh water (aMarsh, 1 over a marsh, 0 over every other water) stands still among its stems and is steeped in
+// their dead leaves: brown to look into, dull on top, with hardly a glint. Everything here falls away at 0.
 const FRAG = `
+const vec3 MARSH_STAIN = vec3(1.6, 2.4, 4.6);
 uniform float uTime; uniform sampler2D uRipple; uniform sampler2D uNoiseW;
 varying float vDepth; varying vec2 vFlow; varying vec2 vCurrent; varying float vQual;
-varying float vRound; varying float vRibbon; varying float vWhite; varying vec2 vWXZ;
+varying float vRound; varying float vRibbon; varying float vWhite; varying float vMarsh; varying vec2 vWXZ;
 // Depth measured from the waterline as drawn: rounded where the tiles would step (at most 0.07 of depth, past which
 // the ground hides it), and a one-tile creek's own ribbon edge (creek-ribbon.js, 0055).
 float shoreDepth() { return min(max(min(vDepth, vRound), vDepth - 0.07), vRibbon); }
@@ -102,7 +105,7 @@ export function bedMaterial(time, noise, sun) {
         if (d <= 0.0) discard;
         float murk = murkOf();
         vec3 hue = vTint / max(max(vTint.r, vTint.g), max(vTint.b, 0.001));
-        vec3 through = exp(-d * ((1.15 - hue) * ${ABSORB.toFixed(1)} + murk * vec3(3.0, 5.0, 9.0)));
+        vec3 through = exp(-d * ((1.15 - hue) * ${ABSORB.toFixed(1)} + murk * vec3(3.0, 5.0, 9.0) + vMarsh * MARSH_STAIN));
         // (morning mist and the melting far edge lie over the bed: leave them be, 0058, 0065)
         float veil = landMelt(vWXZ);
         if (uMistOn > 0.0) veil = max(veil, valleyMist(vAt));
@@ -115,7 +118,7 @@ export function bedMaterial(time, noise, sun) {
           #endif
           float c1 = texture2D(uRipple, (vWXZ + g) * 0.27 + vec2(t, t * 0.6)).b, c2 = texture2D(uRipple, (vWXZ.yx - g) * 0.225 + vec2(-t * 0.8, t) + 0.37).b, c = (c1 + c2) * 0.4 + c1 * c2 * 1.6;
           // (fading as the lines shrink toward a pixel)
-          float seen = smoothstep(0.02, 0.12, d) * exp(-d * 1.3) * (1.0 - murk * 0.85) * uSunny * (1.0 - smoothstep(0.03, 0.09, fwidth(vWXZ.x) + fwidth(vWXZ.y)));
+          float seen = smoothstep(0.02, 0.12, d) * exp(-d * 1.3) * (1.0 - murk * 0.85) * (1.0 - vMarsh) * uSunny * (1.0 - smoothstep(0.03, 0.09, fwidth(vWXZ.x) + fwidth(vWXZ.y)));
           seen *= 1.0 - 0.85 * smoothstep(0.9, 1.8, vTint.r / max(vTint.b, 0.001)); // (nor does much sun reach the bottom of brown water)
           seen *= pow(1.0 - min(veil, 1.0), 3.0); // (mist scatters the beams that make the lines)
           through *= mix(vec3(1.0), vec3(0.72, 0.75, 0.77) + c * vec3(2.3, 2.4, 2.3) * (0.3 + texture2D(uNoiseW, vWXZ * 0.09 + t).r), seen);
@@ -143,13 +146,16 @@ export function surfaceLook(mat, time, noise, rain) {
       float silt = texture2D(uNoiseW, vWXZ * 0.3 + uTime * vec2(0.005, 0.003)).r;
       // the water's own colour: dark and clear, or warm with silt, so a creek visibly clears as its banks grow back
       diffuseColor.rgb = mix(vColor.rgb * mix(vec3(0.36, 0.5, 0.5), vec3(0.75), smoothstep(0.9, 1.8, vColor.r / max(vColor.b, 0.001))), vec3(0.26, 0.185, 0.08) * (0.8 + 0.4 * silt), murk * 0.85);
-      float body = 1.0 - exp(-shoreD * mix(0.6 + 1.9 * vColor.a * vColor.a, 13.0, murk));`)
+      // (a marsh: tea-brown, a little thicker here than there with rotting leaves)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.031, 0.014) * (0.55 + 0.8 * silt), vMarsh * 0.92 * (1.0 - murk * 0.2));
+      float body = 1.0 - exp(-shoreD * mix(0.6 + 1.9 * vColor.a * vColor.a + 4.0 * vMarsh, 13.0, murk));`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-      vec2 glitter = vec2(0.0);
+      vec2 glitter = vec2(0.0); float sheen = 0.0;
       {
         vec2 move = drift(shoreD);
         // gusts: still water is glassy here and ruffled there; running water is broken everywhere
-        float gust = mix(0.22 + 1.45 * smoothstep(0.36, 0.64, texture2D(uNoiseW, vWXZ * 0.031 + uTime * vec2(0.006, 0.004)).r), 1.0, min(1.0, speed * 1.6));
+        sheen = smoothstep(0.36, 0.64, texture2D(uNoiseW, vWXZ * 0.031 + uTime * vec2(0.006, 0.004)).r);
+        float gust = mix(0.22 + 1.45 * sheen, 1.0, min(1.0, speed * 1.6)) * (1.0 - 0.5 * vMarsh);
         vec3 big = riding(vWXZ, move * 1.6, 0.115, 0.22, silt * 0.25);
         vec2 slope = big.xy * 0.62;
         #ifndef LIGHT_DETAIL
@@ -194,14 +200,16 @@ export function surfaceLook(mat, time, noise, rain) {
         float stained = max(murk, smoothstep(0.9, 1.8, vColor.r / max(vColor.b, 0.001)));
         vec3 stain = mix(vColor.rgb / max(max(vColor.r, vColor.g), max(vColor.b, 0.001)), vec3(1.0, 0.8, 0.5), murk);
         image = mix(image, dot(image, vec3(0.3, 0.5, 0.2)) * (stain * 0.75 + 0.35), stained * 0.75);
-        float mirror = clamp(fres * 2.2 + 0.24, 0.0, 0.9);
-        vec3 col = (skyLit + sunLit) * own * body * (1.0 - mirror) + image * mirror + min(reflectedLight.directSpecular, vec3(1.4)) * 0.6;
+        // (a marsh gives back a dull, greyed sky, soft and uneven: black water here, a pale bloom on it there)
+        image = mix(image, dot(image, vec3(0.3, 0.5, 0.2)) * vec3(0.94, 0.97, 0.86) * (0.4 + 0.6 * sheen + 0.3 * silt), vMarsh * 0.8);
+        float mirror = clamp(fres * 2.2 + 0.24, 0.0, 0.9) * (1.0 - 0.1 * vMarsh);
+        vec3 col = (skyLit + sunLit) * own * body * (1.0 - mirror) + image * mirror + min(reflectedLight.directSpecular, vec3(1.4)) * 0.6 * (1.0 - 0.9 * vMarsh);
         // the sun caught on the steepest little faces: a glitter that comes and goes as the ripples pass
         #if NUM_DIR_LIGHTS > 0 && !defined(LIGHT_DETAIL)
         {
           vec3 face = normalize((viewMatrix * vec4(-glitter.x * 1.5, 1.0, -glitter.y * 1.5, 0.0)).xyz);
           float g = pow(clamp(dot(face, normalize(directionalLights[0].direction + eye)), 0.0, 1.0), 420.0);
-          col += sunLit * g * 1.3 * smoothstep(0.03, 0.12, shoreD) * (1.0 - murk * 0.5);
+          col += sunLit * g * 1.3 * smoothstep(0.03, 0.12, shoreD) * (1.0 - murk * 0.5) * (1.0 - 0.95 * vMarsh);
         }
         #endif
         float alpha = clamp(body * 0.92 * (1.0 - mirror) + mirror, 0.0, 1.0);

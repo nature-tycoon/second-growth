@@ -175,7 +175,8 @@ export class Terrain {
     const n = this.TW * this.TH;
     // (each tile's meadow patch, meadowPatch: fixed by where the tile is, so worked out on its first repaint)
     this.patchAt = new Array(n);
-    for (const m of [this.mesh, this.water, this.falls, this.spills, this.fallRock, this.flood, this.skirt, this.line, this.overlay, this.preview]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
+    // (the water's bed layer too: left behind, it went on staining the next land with the last one's shores)
+    for (const m of [this.mesh, this.water, this.waterBed, this.falls, this.spills, this.fallRock, this.flood, this.skirt, this.line, this.overlay, this.preview]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 18), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 18), 3));
@@ -208,7 +209,7 @@ export class Terrain {
     this.tiles.density.value = trails;
     this.tiles.soil.value.fromArray(world.catalog.definition.look.soil).convertSRGBToLinear().multiplyScalar(0.72);
     this.tiles.origin.value.set(this.X0, this.Y0); this.tiles.size.value.set(this.TW, this.TH);
-    this.water = null; this.falls = null; this.spills = null; this.fallRock = null; this.flood = null; this.overlay = null; this.preview = null;
+    this.water = null; this.waterBed = null; this.falls = null; this.spills = null; this.fallRock = null; this.flood = null; this.overlay = null; this.preview = null;
     this.wc = null; // (the water's cache: water-build.js)
     this.updateHeights();
   }

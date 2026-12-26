@@ -10,6 +10,9 @@
 - Lay ripples on the map (`vWXZ`). Only the drawn-out threads use the channel's coordinates (`vCurrent`), faded where those bunch up (pond mouths, stretch ends).
 - Light comes from the lit material (`reflectedLight`), so night, weather, clouds, mist and golden hour need no code here. The bed layer isn't lit: it takes `uSunny` from scene.js and leaves mist and the far edge's melt alone.
 - `waterQ` 0.56 and up is clear, 0.2 and down is silt (`murkOf`). A creek must visibly clear as its banks grow back, and brown water must stay brown under a blue sky (`stained`).
+- The drawn current drains to an outlet and never climbs (`channelFlow`, `runs`): the river, else standing water, else the lowest way off the map, never the creek's own source because a pond or dam cut it below. Where the drawn sheet still climbs, the water stands. Never pick an outlet by position alone: read the level. Stretches part at divides, so a patch must also walk again any stretch the changed one now runs into (`dissolve`).
+- Marsh water (`aMarsh`, real `T.MARSH` tiles only) is still, dark and plant-stained: no bed sunlight, almost no glints, a dull uneven sky. Floods, ponds, creeks and rivers have `aMarsh` 0 and must look the same with the marsh code gone.
+- `setWorld` takes away everything the last land drew, the bed layer too: left behind, it stains the next land with the old shores.
 - No painted white: riffles are steeper ripples in thin fast water. `aWhite` still whitens cascades; a waterfall's white is its own (0050).
 - Fast (`WATER_FAST`) drops the threads and the bed lines' wobble. Light (`LIGHT_DETAIL`) also drops fine ripples, glints and bed lines.
 - What moves on the water is `js/render3d/water-life.js`: rings and wakes, white water at stones, floating leaves, each a small patch laid on the surface. Never add a search for nearby ripples to the water's own shader: every pixel of water would pay for it.
@@ -17,10 +20,15 @@
 - No ring is a perfect circle: noise of its own (`own`) bends it and sinks stretches of it, and wakes drop them at uneven gaps. Keep them faint, never near-white. A wake's patch is turned to its heading, so turn its slope back before comparing it with the eye.
 - White water follows the stones drawn (`Riverbanks.drawnStones`; Fast draws half), so none is left without its stone. Stones standing in a creek are `mid` in `riverbanks.js`: scenery only, creek tiles, top just clear of the water.
 - The river's banks are one smooth, wandering line each (`river-edge.js`), passed through `aRibbon` like a creek's (0055): only corners beside the river are cut, mouths stay open, and at most about a tile of river is left bare where its tiles jump. `Terrain.depthAt` is the depth as drawn; `waterAt` (levels, animals) ignores both cuts. Reef impacts use an explicit sea level and draw after the sea. Never put freshwater drift or submerged fish wakes there.
-- Checks: `living-water-check`, `water-life-check`, `river-edge-check`, `riverbank-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
+- Checks: `living-water-check`, `creek-flow-check` (drawn current against drawn level, every map, after digging, dams and dry gaps), `water-life-check`, `river-edge-check`, `riverbank-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
 - Rain bends the lit normal on both fresh water and floods (`rain-ripples.js`). Keep the impacts small and faint, with new centres each cycle. Dust and spray share one depth-tested batch (`footfall.js`, 400 particles including the feather allowance). Queue contacts after posing, before WaterLife updates. Never project a fallback circle on dry land.
 
 ## History
+
+2026-12-26, uphill water, bank shape, marshes (batch 2026-12-26-watching-closely, session 2):
+- Uphill water: `channelFlow` always took a view edge as the way out, even a creek's source. Any pond, dam or dry gap cut PNW's creek from the river, and 34 to 73 tiles above it were drawn running backwards; Amazon's north creek did so as generated. On the old code 60 of 64 cases of `creek-flow-check` failed. Chinandega's creek bed has a real hump of about 0.9 level near (37,39); the water is now drawn standing behind it.
+- Dark hard-edged shape by the creek: the last land's bed layer, left in the scene by `setWorld` on a new game, map change or load. It stained the new ground wherever the old land had water and the new one has none.
+- Marshes shared the pond's clear water, so shallow ones showed bright bed sunlight and glints on blue-green. A first try, stain alone, came out flat and muddy; the uneven sheen (the existing gust noise, no new texture read) is what keeps it alive.
 
 2026-12-26 — Replaced the overlay ellipses with stride-driven dust, ballistic spray and surface ripples. Dust uses the drawn stride and subsides on wet ground. Only some falling droplets leave an echo, so one splash cannot fill the ring pool. Cole wanted the rain more subtle, so the returning wave is weaker and the leading wave smaller.
 

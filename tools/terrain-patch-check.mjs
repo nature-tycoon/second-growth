@@ -233,7 +233,7 @@ for (const map of maps) {
         if (!w.inb(x, y)) continue;
         const i = w.idx(x, y);
         if (r < 0.55) w.setVert(x + (rnd() < 0.5), y + (rnd() < 0.5), w.vert(x, y) + (rnd() - 0.55) * 0.5);
-        else if (r < 0.7) { if (!isWater(w.terrain[i]) && w.struct[i] < 0) w.terrain[i] = [T.POND, T.MARSH, T.CREEK][Math.floor(rnd() * 3)]; else if (w.terrain[i] !== T.RIVER) w.terrain[i] = T.DUFF; }
+        else if (r < 0.7) { if (!isWater(w.terrain[i]) && w.struct[i] < 0) w.terrain[i] = [T.POND, T.MARSH, T.CREEK][Math.floor(rnd() * 3)]; else if (w.terrain[i] !== T.RIVER) w.terrain[i] = rnd() < 0.3 ? [T.POND, T.MARSH, T.CREEK][Math.floor(rnd() * 3)] : T.DUFF; } // (one water turned to another too: it moves where the current parts)
         else if (r < 0.8 && w.waterManaged?.[i]) w.waterLevel[i] = rnd() < 0.2 ? NaN : rnd() < 0.5 ? w.waterLevel[i] + (rnd() - 0.5) * 0.006 : Math.min(...w.corners(x, y)) + rnd() * 0.5;
         else if (r < 0.8 && !isWater(w.terrain[i])) { if (rnd() < 0.5) w.feature[i] = w.feature[i] ? 0 : 1; else w.struct[i] = w.struct[i] >= 0 ? -1 : 0; }
         else { w.groundG[i] = rnd(); for (let k = 0; k < 4; k++) { const j = w.idx(Math.max(0, Math.min(w.w - 1, x + k - 2)), y); w.treeG[j] = Math.min(1, w.treeG[j] + rnd() * 0.3); } }
