@@ -23,6 +23,7 @@ import { Backdrop, screenColor } from './backdrop.js';
 import { activeCatalog } from '../data/catalog.js';
 import { BORDER, LEVEL, T, H, isWater, clamp, SPEEDS } from '../config.js';
 import { animalDef, isMale } from '../data/animals.js';
+import { trait } from '../data/animal-kinds.js';
 import { pluckTug } from './eating-pose.js';
 import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
@@ -1818,8 +1819,10 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
     const st = this.actors.pose.get(a.id);
     if (!st) continue;
     // a plunging booby throws up a splash where it goes into the sea and leaves a ring where it comes
-    // up; a noddy's dip leaves a small ring (sim/fishing.js)
-    const plunging = a.state === 'fish' ? a.fishing?.phase === 'under' ? 'under' : a.fishing?.phase === 'touch' ? 'touch' : null : null;
+    // up; a noddy's dip leaves a small ring (sim/fishing.js); a kingfisher's dive splashes too, as it meets the water (billFisher), and so do an
+    // eagle's feet as they take a fish (st.snatch)
+    const plunging = (a.state === 'fish' ? a.fishing?.phase === 'under' ? 'under' : a.fishing?.phase === 'touch' ? 'touch' : null : null) || (st.plunge > 0.05 && trait(animalDef(a, game.catalog), 'billFisher') && st.y < (waterSurfaceY(w, a.x, a.y) ?? -Infinity) + 0.1 ? 'under' : null)
+      || (st.snatch > 0.5 && st.y < (waterSurfaceY(w, a.x, a.y) ?? -Infinity) + 0.1 ? 'under' : null);
     if (plunging !== (st.plunging ?? null)) {
       const sea = game.catalog.definition.look.underwater ? game.catalog.definition.look.underwater.level * LEVEL : waterSurfaceY(w, a.x, a.y);
       if (sea != null && (plunging || st.plunging === 'under')) {

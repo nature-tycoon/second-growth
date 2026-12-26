@@ -40,7 +40,7 @@ await check('Every species keeps its parts, outline, colors and shader attribute
     loadAnimals(((await import(`../js/data/animals-${map}.js`))).default);
     for (const base of ANIMALS) for (const def of new Set([base, drawDef(base, { id: 1, age: 1e9, male: true }), drawDef(base, { id: 1, age: 1e9 }, 0)])) {
       const { geo, motion } = buildSpecies(def), copy = geo.attributes.position.array.slice();
-      const far = simplifyAnimal(geo, motion.len);
+      const far = motion.birdSkin ? buildSpecies(def, { far: true }).geo : simplifyAnimal(geo, motion.len); // (a sculpted bird is drawn with its own far level)
       assert.deepEqual(geo.attributes.position.array, copy, `${map}/${def.key}: detailed geometry untouched`);
       assert.deepEqual(Object.keys(far.attributes), Object.keys(geo.attributes), `${map}/${def.key}: same attributes`);
       for (const [name, a] of Object.entries(geo.attributes)) assert.equal(far.attributes[name].itemSize, a.itemSize);

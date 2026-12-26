@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8"><title>Frog motion</title><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script><style>body{margin:0;background:#2c4a4c}</style><canvas id="c" width="1280" height="800"></canvas>
+<script type="module">
+// A frog on the ground and in the water, drawn with the game's own model and material: ?key=treefrog (motion.mjs films it; &walk=1 for a newt, which walks instead of hopping).
+// Sitting, hopping past and round, close beside it, then swimming. The shared frog does the same above it.
+// Its steps are advanced as actors-ground.js gait() does, by the ground it covers.
+import * as THREE from 'three';
+import { loadAnimals, ANIMALS } from '../../js/data/animals.js';
+import { buildSpecies, faunaMaterial } from '../../js/render3d/fauna.js';
+const walk = new URLSearchParams(location.search).get('walk') === '1', step1 = walk ? 'walking' : 'hopping', rest = walk ? 'resting' : 'sitting';
+const key = new URLSearchParams(location.search).get('key') || 'treefrog';
+loadAnimals((await import('../../js/data/animals-pnw.js')).default);
+const def = ANIMALS.find(d => d.key === key), sprite = { ...def.sprite };
+for (const k of Object.keys(sprite)) if (k.endsWith('Sculpt')) delete sprite[k];
+const W = 1280, H = 800, U = def.sprite.size / 7, out = document.getElementById('c').getContext('2d');
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setPixelRatio(2); gl.setSize(W, H);
+gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.NeutralToneMapping; gl.setScissorTest(true); gl.shadowMap.enabled = true;
+const make = d => {
+  const { geo, motion } = buildSpecies(d, { close: true }), scene = new THREE.Scene(); scene.background = new THREE.Color(0x8d9a62);
+  scene.add(new THREE.HemisphereLight(0xe4eeff, 0x5f6e3c, 1.25)); const sun = new THREE.DirectionalLight(0xfff3dc, 2.5); sun.position.set(-30, 55, 35); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x77854c })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const grid = new THREE.GridHelper(400, 80, 0x56632f, 0x56632f); grid.position.y = 0.05; scene.add(grid); // (lines five units apart: a planted foot stays on its line)
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x5f8f92, transparent: true, opacity: 0.55 })); water.rotation.x = -Math.PI / 2; scene.add(water);
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(3 * U, 24), new THREE.MeshBasicMaterial({ color: 0x0a1206, transparent: true, opacity: 0.25 })); shade.rotation.x = -Math.PI / 2; shade.position.y = 0.08; scene.add(shade);
+  const anim = new THREE.InstancedBufferAttribute(new Float32Array(4), 4); geo.setAttribute('aAnim', anim);
+  const mesh = new THREE.InstancedMesh(geo, faunaMaterial(motion, geo), 1); mesh.frustumCulled = false; scene.add(mesh);
+  return { scene, mesh, anim, motion, ground, grid, water, shade, x: 0, z: 0, yaw: 0, phase: 0, gait: 0, tuck: 0, s: 0 };
+};
+const old = make({ ...def, sprite }), now = make(def), cam = new THREE.PerspectiveCamera(24, 1, 1, 500);
+const SIT = 2.5, HOP = 7, CLOSE = 6, SWIM = 7, V = (walk ? 27 * def.speed / 0.6 : 27) * U; window.total = SIT + HOP + CLOSE + SWIM; // (V: units a second, its pace on the map at Normal speed: live.mjs)
+const pose = (f, phase, gait, fly, x = 0, yaw = 0, z = 0) => {
+  const wet = fly > 0.5; f.water.visible = wet; f.ground.visible = f.grid.visible = !wet; f.shade.visible = !wet;
+  f.scene.background.set(wet ? 0x3f6266 : 0x8d9a62); f.water.position.y = f.motion.sink;
+  f.anim.setXYZW(0, phase, gait, f.motion.kicks ? fly : 0, 0); f.anim.needsUpdate = true;
+  f.mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z)); f.mesh.instanceMatrix.needsUpdate = true;
+  f.shade.position.x = f.x = x; f.shade.position.z = f.z = z;
+};
+function step(f, t, dt) {
+  const T = t - SIT - HOP - CLOSE, wet = T >= 0, go = t < SIT ? 0 : wet ? (T < 5 ? 1 : 0) : t < SIT + HOP ? 1 : t - SIT - HOP < 4.2 ? 1 : 0;
+  f.gait += (go - f.gait) * Math.min(1, dt * 6); const slow = t >= SIT + HOP ? 0.5 : 1, v = V * go * slow; f.s += v * dt;
+  f.phase += go ? v * dt * 2 * Math.PI / (f.motion.stride * Math.max(0.3, f.gait)) : dt * 6 * 0.45;
+  if (wet && !f.wet) { f.wet = true; f.s = 0; } if (!wet) f.wet = false;
+    pose(f, f.phase, f.gait, wet ? 1 : 0, f.s % 200 - (t < SIT ? 0 : 100));
+}
+function view(f, x, y, w, h, pos, at, name) {
+  cam.aspect = w / h; cam.position.set(...pos); cam.lookAt(...at); cam.updateProjectionMatrix();
+  gl.setViewport(x, H - y - h, w, h); gl.setScissor(x, H - y - h, w, h); gl.render(f.scene, cam); labels.push([name, x + 24, y + 42]);
+}
+let labels = [];
+const flush = () => { out.drawImage(gl.domElement, 0, 0, W, H); out.font = '500 24px system-ui'; out.fillStyle = '#fff'; for (const l of labels) out.fillText(...l); };
+window.draw = (t, dt) => {
+  labels = []; step(old, t, dt); step(now, t, dt); const pair = [[old, 0, 'Before'], [now, H / 2, 'New']];
+  if (t < SIT) for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [9 * U, 7 * U, 22 * U], [0, 2.2 * U, 0], n + ' · ' + rest);
+  else if (t < SIT + HOP) for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [f.x + 3 * U, 9 * U, 36 * U], [f.x, 3.4 * U, 0], n + ' · ' + step1 + ', game speed');
+  else if (t < SIT + HOP + CLOSE) view(now, 0, 0, W, H, [now.x + 9 * U, 7 * U, 27 * U], [now.x, 2.6 * U, 0], 'New · ' + step1 + ' at half speed, then stopping');
+  else for (const [f, y, n] of pair) view(f, 0, y, W, H / 2, [f.x + 4 * U, 21 * U, 22 * U], [f.x - U, U, 0], n + ' · swimming at half speed');
+  flush();
+};
+// one stride of the leap and of the kick, eight moments each, planted feet against the lines
+window.strip = wet => { labels = []; for (let i = 0; i < 12; i++) { const u = i / 12; pose(now, u * 2 * Math.PI, 1, wet ? 1 : 0, u * now.motion.stride - 5); view(now, (i % 4) * 320, Math.floor(i / 4) * 266, 320, 266, wet ? [now.x + 4, 24, 26] : [now.x, 1.2, 40], [now.x - (wet ? 2 : 0), wet ? 1 : 3.4, 0], u.toFixed(2)); } flush(); return document.getElementById('c').toDataURL('image/jpeg', 0.9); };
+draw(0, 1 / 60); draw(SIT, 1 / 60); draw(SIT + HOP, 1 / 60); draw(SIT + HOP + CLOSE, 1 / 60); // (compile before filming)
+window.film = async () => {
+  for (const f of [old, now]) Object.assign(f, { s: 0, gait: 0, phase: 0, wet: false });
+  const type = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  const rec = new MediaRecorder(document.getElementById('c').captureStream(60), { mimeType: type, videoBitsPerSecond: 9e6 }), parts = []; rec.ondataavailable = e => parts.push(e.data);
+  rec.start(); let was = performance.now(), t = 0, worst = 0, n = 0; const stills = [];
+  await new Promise(done => (function f() { const at = performance.now(), dt = Math.min(0.05, Math.max(0.001, (at - was) / 1000)); worst = Math.max(worst, at - was); was = at; t += dt; n++; draw(t, dt);
+    if (stills.length < 6 && t > [1.5, 5, 6, 11, 17, 19][stills.length]) stills.push(document.getElementById('c').toDataURL('image/jpeg', 0.85)); if (t < total) requestAnimationFrame(f); else done(); })());
+  await new Promise(done => { rec.onstop = done; rec.stop(); });
+  const url = await new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(new Blob(parts, { type })); });
+  return { type, url, stills, worst: Math.round(worst), fps: Math.round(n / t) };
+};
+document.body.dataset.ready = '1';
+</script>

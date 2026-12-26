@@ -137,6 +137,7 @@ function gameModel(def) {
   // look-through.js's ghost does: disposing it after the portrait frees only this context's copy)
   const geo = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(pool.geo.attributes)) if (!attr.isInstancedBufferAttribute) geo.setAttribute(name, attr);
+  if (pool.motion.elk) Object.assign(geo.userData, pool.geo.userData);
   if (pool.geo.index) geo.setIndex(pool.geo.index);
   for (const g of pool.geo.groups) geo.addGroup(g.start, g.count, g.materialIndex);
   return { geo, motion: pool.motion };
@@ -150,7 +151,7 @@ export function renderPortrait(def, { fly: flying = false } = {}) {
   geo.setAttribute('aAnim', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, fly, 0]), 4));
   if (motion.canopyFeet) for (const name of ['aGripA', 'aGripB', 'aGripC'])
     geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
-  const mat = faunaMaterial(motion);
+  const mat = faunaMaterial(motion, geo);
   const mesh = new THREE.InstancedMesh(geo, mat, 1);
   mesh.setMatrixAt(0, new THREE.Matrix4());
   scene.add(mesh);

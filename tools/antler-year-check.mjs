@@ -14,7 +14,8 @@ const { buildSpecies } = await import('../js/render3d/animals/animal-model.js');
 const { createAnimals, maleLook, drawDef, drawLooks, isMale } = await import('../js/data/animals.js');
 const { antlerStage, coatStage, ANTLER_LOOKS, YOUNG_LATE } = await import('../js/data/antler-year.js');
 const { RUT } = await import('../js/sim/animal-life.js');
-const { SPAR_FIT } = await import('../js/render3d/actors.js');
+const { Fauna } = await import('../js/render3d/animals/animal-pools.js');
+const { Actors, SPAR_FIT } = await import('../js/render3d/actors.js');
 const { DAYS_PER_YEAR: Y, DAYS_PER_MONTH } = await import('../js/config.js');
 
 let n = 0;
@@ -80,7 +81,15 @@ check('stage models: bare pedicles, velvet racks smaller than hard, matte, same 
     assert.ok(Math.abs(V[2].top - H.top) < H.top * 0.03, `${map}:${def.key}: full velvet about the hard rack's size`);
     for (const v of [B, ...V]) assert.equal(glossy(v.geo), 0, `${map}:${def.key}: velvet doesn't shine`);
     assert.ok(glossy(H.geo) > 0, 'the hard rack shines');
-    for (const v of V) assert.equal(v.geo.attributes.position.count, H.geo.attributes.position.count, 'velvet keeps the parts');
+    for (const v of V) {
+      if (def.sprite.elkSculpt) {
+        // Each growth stage is independently tessellated (including UV seam
+        // copies). Compare the actual body parts and require a rigid rack.
+        assert.deepEqual(new Set(v.geo.attributes.aPart.array), new Set(H.geo.attributes.aPart.array));
+        assert.ok(v.geo.userData.hard.length && v.geo.attributes.aSkin);
+        assert.equal(v.geo.index.count, H.geo.index.count);
+      } else assert.equal(v.geo.attributes.position.count, H.geo.attributes.position.count, 'velvet keeps the parts');
+    }
   }
 });
 
@@ -109,20 +118,50 @@ check('sparring stance: at SPAR_FIT lowered racks touch, faces stay apart', () =
     const { geo, motion } = buildSpecies(maleLook(def));
     const pos = geo.attributes.position, part = geo.attributes.aPart, piv = geo.attributes.aPivot, hard = new Uint8Array(pos.count);
     for (const [a, z] of geo.userData.hard) hard.fill(1, a, z);
-    const ang = -(motion.head ?? 0.9), c = Math.cos(ang), s = Math.sin(ang), rack = [], face = [];
-    let reach = 0;
-    for (let k = 0; k < pos.count; k += 2) {
-      if (part.getX(k) <= 7.5) continue;
-      const dx = pos.getX(k) - piv.getX(k), dy = pos.getY(k) - piv.getY(k);
-      const p = [piv.getX(k) + dx * c - dy * s, piv.getY(k) + dx * s + dy * c, pos.getZ(k)];
-      reach = Math.max(reach, p[0]); (hard[k] ? rack : face).push(p);
+    const fauna = new Fauna();
+    const model = { geo, motion };
+    fauna.pool = () => model;
+    const reach = fauna.headReach(maleLook(def));
+    // The skinned bull nods around uDipA.xy in elkMove. Exercise the real pair
+    // offsets at lock and peak compression, including the forward body lean.
+    const poses = [];
+    if (motion.elk) {
+      const [lo, hi] = maleIds(def);
+      const pair = [lo, hi].map((id, x) => ({ id, x, y: 0, sp: 0, state: 'spar',
+        sparAt: [x, 0], sparWith: x ? lo : hi }));
+      const game = { catalog: { animals: [def] }, wildlife: { agents: pair } };
+      const actors = { fauna, pose: new Map() };
+      // Sample a full bout instead of duplicating the clock and its ID offset.
+      let lock, impact;
+      for (let frame = 0; frame < 300; frame++) {
+        const [a, b] = pair.map(m => Actors.prototype.bout.call(actors, game, m, { sc: 1 }, frame / 100));
+        if (a.head < 1) continue;
+        const pose = { span: 1 + b.dx - a.dx, pitch: a.pitch };
+        if (!lock || pose.span > lock.span) lock = pose;
+        if (!impact || pose.span < impact.span) impact = pose;
+      }
+      assert.ok(impact.span < lock.span, 'the bulls still lunge at impact');
+      poses.push(lock, impact);
+    } else poses.push({ span: reach * 2 * (SPAR_FIT[kind] ?? 0.8), pitch: 0 });
+    for (const { span, pitch } of poses) {
+      const ang = -(motion.head ?? 0.9), c = Math.cos(ang), s = Math.sin(ang), rack = [], face = [];
+      for (let k = 0; k < pos.count; k += motion.elk ? 1 : 2) {
+        if (part.getX(k) <= 7.5) continue;
+        const [px, py] = motion.elk ? motion.dip.base : [piv.getX(k), piv.getY(k)];
+        const dx = pos.getX(k) - px, dy = pos.getY(k) - py;
+        const x = px + dx * c - dy * s, y = py + dx * s + dy * c;
+        (hard[k] ? rack : face).push([x * Math.cos(pitch) - y * Math.sin(pitch), x * Math.sin(pitch) + y * Math.cos(pitch), pos.getZ(k)]);
+      }
+      if (motion.elk) {
+        const clearance = span - Math.max(...rack.map(p => p[0])) - Math.max(...face.map(p => p[0]));
+        assert.ok(clearance > 1, `${kind} antlers reach the rival head at pitch ${pitch}: ${clearance}`);
+      }
+      const gap = (A, B) => { let m = Infinity; for (const a of A) for (const b of B) m = Math.min(m, (a[0] - (span - b[0])) ** 2 + (a[1] - b[1]) ** 2 + (a[2] + b[2]) ** 2); return Math.sqrt(m); };
+      const H = def.sprite.male.h ?? def.sprite.h, racks = gap(rack, rack), faces = gap(face, face), rackFace = gap(rack, face);
+      // (whitetail and mule racks are left at the default, measured just short of touching: s4.md)
+      if (SPAR_FIT[kind]) assert.ok(racks < H * 0.08, `${map}:${def.key}: racks ${racks.toFixed(1)} apart`);
+      assert.ok(faces > H * 0.1 && rackFace > H * 0.03, `${map}:${def.key}: faces ${faces.toFixed(1)}, rack to face ${rackFace.toFixed(1)}`);
     }
-    const span = reach * 2 * (SPAR_FIT[kind] ?? 0.8);
-    const gap = (A, B) => { let m = Infinity; for (const a of A) for (const b of B) m = Math.min(m, (a[0] - (span - b[0])) ** 2 + (a[1] - b[1]) ** 2 + (a[2] + b[2]) ** 2); return Math.sqrt(m); };
-    const H = def.sprite.male.h ?? def.sprite.h, racks = gap(rack, rack), faces = gap(face, face), rackFace = gap(rack, face);
-    // (whitetail and mule racks are left at the default, measured just short of touching: s4.md)
-    if (SPAR_FIT[kind]) assert.ok(racks < H * 0.08, `${map}:${def.key}: racks ${racks.toFixed(1)} apart`);
-    assert.ok(faces > H * 0.1 && rackFace > H * 0.03, `${map}:${def.key}: faces ${faces.toFixed(1)}, rack to face ${rackFace.toFixed(1)}`);
   }
 });
 

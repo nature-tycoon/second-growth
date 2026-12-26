@@ -38,9 +38,18 @@ for (const map of ['pnw', 'atlanta', 'amazon', 'reef', 'sumatra', 'chinandega', 
       assert(foot.min.y > -0.2 && foot.min.y < 0.03, `${map}/${def.key}: feet reach the ground without deeply penetrating it`);
     }
     if (sprite.kind === 'otter') {
-      const body = bounds(geo, 0).getSize(new Vector3()), tail = bounds(geo, 5).getSize(new Vector3());
-      assert(body.x / body.y > 3.5, 'Otters have a long, low torso');
-      assert(tail.z > tail.y * 1.15, 'Otter tails are flattened across the swimming plane');
+      // Animation boundaries move with the rig. Sample the trunk away from
+      // the neck and haunches. A drooping tail's vertical span includes its bend.
+      const body = bounds(geo, 0), tail = bounds(geo, 5);
+      const trunkLength = body.max.x - body.min.x, tailLength = tail.max.x - tail.min.x;
+      const middle = bounds(geo, 0, x => Math.abs(x - (body.min.x + body.max.x) / 2) <= trunkLength / 4);
+      const tip = bounds(geo, 5, x => x <= tail.min.x + tailLength / 4);
+      const base = bounds(geo, 5, x => x >= tail.max.x - tailLength / 4);
+      const width = box => box.max.z - box.min.z;
+      assert(trunkLength > 1.5 * Math.max(middle.max.y - middle.min.y, width(middle)),
+        `${map}/${def.key}: otter trunk should be elongated`);
+      assert(tailLength > trunkLength / 2 && width(base) > width(tip) && width(tip) > 0,
+        `${map}/${def.key}: otter tail should be long and taper from a thick base`);
     }
     if (sprite.kind === 'giraffe') {
       const by = sprite.leg + sprite.h * 0.5;

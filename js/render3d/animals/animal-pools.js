@@ -1,6 +1,12 @@
+import { coyoteReady } from './coyote-sculpt.js';
 // Species instance buffers, uploads and active draw counts.
 import * as THREE from 'three';
 import { withClouds } from '../atmosphere.js';
+import { distantElk, elkReady } from './elk.js';
+import { beaverReady } from './beaver-sculpt.js';
+import { raccoonReady } from './raccoon-sculpt.js';
+import { cougarReady } from './cougar.js';
+import { bobcatReady } from './bobcat-sculpt.js';
 import { buildSpecies } from './animal-model.js';
 import { faunaMaterial } from './animal-material.js';
 import { withLookShift } from '../look-through.js';
@@ -20,7 +26,8 @@ function endPool(p) {
   }
 }
 class SpeciesMesh {
-  constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion)))) {
+  constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion, geo)))) {
+    this.levelReady = motion.otterReady || (motion.coyoteSkin ? coyoteReady : motion.beaverSkin ? beaverReady : motion.raccoonSkin ? raccoonReady : motion.bobcatSkin ? bobcatReady : motion.bearReady);
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
     this.mat = mat; // (the field-guide portraits use faunaMaterial bare)
     this.cap = 0; this.count = 0; this.mesh = null; this.far = null; this.close = null;
@@ -29,12 +36,19 @@ class SpeciesMesh {
   // The distant model, built the first time an animal of this kind is small on screen. It has
   // its own instance buffers but shares the material, motion and detailed source geometry.
   distant() {
+    if (this.motion.cougarSkin || this.motion.douglasSkin || this.motion.townsendSkin || this.motion.rabbitSkin || this.motion.pondSkin || this.motion.troutSkin || this.motion.frogSkin || this.motion.birdSkin || this.motion.ownLevels) return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion }, this.mat);
+    if (this.levelReady) {
+      if (!this.levelReady('Far')) return null;
+      return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion });
+    }
+    if (this.motion.elk && !elkReady(this.geo, 'Far')) return null;
+    if (this.motion.elk) return this.far ||= new SpeciesMesh(this.scene, null, { geo: distantElk(this.geo, this.motion.elk), motion:this.motion });
     return this.far ||= new SpeciesMesh(this.scene, null, { geo: simplifyAnimal(this.geo, this.motion.len), motion: this.motion }, this.mat);
   }
   // The close-up model, built in idle time once an animal of this kind is large on screen (see
   // Fauna.closeUp); like the distant model, it shares the material and motion.
   closeUp() {
-    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.mat);
+    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.motion.elk || this.motion.cougarSkin || this.levelReady ? undefined : this.mat);
   }
   grow(cap) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); }
@@ -100,6 +114,18 @@ export class Fauna {
     return s;
   }
   motion(def) { return this.pool(def).motion; }
+  // The tip of its snout at rest, in model units: the middle of its foremost points (a snake grips its
+  // catch there, actors-common.js preyInJaws). Measured once per model.
+  snout(def) {
+    const p = this.pool(def);
+    if (!p.snout) {
+      const pos = p.geo.attributes.position, box = p.motion.revealBounds, from = box.max.x - (box.max.x - box.min.x) * 0.03, sum = [0, 0, 0];
+      let n = 0;
+      for (let i = 0; i < pos.count; i++) if (pos.getX(i) >= from) { sum[0] += pos.getX(i); sum[1] += pos.getY(i); sum[2] += pos.getZ(i); n++; }
+      p.snout = sum.map(v => v / n);
+    }
+    return p.snout;
+  }
   // How far forward of its origin the model reaches with its head fully lowered (antler or horn
   // tips, in model units): two rivals stand so these just interlock. Measured once per model.
   headReach(def) {
@@ -155,6 +181,9 @@ export class Fauna {
   closeUp(near) {
     near.closeFrame = this.frame;
     if (near.close || !near.def) return near.close;
+    if (near.motion.cougarSkin && !cougarReady()) return null;
+    if (near.levelReady && !near.levelReady('Close')) return null;
+    if (near.motion.elk && !elkReady(near.geo,'Elk')) return null;
     this.closeWanted.add(near);
     this.buildLater();
     return null;
@@ -166,6 +195,8 @@ export class Fauna {
   distant(near) {
     if (near.far) return near.far;
     if (typeof window === 'undefined') return near.distant();
+    if (near.levelReady && !near.levelReady('Far')) return near;
+    if (near.motion.elk && !elkReady(near.geo,'Far')) return near;
     near.farFrame = this.frame;
     this.farWanted.add(near);
     this.buildLater();

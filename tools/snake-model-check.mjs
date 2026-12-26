@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 const { loadAnimals, ANIMALS } = await import('../js/data/animals.js');
-const { buildSpecies, faunaMaterial } = await import('../js/render3d/fauna.js');
+const { buildSpecies, faunaMaterial, Fauna } = await import('../js/render3d/fauna.js');
 const { adultAnimalScale } = await import('../js/render3d/animal-scale.js');
-const { Box3, Color, Vector3 } = await import('three');
+const { Box3, Color, Group, Quaternion, Vector3 } = await import('three');
 const actorsCommon = await import('../js/render3d/actors-common.js');
 let checks = 0;
 const models = new Map();
@@ -23,7 +23,7 @@ for (const map of ['pnw', 'atlanta', 'amazon', 'chinandega', 'sumatra']) {
   loadAnimals((await import(`../js/data/animals-${map}.js`)).default);
   for (const def of ANIMALS) if (def.sprite.kind === 'snake') {
     const model = buildSpecies(def); model.geo.computeBoundingBox();
-    models.set(def.key, { ...model, def, body: bodyComponent(model.geo) });
+    models.set(def.key, { ...model, def, body: bodyComponent(model.geo), eye: model.motion.eyeSpot });
   }
 }
 check('All five regional snakes have finite geometry within the mesh budget', () => {
@@ -127,6 +127,11 @@ check('Every snake has distinct high-contrast markings, attached eyes and a fork
     assert.ok(face.length > 30, `${key}: skull is part of the skin`);
     const iris = new Color(def.sprite.heavy || def.sprite.saddles || def.sprite.reticulated ? '#b5a054' : '#94885e');
     const skin = new Set(body);
+    if (def.sprite.garterSculpt) { // (its eyes are part of the skin: they round out of it where the coat draws them)
+      const e = models.get(key).eye, near = body.filter(i => Math.hypot(p.getX(i) - e[0], p.getY(i) - e[1]) < S * .012), out = i => Math.abs(Math.abs(p.getZ(i)) - e[2]);
+      for (const side of [-1, 1]) assert.ok(near.some(i => side * p.getZ(i) > 0 && out(i) < S * .006), `${key}: eye on each side of the head`);
+      continue;
+    }
     for (const side of [-1, 1]) {
       const eye = new Box3();
       for (let i = 0; i < p.count; i++) if (!skin.has(i) && side * p.getZ(i) > 0 &&
@@ -151,7 +156,7 @@ check('Crawling bends stay put on the ground, keep the body\'s girth, and tongue
     for (let i = 0; i < p.count; i++) if (parts.getX(i) === 11) {
       const k = piv.getX(i).toFixed(4); if (!rings.has(k)) rings.set(k, []); rings.get(k).push(i);
     }
-    assert.ok(rings.size > 100, `${key}: the body is one spine part`);
+    assert.ok(rings.size > 70 && len / rings.size < amp * .1, `${key}: the body is one spine part, with rings enough for smooth bends`);
     for (const ring of rings.values()) {
       const c = new Vector3().fromBufferAttribute(piv, ring[0]);
       assert.ok(Math.abs(c.z - rest(c.x)) < amp * 1e-3, `${key}: each ring's pivot is its point on the resting spine`);
@@ -194,6 +199,30 @@ check('A swallowed meal swells behind the head, then moves down the body and goe
   const material = faunaMaterial(models.get('anaconda').motion), shader = { uniforms: {}, vertexShader: '', fragmentShader: '' }; material.onBeforeCompile(shader);
   assert.ok(shader.uniforms.uSlitherBody.value > shader.uniforms.uSlitherLen.value, 'the bulge measures along the whole body');
   assert.ok(shader.vertexShader.includes('aAnim.w > 0.5')); material.dispose();
+});
+const catches = []; // (every snake with every prey it swallows on its own map)
+for (const map of ['pnw', 'weald', 'atlanta', 'amazon', 'chinandega', 'sumatra']) {
+  loadAnimals((await import(`../js/data/animals-${map}.js`)).default);
+  for (const def of ANIMALS) if (def.sprite.kind === 'snake') for (const key of def.prey) { const prey = ANIMALS.find(d => d.key === key); if (prey) catches.push([map, def, prey]); }
+}
+check('Every snake holds its catch by the snout in its jaws, clear of the ground', () => {
+  const len = d => d.sprite.len || d.sprite.size || 10, x = new Vector3(1, 0, 0), y = new Vector3(0, 1, 0), z = new Vector3(0, 0, 1);
+  const pools = new Fauna(new Group());
+  assert.ok(catches.length >= 10);
+  for (const [map, def, prey] of catches) {
+    const name = `${map} ${def.key} with ${prey.key}`, sc = adultAnimalScale(def.sprite), { nose, head, lip } = pools.motion(def).slither;
+    const size = Math.min(adultAnimalScale(prey.sprite), len(def) * sc * .85 / len(prey)), snout = pools.snout(prey), box = pools.motion(prey).revealBounds;
+    for (const u of [0, .5, .9]) {
+      const p = actorsCommon.preyInJaws(snout, box, size * (1 - .75 * u), pools.motion(def).slither, sc, u);
+      // (as Fauna.add places it, for a snake heading along x)
+      const q = new Quaternion().setFromAxisAngle(y, Math.PI).multiply(new Quaternion().setFromAxisAngle(z, p.pitch)).multiply(new Quaternion().setFromAxisAngle(x, Math.PI / 2));
+      const at = v => new Vector3(...v).multiplyScalar(p.scale).applyQuaternion(q).add(new Vector3(p.ahead, p.up, p.aside));
+      const s = at(snout);
+      assert.ok(Math.abs(s.z) < 1e-6 && Math.abs(s.y - lip * sc) < 1e-6, `${name}: its snout is at the mouth, not beside it`);
+      assert.ok(s.x < nose * sc && s.x > (nose - head) * sc, `${name}: inside the jaws`);
+      const tail = at([box.min.x, snout[1], snout[2]]); assert.ok(tail.x > nose * sc, `${name}: its body lies ahead of the snake`);
+    }
+  }
 });
 for (const { geo } of models.values()) geo.dispose();
 console.log(`${checks} snake model checks passed.`);

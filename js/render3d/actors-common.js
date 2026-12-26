@@ -1,7 +1,9 @@
 // What every drawn animal goes through in Actors.update (actors.js), whatever its mode: the
 // set-up (cull, pose record, scale, its record `c` that the per-mode drawers in actors-ground.js,
 // -climb, -fly, -swim and -reef read and write), the one turn (0025), and the final instance.
+import { billAt, gripAt } from './animals/sculpted-bird.js';
 import * as THREE from 'three';
+import { cougarPose } from './animals/cougar.js';
 import { LEVEL, BORDER, isWater, T, F as FEAT, clamp, lifeAge } from '../config.js';
 import { drawDef, animalDef } from '../data/animals.js';
 import { moodLook } from './lizard-mood.js';
@@ -17,7 +19,7 @@ import { animalViewRadius } from './actor-view.js';
 import { carrying } from '../sim/acorn-caching.js';
 import { insideNest, nestLoad } from '../sim/bird-nests.js';
 import { wingsOpen } from './actors-fly.js';
-import { gulpU, GULP_GRIP, GULP_TOSS } from './eating-pose.js';
+import { gulpU, GULP_GRIP, GULP_TOSS, SWALLOW } from './eating-pose.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
 // Every drawn animal and visitor turns through turnToward, and only once a frame (0025): kinds
@@ -51,11 +53,11 @@ export function salmonLeap(a, time) {
 
 // A raptor's or owl's catch (sim/bird-behavior.js carryCatch): hanging limp below its feet in
 // flight (a fish carried level, back up) and lying under its feet while it eats.
-const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4;
+const CARRY_FORWARD = 0.18, MEAL_FORWARD = 0.4, BILL_CATCH = 0.45, BILL_SWALLOW = 0.42, FISH_FORWARD = 0.15; // (BILL_CATCH: a fish across a bill, of the bird's length, BILL_SWALLOW: a sculpted heron's; FISH_FORWARD: how far ahead of its feet a landed fish lies)
 const GULP_BACK = 0.25, GULP_RISE = 0.3; // (how far back and up an owl's bill goes, of its height, with its head thrown back)
 // tracked: the holder is followed or selected; the meal is then drawn as part of it, through cover
 // by the lens (look-through.js), and st.meal (centre, radius) widens the lens's opening (Renderer.updateFocus).
-function drawCatch(F, game, a, def, st, sc, mo, tracked) {
+function drawCatch(F, game, a, def, st, sc, mo, tracked, k) {
   const pdef0 = game.catalog.animals[a.prey.sp];
   if (!pdef0) return;
   const pdef = drawDef(pdef0, a.prey, game.month, game.day);
@@ -67,14 +69,17 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
   psc = Math.min(psc, len(def) * sc * 0.85 / len(pdef));
   const lie = (pdef.sprite.h || 10) * psc * 0.32, fx = Math.cos(st.yaw), fz = -Math.sin(st.yaw);
   if (a.prey.whole && mo.slither) {
-    // A snake's catch (sim/animal-life.js swallow) lies on its side at its jaws, head to the snake's
-    // mouth, held while it stops breathing; then it goes in head first, drawn sliding into the mouth
-    // and shrinking away as the bulge behind the head grows (gulpBulge).
+    // A snake's catch (sim/animal-life.js swallow) lies on its side with its snout in the snake's jaws,
+    // held while it stops breathing; then it goes in head first, drawn sliding into the mouth and
+    // shrinking away as the bulge behind the head grows (gulpBulge). It is placed by its snout: tipping it
+    // over turns it about its feet, which on its own throws the body out beside the mouth.
     const u = swallowed(a);
     if (u >= 0.97) return;
-    const half = len(pdef) * psc * 0.5, k = 1 - 0.75 * u, f = mo.slither.nose * sc + half * k * (1 - u * 0.6);
-    held(st, pdef, st.x + fx * f, st.y + lie * k, st.z + fz * f, psc * k, tracked);
-    F.add(pdef, st.x + fx * f, st.y + lie * k, st.z + fz * f, st.yaw + Math.PI, psc * k, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
+    const p = preyInJaws(F.snout(pdef), F.motion(pdef).revealBounds, psc * (1 - 0.75 * u), mo.slither, sc, u);
+    const sx = -fz, sz = fx; // (the snake's own side)
+    const x = st.x + fx * p.ahead + sx * p.aside, y = st.y + p.up, z = st.z + fz * p.ahead + sz * p.aside;
+    held(st, pdef, st.x + fx * p.middle, y, st.z + fz * p.middle, p.scale, tracked);
+    F.add(pdef, x, y, z, st.yaw + Math.PI, p.scale, 0, 0, 0, 0.6, p.pitch, Math.PI / 2, null, tracked);
     return;
   }
   if (a.prey.gulp && a.state === 'feed' && mo.mouth && gulpU(a) >= GULP_GRIP) {
@@ -91,7 +96,28 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
     return;
   }
   const aloft = a.state === 'carry' && a.carry?.phase !== 'mantle';
-  if (aloft) {
+  if (a.prey.fish && mo.birdSkin && trait(def, 'billFisher')) { // held crosswise in the bill, on the wing and on its perch
+    const ps = Math.min(psc, len(def) * sc * BILL_CATCH / len(pdef)), yaw = st.yaw + Math.PI / 2;
+    billAt(mo.birdSkin.rig, st.drawFly, mouthAt, st.graze, mo.head ?? 0.9).applyMatrix4(F.m);
+    mouthAt.y -= (pdef.sprite.h || 8) * ps * 0.5;
+    held(st, pdef, mouthAt.x, mouthAt.y, mouthAt.z, ps, tracked);
+    F.add(pdef, mouthAt.x, mouthAt.y, mouthAt.z, yaw, ps, 0, 0, 0, 0.6, 0, 0, null, tracked);
+  } else if (mo.birdSkin?.rig.laden && a.prey.fish) { // (a fish in a sculpted hunter's feet: gripped by the back, head forward as it flies; landed, it lies on its side pinned under them)
+    gripAt(mo.birdSkin.rig, st.drawFly, mouthAt).applyMatrix4(F.m);
+    const tall = (pdef.sprite.h || 8) * psc;
+    st.laid = a.state === 'feed' ? Math.min(1, (st.laid || 0) + (st.drawFly > 0.05 && st.drawFly < 4.5 ? 0 : k * 2)) : 0;
+    const u = st.laid * st.laid * (3 - 2 * st.laid), f = len(def) * sc * FISH_FORWARD * u;
+    const x = mouthAt.x + fx * f, z = mouthAt.z + fz * f, y = Math.max(mouthAt.y - tall * 0.9 * (1 - u), st.y + lie * u);
+    held(st, pdef, x, y, z, psc, tracked);
+    F.add(pdef, x, y, z, st.yaw + 0.5 * u, psc, 0, 0, 0, 0.6, 0, Math.PI / 2 * u, null, tracked);
+  } else if (mo.birdSkin?.rig.laden) { // (in a sculpted hunter's feet, hung limp under them, or lying under them as it mantles; once it has settled to eat, laid out under its bill)
+    gripAt(mo.birdSkin.rig, st.drawFly, mouthAt).applyMatrix4(F.m);
+    const y = Math.max(mouthAt.y - lie * 1.3, st.y + lie), f = len(def) * sc * MEAL_FORWARD;
+    st.laid = a.state === 'feed' ? Math.min(1, (st.laid || 0) + (st.drawFly > 0.05 && st.drawFly < 4.5 ? 0 : k * 2)) : 0;
+    const u = st.laid * st.laid * (3 - 2 * st.laid), x = mouthAt.x + (st.x + fx * f - mouthAt.x) * u, z = mouthAt.z + (st.z + fz * f - mouthAt.z) * u;
+    held(st, pdef, x, y, z, psc, tracked);
+    F.add(pdef, x, y, z, st.yaw + 0.5 * u, psc, 0, 0, 0, 0.6, 0, Math.PI / 2, null, tracked);
+  } else if (aloft) {
     const f = len(def) * sc * CARRY_FORWARD * 0.5, y = st.center.y - st.h * 0.35 - (a.prey.fish ? (pdef.sprite.h || 8) * psc * 0.6 : lie * 1.4); // (in the feet, tucked under the body)
     held(st, pdef, st.x + fx * f, y, st.z + fz * f, psc, tracked);
     F.add(pdef, st.x + fx * f, y, st.z + fz * f, st.yaw, psc, 0, 0, 0, 0.6, 0, a.prey.fish ? 0 : Math.PI / 2, null, tracked);
@@ -104,6 +130,24 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked) {
   }
 }
 
+// A sculpted heron's catch (eating-pose.js swallowHead), from the moment its bill comes up: held crosswise, then tossed round head first
+// and drawn down the throat, along the bill.
+const throatAt = new THREE.Vector3();
+function drawSwallow(F, game, def, st, sc, mo, tracked) {
+  const { prey, t } = st.swallow, { hit, held: tossing, tossed, down } = SWALLOW, pdef0 = game.catalog.animals[prey.sp];
+  if (!pdef0 || t < hit || t >= down) return;
+  const pdef = drawDef(pdef0, prey, game.month, game.day), long = pdef.sprite.len || pdef.sprite.size || 10, rig = mo.birdSkin.rig;
+  const size = Math.min(adultAnimalScale(pdef.sprite) * (prey.juvenile ? pdef.sprite.juv ?? 0.5 : 1), (def.sprite.size || 10) * sc * BILL_SWALLOW / long);
+  const turn = Math.min(1, Math.max(0, (t - tossing) / 0.3)), g = Math.max(0, (t - tossed) / (down - tossed)), ps = size * (1 - 0.6 * g);
+  billAt(rig, st.drawFly, mouthAt, st.graze).applyMatrix4(F.m);
+  billAt(rig.throat ||= { ...rig, mouth: rig.gullet }, st.drawFly, throatAt, st.graze).applyMatrix4(F.m);
+  const dx = mouthAt.x - throatAt.x, dy = mouthAt.y - throatAt.y, dz = mouthAt.z - throatAt.z, bill = Math.hypot(dx, dy, dz) || 1, rise = Math.asin(dy / bill);
+  const along = 0.82 + turn * (0.08 + long * ps * 0.32 / bill) - 1.0 * g, tall = (pdef.sprite.h || 8) * ps * 0.5; // (its middle, in bill lengths from the gape: across the bill near its tip, then past the tip, then in)
+  const x = throatAt.x + dx * along, y = throatAt.y + dy * along - tall * (1 - turn * 0.6), z = throatAt.z + dz * along;
+  held(st, pdef, x, y, z, ps, tracked);
+  F.add(pdef, x, y, z, st.yaw + Math.PI / 2 * (1 + turn), ps, 0, 0, 0, 0.6, -rise * turn, 0, null, tracked); // (nose down the throat)
+}
+
 // A jay's or squirrel's acorn (sim/acorn-caching.js): in the bill or the teeth while it's carried
 // (the mouth point moved with the body, F.m: the head is level then), and lying in its scrape in
 // front of the animal while it's buried, sinking out of sight. Not drawn through cover by the lens.
@@ -111,7 +155,8 @@ const ACORN_LEN = 0.13; // (of the animal's length: drawn a little big, like the
 const mouthAt = new THREE.Vector3();
 function drawAcorn(A, a, def, st, sc, mo, ground) {
   const c = a.acorn, len = (def.sprite.len || def.sprite.size || 10) * sc * ACORN_LEN;
-  mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+  if (mo.birdSkin) billAt(mo.birdSkin.rig, st.fly, mouthAt); else mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]); // (a sculpted bird's body tips level to fly, and its bill moves with it)
+  mouthAt.applyMatrix4(A.fauna.m);
   if (carrying(a)) { A.acorns.add(mouthAt.x, mouthAt.y - len * 0.15, mouthAt.z, st.yaw, len); return; }
   if (c.phase !== 'bury' || !(c.T > 0)) return;
   const u = 1 - c.t / c.T;
@@ -123,6 +168,17 @@ function held(st, pdef, x, y, z, psc, tracked) {
   if (!tracked) return;
   st.meal ||= { x: 0, y: 0, z: 0, r: 0 };
   Object.assign(st.meal, { x, y, z, r: (pdef.sprite.len || pdef.sprite.size || 10) * psc * 0.5 });
+}
+
+// Where a snake's catch goes so that its snout [x, y, z] (animal-pools.js) is held in the jaws, u of the
+// way down: its origin ahead of, aside from and above the snake's, and its nose tipped down from where its
+// body rests on the ground to the mouth. For a model turned to face the snake and rolled a quarter turn.
+const GRIP = 0.3, DEEPER = 0.4; // (how far inside the jaws the snout is, of the head's length: at first, and as it goes in)
+export function preyInJaws(snout, box, scale, slither, sc, u) {
+  const [nx, ny, nz] = snout, lip = slither.lip * sc, grip = (slither.nose - slither.head * (GRIP + DEEPER * u)) * sc;
+  const dip = Math.asin(clamp((box.max.z * scale - lip) / ((nx - box.min.x) * scale), 0, 0.6)), c = Math.cos(dip), s = Math.sin(dip);
+  const reach = (nx * c - nz * s) * scale;
+  return { scale, pitch: -dip, ahead: grip + reach, aside: ny * scale, up: lip + (nx * s + nz * c) * scale, middle: grip + (nx - box.min.x) * scale * 0.5 };
 }
 
 // How far a snake's meal has gone in, 0 to 1: the first third it holds its catch in its coils, the
@@ -275,7 +331,7 @@ export function turnBody(c) {
   // clings to, or the starfish it eats. Climbers on a branch and an orangutan on the ground
   // re-take this turn below with their own target and pace.
   const heading = a.heading;
-  const body = cling ? { target: cling.yaw, ease: TURN.cling }
+  const body = cling ? { target: cling.yaw, ease: cling.grip ? TURN.canopy : TURN.cling }
     : munch >= 0 && st.munch > 0.01 && !returning ? { target: Math.atan2(-(st.munchAt[2] - a.y), st.munchAt[0] - a.x), ease: TURN.body }
     : heading != null ? { target: -heading, ease: TURN.body }
     : dx * dx + dz * dz > 1e-6 ? { target: Math.atan2(-dz, dx), ease: TURN.body } : null;
@@ -287,19 +343,26 @@ export function turnBody(c) {
 export function bodyPhase(c) {
   const { a, st, mo, sc, dx, dz, walker, eating } = c;
   // (a bird's wings beat on its own wing clock: faster to land and take off, held still in a glide: actors-fly.js flightPose)
-  const phase = st.wing != null ? st.wing : mo.primate === 2 || mo.primate === 1 && !st.branch && a.move === 'ground' || st.branch && (mo.primate || mo.canopyFeet) ? st.branchPhase || 0 : mo.swims ? st.swimPhase : walker && st.legPhase != null ? st.legPhase : a.phase * Math.PI;
+  const phase = st.wing != null ? st.wing + (st.stepOff || 0) : mo.primate === 2 || mo.primate === 1 && !st.branch && a.move === 'ground' || st.branch && (mo.primate || mo.canopyFeet) ? st.branchPhase || 0 : mo.swims ? st.swimPhase : walker && st.legPhase != null ? st.legPhase : a.phase * Math.PI;
   if (eating) st.graze = 0;
   // A crawling snake's bends advance by the distance it covers, so they stay put on the ground
   // (one full bend per body length; see uSlither in animals/animal-material.js, which reads it from the fly slot).
   if (mo.slither) st.slither = ((st.slither ?? a.id * 2.3) + Math.min(0.5, Math.hypot(dx, dz)) / (mo.slither.len * sc) * Math.PI * 2) % (Math.PI * 2);
-  c.phase = phase;
+  c.phase = c.trunkPhase ?? phase;
 }
 
 // The instance itself, what the camera, the lens and the marker read from its pose, its catch
 // and its shadow.
 export function finishAnimal(A, c) {
   const { game, F, k, a, def, st, sc, mo, surf, ground, flying, swimming, ax, az, y, phase, grips, eatPose, poseFly, posePitch, poseRoll, branchPitch, branchRoll, branchYaw, fight, bugling, bathing, shadow } = c;
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, st.gait * (c.gaitScale ?? 1), mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly, mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear);
+  // In the sculpted rig the neck and jaw carry the call. Keep all four
+  // feet grounded instead of tipping the whole animal about its origin.
+  if (mo.elk && bugling && def.sprite.antlers && !def.sprite.velvet && def.sprite.antlerGrow !== 0) {
+    st.callLength = Math.max(st.callLength || 0, a.bugleT);
+    c.headSlot = -2 - (1 - a.bugleT / st.callLength);
+  } else if (st.callLength) st.callLength = 0;
+  const clip = mo.cougarSkin && cougarPose(c);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear);
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
@@ -321,11 +384,13 @@ export function finishAnimal(A, c) {
   // (a twig for the nest or food for the chicks in the bill: sim/bird-nests.js)
   const load = mo.mouth && A.nests && nestLoad(a);
   if (load) {
-    mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]).applyMatrix4(A.fauna.m);
+    if (mo.birdSkin) billAt(mo.birdSkin.rig, poseFly ?? st.fly, mouthAt, c.gaitSlot ? st.graze : 0, 0, c.gaitSlot ? st.cling : 0); else mouthAt.set(mo.mouth[0], mo.mouth[1], mo.mouth[2]);
+    mouthAt.applyMatrix4(A.fauna.m);
     A.nests.bit(mouthAt.x, mouthAt.y, mouthAt.z, st.yaw, (def.sprite.len || def.sprite.size || 10) * sc * (load === 'twig' ? 0.45 : 0.12), load);
   }
   if (st.meal) st.meal.r = 0; // (none held unless drawCatch says so)
-  if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
+  if (st.swallow) drawSwallow(F, game, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent);
+  else if (a.prey && (a.state === 'carry' || a.state === 'feed')) drawCatch(F, game, a, def, st, sc, mo, a === A.followAgent || a === game.selectedAgent, c.k);
   // (no shadow afloat: on a seabird resting on the sea it lay on the seabed, a dark bird on the bottom)
   if (!st.branch && def.move !== 'swim' && !swimming && c.fl == null && !(surf != null && trait(def, 'floats'))) {
     // (a shaped shadow fades and softens a little the higher the animal is above the ground)

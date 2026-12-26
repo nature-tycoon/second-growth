@@ -35,7 +35,7 @@ gl_Position = vec4(transformed, 1.);
   const gl = new OffscreenCanvas(1, 1).getContext('webgl2');
   const program = gl.createProgram();
   for (const [type, src] of [
-    [gl.VERTEX_SHADER, '#define varying out\n#define attribute in\nin vec3 position,normal; out vec2 marker;\n' + shader.vertexShader],
+    [gl.VERTEX_SHADER, '#define varying out\n#define attribute in\nin vec3 position,normal; in vec2 uv; out vec2 marker;\n' + shader.vertexShader],
     [gl.FRAGMENT_SHADER, 'out vec4 frag;void main(){frag=vec4(1.);}']
   ]) {
     const s = gl.createShader(type);
@@ -52,6 +52,14 @@ gl_Position = vec4(transformed, 1.);
     const loc = gl.getUniformLocation(program, name);
     if (loc === null) continue;
     if (typeof value === 'number') gl.uniform1f(loc, value);
+    else if (value?.isDataTexture) {
+      const { width, height, data } = value.image;
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, width, height, 0, gl.RGBA, gl.FLOAT, data);
+      gl.uniform1i(loc, 0);
+    }
     else if (value?.isVector4) gl.uniform4fv(loc, value.toArray());
   }
   const { position, aPart } = geo.attributes;

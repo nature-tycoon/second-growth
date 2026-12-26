@@ -1,4 +1,7 @@
+import { douglas } from './douglas.js';
+import { coyoteSkin } from './coyote-sculpt.js';
 // Species-to-model dispatch, movement metadata and model-space poses.
+import { elkModel } from './elk.js';
 import * as THREE from 'three';
 import { Model, P, EAR_FLAG, quadruped, smooth } from './model-core.js';
 import { bear, rabbit, squirrel, vole } from './small-mammals.js';
@@ -10,29 +13,67 @@ import { BIRDS, bird, birdShape } from './birds.js';
 import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
+import { ripple } from './ripple.js';
+import { raccoonSkin } from './raccoon-sculpt.js';
+import { townsend } from './townsend.js';
+import { brushRabbit } from './brush-rabbit.js';
+import { pondTurtle } from './pond-turtle.js';
+import { birdSkin, sculptedBird } from './sculpted-bird.js';
+import { cutthroat } from './cutthroat.js';
+import { coho } from './coho.js';
+import { treefrog } from './treefrog.js';
+import { roughNewt } from './rough-newt.js';
+import { garterSnake } from './garter-snake.js';
+import { littleBrownBat } from './little-brown-bat.js';
+import { sculptedInsect } from './sculpted-insects.js';
+import { redlegged } from './redlegged.js';
+import { beaverSkin } from './beaver-sculpt.js';
+import { bearSkin, bearReady } from './bear-sculpt.js';
+import { cougarSkin } from './cougar.js';
+import { bobcatSkin } from './bobcat-sculpt.js';
 import { neckDip } from './neck-dip.js';
 import { howlerRig } from '../howler-motion.js';
 import { canopyWalkerBends, isCanopyWalker } from '../canopy-walker-profile.js';
 import { trait, climbStyle } from '../../data/animal-kinds.js';
 
-// Bodies with a builder of their own in place of the shared quadruped: Sumatra's tiger and elephant.
-const OWN_QUADRUPED = { feline: s => s.stripes && tiger, elephant: s => s.asian && sumatranElephant };
+// Select fitted meshes by sprite so other maps keep their existing builds.
+const OWN_QUADRUPED = {
+  otter: s => s.ripple && ripple,
+  beaver: s => s.riverSculpt && beaverSkin,
+  raccoon: s => s.raccoonSculpt && raccoonSkin,
+  canine: s => s.prairieSculpt && coyoteSkin,
+  feline: s => s.cougarSculpt ? cougarSkin : s.bobcatSculpt ? bobcatSkin : s.stripes && tiger,
+  elephant: s => s.asian && sumatranElephant,
+};
 // Which hand-to-mouth feeding pose and canopy rig a climber has (mo.primate), by how it climbs.
 const PRIMATE = { walk: 1, clamber: 2, swing: 3 };
 
 // Returns static geometry and movement metadata. The caller owns the returned geometry.
 // close: the close-up model, the same shapes in finer segments (drawn for animals large on screen;
 // its motion is not used, the detailed model's is).
-export function buildSpecies(def, { close = false } = {}) {
-  const s = { ...def.sprite, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
+export function buildSpecies(def, { close = false, far = false } = {}) {
+  const s = { ...def.sprite, far, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
   const mo = { leg: 0.55, bob: 0, tail: 0.25, flap: 1.6, wave: 0, waveK: 0, waveHead: 0, waveLen: 1, sink: 0, len: s.len || s.size };
+  if (s.elkSculpt || s.blacktail) return elkModel(def, close, mo);
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
-    case 'squirrel': squirrel(m, s); mo.leg = 0.45; mo.bob = 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
+    case 'squirrel':
+      if (s.douglasSculpt) { douglas(m, s); mo.douglasSkin = true; mo.head = .48; }
+      else squirrel(m, s);
+      mo.leg = 0.45; mo.bob = mo.douglasSkin ? .25 : 1.1; mo.sink = 3; mo.leapTail = !!trait(def, 'crownLeap'); break; // (leapTail: a tree squirrel's plume streams out in a leap between crowns; no extra shader for the dormouse)
     case 'marten': quadrupedModel(m, s, mo, def); mo.leapTail = !!trait(def, 'crownLeap'); break; // (a pine marten: the shared quadruped, its tail streaming in a crown leap)
-    case 'rodent': vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
-    case 'rabbit': rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
-    case 'bear': bear(m, s); mo.leg = 0.38; mo.bob = 0.6; mo.sink = s.leg + s.h * 0.45; break;
+    case 'rodent':
+      // (the sculpted meadow vole: planted, quick short steps, and a nod from the shoulders instead of a neck dip)
+      if (s.meadowSculpt) { townsend(m, s); mo.townsendSkin = true; mo.head = 0.85; mo.leg = 0.4; mo.stride = 4.6; mo.bob = 0.1; mo.sink = 2.5; break; }
+      vole(m, s); mo.leg = 0.6; mo.bob = 0.5; mo.sink = 2.5; break;
+    case 'rabbit':
+      // (the sculpted brush rabbit: planted hops, its forehand and head going down to graze in its own motion)
+      if (s.brushSculpt) { brushRabbit(m, s); mo.rabbitSkin = true; mo.head = 0.8; mo.leg = 0.35; mo.stride = 10; mo.bob = 0.9; mo.sink = 3.5; break; }
+      rabbit(m, s); mo.leg = 0.35; mo.bob = 2.6; mo.sink = 3.5; break;
+    case 'bear':
+      if (s.bearSculpt) { bearSkin(m, s); mo.bearReady = bearReady; }
+      else bear(m, s);
+      mo.leg = 0.38; mo.bob = 0.6; mo.sink = s.leg + s.h * 0.45; break;
     case 'capybara': capybara(m, s); mo.leg = 0.45; mo.bob = 0.4; mo.sink = s.len * 0.3; break;
     case 'tapir': tapir(m, s); mo.leg = 0.45; mo.bob = 0.3; mo.sink = s.leg + s.h * 0.4; break;
     case 'armadillo': armadillo(m, s); mo.leg = 0.7; mo.bob = 0.3; mo.sink = s.len * 0.2; break;
@@ -43,20 +84,34 @@ export function buildSpecies(def, { close = false } = {}) {
     case 'caiman': caiman(m, s); mo.leg = 0.4; mo.tail = 0.35; mo.wave = s.len * 0.025; mo.waveK = 6 / s.len; mo.waveHead = s.len * 0.1; mo.waveLen = s.len * 0.7; mo.sink = s.len * 0.09; mo.sprawl = true; break;
     case 'ray': ray(m, s); mo.flap = 0.9; mo.wingSpan = s.size * 0.66; mo.wingRoot = s.size * 0.14; mo.tail = 0.3; mo.leg = 0; break;
     case 'dolphin': dolphin(m, s); mo.swims = 1; mo.verticalWave = 1; mo.tail = 0.12; mo.wave = s.size * 0.03; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.2; mo.waveLen = s.size * 0.8; mo.sink = s.size * 0.1; break;
-    case 'bat': bat(m, s); mo.flap = 2.6; break;
-    case 'butterfly': butterfly(m, s); mo.flap = 1.7; mo.leg = 0; mo.tail = 0; break;
-    case 'bee': bee(m, s); mo.flap = 9; mo.leg = 0.2; mo.tail = 0; break;
+    case 'bat':
+      mo.flap = 2.6;
+      if (s.myotisSculpt) { Object.assign(mo, littleBrownBat(m, s)); break; } // (the sculpted little brown bat: little-brown-bat.js)
+      bat(m, s); break;
+    case 'butterfly': if (s.insectSculpt) Object.assign(mo, sculptedInsect(m, s)); else butterfly(m, s); mo.flap = 1.7; mo.leg = 0; mo.tail = 0; break;
+    case 'bee': if (s.insectSculpt) Object.assign(mo, sculptedInsect(m, s)); else bee(m, s); mo.flap = 9; mo.leg = 0.2; mo.tail = 0; break;
     case 'seacucumber': seaCucumber(m, s); mo.leg = 0; mo.tail = 0; break;
     case 'urchin': seaUrchin(m, s); mo.leg = 0; mo.tail = 0; break;
     case 'beetle': beetle(m, s); mo.leg = 0.7; mo.tail = 0; break;
     case 'monitor': monitor(m, s); if (m.tongueNod) { mo.tongue = 1; mo.tongueNod = m.tongueNod; } mo.leg = 0.55; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.3; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.1; mo.sprawl = true; break;
     case 'hippo': hippo(m, s); mo.leg = 0.28; mo.bob = 0.3; mo.tail = 0.5; mo.sink = s.leg + s.h * 0.55; break;
-    case 'frog': frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
-    case 'newt': newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
-    case 'turtle': if (s.sea) { seaTurtle(m, s); mo.leg = 0.55; mo.bob = 0; } else turtle(m, s); mo.leg ??= 0.35; mo.sink = s.size * 0.2; break;
+    case 'frog':
+      // (the sculpted chorus and red-legged frogs: leaps and kicks of its own, sculpted-frog.js)
+      if (s.chorusSculpt) { Object.assign(mo, treefrog(m, s)); break; }
+      if (s.redLegSculpt) { Object.assign(mo, redlegged(m, s)); break; }
+      frog(m, s); mo.leg = 0.3; mo.bob = s.size * 0.5; mo.sink = s.size * 0.3; break;
+    case 'newt':
+      // (the sculpted rough-skinned newt: a walk and a swim of its own, rough-newt.js)
+      if (s.roughSculpt) { Object.assign(mo, roughNewt(m, s)); break; }
+      newt(m, s); mo.leg = 0.5; mo.wave = s.size * 0.05; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.4; mo.waveLen = s.size * 1.2; mo.sink = s.size * 0.12; break;
+    case 'turtle':
+      if (s.pondSculpt) { pondTurtle(m, s); mo.pondSkin = true; mo.sprawl = true; mo.paddles = true; mo.head = 0.95; mo.leg = 0.45; mo.stride = 2.7; mo.tail = 0.18; mo.sink = 3; break; }
+      if (s.sea) { seaTurtle(m, s); mo.leg = 0.55; mo.bob = 0; } else turtle(m, s); mo.leg ??= 0.35; mo.sink = s.size * 0.2; break;
     case 'dugong': dugong(m, s); mo.leg = 0.32; mo.tail = 0; break; // (the flukes beat up and down: see dugong)
     // (a snake's S-curve rides back along its body as it crawls; see uSlither in the shader)
-    case 'snake': mo.slither = snake(m, s); mo.tongue = 1; mo.sink = s.size * (s.heavy ? .095 : .045); break;
+    case 'snake':
+      if (s.garterSculpt) { Object.assign(mo, garterSnake(m, s)); break; } // (the sculpted garter snake: garter-snake.js)
+      mo.slither = snake(m, s); mo.tongue = 1; mo.sink = s.size * (s.heavy ? .095 : .045); break;
     case 'person': person(m, s.look, !!s.snorkel); mo.leg = 0.5; mo.bob = 0.5; mo.len = 8; break;
     case 'butterflyfish': butterflyfish(m, s); mo.swims = 1; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.1; mo.waveLen = s.size * 0.6; mo.sink = s.size * 0.32; mo.tail = 0.5; break;
     // (a shark swims with its whole back half: about one wave along the body, the head almost
@@ -66,9 +121,11 @@ export function buildSpecies(def, { close = false } = {}) {
     case 'idol': idol(m, s); mo.swims = 1; mo.wave = s.size * 0.04; mo.waveK = 3 / s.size; mo.waveHead = s.size * 0.1; mo.waveLen = s.size * 0.6; mo.sink = s.size * 0.32; mo.tail = 0.5; break;
     // (a fish swims like the shark, with a stiffer front: a bit over a body length per wave, the head
     // nearly still and the sweep growing toward the tail, whose fin turns in step with it: animatePart)
-    case 'fish': fish(m, s); mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
+    // (the sculpted cutthroat and coho keep that swim, curve into their turns and work their paired fins)
+    case 'fish': if (s.troutSculpt) Object.assign(mo, cutthroat(m, s)); else if (s.cohoSculpt) Object.assign(mo, coho(m, s)); else fish(m, s);
+      mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
     // (every other four-legged mammal and every bird: the shared builders, from each kind's options)
-    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
+    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades'), trait(def, 'hops')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
   }
   mo.mouth = m.mouthAt || null; // (a held acorn: held-acorns.js)
   mo.eye = m.eyeAt || null; mo.eyePivot = m.eyePivot || [0, 0, 0]; // where the eyes are, in model units (for eye-shine)
@@ -81,13 +138,13 @@ export function buildSpecies(def, { close = false } = {}) {
     const hand = climb === 'clamber' ? [.3, .06, .14] : climb === 'swing' ? [.6, 1.02, -.1] : [.32, .03, def.move === 'tree' ? .04 : .12];
     m.ell(hand.map((v, i) => (v + (i === 0 ? .035 : 0)) * s.len), [s.len * .045, s.len * .045, s.len * .045], '#d9a342', { part: P.FRUIT, pivot: hand.map(v => v * s.len), lo: true });
   }
-  const geo = m.build();
+  const geo = m.sculpt || m.build();
   // (how far a swimmer's body reaches above and below its origin, so actors.js keeps it under the surface)
-  if (mo.swims) { geo.computeBoundingBox(); mo.top = geo.boundingBox.max.y; mo.bottom = geo.boundingBox.min.y; }
+  if (mo.swims) { geo.computeBoundingBox(); mo.top = geo.boundingBox.max.y; mo.bottom = mo.belly ?? geo.boundingBox.min.y; } // (belly: where a deep fish may touch the bed, its fin tips brushing it, or shallow water holds it up out of the surface)
   if (mo.primate) feedingPose(geo, s, climb, def.move === 'tree');
   if (s.ape) swingPoses(geo, s.len);
   geo.computeBoundingBox();
-  mo.dip = close ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
+  mo.dip = close || mo.cougarSkin || mo.townsendSkin || mo.rabbitSkin || mo.pondSkin || mo.troutSkin || mo.frogSkin || mo.birdSkin ? null : neckDip(def, geo, mo.eye || mo.eyeSpot, mo.len, mo.head ?? 0.9); // (a grazer's neck dip, measured on the usual model: neck-dip.js)
   // crease shading and shine, last, so the poses above keep plain normals
   bakeSurface(geo, { gloss: geo.userData.gloss });
   // fur and feathers soften the light; scales, shells, skin and fins keep a firmer edge
@@ -167,10 +224,20 @@ function quadrupedModel(m, s, mo, def) {
   }
   // Distance per full cycle in model units. The shared builds use sink as the
   // approximate hip height, with a shorter stride for stiff, column-legged walkers.
-  if (def.move === 'ground' || def.move === 'semi') mo.stride = mo.sink * (0.6 + 2.4 * mo.leg);
+  if (def.move === 'ground' || def.move === 'semi') mo.stride ??= mo.sink * (0.6 + 2.4 * mo.leg);
 }
 
-function birdModel(m, s, mo, wades) {
+function birdModel(m, s, mo, wades, hops) {
+  // (a bird sculpted in Blender, birdSculpt: its wings, tail and flight slots work as every bird's do)
+  if (sculptedBird(s)) {
+    const rig = birdSkin(m, s);
+    mo.birdSkin = sculptedBird(s); mo.hops = !!hops;
+    mo.flap = rig.flap; mo.leg = 0.5; mo.tail = rig.tail ?? 0.065; mo.bird = 1; mo.wingSpan = rig.wingSpan;
+    if (rig.sink) mo.sink = rig.sink; // (a floating bird's waterline)
+    if (rig.step && !hops) { mo.leg = rig.step.swing; mo.stepReach = rig.step.leg * rig.step.swing * 2 / Math.PI; } // (how far a planted foot carries it, in model units per radian of its step)
+    if (wades) mo.wadeDepth = rig.hip[1] * 0.55;
+    return;
+  }
   bird(m, s);
   const o = birdShape(s);
   mo.flap = o.flap ?? 2;

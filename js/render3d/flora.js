@@ -108,6 +108,7 @@ export function leafColor(p, phase) {
 }
 
 const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a', huckleberry: '#86ad4a', redelder: '#97897a', oceanspray: '#8b7c69', snowberry: '#8f7f6d', nootkarose: '#8b5847' };
+const BLOOMS_KEPT = 6;
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
@@ -179,7 +180,7 @@ export class Flora {
     this.impostors = impostors ? new TreeImpostors(this.wind, impostors) : null;
     this.treeSites = new Map(); this.canopyPools = new Map(); this.canopyVisible = new Set();
     this.pools = new Map();
-    this.geos = new Map();
+    this.geos = new Map(); this.blooms = new Map(); // (blooms: keepBloom)
     this.view = [0, true, true, 0];
     this.far = true; // (far models with the valley in view, see setZoom; false reverts to the distant ones, for comparing)
     this.grassBelow = 0.5; // hide individual blades below this zoom, keeping the coloured ground
@@ -248,6 +249,20 @@ export class Flora {
     if (n < 1) return null;
     const e = Math.min(1, n / 4) * (0.45 + 0.9 * valueNoise(x, y, 3.5, 617));
     return e > 0.15 ? { e: Math.min(1, e), tree, shrub } : null;
+  }
+
+  // Where the flowers on each tile were drawn, up to BLOOMS_KEPT a tile, for a hummingbird to hang at (actors-hover.js):
+  // [x, y, z, out x, out z], the last two the way a bush's flower faces, 0 for one in the grass.
+  keepBloom(i, x, y, z, ox = 0, oz = 0) {
+    const list = this.blooms.get(i);
+    if (!list) this.blooms.set(i, [[x, y, z, ox, oz]]); else if (list.length < BLOOMS_KEPT) list.push([x, y, z, ox, oz]);
+  }
+
+  // How high a Blender-built plant's own flowers stand, for keepBloom.
+  bloomTop(model) {
+    const key = `bloomtop:${model}`;
+    if (!this.geos.has(key)) { const g = G.sculptedBloom(model); g.computeBoundingBox(); this.geos.set(key, g.boundingBox.max.y * 0.92); g.dispose(); }
+    return this.geos.get(key);
   }
 
   // Points on a shrub's outer, upper surface, lifted clear of the leaves so heads sit on them rather
@@ -495,6 +510,7 @@ export class Flora {
       this.lastRebuild.tiles++;
       const inside = w.inb(x, y);
       const i = inside ? w.idx(x, y) : -1;
+      this.blooms.delete(i);
       const bi = inside ? -1 : B.bi(x, y);
       if (!inside && bi < 0) continue;
       const canopyKey = canopyTile(w, B, x, y);
@@ -594,6 +610,7 @@ export class Flora {
           if (!botanical) {
             botanical = Botanical.wildflowerParts(form, tseed, p.look.flower);
             botanical.lo = Botanical.wildflowerParts(form, tseed, p.look.flower, true);
+            botanical.blossom.computeBoundingBox(); botanical.blossomTop = botanical.blossom.boundingBox.max.y * 0.92;
             this.geos.set(key, botanical);
           }
         }
@@ -610,6 +627,7 @@ export class Flora {
             () => G.tuft(drawType, tseed + 17, true, p.look)) : null;
         const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedBloom(model, true))
           : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
+        const flowerTop = !blossoms ? 0 : ownBloom ? this.bloomTop(model) : botanical.blossomTop;
         const stalksUp = p.look.evergreen ? month > 0 && month < 8 : phase !== 'spring' && !(bunch && phase === 'winter'); // (an evergreen has no spring or winter phase: its stalks stand April to October)
         const stalks = G.hasSculptedHeads(model) && stalksUp && !stub ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
         const headCol = stalks && rgb(p.look.ripe && phase !== 'green' ? p.look.ripe : p.look.head); // (look.ripe: heads that change colour once the summer green is over)
@@ -642,7 +660,7 @@ export class Flora {
           const turn = hash2(x, y, 80 + k) * 6.28;
           (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
           if (stalks && (single || k % 2 === 0)) stalks.add(px, py, pz, sc, sc, sc, turn, vary(headCol.map(c => c * dim), x, y, k, 0.035));
-          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035));
+          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) { blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035)); if (inside) this.keepBloom(i, px, py + flowerTop * sc, pz); }
           if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
           if (acc) acc.add(px, py, pz, sc, sc, sc, turn, vary(accCol.map(c => c * dim), x, y, 70 + k));
@@ -741,6 +759,7 @@ export class Flora {
               const wx = ox * cr + oz * sr, wz = -ox * sr + oz * cr, fx = sx + wx * sc, fy = sy + oy * sc, fz = sz + wz * sc;
               // (a bell spray arches along the bush's surface, not out into the air; its spray points 0.6 rad round in its own frame)
               const yaw = headShape === 'bells' ? 0.6 - Math.atan2(wz, wx) - (hash2(x, y, 130 + k) < 0.5 ? 1.4 : -1.4) : broom ? -Math.atan2(wz, wx) : foam ? -Math.atan2(wz, wx) + (hash2(x, y, 130 + k) - 0.5) : hash2(x, y, 130 + k) * 6.28; // (a plume carries on its branch's arch, outward and down; a rose faces outward; broom flowers lie exactly on their stems' own wands)
+              if (flowering && inside) this.keepBloom(i, fx, fy, fz, wx, wz);
               if (heads) heads.add(fx, fy, fz, sc, sc, sc, yaw, [dim, dim, dim]);
               else dots.add(fx, fy, fz, 1, 1, 1, 0, dotCol);
             }

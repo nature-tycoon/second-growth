@@ -164,8 +164,8 @@ export class GroundContacts {
             // a grazing dip the foreleg folds in place and splays out slightly.
             const feet = this.models.get(base), gait = a[o + 1], beat = Math.sin(a[o]);
             const dip = mo.dip ? Math.max(0, a[o + 3] - DIP_SLOT) : 0;
-            const swing = beat * mo.leg * gait * (1 - DIP_STRIDE * Math.min(1, dip));
-            const c = Math.cos(swing), s = Math.sin(swing), bob = Math.abs(beat) * mo.bob * gait;
+            const swing = mo.rabbitSkin ? 0 : beat * mo.leg * gait * (1 - DIP_STRIDE * Math.min(1, dip));
+            const c = Math.cos(swing), s = Math.sin(swing), bob = mo.rabbitSkin ? 0 : Math.abs(beat) * mo.bob * gait; // (a hopping rabbit's soles are planted: brush-rabbit.js)
             for (let k = 0; k < feet.length; k++) {
               const f = feet[k], dx = f.x - f.px, dy = f.y - f.py, sn = k === 0 || k === 3 ? s : -s;
               const z = f.z + (k < 2 ? Math.sign(f.z) * f.py * SPLAY * dip : 0);

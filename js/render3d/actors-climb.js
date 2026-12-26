@@ -2,6 +2,7 @@
 // different heights (perched birds too), on a real branch of the tree as built (canopy-motion.js,
 // canopy-pose.js, howler-motion.js, sloth-bridge.js), the trunk it climbs, climbing down and back
 // up, a monkey's meal, an orangutan on the ground, and hands and feet on the bark (canopy-grips.js).
+import { trunkRun } from './trunk-run.js';
 import * as THREE from 'three';
 import { F as FEAT, clamp } from '../config.js';
 import { trait } from '../data/animal-kinds.js';
@@ -117,6 +118,8 @@ export function branchPose(A, rec) {
     const x = intermediate ? clamp(a.x, site.cell[0] + .1, site.cell[0] + .9) : a.x;
     const z = intermediate ? clamp(a.y, site.cell[1] + .1, site.cell[1] + .9) : a.y;
     const anchor = site && planned ? planned : site?.anchor(x, z, returning ? null : st.branch, mo.len * sc * (mo.canopyHanging ? .48 : .34), mo.primate === 3 || mo.canopyHanging, mo.primate || mo.canopyFeet ? { motion: mo, scale: sc } : null);
+    // (not setting off on a hunt: the run falls behind the sim, and a marten caught voles 2.5 tiles from where it was drawn)
+    if (mo.leapTail && trait(def, 'crossesGround') && (st.trunkRun || a.state !== 'hunt') && trunkRun(A, rec, anchor, climbsDown(mo, a, def))) return;
     st.branch = anchor ?? null;
     if (anchor) {
       canopySites.add(site);
@@ -259,6 +262,7 @@ function leapPose(rec, def, st) {
 export function climbSupport(A, rec) {
   const { game, w, def, a, st, mo, sc, k, time, returning, cling, body, yaw0 } = rec;
   let { ax, az, y } = rec;
+  if (rec.trunkPhase != null) return;
   // a monkey in a crown keeps the trunk it climbs as its support, like a woodpecker (focus.js)
   if (mo.primate && st.branch && !cling) { const c = crownTile(A, rec); if (c >= 0 && w.tree[c]) st.trunk = treeTrunk(w, c % w.w, c / w.w | 0); }
   // Climbing down off the last tree (often to leave the map) or back up into

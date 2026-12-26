@@ -79,6 +79,24 @@ function gulpHead(a, time) {
   return u < 0.97 ? -0.45 + 0.06 * Math.sin(time * 30) : 0; // (the gulp: head up, a shake)
 }
 
+// A long-necked wader's strike and swallow (a sculpted heron, rig.sneck): the bill shoots down, comes up with the catch held across it,
+// tosses it round head first and works it down. The simulation's meal is over in a second or less, so the drawing keeps its own clock
+// (st.swallow, real seconds) and plays on while the bird stands still. Returns the head slot (1 the bill's tip at the water, reach scales
+// it; -1 the neck stretched up, -2 the bill thrown up too), or null when it has nothing to swallow.
+export const SWALLOW = { hit: 0.14, up: 0.36, held: 1.0, tossed: 1.45, down: 2.1, end: 2.6 };
+const ease = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+export function swallowHead(st, a, dt, still, reach) {
+  if (a.state === 'feed' && a.prey && a.prey.id + a.fishFed !== st.swallow?.of) st.swallow = { of: a.prey.id + a.fishFed, prey: { ...a.prey }, t: 0, from: st.graze };
+  const c = st.swallow;
+  if (!c || c.t >= SWALLOW.end) return null;
+  c.t = still ? c.t + dt : SWALLOW.end;
+  const { hit, up, held, tossed, down, end } = SWALLOW, t = c.t;
+  if (t < hit) return c.from + (reach - c.from) * Math.min(1, t / hit) ** 2;
+  if (t < held) return reach + (-0.25 - reach) * ease(up, up + 0.45, t);
+  if (t < tossed) return -0.25 - 1.6 * ease(held, held + 0.25, t);
+  return t < down ? -1.85 + 0.15 * Math.sin((t - tossed) * 14) : -1.85 * (1 - ease(down, end, t));
+}
+
 // A jay or squirrel at an acorn (sim/acorn-caching.js, state 'stash'): picking one up, head down,
 // then up with it for the last part; burying it, a jay hammering it in with blows of its bill, a
 // squirrel scrabbling a hole fast, then patting it over, slower.
@@ -105,8 +123,10 @@ export function fruitHead(def, a, time) {
 }
 
 // A seabird's plunge or swoop at the sea (sim/fishing.js, the 'dive' and 'dip' styles): 0 to 1, how
-// far into it it is (1 through the time it is under or touching the surface), or 0.
+// far into it it is (1 through the time it is under or touching the surface), or 0. Also a river
+// bird's dive after a fish it takes in its bill (trait billFisher).
 export function seaPlunge(a, def) {
+  if (trait(def, 'billFisher')) return a.state === 'hunt' || a.state === 'fish' && a.fishing?.phase === 'dive' ? a.stoop || 0 : 0; // ('hunt': on Challenging it goes after the drawn fish)
   if (a.state !== 'fish' || !def.behavior.fishing?.sea) return 0;
   const ph = a.fishing?.phase;
   return ph === 'dive' ? a.stoop || 0 : ph === 'under' || ph === 'touch' ? 1 : 0;

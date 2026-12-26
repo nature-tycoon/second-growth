@@ -8,3 +8,5 @@ dist/
 tools/map-audit-output/
 tools/release-output/
 .wrangler/
+
+/tools/__pycache__/

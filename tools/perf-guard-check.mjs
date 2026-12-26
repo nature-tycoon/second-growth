@@ -30,11 +30,14 @@ const { Flora } = await import(root + 'js/render3d/flora.js');
 const { Actors } = await import(root + 'js/render3d/actors.js');
 const { performanceFixture } = await import(root + 'tools/performance-fixtures.mjs');
 const { mulberry32 } = await import(root + 'js/rng.js');
+const { PASSAGE_SPECIES } = await import(root + 'js/data/bird-passage.js'), { spawnPassage } = await import(root + 'js/sim/bird-passage.js');
 const { buildSpecies } = await import(root + 'js/render3d/animals/animal-model.js');
 const { simplifyAnimal } = await import(root + 'js/render3d/animals/animal-lod.js');
 const CONFIG = await import(root + 'js/config.js'), { LEVEL } = CONFIG;
 
 const args = process.argv.slice(2), update = args.includes('--update');
+// Optional readout from the same frames as the guard, outside the baseline.
+const wildlife = args.find(a=>a.startsWith('--wildlife='))?.slice(11);
 const MAPS = (args.find(a => !a.startsWith('--')) || 'pnw,amazon,serengeti,sumatra,atlanta,chinandega,reef,weald').split(',');
 const BASELINE = process.env.GUARD_BASELINE ? resolve(process.env.GUARD_BASELINE) : fileURLToPath(new URL('./perf-guard-baseline.json', import.meta.url));
 const RISE = 0.10, TIME_WARN = 2.5;
@@ -132,11 +135,17 @@ let drawRandom;
 function measure(map) {
   Math.random = mulberry32(1987); drawRandom = mulberry32(7);
   const fixture = performanceFixture(map, 'high'), game = fixture.game;
+  const passage = wildlife && !game.catalog.animal[wildlife] && PASSAGE_SPECIES[wildlife]; // (a bird that only flies over)
+  if (wildlife && !game.catalog.animal[wildlife] && !passage) throw Error('Unknown '+map+' wildlife key '+wildlife);
   addHerds(game, fixture.center);
   const scene = new THREE.Scene(), flora = drawing(() => new Flora(scene, { catalog: game.catalog })), actors = drawing(() => new Actors(scene, flora));
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -300, 300), sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.castShadow = true; scene.add(sun, sun.target);
   const [cx, cy] = fixture.center, w = game.world;
+  if (passage) { // its biggest flock, held over the middle of the view
+    const flock = spawnPassage(game.wildlife, passage, { n: 10, angle: 0, x: cx, y: cy }), lead = { ...flock[0] };
+    for (const a of flock) { a.x += cx - lead.x; a.y += cy - lead.y; }
+  }
   const target = new THREE.Vector3(cx, w.heightAt(cx, cy) * LEVEL, cy);
   const out = { counts: {}, timings: {} };
   const day0 = game.day, { DAYS_PER_MONTH } = CONFIG;
@@ -169,11 +178,20 @@ function measure(map) {
         [`${view}.shadowDraws`]: shadow.draws, [`${view}.shadowTriangles`]: shadow.triangles });
       // animals drawn in this view, by pool: detailed, distant (far) and close-up models
       let drawn = 0;
+      const sample = wildlife && { view, visible:[0,0,0], mix:{}, triangles:0, pools:0, sceneTriangles:main.triangles };
       for (const [key, p] of actors.fauna.species) for (const [part, q] of [['', p], ['.far', p.far], ['.close', p.close]]) {
         if (!q?.count) continue;
         drawn += q.count;
+        if (sample && (p.def.key === wildlife || p.def.key.startsWith(wildlife+':'))) {
+          const j = part === '.far' ? 0 : part === '.close' ? 2 : 1;
+          sample.visible[j] += q.count;
+          (sample.mix[p.def.key] ??= [0,0,0])[j] += q.count;
+          sample.triangles += q.count * (q.geo.index?.count ?? q.geo.attributes.position.count) / 3;
+          sample.pools++;
+        }
         if (name === 'play' && !months) out.counts[`instances.play.animals.${key}${part}`] = q.count;
       }
+      if (sample) console.log('wildlife '+JSON.stringify(sample));
       out.counts[`${view}.animals`] = drawn;
     }
   }
@@ -205,12 +223,14 @@ for (const map of MAPS) {
 }
 const round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(2)]));
 if (update) {
+  if (PASSAGE_SPECIES[wildlife]) throw Error('Never write a baseline with an added flock');
   const old = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : { maps: {} };
   for (const map of MAPS) old.maps[map] = { counts: results[map].counts, timings: round(results[map].timings) };
   old.note = 'Written by node tools/perf-guard-check.mjs --update. Counts are exact; timings are from one machine and only warn.';
   writeFileSync(BASELINE, JSON.stringify(old, null, 1) + '\n');
   console.log('Baseline written: ' + BASELINE);
-} else {
+} else if (PASSAGE_SPECIES[wildlife]) console.log('A flock was added to be counted, so nothing is compared with the baseline.');
+else {
   const base = JSON.parse(readFileSync(BASELINE, 'utf8')).maps;
   const failures = [], drops = [];
   for (const map of MAPS) {
