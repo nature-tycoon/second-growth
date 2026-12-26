@@ -20,6 +20,7 @@ import { WATER_FILL } from '../sim/waterline.js';
 import { surfaceHeight } from './riverbanks.js';
 import { creekRibbon, ribbonKind, RIBBON_CAP, RIBBON_K, RIBBON_DEEP, RIBBON_DEEP_HEAD } from './creek-ribbon.js';
 import { FALL_MIN } from '../maps/landform.js';
+import { riverEdges, riverEdge } from './river-edge.js';
 import { northCreekAt, NORTH_JOIN } from '../maps/water-shape.js';
 
 const FILL = WATER_FILL;
@@ -505,7 +506,9 @@ export function buildWater(t, whole = false) {
     for (let c = 0; c < 2; c++) out[c] = (vertexFlow[k + c] * (1 - fu) + vertexFlow[k + 3 + c] * fu) * (1 - fv) + (vertexFlow[m + c] * (1 - fu) + vertexFlow[m + 3 + c] * fu) * fv;
     return out;
   };
-  t.depthAt = (x, z) => waterAt(x, z) - surfaceHeight((xx, zz) => w.vert(xx, zz), x, z) * LEVEL;
+  // (as drawn: a creek's ribbon or the river's edge may end the water short of the ground's own waterline)
+  const drawnTo = (vx, vy) => { const tx = vx - X0, ty = vy - Y0; return tx >= 0 && ty >= 0 && tx <= TW && ty <= TH ? c.cRib[ty * VW + tx] : 0; };
+  t.depthAt = (x, z) => Math.min(waterAt(x, z) - surfaceHeight((xx, zz) => w.vert(xx, zz), x, z) * LEVEL, surfaceHeight(drawnTo, x, z) * LEVEL);
   // Falling water: how far the sheet drops across each moving tile, so a steep cascade shows a little white and a
   // waterfall (landform.js creekFalls) is known. Each corner takes the most of the tiles round it, waterfalls left
   // out: their curtain and foam are drawn whole (waterfall.js), and white here ran up the banks beside them.
@@ -545,6 +548,16 @@ export function buildWater(t, whole = false) {
   }
   c.landKey = landKey;
   const ribbon = c.ribbon;
+  // The river's banks: one smooth line each, over its bank tiles (river-edge.js). Worked out every build (a column's
+  // work), and in a patch the corners of the columns where a line moved are done again.
+  {
+    const was = c.river, e = c.river = riverEdges(TW, TH, X0, (x, y) => wet[y * TW + x] === 1 && kind[y * TW + x] === T.RIVER,
+      (x, y) => wet[y * TW + x] === 1);
+    if (!full && was) for (let vx = 0; vx <= TW; vx++) {
+      const moved = l => [-1, 0, 1].some(d => vx + d >= 0 && vx + d <= TW && !Object.is(e[l][vx + d], was[l][vx + d]));
+      if (['near', 'far', 'nearOut', 'farOut'].some(moved)) for (let vy = 0; vy <= TH; vy++) dirty[vy * VW + vx] = 1;
+    }
+  }
   // blend the water's colour across tile corners, so pond, marsh and creek shade into each other
   const vColor = (vx, vy) => {
     const out = [0, 0, 0, 0]; let n = 0;
@@ -596,6 +609,7 @@ export function buildWater(t, whole = false) {
         cRib[vi] = b ? Math.max(nr, cDep[vi] - (b === 2 ? RIBBON_DEEP_HEAD : RIBBON_DEEP)) : nr;
       }
     }
+    cRib[vi] = Math.min(cRib[vi], riverEdge(c.river, vi % VW, (vi / VW) | 0));
     // (the fence row's corners too, beside the creek beyond it: its bed drops a couple of levels in that
     // row on PNW, and full white there read as a flat pale apron at the fence, Cole 2026-11-25)
     cWhite[vi] = vy < 0 || (vy === 0 && northRibbon.has(vx)) ? Math.min(OUTSIDE_WHITE, vWhite(vx, vy)) : vWhite(vx, vy);

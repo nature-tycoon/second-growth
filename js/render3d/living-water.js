@@ -115,6 +115,7 @@ export function bedMaterial(time, noise, sun) {
           float c1 = texture2D(uRipple, (vWXZ + g) * 0.27 + vec2(t, t * 0.6)).b, c2 = texture2D(uRipple, (vWXZ.yx - g) * 0.225 + vec2(-t * 0.8, t) + 0.37).b, c = (c1 + c2) * 0.4 + c1 * c2 * 1.6;
           // (fading as the lines shrink toward a pixel)
           float seen = smoothstep(0.02, 0.12, d) * exp(-d * 1.3) * (1.0 - murk * 0.85) * uSunny * (1.0 - smoothstep(0.03, 0.09, fwidth(vWXZ.x) + fwidth(vWXZ.y)));
+          seen *= 1.0 - 0.85 * smoothstep(0.9, 1.8, vTint.r / max(vTint.b, 0.001)); // (nor does much sun reach the bottom of brown water)
           seen *= pow(1.0 - min(veil, 1.0), 3.0); // (mist scatters the beams that make the lines)
           through *= mix(vec3(1.0), vec3(0.72, 0.75, 0.77) + c * vec3(2.3, 2.4, 2.3) * (0.3 + texture2D(uNoiseW, vWXZ * 0.09 + t).r), seen);
         #endif

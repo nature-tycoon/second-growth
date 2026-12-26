@@ -15,8 +15,8 @@
 - What moves on the water is `js/render3d/water-life.js`: rings and wakes, white water at stones, floating leaves, each a small patch laid on the surface. Never add a search for nearby ripples to the water's own shader: every pixel of water would pay for it.
 - A wake is rings dropped along the animal's path (`wade`), strong at the flanks. At most `RINGS` 96 and `LEAVES` 40; when full, the ring farthest from the middle of the view goes. Fish leave none, only a rare rise.
 - White water follows the stones drawn (`Riverbanks.drawnStones`; Fast draws half), so none is left without its stone. Stones standing in a creek are `mid` in `riverbanks.js`: scenery only, creek tiles, top just clear of the water.
-- The reef keeps its old rings (`drawTrails` in scene.js), which also draws splash drops everywhere.
-- Checks: `living-water-check`, `water-life-check`, `riverbank-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
+- The river's banks are one smooth, wandering line each (`river-edge.js`), passed through `aRibbon` like a creek's (0055): only corners beside the river are cut, mouths stay open, and at most about a tile of river is left bare where its tiles jump. `Terrain.depthAt` is the depth as drawn; `waterAt` (levels, animals) ignores both cuts. The reef keeps its old rings (`drawTrails`).
+- Checks: `living-water-check`, `water-life-check`, `river-edge-check`, `riverbank-check`, `waterfall-check`, `water-check`, `terrain-patch-check`; look at `tools/water-review.html`, every map, noon, dusk, night, rain, snow and eye level.
 
 ## History
 
@@ -43,4 +43,6 @@ Phase 2, built the same day at Cole's word: rings, wakes, white water, leaves, c
 
 Cole approved phase 2 in motion, 2026-12-26.
 
-Not built: bending the bed through ripples on High (phase 3). The tile-sized notches along the river's edge come from the shoreline's own shape, a separate fix.
+Not built: bending the bed through ripples on High (phase 3). 
+
+River edges, the same day (Cole: "Fix river edges first"): the river's tiles ran its waterline straight along a row, then a whole tile sideways. Smoothing the land itself would have changed maps and saves, so only the drawn edge moves. A slow curve (`BAR`) leaves a low muddy bar here and there; at twice the size the mud read too heavy. Sunlight on the bed now fades in brown water: it was an orange net over Atlanta's river. No extra draw call or program, and timed no dearer than before (on a throttled machine, so only as a comparison).

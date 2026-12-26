@@ -99,7 +99,7 @@ export class WaterLife {
   ring(x, z, size = 1, life = 1.5, strength = 0.6, heading = null) {
     const t = this.terrain;
     const y = this.fresh ? t.waterAt?.(x, z) : NaN;
-    if (!Number.isFinite(y)) return false;
+    if (!Number.isFinite(y) || !(this.terrain.depthAt(x, z) > 0)) return false;
     const p = { x, z, y, r: 0.2 + 0.36 * size, life, max: life, s: strength, a: heading ?? 0, wake: heading == null ? 0 : 1 };
     if (this.rings.length < RINGS) { this.rings.push(p); return true; }
     // full (a herd crossing): the ring farthest from the middle of the view gives way, or this one is left out
@@ -128,7 +128,7 @@ export class WaterLife {
     for (const a of actors.visibleWildlife) {
       const st = actors.pose.get(a.id);
       if (!st || a.flying) continue;
-      const surface = this.terrain.waterAt(a.x, a.y), wet = Number.isFinite(surface) && this.terrain.depthAt(a.x, a.y) > 0.02;
+      const surface = this.terrain.waterAt(a.x, a.y), wet = Number.isFinite(surface) && this.terrain.depthAt(a.x, a.y) > 0.01;
       if (!wet && !(a.drinkT > 0)) continue;
       const def = animalDef(a, game.catalog);
       if (a.drinkT > 0 && !st.rippled) st.rippled = this.ring(a.x + Math.cos(st.yaw) * 0.3, a.y - Math.sin(st.yaw) * 0.3, 0.8, 1.8, 0.75);
@@ -191,7 +191,7 @@ export class WaterLife {
     this.bankVersion = t.banks.version;
     for (const p of t.banks.drawnStones()) {
       const y = t.waterAt(p.x, p.z), top = p.y + p.size * 0.55;
-      if (!(y > p.y - p.size * 0.35) || top < y - 0.005) continue; // (dry, or wholly under)
+      if (!(y > p.y - p.size * 0.35) || top < y - 0.005 || !(t.depthAt(p.x, p.z) > 0.004)) continue; // (dry, wholly under, or up the bank from the water as drawn)
       const speed = Math.hypot(...t.flowAt(p.x, p.z, f));
       if (speed > 0.25) list.push([p, y, Math.min(1, (speed - 0.15) * 1.5) * (p.mid ? 0.9 : 0.6), Math.atan2(f[1], f[0])]);
     }
