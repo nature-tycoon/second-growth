@@ -15,7 +15,7 @@ export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 // stretched by this much. CHECK_SLOWNESS overrides it. check-release.mjs's per-script caps are not.
 export const slowness = Number(process.env.CHECK_SLOWNESS) || (process.env.CI ? 3 : 1);
 
-export async function openBrowser({ label = 'release', root = projectRoot, software = true, width = 960, height = 600, pixelRatio = 1 } = {}) {
+export async function openBrowser({ label = 'release', root = projectRoot, software = true, width = 960, height = 600, pixelRatio = 1, everyModel = true } = {}) {
   if (typeof WebSocket !== 'function') throw new Error('Browser checks require Node 22 or newer.');
   const server = createServer(async (req, res) => {
     try {
@@ -88,6 +88,9 @@ export async function openBrowser({ label = 'release', root = projectRoot, softw
     const send = (method, params = {}, session = sessionId, timeoutMs) => request(method, params, session, timeoutMs);
     await send('Runtime.enable'); await send('Log.enable'); await send('Page.bringToFront');
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: pixelRatio, mobile: false });
+    // (a check switches maps within one page, or asks for any animal at once: it has every model up front,
+    // unless what it measures or checks is the loading, everyModel: false. render3d/models.js)
+    if (everyModel) { await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.sgEveryModel = true' }); }
     // (timeoutMs: for a long measurement, longer than the page's own stall guard)
     const evaluate = async (expression, timeoutMs) => {
       const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId, timeoutMs);

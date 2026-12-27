@@ -77,6 +77,10 @@ export function fishStrike(wl, a, def, x, y, p = fishing(def, wl.game)) {
   // population isn't held down; balance check in decision 0030)
   let fish = fishNear(wl, x, y, STRIKE, p);
   if (fish && p.unseen) { const st = wl.state[fish.sp]; if (simRandom() >= Math.min(1, (st?.pop || 0) / Math.max(1, st?.K || 0))) fish = null; }
+  // (at watch pace a fisher lives, and fishes, many days to one of the calendar: only the calendar's
+  // share of its strikes take one of the drawn fish, the rest an unseen one, so it can be watched
+  // fishing as often as ever without emptying the water: Wildlife.paced, 0021)
+  if (fish && !wl.paced()) fish = null;
   if (fish) {
     if (simRandom() >= predationCatchChance(g, fish, def, p.strike)) return false;
     const b = { id: fish.id, sp: fish.sp, x: fish.x, y: fish.y, age: fish.age, juvenile: !!fish.juvenile, alt: 0 };

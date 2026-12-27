@@ -2,17 +2,21 @@
 // on a snag's top or clinging to a trunk, over the treetops with an eased height, a seabird's
 // plunge, the swoop on and off bark, and the tracked bird on a real limb (bird-perch.js).
 import * as THREE from 'three';
+import { SETTLE, MANTLE_OPEN } from './animals/sculpted-bird.js';
 import { visibleLevel } from '../sim/waterline.js';
 import { LEVEL, isWater, clamp } from '../config.js';
 import { trait } from '../data/animal-kinds.js';
-import { clearCanopy, easeBirdHeight, holdCruise, CLIMB_ACCEL } from './flight-clearance.js';
+import { landingGoal, clearCanopy, easeBirdHeight, holdCruise, CLIMB_ACCEL } from './flight-clearance.js';
 import { seaPlunge, dabbleTip } from './eating-pose.js';
 import { treeHeight, treeLevel } from './tree-stature.js';
 import { treeTrunk, snagSpot, snagTop as snagTopAt } from '../sim/ground-obstacles.js';
 import { perchPoint } from './bird-perch.js';
-import { crownTile } from './actors-common.js';
+import { crownTile, playPace } from './actors-common.js';
+import { HOLE_H } from '../sim/bird-nests.js';
 import { leanShift } from '../sim/tree-lean.js';
+import { clingSlot } from './animals/sculpted-bird.js';
 
+const PLUNGE_DEPTH = 0.12, PLUNGE_RISE = 1.6; // (a kingfisher's dive: how far under it goes, tiles, and how fast it comes up)
 const CLEAR = { floor: -Infinity, clearing: false }; // (clearCanopy's crown under a flier, reused each frame)
 // a snag on a bank tile stands on the dry side, as flora.js draws it
 export const snagBank = (w, x, y, i) => !isWater(w.terrain[i]) && w.distWater[i] <= 2 && visibleLevel(w, x, y) != null;
@@ -20,7 +24,8 @@ export const snagBank = (w, x, y, i) => !isWater(w.terrain[i]) && w.distWater[i]
 // Where a bird working a trunk clings (sim/bird-behavior.js 'trunk'): the trunk as drawn
 // (treeTrunk, shared with flora.js), on the side it came in from, at a height read on the tree as
 // built (treeLevel, decision 0024) so it stays on the bark below the crown however tall the trunk.
-export function trunkCling(flora, game, w, i, a, def, sc) {
+// grip: a sculpted bird's own clinging pose (its rig's cling, animals/sculpted-bird.js), with st to remember the bark it holds.
+export function trunkCling(flora, game, w, i, a, def, sc, grip = null, st = null) {
   const t = treeTrunk(w, i % w.w, i / w.w | 0);
   if (!t) return null;
   const site = flora?.treeSites.get(i), b = a.bird, p = game.catalog.plants[w.tree[i]];
@@ -31,7 +36,59 @@ export function trunkCling(flora, game, w, i, a, def, sc) {
   } else y = w.heightAt(t[0], t[1]) * LEVEL + treeHeight(p) * w.treeG[i] * b.h * 0.8;
   const off = t[2] * 0.8 + (def.sprite.size || 10) * sc * 0.012, side = b.side ?? 0;
   const [lx, lz] = leanShift(w, i, y - w.heightAt(t[0], t[1]) * LEVEL); // (up a leaning trunk, the bark stands off its foot: sim/tree-lean.js)
+  if (grip && site?.geo && b !== st.rest) st.rest = { site, h: b.h, side }; // (where it stays if it rests here next)
+  if (grip && site?.geo) return barkHold(site, st, grip, sc, side, t, y, t[0] + lx, t[1] + lz, w.heightAt(t[0], t[1]) * LEVEL);
   return { x: t[0] + lx + Math.cos(side) * off, z: t[1] + lz + Math.sin(side) * off, y, yaw: Math.atan2(Math.sin(side), -Math.cos(side)), trunk: t };
+}
+
+// Resting in a tree, a sculpted climber clings to its trunk too, where it was working or on the side it came in from: stood
+// level at the crown's height, it hung in the air beside a bare trunk. (Drawing only: the simulation has it perched.)
+const REST_H = 0.3;
+export function restCling(A, c) {
+  const { game, w, a, def, sc, st } = c, grip = c.mo.birdSkin?.rig.cling;
+  if (!grip) return false;
+  const i = crownTile(A, c), site = A.flora?.treeSites.get(i), t = site?.geo && w.treeG[i] > 0.6 && treeTrunk(w, i % w.w, i / w.w | 0);
+  if (!t) return false;
+  if (st.rest?.site !== site) st.rest = { site, h: REST_H, side: Math.atan2((st.z ?? a.y) - t[1], (st.x ?? a.x) - t[0]) };
+  const hole = a.bird?.kind === 'nest' && a.nest?.type === 'hole' && a.nest.i === i; // (come to its nest hole)
+  if (hole) { st.rest.h = HOLE_H; st.rest.side = a.nest.side; }
+  c.cling = trunkCling(A.flora, game, w, i, { bird: st.rest }, def, sc, grip, st);
+  c.y = c.cling.y;
+  return true;
+}
+
+// Feet and tail on the bark as drawn: a ray in to it at each, once for every place it holds, since the
+// drawn trunk is up to half as thick as the simulation's, uneven, and wider at the foot.
+const barkMesh = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), barkRay = new THREE.Raycaster(), barkFrom = new THREE.Vector3(), barkIn = new THREE.Vector3();
+barkMesh.matrixAutoUpdate = false;
+function barkOut(site, x, y, z, side, r) {
+  const [tx, ty, tz, sx, sy, sz, turn, leanX = 0, leanZ = 0] = site.transform, far = r + 0.3;
+  barkMesh.geometry = site.geo;
+  barkMesh.matrixWorld.compose(barkFrom.set(tx, ty, tz), new THREE.Quaternion().setFromEuler(new THREE.Euler(leanX, turn, leanZ)), new THREE.Vector3(sx, sy, sz));
+  barkIn.set(-Math.cos(side), 0, -Math.sin(side));
+  barkRay.set(barkFrom.set(x - barkIn.x * far, y, z - barkIn.z * far), barkIn); barkRay.far = far;
+  const hit = barkRay.intersectObject(barkMesh)[0];
+  return hit ? far - hit.distance : -1; // (no bark there)
+}
+function barkHold(site, st, grip, sc, side, trunk, y, x, z, ground) {
+  y = Math.max(y, ground + grip.clear * sc); // (its tail clear of the ground)
+  const b = st.bark ||= {};
+  if (b.site !== site || b.y !== y || b.side !== side) {
+    const asked = y, reach = (grip.foot[0] + grip.brace) * sc, out = up => barkOut(site, x, y + up * sc, z, side, trunk[2]);
+    let low, top; // (above a fork the limbs stand away from where the trunk was: it stays below)
+    for (let n = 0; ; n++) {
+      b.r = out(grip.foot[0]); low = out(-grip.brace); top = out(grip.foot[0] + grip.brace * 0.5);
+      if (n > 11 || y - 0.05 < ground + grip.clear * sc || b.r > 0 && top > 0 && low - b.r < reach * 0.25 && b.r - top < reach * 0.25 && b.r - low < reach * 0.05 && top - b.r < reach * 0.05) break;
+      y -= 0.05;
+    }
+    if (b.r < 0) b.r = trunk[2] * 0.85;
+    if (low < 0) low = b.r;
+    b.lean = clamp(Math.atan((low - b.r) / reach), -0.12, 0.2); // (the trunk narrows upward)
+    b.shown = b.site === site && b.side === side && st.cling > 0.5 ? b.shown : y;
+    b.site = site; b.side = side; b.y = asked; b.hold = y;
+  }
+  const off = b.r + grip.bark * sc;
+  return { x: x + Math.cos(side) * off, z: z + Math.sin(side) * off, y: b.shown, yaw: Math.atan2(Math.sin(side), -Math.cos(side)), trunk, grip, bark: b };
 }
 
 // (seabirds fly over the water, not the seabed; a booby's plunge drops faster the further it
@@ -60,25 +117,39 @@ export function snagPerch(A, c) {
 
 // An intermediate waypoint on a long flight never calls for a descent or flare.
 function landingDistance(a) {
-  if (a.state !== 'fly' || a.tx == null || a.bout && a.bout.k < a.bout.legs.length - 1) return Infinity;
-  return Math.hypot(a.tx - a.x, a.ty - a.y);
+  const to = landingGoal(a);
+  return !to || a.state === 'fly' && a.bout && a.bout.k < a.bout.legs.length - 1 ? Infinity : Math.hypot(to[0] - a.x, to[1] - a.y);
+}
+
+// The dive of a hunt (sim/raptor-swoop.js): one curve from the height it broke off at down to its
+// prey as drawn, levelling out as it strikes, by how far down the simulation has it (a.stoop). So it
+// is down when it strikes, at any speed of play. (The eased height never got there: an owl took a vole
+// from three tiles up, then sank straight down onto the spot.)
+function swoopHeight(A, c) {
+  const { a, st, frameDt } = c, prey = A.pose.get(a.target), s = st.swoop ||= { from: st.birdY, vy: st.birdVy || 0 };
+  if (!(frameDt > 0)) return;
+  s.to = Math.max(prey?.y ?? s.to ?? c.ground, c.surf ?? -Infinity);
+  // (what climb or sink it had fades out, rather than stopping as the dive begins)
+  s.from += s.vy * frameDt; s.vy *= Math.exp(-8 * frameDt);
+  const y = s.from + (s.to - s.from) * smooth(0, 1, a.stoop || 0);
+  st.birdVy = (y - st.birdY) / Math.max(1 / 120, frameDt); st.birdY = holdCruise(st, y, false, 0);
 }
 
 // A flyover passing, flight clearance over the crowns, a hop on the ground, and the eased height
 // of a bird between flight, the treetops and its perch.
-export function birdHeight(c) {
+export function birdHeight(A, c) {
   const { game, w, a, def, st, frameDt, time, flying, returning } = c;
   let { y } = c;
   if (a.passing) y = a.flightY + (a.passage.swoop ? Math.sin(a.passage.t * 1.8 + a.passage.phase) * 0.12 : 0);
   // The sim keeps full lift right up to arrival, then winds down alt in place. Spend
   // that height while still travelling. Only the last leg leads to a landing.
   const bird = flying && c.mo.bird && !a.passing && c.lift > 0;
-  const goal = bird ? landingDistance(a) : Infinity;
+  const goal = bird ? landingDistance(a) : Infinity, to = landingGoal(a);
   if (c.mo.bird) st.airTime = bird && !returning ? (st.airTime || 0) + frameDt : 0;
-  const settling = bird && !a.flying && a.state === 'idle';
-  const approach = settling || goal < 3.2 && (a.tx - a.x) * (a.x - st.px) + (a.ty - a.y) * (a.y - st.py) >= 0;
+  const settling = bird && !a.flying && (a.state === 'idle' || a.state === 'feed');
+  const approach = settling || goal < 3.2 && (to[0] - a.x) * (a.x - st.px) + (to[1] - a.y) * (a.y - st.py) >= 0;
   if (approach) {
-    const x = Math.floor(settling ? a.x : a.tx), z = Math.floor(settling ? a.y : a.ty);
+    const x = Math.floor(settling ? a.x : to[0]), z = Math.floor(settling ? a.y : to[1]);
     const i = w.inb(x, z) ? w.idx(x, z) : -1;
     const perch = w.tree[i] && w.treeG[i] > 0.5 && !a.birdGround && trait(def, 'sitsInCrowns') !== false
       ? treeHeight(game.catalog.plants[w.tree[i]]) * w.treeG[i] * 0.55 : 0;
@@ -100,23 +171,54 @@ export function birdHeight(c) {
   if (def.move === 'fly' && !def.reef && !a.passing) {
     // (in level flight it holds its height: a climb when the way ahead needs one, then only a
     // long shallow glide back down, so a forest or a dip in the ground isn't a bob: holdCruise)
-    const level = CLEAR.clearing && st.fly > 0.9;
+    // (a sculpted hunter that snatches fish from the surface drops lower while it looks, then sweeps down so that its feet meet
+    // the water just as the strike lands: the eased height never got there in so short a dive, and it caught its fish in mid-air)
+    const snatching = c.mo.birdSkin?.rig.laden && a.state === 'fish' && c.surf != null ? a.fishing?.phase : null;
+    if (snatching === 'watch') y = Math.max(CLEAR.floor, y - (c.lift || 0) * SNATCH_LOW);
+    if (snatching !== 'dive') st.snatchFrom = null;
+    const swooping = a.state === 'hunt' && a.hunt?.phase === 'rush' && !trait(def, 'billFisher');
+    if (!swooping) st.swoop = null;
+    const level = CLEAR.clearing && st.fly > 0.9 && !snatching;
     // Allow a short launch to level out before releasing the cruise hold. Over
     // trees keep the hold until the way clears or we enter the last tile.
     const hold = level && (!approach || y > beforeClearance || st.airTime < 1.6);
     if (st.birdY == null || returning || st.sc == null) { st.birdY = holdCruise(st, y, false, 0); st.birdVy = 0; }
     // (a seabird's plunge is a fall, not a glide: the drawn height keeps to it, and carries its speed on under the water)
     else if (a.fishing?.phase === 'dive' && seaPlunge(a, def) > 0) { st.birdVy = (y - st.birdY) / Math.max(1 / 120, frameDt); st.birdY = holdCruise(st, y, false, 0); }
-    // (every change of height is a slant capped by its speed: easeBirdHeight)
-    else st.birdY = easeBirdHeight(st, holdCruise(st, y, hold, frameDt), 6 * (level ? 1 : 1.2),
-      Math.hypot(a.x - st.px, a.y - st.py) / Math.max(1 / 120, frameDt), frameDt);
+    else if (snatching === 'dive') {
+      st.snatchFrom ??= st.birdY;
+      const to = st.snatchFrom + (c.surf - st.snatchFrom) * smooth(0, 0.95, a.stoop || 0);
+      st.birdVy = (to - st.birdY) / Math.max(1 / 120, frameDt); st.birdY = holdCruise(st, to, false, 0);
+    }
+    else if (swooping) swoopHeight(A, c);
+    // (every change of height is a slant capped by its speed: easeBirdHeight; breaking off a dive low
+    // down, it pulls out over the ground rather than sinking through it)
+    else {
+      // (as hard as the dive itself would have braked, so it always has the room)
+      const fast = playPace(game) ** 2, out = a.state === 'hunt';
+      if (out && st.birdVy < 0) st.birdVy = Math.max(st.birdVy, -Math.sqrt(100 * fast * Math.max(0, st.birdY - Math.max(c.ground, c.surf ?? -Infinity) - 0.1)));
+      st.birdY = easeBirdHeight(st, holdCruise(st, y, hold, frameDt), 6 * (level ? 1 : 1.2),
+        Math.hypot(a.x - st.px, a.y - st.py) / Math.max(1 / 120, frameDt), frameDt, out ? 25 * fast : 0);
+    }
     // (a bird in full flight that finds itself in a crown, a new heading pointing straight into
     // a tall tree, climbs out of it hard, up to 4 tiles a second, but by its climb rate, not a
     // jump in height; taking off, it climbs out of its own tree at the usual ease)
     if (st.fly > 0.9 && st.birdY < CLEAR.floor) st.birdVy = Math.max(st.birdVy, Math.min(4, st.birdVy + 2 * CLIMB_ACCEL * frameDt,
       Math.sqrt(2 * CLIMB_ACCEL * 0.8 * Math.max(0, st.cruise - st.birdY)))); // (braking in time to level off over it)
+    // (a kingfisher's dive takes it just under the water, trait billFisher, and it springs out again: without this
+    // the fall's speed carried it on down, through the bed and under the bank with its fish)
+    if (trait(def, 'billFisher') && st.plunge > 0.001) {
+      const low = Math.max(c.ground, c.surf ?? c.ground) - (c.surf == null ? 0 : PLUNGE_DEPTH);
+      if (st.birdY < low) { st.birdY = low; st.birdVy = Math.max(st.birdVy, PLUNGE_RISE); }
+    }
     y = st.birdY;
   }
+  // (a sculpted hunter, even empty-footed, landed in the sim but still sinking to its perch: its wings stay out and the prey in
+  // its feet until it is down, or it folded, flared open and folded again)
+  // (and a sculpted climber come to a trunk high up flutters down beside it, and takes hold once it is level with its hold; from
+  // one hold to another far along the trunk it flutters too)
+  const climber = !!c.mo.birdSkin?.rig.cling;
+  st.sinking = (!!c.mo.birdSkin?.rig.laden && (a.prey || st.fly > 0.9 || st.sinking) || climber && (st.sinking || !(c.cling && st.cling > 0.5) || Math.abs(st.birdY - st.restY) > 0.2)) && !flying && (climber ? Math.abs(st.birdY - st.restY) : st.birdY - st.restY) > (st.sinking ? 0.02 : 0.08);
   // standing, a dipper (bobs) dips on its legs about once a second; feeding in the creek (its head
   // down: a.drinkT) it goes right under the water, easing in and out (fastWater)
   // (both ease in and out, so taking off mid-dunk or walking off mid-bob is a rise, not a jump)
@@ -137,7 +239,7 @@ export function plungePose(c) {
   const plunge = seaPlunge(a, def);
   st.plunge = plunge >= (st.plunge || 0) ? plunge : st.plunge + (plunge - st.plunge) * Math.min(1, k * 0.8);
   if (st.plunge > 0.001) {
-    const f = st.plunge * st.plunge * (3 - 2 * st.plunge), dives = def.behavior.fishing?.style === 'dive';
+    const f = st.plunge * st.plunge * (3 - 2 * st.plunge), dives = def.behavior.fishing?.style === 'dive' || trait(def, 'billFisher');
     c.posePitch -= (dives ? 1.25 : 0.4) * f;
     if (dives) c.poseFly = AIR + st.fly * (1 - 0.85 * f); // (wings swept back, legs still tucked)
   }
@@ -177,11 +279,24 @@ export function anchorPose(c) {
   if (cling) {
     // upright against the bark, facing it, the head hammering in bursts
     ax = cling.x; az = cling.z;
-    st.pitch = (st.pitch || 0) + (1.2 - (st.pitch || 0)) * Math.min(1, k * 2);
-    st.graze = Math.sin(time * 0.9 + a.id * 2.1) > 0.1 ? (Math.sin(time * 26 + a.id) > 0 ? 0.9 : 0.15) : 0.3;
+    const { grip, bark } = cling;
+    st.pitch = (st.pitch || 0) + ((grip ? (grip.pitch - bark.lean) * (st.sinking ? 0.5 : 1) : 1.2) - (st.pitch || 0)) * Math.min(1, k * 2);
+    if (grip) {
+      // (a sculpted climber: it hops up to its next hold, and chisels in blows, drawing back slowly and striking fast)
+      bark.shown += clamp((bark.hold - bark.shown) * Math.min(1, frameDt * 14), -0.8 * frameDt, 0.8 * frameDt); // (no faster than its body follows: a long shuffle down left it above its feet)
+      const blow = (time * 3.2 + a.id * 0.37) % 1, back = blow < 0.72 ? 0.5 - 0.5 * Math.cos(blow / 0.72 * Math.PI) : 1 - ((blow - 0.72) / 0.28) ** 2;
+      st.work = (st.work || 0) + (((a.bird?.kind === 'trunk' || a.bird?.cling) && Math.sin(time * 0.9 + a.id * 2.1) > 0.1 ? 1 : 0) - (st.work || 0)) * Math.min(1, frameDt * 8);
+      st.graze = st.work * (1 - 0.75 * back);
+    } else st.graze = Math.sin(time * 0.9 + a.id * 2.1) > 0.1 ? (Math.sin(time * 26 + a.id) > 0 ? 0.9 : 0.15) : 0.3;
   } else {
     if (snagTop) [ax, az] = snagTop;
     if (def.move === 'fly' && st.pitch) st.pitch += (0 - st.pitch) * Math.min(1, k * 2);
+  }
+  const grips = c.mo?.birdSkin?.rig.cling;
+  if (grips) {
+    st.cling = (st.cling || 0) + ((cling && !st.sinking ? 1 : 0) - (st.cling || 0)) * Math.min(1, k * (cling ? 2 : 3));
+    if (st.cling > 0.004) c.gaitSlot = clingSlot(cling && st.cling > 0.99 ? 1 : st.cling, (st.bark?.r || 0.05) / c.sc);
+    else st.cling = 0;
   }
   // (a bird letting go of a trunk or a snag's top, or landing on one, swoops between the bark
   // and where it flies rather than jumping there: the gap fades over about half a second)
@@ -192,7 +307,7 @@ export function anchorPose(c) {
     const leaving = !anchor && st.anchor;
     st.anchor = anchor;
     if (st.offX || st.offZ) {
-      let fade = leaving ? 1 : Math.exp(-frameDt * 6);
+      let fade = leaving ? 1 : Math.exp(-frameDt * (cling?.grip && st.sinking ? 1.5 : 6));
       // A perch can be ahead of the simulation position. On departure, taking
       // that gap back too fast slides the bird tail first, especially at watch pace.
       if (!anchor && a.flying) {
@@ -257,7 +372,7 @@ export function perchLimb(A, c) {
 //    The cycles run on the simulation's phase, so they keep time with the wingbeats and pause with it.
 const SOAR_BANK = 0.35; // (a circling hawk leans into its turn)
 const BANK_MAX = { soar: 0.5, bound: 0.4, swoop: 0.85, steady: 0.25 }, BANK_GAIN = { soar: 0.35, bound: 0.35, swoop: 0.7, steady: 0.3 };
-const FLARE_H = 1.4, REACH_H = 0.5, FLARE_PITCH = 0.5, FLARE_BEAT = 1.2, HOVER_PITCH = 0.4;
+const FLARE_H = 1.4, REACH_H = 0.5, FLARE_PITCH = 0.5, FLARE_BEAT = 1.2, HOVER_PITCH = 0.4, STRIKE_PITCH = 0.35;
 const BOUND = { beats: 5, flap: 0.5, dip: 0.35 }, GLIDE = { beats: 11, flap: 0.36 };
 // Tumbling (trait tumbles, a raven): now and then, soaring or gliding, it rolls right over and comes
 // up level, one full turn over TUMBLE_S seconds, eased in and out; the next comes TUMBLE_GAP later.
@@ -269,10 +384,13 @@ const TUMBLE_S = 0.9, TUMBLE_GAP = [10, 30];
 // opening, 0 to 1 (silhouettes, checks).
 // From 4.5 up (STAND + opening) it stands on its legs with its wings part open: mantling.
 export const AIR = 3, STAND = 5;
-export const wingsOpen = fly => clamp(fly >= STAND - 0.5 ? fly - STAND : fly >= AIR - 0.5 ? fly - AIR : fly, 0, 1);
-// A stoop (a.stoop in a hunt, sim/animal-life.js): the wings swept half shut and held, nose down,
-// legs tucked; in its last moment, the strike, the feet are thrown forward (reach) and the wings open.
-const STOOP_SHUT = 0.55, STOOP_PITCH = 0.5, STRIKE = 0.85;
+export const wingsOpen = fly => fly >= SETTLE ? MANTLE_OPEN : clamp(fly >= STAND - 0.5 ? fly - STAND : fly >= AIR - 0.5 ? fly - AIR : fly, 0, 1);
+// A stoop (a.stoop in a hunt's dive, sim/raptor-swoop.js): the wings swept half shut and held, legs
+// tucked, nose along its way down; in its last moment, the strike, the wings open to brake, the body rears
+// and the feet are thrown forward (reach). Two eased weights, st.stoop and st.strike, so that climbing out
+// of a miss it doesn't fold and nod again (it did, 2026-12-25, when one weight ran the dive backwards).
+const SNATCH_LOW = 0.5; // (a fish-snatcher watching the water flies this share lower than it cruises)
+const STOOP_SHUT = 0.55, STRIKE = [0.7, 0.95];
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
 export function flightPose(c) {
@@ -296,12 +414,14 @@ export function flightPose(c) {
   // Climbing away (taking off, or out over the crowns), it beats harder too.
   const powerTo = flying && !soaring && !a.passing && !landing ? clamp(((st.birdVy || 0) - 0.2) / 1.3, 0, 1) : 0;
   st.power += (powerTo - st.power) * Math.min(1, k * 2);
-  // Hovering over its prey before the drop (a buzzard, trait hovers): beating hard, body raised.
-  st.hover = (st.hover || 0) + ((a.hunt?.hover ? 1 : 0) - (st.hover || 0)) * Math.min(1, k * 3);
+  // Hovering over its prey before the drop (a buzzard, trait hovers; a kingfisher over the water, trait billFisher): beating hard, body raised.
+  st.hover = (st.hover || 0) + ((a.hunt?.hover || a.fishing?.phase === 'watch' && trait(def, 'billFisher') ? 1 : 0) - (st.hover || 0)) * Math.min(1, k * 3);
   // Stooping on its prey: eased in, and out quickly once it has struck or broken off.
-  const stoopTo = a.state === 'hunt' && flying ? a.stoop || 0 : 0;
-  st.stoop = (st.stoop || 0) + (stoopTo - (st.stoop || 0)) * Math.min(1, k * (stoopTo > (st.stoop || 0) ? 8 : 3));
-  const stoop = st.stoop * st.stoop * (3 - 2 * st.stoop), strike = smooth(STRIKE, 1, st.stoop);
+  const down = a.state === 'hunt' && a.hunt?.phase === 'rush' && flying && !trait(def, 'billFisher') ? a.stoop || 0 : 0;
+  const strikeTo = smooth(...STRIKE, down), stoopTo = smooth(0, 0.6, down) * (1 - strikeTo);
+  st.stoop = (st.stoop || 0) + (stoopTo - (st.stoop || 0)) * Math.min(1, k * 3);
+  st.strike = (st.strike || 0) + (strikeTo - (st.strike || 0)) * Math.min(1, k * (strikeTo > (st.strike || 0) ? 5 : 3));
+  const stoop = st.stoop, strike = st.strike;
   const effort = Math.max(st.flare, st.power * 0.6, st.hover * 0.7);
   // Its style, in cruising flight only.
   const cruising = flying && st.fly > 0.9 && !soaring && !a.passing && !(a.stoop > 0) && !comingIn && a.fishing == null && !a.hunt?.hover;
@@ -312,7 +432,7 @@ export function flightPose(c) {
   const u = st.cycle, rest = smooth(cyc.flap, cyc.flap + 0.08, u) * (1 - smooth(0.92, 1, u)) * st.styleW;
   const fold = style === 'bound' ? rest : 0, glide = style === 'soar' ? rest : 0;
   // The wing clock: faster with effort, still while folded, eased to level in a glide.
-  st.wing += dP * (1 + FLARE_BEAT * effort) * (1 - fold) * (1 - glide) * (1 - stoop * (1 - strike));
+  st.wing += dP * (1 + FLARE_BEAT * effort) * (1 - fold) * (1 - glide) * (1 - stoop);
   if (glide > 0.001) { const half = Math.PI / (mo.flap || 1); st.wing += (Math.round(st.wing / half) * half - st.wing) * Math.min(1, k * 2) * glide; }
   else if (effort < 0.01 && fold < 0.01 && stoop < 0.01 && frameDt > 0) {
     const off = st.wing - src, whole = Math.ceil(off / beat - 1e-6) * beat;
@@ -342,38 +462,68 @@ export function flightPose(c) {
   // Ease toward a modest angle even on a steep climb. Special poses steer themselves.
   if (returning || st.flarePitch == null) st.flarePitch = 0;
   if (frameDt > 0) {
-    const follow = flying && !a.passing && !a.hunt?.hover && !a.stoop && !a.fishing;
+    const follow = flying && !a.passing && !a.hunt?.hover && !a.fishing;
     const speed = follow ? Math.hypot(c.dx, c.dz) / frameDt : 0;
-    const slope = follow ? clamp(Math.atan2(st.birdVy || 0, Math.max(1, speed)) * 0.75, -0.55, 0.5) * st.fly : 0;
+    const slope = follow ? clamp(Math.atan2(st.birdVy || 0, Math.max(1, speed)) * 0.75, a.state === 'hunt' ? -0.8 : -0.55, 0.5) * st.fly : 0;
     // Pull up to brake faster than we track the slope, still limiting the turn
     // through level so even an abrupt touchdown can't snap the bill upward.
-    const target = slope * (1 - st.flare) + FLARE_PITCH * st.flare + HOVER_PITCH * st.hover;
+    const target = slope * (1 - st.flare) + FLARE_PITCH * st.flare + HOVER_PITCH * st.hover + STRIKE_PITCH * strike;
     const ease = 1 - Math.exp(-(8 + 10 * st.flare) * frameDt);
     st.flarePitch += clamp((target - st.flarePitch) * ease, -3 * frameDt, 3 * frameDt);
   }
-  c.posePitch += st.flarePitch - STOOP_PITCH * stoop * (1 - strike);
+  c.posePitch += st.flarePitch;
   // (a duck coming down onto the water lands feet first, then tucks them: the flare wins over the
   // afloat tuck, dabblePose, until it is down)
-  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.flare > 0.002 || fold > 0.002 || stoop > 0.002)) {
-    const reach = a.prey ? 0 : // (its catch in its feet, carried or eaten where it lands)
-       Math.max(st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap)), strike);
-    const open = Math.max(st.fly, st.flare) * (1 - 0.85 * fold) * (1 - STOOP_SHUT * stoop * (1 - strike));
+  // A sculpted hunter's legs hang a little with a catch in them (rig.laden), not tucked away from it.
+  const rigLaden = c.mo.birdSkin?.rig.laden;
+  // A short dive can strike before the takeoff blend has caught up. A reach
+  // already drew full extension, so carry that pose into the first catch frame.
+  if (rigLaden && a.prey && flying && st.drawFly > 1 && st.drawFly <= 2) st.fly = 1;
+  if (rigLaden) st.laden = (st.laden || 0) + (((flying || st.sinking) && a.prey && st.fly > 0.9 ? 1 : 0) - (st.laden || 0)) * Math.min(1, k * 5);
+  else st.laden = 0;
+  // Snatching a fish from the surface (sim/fishing.js 'snatch'), it comes down on open wings with its feet swung forward, and they
+  // close back under it with the catch.
+  const snatchTo = rigLaden && a.state === 'fish' && a.fishing?.phase === 'dive' ? smooth(0.15, 0.8, a.stoop || 0) : 0;
+  st.snatch = rigLaden ? (st.snatch || 0) + (snatchTo - (st.snatch || 0)) * Math.min(1, k * (snatchTo > (st.snatch || 0) ? 8 : 2.5)) : 0;
+  if ((c.poseFly == null || c.poseFly === -st.tuck && st.flare > 0.05) && (st.laden > 0.002 || st.snatch > 0.002 || st.flare > 0.002 || fold > 0.002 || stoop > 0.002 || strike > 0.002)) {
+    const reach = a.prey ? Math.max(st.laden * (rigLaden || 0), st.snatch) : // (its catch in its feet, carried or eaten where it lands)
+       Math.max(st.snatch, st.flare * (1 - smooth(REACH_H * 0.4, REACH_H, gap)), strike);
+    // Reaching encodes fully spread wings. Start the fold from there when the feet
+    // settle, instead of switching straight to a flight blend that has already faded.
+    const touchingDown = rigLaden && !flying && !st.sinking;
+    const reaching = reach > (touchingDown ? 0.05 : 0.001);
+    if (touchingDown && reaching) st.fly = 1;
+    // Once the talons have closed, the dive no longer pulls the wings in.
+    const open = touchingDown || rigLaden && a.prey ? st.fly : Math.max(st.fly, st.flare) * (1 - 0.85 * fold) * (1 - STOOP_SHUT * stoop);
     // (in the air, legs tucked whatever the wings do; on the ground, as before)
-    c.poseFly = reach > 0.001 ? 1 + reach : flying && open < 0.999 ? AIR + open : open;
+    c.poseFly = reaching ? 1 + reach : flying && !(rigLaden && a.prey) && open < 0.999 ? AIR + open : open;
   }
 }
 
 // Mantling (decision 0012): a raptor or owl on the ground or its perch with a catch in its feet (its
 // meal, or the moment after the strike) hunches over it, wings half open and drooped round it, body
 // tipped forward, and tears at it (eating-pose.js pluckHead). Drawing only.
-const MANTLE_OPEN = 0.45, MANTLE_PITCH = 0.25;
+const MANTLE_PITCH = 0.25;
 export function mantlePose(c) {
   const { a, def, st, mo, k, flying } = c;
   if (def.move !== 'fly' || !mo.bird) return;
-  const on = !flying && !!a.prey && !a.prey.fish && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle');
+  const on = !flying && !st.sinking && !!a.prey && (!a.prey.fish || mo.birdSkin?.rig.laden) && (a.state === 'feed' || a.state === 'carry' && a.carry?.phase === 'mantle');
   st.mantle = (st.mantle || 0) + ((on ? 1 : 0) - (st.mantle || 0)) * Math.min(1, k * 3);
-  if (st.mantle < 0.002) return;
+  // The body and feet keep easing while the wings shield the catch, including
+  // the first beats of lifting off with it. Keep the reach pose until it releases.
+  const settling = mo.birdSkin?.rig.laden && (on || a.carry?.phase === 'lift') && st.fly < MANTLE_OPEN && st.fly > 0.001;
+  if (st.mantle < 0.002 && !settling) return;
   const m = st.mantle * st.mantle * (3 - 2 * st.mantle);
   c.posePitch -= MANTLE_PITCH * m;
-  if (c.poseFly == null && st.fly < MANTLE_OPEN * m) c.poseFly = STAND + MANTLE_OPEN * m; // (wings out, legs standing)
+  // A fading flare or strike can still write a nearly closed pose for several
+  // frames. Catch the fold at the mantle width, even while that pose fades.
+  const open = MANTLE_OPEN * m;
+  if (settling && wingsOpen(c.poseFly ?? st.fly) < MANTLE_OPEN) c.poseFly = SETTLE + st.fly;
+  else if (wingsOpen(c.poseFly ?? st.fly) < open) c.poseFly = STAND + open;
+}
+
+// Bathing or preening (st.splash, how far its wings are open: actors-ground.js gait): both feet stay planted.
+export function splashPose(c) {
+  const { st, mo } = c;
+  if (mo.bird && c.poseFly == null && st.splash > 0.002 && st.fly < st.splash) c.poseFly = STAND + st.splash;
 }

@@ -9,8 +9,9 @@ import * as S from '../render/sprites.js';
 import { withClouds } from './atmosphere.js';
 import { hash2 } from '../rng.js';
 export { buildAtlas } from './terrain-atlas.js';
-import { noiseTexture, groundDetail, waves, waterLook, fallLook, rockIce } from './terrain-materials.js';
-import { withSnowTops } from './snow.js';
+import { noiseTexture, groundDetail, waves, floodLook } from './terrain-materials.js';
+import { fallRocks, fallingWater, fallQuality, fallLook, rockLook } from './waterfall.js';
+import { snow, snowSite, withSnowTops } from './snow.js';
 import { trailSurface } from '../sim/animal-trails.js';
 import { TRAIL_RESOLUTION } from '../data/animal-trails.js';
 import { meadowPatch, patchColor } from './patches.js';
@@ -18,6 +19,7 @@ import { Riverbanks, bankAllowed, surfaceHeight } from './riverbanks.js';
 import { PALETTES, paletteLeafColor, pastureColor } from './palettes.js';
 import { WATER_FILL } from '../sim/waterline.js';
 import { FALL_MIN } from '../maps/landform.js';
+import { surfaceLook, bedMaterial } from './living-water.js';
 import { buildWater as buildWaterMesh, flowCoords } from './water-build.js';
 import { stubble } from '../sim/hay.js';
 const STUBBLE = [0.88, 0.8, 0.54]; // (the colour of fresh hay stubble)
@@ -91,12 +93,10 @@ const FILL = WATER_FILL;
 const WATER_REACH = 4;
 // grow area a (world tiles, inclusive) to take in b
 const unite = (a, b) => { a.x0 = Math.min(a.x0, b.x0); a.y0 = Math.min(a.y0, b.y0); a.x1 = Math.max(a.x1, b.x1); a.y1 = Math.max(a.y1, b.y1); return a; };
-// A waterfall's drawn ledge (buildFalls): the water runs level over the rock's top for FALL_RUN of the
-// fall's tile, then falls on its arc over FALL_TRAVEL more (landing just short of the foot, where the
-// tile's ramp is still under the arc: the tile grid can't hold a sheer face).
-const FALL_RUN = 0.4, FALL_TRAVEL = 0.55;
-// a small seeded random stream (the same rock and streaks for a fall every time it's drawn)
-const hashRand = seed => { let h = (seed * 2654435761) >>> 0 || 1; return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }; };
+// A waterfall (buildFalls): the water runs level over the rock's top for FALL_RUN of the fall's tile, then falls on
+// its arc over FALL_TRAVEL more (landing just short of the foot, where the tile's ramp is still under the arc: the
+// tile grid can't hold a sheer face). The curtain keeps FALL_EDGE of the tile clear each side, for the stones.
+const FALL_RUN = 0.4, FALL_TRAVEL = 0.5, FALL_EDGE = 0.17;
 const DAM_SPILL_WIDTH = 0.85; // (of a dam edge's length: a full dam spills thinly over most of each mound across the channel)
 
 // Height of the water surface on a tile, in scene units (null on dry land).
@@ -116,6 +116,28 @@ export function waterSurfaceY(w, x, y) {
 
 export { flowCoords }; // (the current's coordinates: water-build.js, read by the flood too)
 
+// What the ground shader needs to know about the land under a trail (terrain-materials.js, gameTrail):
+// how damp it is, how much leaf litter falls there, and which way the trail runs, as the cosine and
+// sine of twice its angle (a trail has no front or back, and doubled angles blend across tiles).
+// Read straight from the world, never from what was painted before.
+function trailSite(out, o, w, i, density) {
+  let c = 0, s = 0;
+  if (i >= 0 && density) {
+    const R = TRAIL_RESOLUTION, W = w.w * R, H = w.h * R, x0 = (i % w.w) * R, y0 = ((i / w.w) | 0) * R;
+    let worn = false;
+    for (let y = y0; y < y0 + R && !worn; y++) for (let x = x0; x < x0 + R; x++) if (density[y * W + x] > 0.03) { worn = true; break; }
+    // (across the trail the wear climbs and falls steeply, along it barely)
+    if (worn) for (let y = Math.max(1, y0 - 2); y < Math.min(H - 1, y0 + R + 2); y++) for (let x = Math.max(1, x0 - 2); x < Math.min(W - 1, x0 + R + 2); x++) {
+      const k = y * W + x, gx = density[k + 1] - density[k - 1], gy = density[k + W] - density[k - W];
+      c -= gx * gx - gy * gy; s -= 2 * gx * gy;
+    }
+  }
+  const d = Math.hypot(c, s) || 1;
+  out[o] = i < 0 ? 128 : Math.round(clamp((w.moist[i] - 0.3) / 0.5 + (w.distWater[i] <= 1 ? 0.45 : w.distWater[i] === 2 ? 0.2 : 0), 0, 1) * 255);
+  out[o + 1] = i < 0 ? 0 : Math.round(clamp((w.canopy[i] - 0.2) / 0.5, 0, 1) * 255);
+  out[o + 2] = Math.round(127.5 + 127.5 * c / d); out[o + 3] = Math.round(127.5 + 127.5 * s / d);
+}
+
 export class Terrain {
   constructor(scene, atlas) {
     this.scene = scene;
@@ -123,19 +145,21 @@ export class Terrain {
     this.time = { value: 0 };
     // which texture each tile shows, for the ground shader: slot, rotation, crisp-edged or not
     this.noise = noiseTexture();
-    this.tiles = { density: { value: null }, trailVisible: { value: 1 }, soil: { value: new THREE.Color() }, tint: { value: null }, tex: { value: null }, origin: { value: new THREE.Vector2() }, size: { value: new THREE.Vector2(1, 1) }, wet: { value: 0 }, hRange: { value: new THREE.Vector2(0, 1) } };
+    this.tiles = { density: { value: null }, trailSite: { value: null }, trailVisible: { value: 1 }, soil: { value: new THREE.Color() }, tint: { value: null }, tex: { value: null }, origin: { value: new THREE.Vector2() }, size: { value: new THREE.Vector2(1, 1) }, wet: { value: 0 }, hRange: { value: new THREE.Vector2(0, 1) } };
     this.material = withClouds(groundDetail(new THREE.MeshLambertMaterial({ map: atlas.tex, vertexColors: true }), this.noise, this.tiles));
     this.rain = { value: 0 }; this.sky = { value: new THREE.Color(0.8, 0.86, 0.9) };
-    this.waterMat = withClouds(waterLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 140, specular: 0xb4ccd8, depthWrite: false }), this.time, 1), this.time, this.noise, this.rain, this.sky));
-    // floodwater uses the same living water as ponds and rivers (silty, running downhill: see buildFlood)
-    // (FLOOD: one even muddy sheet with a soft edge, not the river's depth tint and silt plume: terrain-materials.js)
-    this.floodMat = withClouds(waterLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 110, specular: 0x9aaab0, depthWrite: false }), this.time, 0.45), this.time, this.noise, this.rain, this.sky));
-    this.floodMat.defines = { FLOOD: '' };
+    this.waterMat = withClouds(surfaceLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 210, specular: 0x9fb4bd, depthWrite: false }), this.time, 1), this.time, this.noise, this.rain));
+    // what lies under the water, darkened and lit through it: drawn first, over the same mesh (living-water.js)
+    this.sunny = { value: 1 }; // (how strongly the sun throws light on the bed: scene.js)
+    this.bedMat = bedMaterial(this.time, this.noise, this.sunny);
+    // floodwater: silty, running downhill (see buildFlood)
+    // (one even muddy sheet with a soft edge, not the river's depth tint and silt plume: terrain-materials.js)
+    this.floodMat = withClouds(floodLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 110, specular: 0x9aaab0, depthWrite: false }), this.time, 0.45), this.time, this.noise, this.rain, this.sky));
     // falling water (waterfalls, dam spills) and the wet rock ledge a fall pours off: see buildFalls
     this.viewH = { value: 800 }; // (the view's height in CSS pixels: scene.js sets it each frame, for the mist's fade)
     this.fallMat = withClouds(fallLook(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), this.time, this.noise, this.viewH));
-    // (in a cold snap the wet rock glazes with ice and its dry tops take snow like the ground: rockIce, withSnowTops)
-    this.rockMat = withClouds(withSnowTops(rockIce(new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 30, specular: 0x283032 }), this.noise), 0.8));
+    // (in a cold snap the wet rock glazes with ice and its dry tops take snow like the ground: rockLook, withSnowTops)
+    this.rockMat = withClouds(withSnowTops(rockLook(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x1c2224 }), this.noise), 0.8));
     this.skirtMat = withClouds(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     this.overlayMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.previewMat = this.overlayMat.clone();
@@ -145,7 +169,13 @@ export class Terrain {
 
   // The Fast graphics setting draws the ground with one texture pick per pixel instead of two.
   setFast(on, lite = false) {
-    for (const mat of [this.material, this.waterMat]) {
+    for (const mat of [this.waterMat, this.bedMat]) {
+      const defines = mat.defines ||= {};
+      if (!!defines.WATER_FAST === on) continue;
+      if (on) defines.WATER_FAST = 1; else delete defines.WATER_FAST;
+      mat.needsUpdate = true;
+    }
+    for (const mat of [this.material, this.waterMat, this.bedMat]) {
       const defines = mat.defines ||= {};
       if (!!defines.LIGHT_DETAIL === lite) continue;
       if (lite) defines.LIGHT_DETAIL = 1; else delete defines.LIGHT_DETAIL;
@@ -161,13 +191,14 @@ export class Terrain {
   // (Re)build everything for a world.
   setWorld(world, border) {
     this.catalog = world.catalog;
-    this.world = world; this.border = border; this.snowT = null;
+    this.world = world; this.border = border; this.snowTexture?.dispose();
     this.X0 = -BORDER; this.Y0 = -BORDER;
     this.TW = world.w + BORDER * 2; this.TH = world.h + BORDER * 2;
     const n = this.TW * this.TH;
     // (each tile's meadow patch, meadowPatch: fixed by where the tile is, so worked out on its first repaint)
     this.patchAt = new Array(n);
-    for (const m of [this.mesh, this.water, this.falls, this.spills, this.fallRock, this.flood, this.skirt, this.line, this.overlay, this.preview]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
+    // (the water's bed layer too: left behind, it went on staining the next land with the last one's shores)
+    for (const m of [this.mesh, this.water, this.waterBed, this.falls, this.spills, this.fallRock, this.flood, this.skirt, this.line, this.overlay, this.preview]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 18), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 18), 3));
@@ -177,6 +208,7 @@ export class Terrain {
     g.setAttribute('aShore', new THREE.BufferAttribute(new Float32Array(n * 12), 2));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 12), 2));
     this.mesh = new THREE.Mesh(g, this.material);
+    this.mesh.renderOrder = -2; // (first, so the water can stain it before anything stands on it: living-water.js)
     this.mesh.receiveShadow = true;
     this.scene.add(this.mesh);
     this.tint = new Float32Array(n * 3);
@@ -191,15 +223,27 @@ export class Terrain {
     const tt = new THREE.DataTexture(this.tintData, this.TW, this.TH, THREE.RGBAFormat, THREE.UnsignedByteType);
     tt.magFilter = tt.minFilter = THREE.LinearFilter; tt.generateMipmaps = false; tt.flipY = false; tt.needsUpdate = true;
     this.tiles.tint.value = tt;
+    this.snowT = new Uint8Array(n * 2);
+    this.snowTexture = new THREE.DataTexture(this.snowT, this.TW, this.TH, THREE.RGFormat);
+    this.snowTexture.magFilter = this.snowTexture.minFilter = THREE.LinearFilter;
+    snow.uSnowSite.value = this.snowTexture;
+    snow.uSnowBounds.value.set(this.X0, this.Y0, 1 / this.TW, 1 / this.TH);
+    snow.uSnowNoise.value = this.noise;
     const R = TRAIL_RESOLUTION;
     this.trailData = new Uint8Array(n * R * R);
     this.tiles.density.value?.dispose();
     const trails = new THREE.DataTexture(this.trailData, this.TW * R, this.TH * R, THREE.RedFormat, THREE.UnsignedByteType);
     trails.magFilter = trails.minFilter = THREE.LinearFilter; trails.generateMipmaps = false; trails.flipY = false; trails.unpackAlignment = 1; trails.needsUpdate = true;
     this.tiles.density.value = trails;
+    // (a tile's damp, its leaf litter and which way its trail runs: trailSite)
+    this.trailSiteData = new Uint8Array(n * 4).fill(128);
+    this.tiles.trailSite.value?.dispose();
+    const site = new THREE.DataTexture(this.trailSiteData, this.TW, this.TH, THREE.RGBAFormat, THREE.UnsignedByteType);
+    site.magFilter = site.minFilter = THREE.LinearFilter; site.needsUpdate = true;
+    this.tiles.trailSite.value = site;
     this.tiles.soil.value.fromArray(world.catalog.definition.look.soil).convertSRGBToLinear().multiplyScalar(0.72);
     this.tiles.origin.value.set(this.X0, this.Y0); this.tiles.size.value.set(this.TW, this.TH);
-    this.water = null; this.falls = null; this.spills = null; this.fallRock = null; this.flood = null; this.overlay = null; this.preview = null;
+    this.water = null; this.waterBed = null; this.falls = null; this.spills = null; this.fallRock = null; this.flood = null; this.overlay = null; this.preview = null;
     this.wc = null; // (the water's cache: water-build.js)
     this.updateHeights();
   }
@@ -383,8 +427,7 @@ export class Terrain {
     const bed = relative(S.BED_BASE);
     const rubble = game.catalog.definition.look.underwater ? relative(S.GRAVEL_BASE) : null;
     const TW = this.TW, TH = this.TH, VW = TW + 1;
-    // how readily each tile holds snow: open high ground most, under trees less, water not at all
-    const snowT = this.snowT || (this.snowT = new Float32Array(this.TW * this.TH));
+    const snowT = this.snowT;
     // a patch: its tiles plus two around them (shade and canopy reach that far), and a ring
     // more for the shared corners that blend them into their neighbours
     let span = null;
@@ -523,9 +566,12 @@ export class Terrain {
         }
       }
       {
-        const canopyS = inside ? canopyA[i] : (bi >= 0 && B.tree?.[bi] ? 0.7 : 0.2);
-        const elev = (top[k] - hLo) / Math.max(0.01, hHi - hLo);
-        snowT[k] = water ? 0 : (1 - canopyS * 0.55) * (0.75 + elev * 0.55);
+        // Rows run south. A fall in height towards +z faces the winter sun.
+        const south = (w.vert(x, y) + w.vert(x + 1, y) - w.vert(x, y + 1) - w.vert(x + 1, y + 1)) * .5;
+        const canopy = inside ? canopyA[i] : (bi >= 0 && B.tree?.[bi] ? .7 : 0);
+        const elev = (top[k] - hLo) / Math.max(.01, hHi - hLo);
+        snowSite(snowT, k, canopy, inside ? w.nbCanopy[i] : canopy, elev, south);
+        if (water) snowT[k * 2] = 0;
       }
       // a map can colour the land beyond its edge itself (Chinandega's volcano: ash, not grass)
       const own = !inside && !water && look.borderTint ? look.borderTint(x, y, [cr, cg, cb]) : null;
@@ -571,6 +617,13 @@ export class Terrain {
         for (let dx = 0; dx < R; dx++) trailData[target + dx] = 0;
       }
     }
+    // (damp reaches many tiles from water, so digging a pond changes it well past the patch: an edit
+    // redoes the whole map, a day's band its own rows)
+    const S0 = area?.dailyBand && span ? T0 : { tx0: 0, ty0: 0, tx1: TW - 1, ty1: TH - 1 };
+    for (let ty = S0.ty0; ty <= S0.ty1; ty++) for (let tx = S0.tx0; tx <= S0.tx1; tx++) {
+      const x = tx + X0, y = ty + Y0;
+      trailSite(this.trailSiteData, (ty * TW + tx) * 4, w, w.inb(x, y) ? w.idx(x, y) : -1, density);
+    }
     // blend colors at shared corners so neighbouring tiles fade into each other: each corner
     // averages the (up to four) tiles that meet there, worked out once for the whole map
     const vc = this.vCol && this.vCol.length === VW * (TH + 1) * 3 ? this.vCol : (this.vCol = new Float32Array(VW * (TH + 1) * 3));
@@ -591,7 +644,7 @@ export class Terrain {
         const k = ty * TW + tx;
         r += tint[k * 3]; gg += tint[k * 3 + 1]; bb += tint[k * 3 + 2]; n++;
         dug += dugT[k];
-        const s = snowT[k];
+        const s = snowT[2 * k] ? 1 : 0;
         sv += s; if (s === 0) dry = false;
       }
       const o = (cy * VW + cx) * 3;
@@ -619,7 +672,7 @@ export class Terrain {
           col[at] = vc[v] * 0.92 + r8; col[at + 1] = vc[v + 1] * 0.92 + g8; col[at + 2] = vc[v + 2] * 0.92 + b8;
         }
       }
-      // snow affinity, blended at corners like the colours so its edges fade too
+      // snow shoreline, blended at corners like the colours so its edges fade too
       const so = k * 6;
       sa[so] = vs[a]; sa[so + 1] = vs[c]; sa[so + 2] = vs[b]; sa[so + 3] = vs[a]; sa[so + 4] = vs[d]; sa[so + 5] = vs[c];
       const eligible = !underwater && bankAllowed(w, B, this.bankTerrainAt, tx + X0, ty + Y0);
@@ -636,7 +689,8 @@ export class Terrain {
     // existing CPU arrays, then upload all rows together, including trails and tint.
     if (area?.dailyBand && !area.lastBand && span) return;
     this.banks.refresh(game.month);
-    this.tiles.density.value.needsUpdate = true;
+    this.snowTexture.needsUpdate = true;
+    this.tiles.density.value.needsUpdate = true; this.tiles.trailSite.value.needsUpdate = true;
     // (the tile textures are small, 70 KB each, so they always go up whole)
     this.tiles.tex.value.needsUpdate = true; this.tiles.tint.value.needsUpdate = true;
     // send up only the rows the patch covers (tiles are stored row by row)
@@ -703,6 +757,7 @@ export class Terrain {
     }
     // (a dam starting or stopping spilling, or raised, redraws its spill)
     for (const d of w.damSpills || []) h = Math.imul(h ^ (d.site * 7 + Math.round(d.crest * 100) * 131071 + d.edges.length), 16777619) >>> 0;
+    for (const [i, dx, dy] of w.damBelow || []) h = Math.imul(h ^ (i * 9 + dx * 3 + dy + 4), 16777619) >>> 0; // (where the sheet steps down below a dam)
     return h;
   }
   floodKey() {
@@ -719,17 +774,9 @@ export class Terrain {
     buildWaterMesh(this, whole);
   }
 
-  // Waterfalls (landform.js creekFalls): over each tile where the creek's sheet drops FALL_MIN or
-  // more, the water runs over a rock ledge and pours off its brow into the pool at the tile's foot.
-  // The tile grid can't hold a sheer face (the ground under a fall is a steep ramp), so the ledge is
-  // drawn: a slab of dark rock standing on the ramp, its top under the water at the lip level for
-  // FALL_RUN of the tile, then a face curving down behind the falling sheet, and wings reaching into
-  // the banks either side that taper into the ground (fallRock, one opaque mesh). The water leaves the
-  // brow and falls on a t^2 arc over FALL_TRAVEL of the tile; it thins as it falls and tears into
-  // white streaks, foam boils out round where it lands, and a little mist hangs over the pool
-  // (fallMesh: one mesh for all of them, fallLook's material). None where there are none.
-  // A full beaver dam's spill is the same falling water, thinner, without rock or mist (`spills`):
-  // over the crest of each mound across the channel and down its downstream face (damSpill).
+  // Waterfalls (landform.js creekFalls): over each tile where the creek's sheet drops FALL_MIN or more, stones and
+  // falling water (waterfall.js). The tile grid can't hold a sheer face (the ground under a fall is a steep ramp), so
+  // the rock face is drawn standing on it. A full beaver dam's spill (damSpill) is the same water without the stones.
   buildFalls(tiles, tileDrop, wet, vLevel, vColor, vertexFlow) {
     for (const m of [this.falls, this.spills, this.fallRock]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
     this.falls = this.spills = this.fallRock = null;
@@ -744,137 +791,11 @@ export class Terrain {
       for (let e = 0; e < 4; e++) { const m = L[e] + L[(e + 1) % 4]; if (m > best) { best = m; lip = e; } }
       const a0 = lip, a1 = (lip + 1) % 4, b0 = (lip + 3) % 4, b1 = (lip + 2) % 4; // (a0-a1 the lip, b0 under a0, b1 under a1)
       const at = e => [c[e][0], c[e][1], L[e]];
-      strips.push({ a: [at(a0), at(a1)], b: [at(b0), at(b1)], ground: [w.vert(...c[a0]), w.vert(...c[a1])], run: FALL_RUN, travel: FALL_TRAVEL, edge: 0.1, thick: 1, foam: 0.6, mist: true, seed: k, colour: [vColor(...c[a0]), vColor(...c[a1])] });
+      strips.push({ a: [at(a0), at(a1)], b: [at(b0), at(b1)], ground: [w.vert(...c[a0]), w.vert(...c[a1])], run: FALL_RUN, travel: FALL_TRAVEL, edge: FALL_EDGE, thick: 1, foam: 0.6, heaps: 20, mist: 2, rocks: true, tile: w.idx(x, y), seed: k, colour: [vColor(...c[a0]), vColor(...c[a1])] });
     }
     for (const d of w.damSpills || []) this.damSpill(d, spills, vColor);
-    this.falls = this.fallMesh(strips); this.spills = this.fallMesh(spills); this.fallRock = this.ledge(strips);
-  }
-  // One mesh of falling water (null for none): each strip's sheet, its foam, its mist.
-  fallMesh(strips) {
-    if (!strips.length) return null;
-    const R = 10, C = 5, pos = [], col = [], nor = [], fall = [], idx = [], sheet = [];
-    const put = (p, n, cc, f) => { pos.push(...p); nor.push(...n); col.push(lin(cc[0]), lin(cc[1]), lin(cc[2])); fall.push(...f); return pos.length / 3 - 1; };
-    for (const s of strips) {
-      const rnd = hashRand(s.seed ?? 7);
-      const P = (u, t) => this.fallPoint(s, u, t), drop = (s.a[0][2] + s.a[1][2] - s.b[0][2] - s.b[1][2]) / 2;
-      // the sheet: rows down it (two over the ledge top, then R falling), columns across; thick in the
-      // middle and at the lip, thinning toward its ragged edges and as it falls
-      const rows = [0, s.run * 0.5, ...Array.from({ length: R + 1 }, (_, r) => s.run + s.travel * (r / R))].filter((t, i, a) => i === 0 || t > a[i - 1] + 1e-6);
-      const colT = Array.from({ length: C + 1 }, () => 0.75 + rnd() * 0.25), base = pos.length / 3;
-      rows.forEach((t, r) => {
-        const tau = Math.max(0, (t - s.run) / (s.travel || 1));
-        for (let ci = 0; ci <= C; ci++) {
-          const u = s.edge + (1 - 2 * s.edge) * ci / C, mid = 1 - Math.abs(ci / C - 0.5) * 2;
-          const th = s.thick * colT[ci] * (0.35 + 0.65 * Math.min(1, mid * 2.2)) * (1 - 0.6 * tau);
-          put(P(u, t), [0, 1, 0], s.colour[ci < C / 2 ? 0 : 1], [ci / C, t * (1 + drop * LEVEL * 2), th, 0]);
-        }
-        if (r) for (let ci = 0; ci < C; ci++) { const b = base + (r - 1) * (C + 1) + ci, n = b + C + 1; sheet.push(b, n, b + 1, b + 1, n, n + 1); }
-      });
-      idx.push(...sheet.splice(0));
-      // foam: a disc on the water where it lands, boiling outward
-      if (s.foam) {
-        const land = P(0.5, s.run + s.travel), RAD = s.foam, RS = 12, rings = [0, 0.35, 0.7, 1];
-        const dx = s.b[0][0] - s.a[0][0], dz = s.b[0][1] - s.a[0][1], l = Math.hypot(dx, dz) || 1; // (downstream: the disc sits a little past where it lands)
-        const cx = land[0] + dx / l * RAD * 0.35, cz = land[2] + dz / l * RAD * 0.35, fb = pos.length / 3;
-        // (on the drawn water there: a pond's surface can stand over the foot's own level)
-        const wa = this.waterAt?.(cx, cz), fy = Math.max(Math.max(s.b[0][2], s.b[1][2]) * LEVEL, Number.isFinite(wa) ? wa : -Infinity) + 0.012;
-        rings.forEach((rr, ri) => {
-          for (let q = 0; q <= RS; q++) {
-            const ang = q / RS * Math.PI * 2;
-            put([cx + Math.cos(ang) * rr * RAD, fy, cz + Math.sin(ang) * rr * RAD], [0, 1, 0], s.colour[0], [rr, q / RS, s.thick, 1]);
-          }
-          if (ri) for (let q = 0; q < RS; q++) { const b = fb + (ri - 1) * (RS + 1) + q, n = b + RS + 1; idx.push(b, n, b + 1, b + 1, n, n + 1); }
-        });
-      }
-      // mist: a few soft puffs over the pool, drawn after the water they hang over
-      if (s.mist) {
-        const fy = Math.max(s.b[0][2], s.b[1][2]) * LEVEL;
-        for (let m = 0; m < 4; m++) {
-          const at = P(0.2 + 0.6 * rnd(), s.run + s.travel * (0.85 + 0.25 * rnd())), size = 0.28 + 0.22 * rnd(), ph = 2 + rnd() * 0.9, y = fy + 0.06 + m * 0.07 + rnd() * 0.05, mb = pos.length / 3;
-          for (const [cu, cv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put([at[0], y, at[2]], [0, 1, 0], s.colour[0], [cu, cv, size, ph]);
-          idx.push(mb, mb + 1, mb + 2, mb, mb + 2, mb + 3);
-        }
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setAttribute('aFall', new THREE.Float32BufferAttribute(fall, 4));
-    g.setIndex(idx);
-    // (the sheet's own normals, facing up and downstream; foam and mist keep theirs pointing up)
-    const ng = new THREE.BufferGeometry(); ng.setAttribute('position', g.attributes.position); ng.setIndex(idx.filter((_, i) => fall[idx[i - i % 3] * 4 + 3] === 0 && fall[idx[i - i % 3 + 1] * 4 + 3] === 0)); ng.computeVertexNormals();
-    const nn = ng.attributes.normal.array; for (let v = 0; v < fall.length / 4; v++) if (fall[v * 4 + 3] === 0) { nor[v * 3] = nn[v * 3]; nor[v * 3 + 1] = nn[v * 3 + 1]; nor[v * 3 + 2] = nn[v * 3 + 2]; }
-    g.attributes.normal.array.set(nor);
-    const mesh = new THREE.Mesh(g, this.fallMat);
-    mesh.renderOrder = 3; // (over the water it pours into)
-    this.scene.add(mesh);
-    return mesh;
-  }
-  // A point of a strip's falling water: u across the lip (0-1, beyond it to either side for the
-  // rock's wings), t down the tile (0 the lip, 1 the foot); level over the ledge's top, then a t^2 arc.
-  fallPoint(s, u, t) {
-    const lp = [0, 1, 2].map(k => s.a[0][k] + (s.a[1][k] - s.a[0][k]) * u), fp = [0, 1, 2].map(k => s.b[0][k] + (s.b[1][k] - s.b[0][k]) * u);
-    const tau = Math.max(0, Math.min(1, (t - s.run) / (s.travel || 1))), lv = lp[2] - (lp[2] - fp[2]) * tau * tau;
-    return [lp[0] + (fp[0] - lp[0]) * t, lv * LEVEL + 0.02, lp[1] + (fp[1] - lp[1]) * t];
-  }
-  // The rock a fall pours off (null for none): per fall, columns across from one bank to the other, each
-  // a profile from under the bed upstream, over the ledge's top just under the water, round its brow
-  // and down a face behind the falling sheet into the ground; the outer columns lie along the ramp
-  // under the banks, so the wings taper into them. Wet and dark behind the water, drier and mossy
-  // on top of the wings.
-  ledge(strips) {
-    const falls = strips.filter(s => s.mist);
-    if (!falls.length) return null;
-    const pos = [], col = [], ice = [], idx = [], w = this.world;
-    const groundY = (x, z) => { // (the ground's height at a point, between its tile's corners)
-      const x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0, v = (a, b) => w.vert(Math.max(0, Math.min(w.w, a)), Math.max(0, Math.min(w.h, b)));
-      return ((v(x0, z0) * (1 - fx) + v(x0 + 1, z0) * fx) * (1 - fz) + (v(x0, z0 + 1) * (1 - fx) + v(x0 + 1, z0 + 1) * fx) * fz) * LEVEL;
-    };
-    const U = [-0.5, -0.3, -0.12, 0.05, 0.3, 0.5, 0.7, 0.95, 1.12, 1.3, 1.5];
-    const wetC = [0.3, 0.31, 0.3], rockC = [0.47, 0.45, 0.41], mossC = [0.36, 0.42, 0.24];
-    for (const s of falls) {
-      const rnd = hashRand(s.seed * 31 + 5), base = pos.length / 3;
-      const lipY = u => (s.a[0][2] + (s.a[1][2] - s.a[0][2]) * u) * LEVEL - 0.012, footY = u => (s.b[0][2] + (s.b[1][2] - s.b[0][2]) * u) * LEVEL;
-      const bedY = u => (s.ground[0] + (s.ground[1] - s.ground[0]) * u) * LEVEL;
-      // the profile: [t down the tile, height (1 at the lip, 0 at the foot)]
-      const prof = [[-0.18, null], [0.02, 1], [s.run * 0.6, 1.01], [s.run - 0.03, 0.985], [s.run + 0.02, 0.9]];
-      for (const tau of [0.3, 0.5, 0.7, 0.88, 1.05]) prof.push([s.run - 0.02 + s.travel * 0.5 * tau, 1 - tau * tau]);
-      for (let ci = 0; ci < U.length; ci++) {
-        const u = U[ci], outer = ci === 0 || ci === U.length - 1, wing = u < 0 || u > 1, bulge = (rnd() - 0.5) * 0.08, lift = (rnd() - 0.5) * 0.04;
-        prof.forEach(([t, h], pi) => {
-          const ly = lipY(u), fy = footY(u);
-          let y = h == null ? bedY(u) - 0.05 : fy + (ly - fy) * h + (pi > 1 ? lift : 0);
-          let tt = t + (pi > 3 ? bulge + (rnd() - 0.5) * 0.06 : 0);
-          if (pi > 1) y += (rnd() - 0.5) * 0.03;
-          // (the wings sink toward their ends, the end columns under the bank's ramp: they taper into the bank)
-          const ramp = bedY(u) - (ly - fy) * Math.max(0, tt) - 0.04, sink = outer ? 1 : wing ? 0.45 : 0;
-          if (h != null) y = Math.min(y, y + (ramp - y) * sink);
-          // (and never far over the real bank, however it's been raised or lowered: an outcrop by the
-          // fall, under the ground toward the wings' ends)
-          const q = this.fallPoint(s, u, tt), tx = Math.floor(q[0]), tz = Math.floor(q[2]);
-          if (w.inb(tx, tz) && !isWater(w.terrain[w.idx(tx, tz)])) y = Math.min(y, groundY(q[0], q[2]) + (outer ? -0.04 : Math.abs(u - Math.min(1, Math.max(0, u))) < 0.2 ? 0.06 : 0.01));
-          pos.push(q[0], y, q[2]);
-          const top = pi > 0 && pi < 4, c = !wing && !top ? wetC : wing && top && rnd() < 0.7 ? mossC : pi > 3 ? (wing ? rockC.map(v => v * 0.8) : wetC) : rockC, j = 0.9 + rnd() * 0.2;
-          col.push(lin(c[0] * j), lin(c[1] * j), lin(c[2] * j));
-          ice.push(top ? 0 : wing ? (pi > 3 ? 0.55 : 0.3) : 1); // (where the spray wets it: rockIce)
-        });
-        if (ci) for (let pi = 0; pi < prof.length - 1; pi++) {
-          const a = base + (ci - 1) * prof.length + pi, b = a + prof.length;
-          idx.push(a, a + 1, b, b, a + 1, b + 1);
-        }
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setAttribute('aIce', new THREE.Float32BufferAttribute(ice, 1));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, this.rockMat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    this.scene.add(mesh);
-    return mesh;
+    this.falls = fallingWater(strips, this.waterAt, this.fallMat); this.spills = fallingWater(spills, this.waterAt, this.fallMat); this.fallRock = fallRocks(strips, w, this.rockMat);
+    for (const m of [this.falls, this.spills, this.fallRock]) if (m) this.scene.add(m);
   }
   // A full dam's spill: over each mound whose tile below is water (the channel, not a dam end on a
   // bank), a thin sheet DAM_SPILL_WIDTH of the edge wide leaves the crest on the mound's line (bowed
@@ -892,13 +813,14 @@ export class Terrain {
       const sx = ay * DAM_SPILL_WIDTH / 2, sz = -ax * DAM_SPILL_WIDTH / 2, out = 0.5 + bow; // (along the line, wound as a fall's lip is, and down to the foot)
       const lip = [[mx - sx, mz - sz, d.crest + 0.01], [mx + sx, mz + sz, d.crest + 0.01]];
       const c = vColor(bx, by);
-      strips.push({ a: lip, b: lip.map(([px, pz]) => [px + ax * out, pz + ay * out, foot]), run: 0, travel: 1, edge: 0.04, thick: 0.7, foam: 0.34, mist: false, seed: e[0] * 3 + e[1], colour: [c, c] });
+      strips.push({ a: lip, b: lip.map(([px, pz]) => [px + ax * out, pz + ay * out, foot]), run: 0, travel: 1, edge: 0.04, thick: 0.7, foam: 0.34, heaps: 8, tile: below, seed: e[0] * 3 + e[1], colour: [c, c] });
     }
   }
 
   // How clean the water is at each corner: the simulation's water quality on the tiles around it.
   // Water beyond the property runs moderately clean; the reef's sea is always clear.
   refreshWaterQuality() {
+    for (const m of [this.falls, this.spills]) if (m) fallQuality(m, this.world);
     const a = this.water?.geometry.attributes.aQual;
     if (!a) return;
     const w = this.world, p = this.water.geometry.attributes.position.array, sea = !!this.catalog.definition.look.underwater;
@@ -927,7 +849,7 @@ export class Terrain {
   // how much of the ground within a couple of tiles is under water, so the depth, and the waterline
   // where it crosses zero, are smooth and rounded; a corner touching dry ground is always under it,
   // so the waterline lies inside the flooded tiles (it was cut off along their edges). The shader
-  // (FLOOD in waterLook) draws it one even colour and thins it to nothing at that waterline.
+  // (floodLook) draws it one even colour and thins it to nothing at that waterline.
   // It runs downhill, carrying the drifting silt and streaks of the water shader with it.
   // Over the river or creek it rose from it carries on at that water's surface for a few tiles,
   // thinning with distance from the flooded ground, so the silt clouds out into the channel

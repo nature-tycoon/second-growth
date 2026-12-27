@@ -62,17 +62,32 @@ const DOME_FRAG = `
     }
     // clouds: the ground's cloud field, seen from below on a layer CLOUD_H tiles up
     float cl = 0.0, lit = 0.6;
-    if (d.y > 0.0) {
-      vec2 xz = uCam.xz + d.xz / max(d.y, 0.03) * ${CLOUD_H.toFixed(1)};
-      float n = cloudNoise(xz, uT) + (clN(xz * 1.3 - uT * 0.05) - 0.5) * 0.07; // (and a finer, ragged fringe)
-      float edge = cloudEdge(uCover);
-      cl = smoothstep(edge - 0.1, edge + 0.12, n) * smoothstep(0.0, 0.2, d.y);
-      // thinner toward the sun: that side catches the light
-      lit = clamp(0.55 + (n - cloudNoise(xz + uSunDir.xz * 2.5, uT)) * 4.0, 0.0, 1.0);
+    if (up > 0.025) {
+      // Keep the shadow field overhead. Round the distant layer away from the
+      // eye so far clouds merge instead of repeating in thin horizontal rows.
+      float local = smoothstep(0.035, 0.36, up);
+      vec2 xz = uCam.xz + d.xz * (${CLOUD_H.toFixed(1)} / sqrt(up * up + 0.005));
+      vec2 p = xz / 9.0 + uT * vec2(0.04, 0.016);
+      float mass = cloudNoise(xz, uT), base = mass - cloudEdge(uCover) + 0.055;
+      // Even at maximum fringe (+0.0785), clear gaps cannot reach -0.088.
+      if (base > -0.167) {
+        // Scallop the outline at two scales, drifting with the parent cloud.
+        float lobes = clN(p * 9.7) - 0.5;
+        float wisps = clN(p * 23.1) - 0.5;
+        float depth = base + local * (lobes * 0.105 + wisps * 0.052);
+        cl = smoothstep(-0.088, 0.058, depth) * smoothstep(0.025, 0.27, up);
+        // Sample only the broadest band toward the sun to keep the sky cheap.
+        // Thin edges catch direct light, thick interiors see mostly skylight.
+        vec2 q = p + uSunDir.xz * 0.23;
+        float ahead = 0.7 * clN(q) + 0.15;
+        float thickness = smoothstep(-0.04, 0.19, depth);
+        lit = clamp(0.71 - 0.51 * thickness + (mass - ahead) * 2.6 + 0.2 * lobes, 0.0, 1.0);
+        lit = mix(0.46, lit, local);
+      }
     }
     vec3 dark = uHorizon * mix(0.8, 0.42, uStorm);
     vec3 bright = uHorizon * 0.92 + uSunCol * uSunLight * 0.5 * (1.0 - 0.75 * uNight); // (moonlit clouds stay dim)
-    vec3 cloud = mix(dark, bright, lit * (1.0 - uStorm * 0.75));
+    vec3 cloud = mix(dark * vec3(0.67, 0.75, 0.86), bright, lit * (1.0 - uStorm * 0.75));
     col += disc * (1.0 - cl);
     col = mix(col, cloud, cl);
     col += uSunCol * uSunLight * pow(sp, 10.0) * cl * (1.0 - cl) * 1.4 * (1.0 - uStorm); // a bright rim on clouds by the sun
@@ -80,7 +95,7 @@ const DOME_FRAG = `
     float veil = max(smoothstep(0.42, 0.68, uCover) * 0.75, uStorm * 0.9) * above;
     col = mix(col, mix(uHorizon, dark * 1.08, up), veil * (1.0 - cl * 0.5));
     // lightning: the clouds light up from inside
-    col += vec3(0.82, 0.84, 1.0) * uFlash * (0.35 + cl * 1.1) * above;
+    col += vec3(0.62, 0.77, 1.0) * uFlash * (0.09 + cl * (0.18 + lit * 0.24)) * above;
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -184,7 +199,7 @@ export class EyeSky {
     m.uOrigin.value.copy(origin); m.uT.value = t; m.uVel.value.copy(vel);
     m.uLen.value = len; m.uSway.value = sway; m.uPx.value = px;
     m.uOpacity.value = opacity * amount;
-    m.uColor.value.copy(tint).multiplyScalar(bright * (tint === WHITE ? this.lum : 1)).addScalar(0.08 + this.flash * 0.5);
+    m.uColor.value.copy(tint).multiplyScalar(bright * (tint === WHITE ? this.lum : 1)).addScalar(0.08 + this.flash * 0.24);
   }
 
   hide() { this.dome.visible = this.rain.visible = this.snow.visible = false; this.flash = 0; }

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import { prep, merge } from './geometry/primitives.js';
+import { model } from './models.js';
 
 function stem(a, b, radius, color = 0xffffff, lo = false) {
   const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), delta = end.clone().sub(start);
@@ -49,6 +50,102 @@ function radial(parts, x, y, z, radius, petals, color, lo, drop = 0, centreColor
   parts.push(centre(x, y + (cone ? radius * 0.14 : 0), z, radius * 0.26, radius * (cone ? 0.48 : 0.13), centreColor, lo));
 }
 
+// A red elderberry's cone, foot at 0: where its flowers or berries sit, [angle, reach, height, size] each. Uneven, in
+// lumps, widest low down, so it is a loose bunch and not a sumac's smooth club.
+function coneSpots(n) {
+  return Array.from({ length: n }, (_, j) => {
+    const t = (j + 0.5) / n, a = j * 2.39996, lump = 0.9 + 0.13 * Math.sin(a * 3 + t * 9);
+    return [a, 0.052 * Math.min(1, 0.55 + t * 3) * Math.pow(1 - t, 0.72) * lump, 0.012 + 0.128 * t, 0.0165 - 0.004 * t];
+  });
+}
+function coneHeart(x, y, z, color) { return prep(new THREE.ConeGeometry(0.036, 0.12, 5, 1, true), color).translate(x, y + 0.066, z); }
+/** The same cone at play zoom, and zoomed right out: no more triangles than the plain dot (G.blob) other heads use. */
+export function coneDot(color, far = false) {
+  if (far) return prep(new THREE.OctahedronGeometry(1), color).scale(0.054, 0.076, 0.054).translate(0, 0.07, 0);
+  const ring = (top, foot, y0, y1) => prep(new THREE.CylinderGeometry(top, foot, y1 - y0, 5, 1, true), color).translate(0, (y0 + y1) / 2, 0);
+  return merge([ring(0.05, 0, 0, 0.034), ring(0.035, 0.05, 0.034, 0.096), ring(0, 0.035, 0.096, 0.146)]);
+}
+
+// A snowberry cluster as small as it shows at play zoom, two uneven knots of white; one farther out.
+export function marbleDot(color, far = false) {
+  const knot = (r, x, y, z) => prep(new THREE.OctahedronGeometry(r), color).rotateY(0.5).translate(x, y, z);
+  return far ? knot(0.05, 0, 0, 0) : merge([knot(0.044, 0.014, 0.004, 0), knot(0.036, -0.026, -0.008, 0.012)]);
+}
+
+// An oceanspray's plume: hung from 0, bending outward along +x and down, loose and uneven, widest a third of the way down.
+const foamRachis = t => [0.062 * t * (1.3 - 0.3 * t), 0.012 + 0.02 * t - 0.185 * t * t - 0.02 * t];
+// (soft light on the whole spray, not on each floret: every face turned outward from its heart and up)
+function foamLit(g) {
+  const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.set(p.getX(i) - 0.03, 0, p.getZ(i)).normalize().multiplyScalar(0.55); v.y = 0.75; v.normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  return g;
+}
+/** The same plume at play zoom, and zoomed right out: no more triangles than the plain dot (G.blob) other heads use. */
+export function foamDot(color, far = false) {
+  if (far) return foamLit(prep(new THREE.OctahedronGeometry(1), color).scale(0.055, 0.12, 0.055).rotateZ(0.3).translate(0.035, -0.09, 0));
+  // (a long tail between two short ones: spindles, widest near their tops)
+  const tail = (sides, r, up, down, x, z, tilt, tone) => merge([prep(new THREE.CylinderGeometry(0, r, up, sides, 1, true), color).translate(0, up / 2, 0), prep(new THREE.CylinderGeometry(r, 0, down, sides, 1, true), color).translate(0, -down / 2, 0)]).rotateZ(tilt).translate(x, -0.035, z);
+  return foamLit(merge([tail(4, 0.05, 0.05, 0.17, 0.022, 0, 0.28), tail(3, 0.038, 0.035, 0.105, 0.026, 0.05, 0.4), tail(3, 0.038, 0.035, 0.115, 0.014, -0.05, 0.2)]));
+}
+
+// A wild rose: one flat, open flower of five broad, notched petals round a yellow heart, its face tipped outward along +x.
+// (bluer than look.flower: the game's warm sun turns a true pink peach)
+function wildRose(x, y, z, color, level) {
+  const R = [0.058, 0.082, 0.09][level], pos = [], nor = [], col = [], base = new THREE.Color(color), pink = new THREE.Color(base.r, base.g * 0.72, base.b * 1.55), pale = pink.clone().lerp(new THREE.Color(1, 0.82, 1.15), 0.45), gold = new THREE.Color('#f2c02e'), deep = new THREE.Color('#c98a1c');
+  const put = (r, a, h, c, out = 0.25) => { pos.push(Math.cos(a) * r, h, Math.sin(a) * r); nor.push(Math.cos(a) * out, 1, Math.sin(a) * out); col.push(c.r, c.g, c.b); };
+  for (let j = 0; j < 5; j++) {
+    const a = j * 1.2566 + 0.3;
+    if (level) { put(0, a, 0, pale); put(R, a + 0.56, 0.012, pink); put(R, a - 0.56, 0.012, pink); continue; } // (from play zoom, one triangle a petal)
+    const edge = [[0.62, 0.5], [0.97, 0.4], [1.02, 0.16], [0.93, 0], [1.02, -0.16], [0.97, -0.4], [0.62, -0.5]];
+    for (let k = 0; k < 6; k++) { put(0.006, a, 0, pale); for (const [r, b] of [edge[k], edge[k + 1]]) put(R * r, a + b, 0.016 * r * r + 0.006 * Math.abs(b), pink); }
+  }
+  const n = level === 0 ? 9 : level === 1 ? 5 : 3, r = level ? R * 0.3 : 0.017;
+  for (let j = 0; j < n; j++) { const a = j / n * 6.2832, b = (j + 1) / n * 6.2832; put(0, a, 0.02, gold); put(r, b, 0.008, gold, 0.8); put(r, a, 0.008, deep, 0.8); }
+  if (!level) for (let j = 0; j < 11; j++) { const a = j * 0.5712; put(0.013, a - 0.12, 0.008, deep); put(0.025, a, 0.013, gold); put(0.013, a + 0.12, 0.008, deep); }
+  const g = new THREE.BufferGeometry();
+  for (const [key, from] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(key, new THREE.Float32BufferAttribute(from, 3));
+  g.normalizeNormals();
+  return g.rotateZ(-0.55).translate(x, y, z);
+}
+/** The same flower at play zoom (10 triangles), and zoomed right out (8): fewer than the plain dot's 20, and no more than its 8. */
+export const roseDot = (color, far = false) => wildRose(0, 0, 0, color, far ? 2 : 1);
+
+// Scotch broom in flower: a spray of five wands (the model's own, broom-data.js), from where its stem forks, outward along +x.
+const broomWands = () => model('scotchbroom').wands;
+const wandAt = ([a, b], t) => a.map((x, k) => x + (b[k] - x) * t);
+/** The same spray at play zoom, and zoomed right out: no more triangles than the plain dot (G.blob) other heads use. */
+export function broomDot(color, far = false) {
+  // (each wand two crossed slips, thickest a third of the way up; lit from above and outward, as one mass)
+  const pos = [], nor = [], slip = (a, b, r) => {
+    const m = wandAt([a, b], 0.38);
+    for (const [c, d] of [[1, 0.3], [-0.3, 1]]) for (const side of [-1, 1]) for (const p of [a, [m[0] + c * r * side, m[1], m[2] + d * r * side], b]) {
+      pos.push(...p); const n = new THREE.Vector3(p[0] - m[0] + 0.02, 0, p[2] - m[2]).normalize().multiplyScalar(0.6); n.y = p === a ? 0.45 : 0.8; n.normalize(); nor.push(n.x, n.y, n.z);
+    }
+  };
+  if (far) for (const [w, r] of [[1, 0.055], [2, 0.055]]) slip([0.01, 0.02, 0], broomWands()[w][1], r);
+  else for (const w of broomWands()) slip(wandAt(w, 0.1), w[1], 0.026);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  prep(g, color); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+}
+// Small pea flowers, four triangles each: an upright, folded banner behind a keel that points away from the wand.
+function broomFlowers(color) {
+  const pos = [], nor = [], col = [], base = new THREE.Color(color), long = w => Math.hypot(...w[1].map((x, k) => x - w[0][k])), all = broomWands().reduce((s, w) => s + long(w), 0);
+  let made = 0;
+  broomWands().forEach((wand, w) => {
+    const n = w === broomWands().length - 1 ? 42 - made : Math.round(42 * long(wand) / all); made += n;
+    for (let j = 0; j < n; j++) {
+      const t = 0.14 + 0.84 * (j + 0.5) / n, [x, y, z] = wandAt(wand, t), a = j * 2.39996 + w * 1.3, s = 0.026 * (1.12 - 0.5 * t * t), c = Math.cos(a), d = Math.sin(a);
+      const put = (out, up, side) => [x + c * out * s - d * side * s, y + up * s, z + d * out * s + c * side * s];
+      const foot = put(0.1, 0, 0), top = put(0.42, 1.05, 0), l = put(0.62, 0.62, 0.62), r = put(0.62, 0.62, -0.62), nose = put(1.15, 0.12, 0), kl = put(0.5, 0.3, 0.26), kr = put(0.5, 0.3, -0.26);
+      for (const [f, k, up] of [[[foot, l, top], 1, 0.75], [[foot, top, r], 1, 0.75], [[foot, nose, kl], 0.84, 0.6], [[foot, kr, nose], 0.84, 0.6]]) for (const p of f) {
+        pos.push(...p); nor.push(c * (1 - up), up, d * (1 - up)); const m = p === foot ? k * 0.72 : k; col.push(base.r * m, base.g * m, base.b * m);
+      }
+    }
+  });
+  const g = prep(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), color);
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+}
+
 function heads(form, points, color, lo) {
   const parts = [];
   for (const [x, y, z] of points) {
@@ -75,6 +172,43 @@ function heads(form, points, color, lo) {
         parts.push(stem([x, y - 0.02, z], tip, form === 'crown' ? 0.004 : 0.0018, color, true));
         if (!lo) parts.push(centre(...tip, 0.004, 0.003, '#f7d3a4', true));
       }
+    } else if (form === 'racemes') {
+      // Oregon grape: a tight bunch of upright spires, each of round florets getting smaller to its tip
+      const n = lo ? 3 : 5;
+      for (let j = 0; j < 4; j++) {
+        const a = j * 2.0944, lean = j < 3 ? 0.034 : 0, high = j < 3 ? 0.075 : 0.112;
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.4) / n, r = 0.0165 * (1 - t * 0.55), b = k * 2.4 + j;
+          parts.push(centre(x + Math.cos(a) * lean * (0.35 + t * 0.65) + Math.cos(b) * 0.005, y - 0.04 + high * t, z + Math.sin(a) * lean * (0.35 + t * 0.65) + Math.sin(b) * 0.005, r, r * 1.1, color, true));
+        }
+      }
+    } else if (form === 'cyme') {
+      // red-osier dogwood: a flat, close cluster of tiny flowers on short stalks from one point
+      const n = lo ? 7 : 12;
+      for (let j = 0; j < 3; j++) { const a = j * 2.0944; parts.push(stem([x, y - 0.03, z], [x + Math.cos(a) * 0.026, y - 0.002, z + Math.sin(a) * 0.026], 0.002, '#a8b070', true)); }
+      for (let j = 0; j < n; j++) {
+        const a = j * 2.39996, rr = 0.046 * Math.sqrt((j + 0.3) / n);
+        parts.push(prep(new THREE.ConeGeometry(0.0155, 0.012, 5, 1, true), color).rotateY(a).translate(x + Math.cos(a) * rr, y + 0.008 * (1 - j / n), z + Math.sin(a) * rr));
+      }
+    } else if (form === 'cone') {
+      // red elderberry: an upright, lumpy cone of tiny creamy flowers on a branch tip (its foot is the point)
+      parts.push(stem([x, y - 0.012, z], [x, y + 0.05, z], 0.004, '#9aa864', true), coneHeart(x, y, z, '#cfc79a'));
+      for (const [a, rr, yy, r] of coneSpots(lo ? 14 : 44)) parts.push(prep(new THREE.ConeGeometry(r * 1.15, r * 0.9, 5, 1, true), color).rotateX(Math.PI * 0.32 * (1 - yy / 0.15)).rotateY(Math.PI / 2 - a).translate(x + Math.cos(a) * rr, y + yy, z + Math.sin(a) * rr));
+    } else if (form === 'wildrose') {
+      parts.push(wildRose(x, y, z, color, lo ? 1 : 0));
+    } else if (form === 'broom') {
+      parts.push(broomFlowers(color).translate(x, y, z));
+    } else if (form === 'foam') {
+      // oceanspray: a big, loose, hanging plume of tiny cream flowers on side sprigs that droop from a bending stalk
+      parts.push(stem([0, 0.004, 0], foamRachis(0.4), 0.003, '#a8a070', true), stem(foamRachis(0.4), foamRachis(0.8), 0.002, '#a8a070', true));
+      for (let j = 0; j < 13; j++) {
+        const t = (j + 0.4) / 13, a = j * 2.39996, [cx, cy] = foamRachis(t), reach = 0.078 * Math.pow(1 - t, 0.6) * Math.min(1, 0.55 + t * 2.2) * (0.85 + 0.3 * ((j * 7) % 5) / 4), n = t < 0.35 ? 7 : t < 0.7 ? 6 : 4;
+        for (let k = 0; k < n; k++) {
+          const u = (k + 0.6) / n, b = a + (k % 2 ? 0.22 : -0.22) * u, r = 0.019 * (1 - 0.4 * u) * (1 - 0.25 * t);
+          parts.push(prep(new THREE.ConeGeometry(r, r * 1.1, 4, 1, true), color).rotateX(0.7 * u).rotateY(Math.PI / 2 - b).translate(cx + Math.cos(b) * reach * u, cy - 0.045 * u * u, Math.sin(b) * reach * u));
+        }
+      }
+      foamLit(parts[parts.push(merge(parts.splice(2))) - 1]);
     } else if (form === 'bells') {
       // an arching spray of small urn-shaped flowers hanging on short stalks (salal, heaths)
       const n = lo ? 3 : 4, a = 0.6, L = 0.09, fx = Math.cos(a), fz = Math.sin(a);
@@ -83,6 +217,12 @@ function heads(form, points, color, lo) {
       for (let j = 0; j < n; j++) {
         const p = along((j + 0.7) / (n + 0.4)), b = [p[0], p[1] - 0.016, p[2]];
         parts.push(stem(p, b, 0.0014, '#b2525a', true), centre(b[0], b[1] - 0.008, b[2], 0.0085, 0.012, color, lo));
+      }
+    } else if (form === 'pinkbells') {
+      // snowberry: a few tiny open pink bells nodding in a knot at a twig's end
+      for (let j = 0; j < (lo ? 3 : 5); j++) {
+        const a = j * 2.39996, rr = j ? 0.017 : 0;
+        parts.push(prep(new THREE.CylinderGeometry(0.004, 0.0105, 0.018, 5, 1, false), color).rotateX(0.35).rotateY(a).translate(x + Math.cos(a) * rr, y + 0.004 - 0.005 * (j % 2), z + Math.sin(a) * rr));
       }
     } else if (form === 'catkin') {
       // spiked pepper's fruit: a slim, pale spike that rises from the leaves, then curves over
@@ -210,6 +350,17 @@ export function fruitHead(form, color) {
       parts.push(stem([0, -0.02, 0], hub, 0.0013, '#7a3a3a', true));
       for (let b = 0; b < 3; b++) { const c = a + (b - 1) * 0.55, rr = 0.026 + (b === 1 ? 0.012 : 0.006); parts.push(ball(Math.cos(c) * rr, -0.004 - 0.003 * (b % 2), Math.sin(c) * rr, 0.0062, color, true)); }
     }
+  } else if (form === 'cyme') {
+    // red-osier dogwood: a flat, close cluster of round white berries on red stalks
+    for (let j = 0; j < 3; j++) { const a = j * 2.0944; parts.push(stem([0, -0.03, 0], [Math.cos(a) * 0.026, -0.002, Math.sin(a) * 0.026], 0.002, '#8a2f2a', true)); }
+    for (let j = 0; j < 13; j++) {
+      const a = j * 2.39996, rr = 0.044 * Math.sqrt((j + 0.3) / 13);
+      parts.push(prep(new THREE.OctahedronGeometry(0.0115), color).rotateY(a).translate(Math.cos(a) * rr, 0.008 * (1 - j / 13), Math.sin(a) * rr));
+    }
+  } else if (form === 'cone') {
+    // red elderberry: a heavy, lumpy cone of small round berries standing on a branch tip
+    parts.push(stem([0, -0.012, 0], [0, 0.05, 0], 0.004, '#8a5a3a', true), coneHeart(0, 0, 0, '#8a1a1c'));
+    for (const [a, rr, yy, r] of coneSpots(36)) parts.push(prep(new THREE.OctahedronGeometry(r), color).rotateX(0.7).rotateY(a * 1.7).rotateZ(0.5).translate(Math.cos(a) * rr, yy, Math.sin(a) * rr));
   } else if (form === 'whorl') {
     // beautyberry: dense rings of small berries clasping the stem at each leaf node
     parts.push(stem([-0.04, -0.012, 0], [0.04, 0.012, 0], 0.0022, twig, true));
@@ -222,6 +373,14 @@ export function fruitHead(form, color) {
     for (const [x, z] of [[0, 0], [0.024, 0.012]]) {
       parts.push(stem([x * 0.3, 0.012, z * 0.3], [x, -0.004, z], 0.0016, twig, true), ball(x, -0.017, z, 0.011, color, false, 1.35));
       for (let j = 0; j < 4; j++) parts.push(petal(x, -0.033, z, j * 1.571, 0.009, 0.0025, -0.003, '#4a3a24', true));
+    }
+  } else if (form === 'rosehips') {
+    // Nootka rose: two or three big, round, smooth hips hanging on short red stalks, each with a dry crown at its foot
+    for (const [x, y, z, r] of [[0.004, -0.044, -0.004, 0.0185], [0.034, -0.034, 0.018, 0.016], [-0.02, -0.03, 0.026, 0.0145]]) {
+      const hip = prep(new THREE.SphereGeometry(1, 6, 3), color).scale(r, r * 1.08, r).translate(x, y, z), n = hip.attributes.normal, p = hip.attributes.position;
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, (p.getX(i) - x) / r, (p.getY(i) - y) / r + 0.15, (p.getZ(i) - z) / r); // (round, not faceted)
+      hip.normalizeNormals();
+      parts.push(hip, stem([x, y + r, z], [0, 0.002, 0], 0.0018, '#8a4a34', true), prep(new THREE.ConeGeometry(0.0075, 0.012, 4, 1, true), '#4a3a24').translate(x, y - r * 1.08 - 0.004, z));
     }
   } else if (form === 'pod') {
     // cacao: a long ridged pod hanging on a short stalk
@@ -270,6 +429,20 @@ export function fruitHead(form, color) {
       for (let k = 0; k <= 6; k++) { const t = k / 6; pts.push(new THREE.Vector3(0.012 + t * 0.03 + Math.sin(t * 2.4) * 0.012, -0.008 - t * 0.12 + t * t * 0.02, Math.sin(t * 3.2 + j) * 0.008)); }
       const g = prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0075, 5, false), color);
       g.scale(1, 1, 0.38).rotateY(j * 1.2566 + 0.3); parts.push(g);
+    }
+  } else if (form === 'beads') {
+    // red huckleberry: three single round berries, each on its own fine stalk, held apart under a spray of leaves
+    for (let j = 0; j < 3; j++) {
+      const a = j * 2.0944, x = Math.cos(a) * 0.028, z = Math.sin(a) * 0.028, y = -0.012 - 0.009 * j;
+      parts.push(stem([x * 0.9, 0.012, z * 0.9], [x, y + 0.012, z], 0.0013, '#6f9440', true), ball(x, y, z, 0.0135, color));
+    }
+  } else if (form === 'marbles') {
+    // snowberry: a tight cluster of plump round berries on one short stalk, a big one in front and the rest packed behind it
+    parts.push(stem([0, 0.008, 0], [0, -0.012, 0], 0.002, twig, true));
+    for (const [x, y, z, r] of [[0.014, -0.004, 0.003, 0.019], [-0.010, 0, 0.014, 0.018], [-0.008, 0.003, -0.014, 0.0175], [0.007, -0.026, 0.011, 0.017], [0.005, -0.025, -0.012, 0.0165], [-0.015, -0.021, 0, 0.017]]) {
+      const g = ball(x, y, z, r, color), c = g.attributes.color, p = g.attributes.position; // (waxy: grey-green where each berry tucks under, or the cluster is a flat white flower)
+      for (let k = 0; k < c.count; k++) { const t = Math.min(1, Math.max(0, ((p.getY(k) - y) / r + 1) * 0.62 + (y + 0.026) * 6)); c.setXYZ(k, c.getX(k) * (0.62 + 0.38 * t), c.getY(k) * (0.68 + 0.32 * t), c.getZ(k) * (0.62 + 0.38 * t)); }
+      parts.push(g);
     }
   } else if (form === 'figs') {
     // figs: round, in twos and threes along a twig

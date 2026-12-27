@@ -217,12 +217,14 @@ function waterState(t) {
   return out;
 }
 
-for (const map of maps) {
-  check(`${map}: the water patched after random changes near it matches a whole build`, () => {
+// (and round a full beaver dam, where the sheet steps down between tiles: 0034)
+for (const [map, dam] of [...maps.map(m => [m]), ...[['pnw', [54, 71]], ['weald', [66, 70]]].filter(([m]) => maps.includes(m))]) {
+  check(`${map}${dam ? ', a beaver dam' : ''}: the water patched after random changes near it matches a whole build`, () => {
     const { game, terrain: A } = make(map), w = game.world;
+    if (dam) { game.wildlife.buildDam(w.idx(...dam), 1); game.weather = 'rain'; for (let d = 0; d < 30; d++) game.water.step(game); A.buildWater(true); A.updateSurface(game); assert.ok(w.damBelow.length >= 3); }
     const B = new Terrain(new THREE.Scene(), atlas); B.setWorld(w, game.border); B.updateSurface(game); // (its banks scattered for this month too)
     const rnd = mulberry32(map.length * 7919 + 11);
-    const water = []; for (let i = 0; i < w.n; i++) if (isWater(w.terrain[i])) water.push(i);
+    const water = []; for (let i = 0; i < w.n; i++) if (isWater(w.terrain[i]) && (!dam || Math.max(Math.abs(i % w.w - dam[0]), Math.abs((i / w.w | 0) - dam[1])) <= 4)) water.push(i);
     if (!water.length) return; // (the reef's sea: no tiles of water to draw)
     const kinds = { patch: 0, whole: 0, same: 0 };
     for (let step = 0; step < FUZZ_STEPS; step++) {
@@ -233,7 +235,7 @@ for (const map of maps) {
         if (!w.inb(x, y)) continue;
         const i = w.idx(x, y);
         if (r < 0.55) w.setVert(x + (rnd() < 0.5), y + (rnd() < 0.5), w.vert(x, y) + (rnd() - 0.55) * 0.5);
-        else if (r < 0.7) { if (!isWater(w.terrain[i]) && w.struct[i] < 0) w.terrain[i] = [T.POND, T.MARSH, T.CREEK][Math.floor(rnd() * 3)]; else if (w.terrain[i] !== T.RIVER) w.terrain[i] = T.DUFF; }
+        else if (r < 0.7) { if (!isWater(w.terrain[i]) && w.struct[i] < 0) w.terrain[i] = [T.POND, T.MARSH, T.CREEK][Math.floor(rnd() * 3)]; else if (w.terrain[i] !== T.RIVER) w.terrain[i] = rnd() < 0.3 ? [T.POND, T.MARSH, T.CREEK][Math.floor(rnd() * 3)] : T.DUFF; } // (one water turned to another too: it moves where the current parts)
         else if (r < 0.8 && w.waterManaged?.[i]) w.waterLevel[i] = rnd() < 0.2 ? NaN : rnd() < 0.5 ? w.waterLevel[i] + (rnd() - 0.5) * 0.006 : Math.min(...w.corners(x, y)) + rnd() * 0.5;
         else if (r < 0.8 && !isWater(w.terrain[i])) { if (rnd() < 0.5) w.feature[i] = w.feature[i] ? 0 : 1; else w.struct[i] = w.struct[i] >= 0 ? -1 : 0; }
         else { w.groundG[i] = rnd(); for (let k = 0; k < 4; k++) { const j = w.idx(Math.max(0, Math.min(w.w - 1, x + k - 2)), y); w.treeG[j] = Math.min(1, w.treeG[j] + rnd() * 0.3); } }

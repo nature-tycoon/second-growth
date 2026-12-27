@@ -1,5 +1,6 @@
 // Animals (instanced 3D models, see animals/animal-model.js), plus visitors and flames drawn as camera-facing sprites.
 
+import { animalModels, arrived, loadModels } from './models.js';
 import * as THREE from 'three';
 import { withMistFade } from './atmosphere.js';
 import { LEVEL, BORDER, isWater, F as FEAT, clamp } from '../config.js';
@@ -27,7 +28,8 @@ import { roarPose } from './howler-roar.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
 import { earPose } from './animals/ear-mood.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
-import { snagBank, trunkCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, perchLimb } from './actors-fly.js';
+import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, splashPose, perchLimb } from './actors-fly.js';
+import { sipPose } from './actors-hover.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
 
 const NONE = [];
@@ -39,7 +41,7 @@ export { escapeSkip } from './actors-reef.js';
 // per antler type, as a share of the two heads' full reach. Measured (2026-12-05, s4.md): at the
 // 0.8 default fallow, red and roe stood face into face; at these their racks interlock (fallow palms
 // about half their points within reach of the other's) with the faces a clear gap apart.
-export const SPAR_FIT = { elk: 0.97, sambar: 0.86, palmate: 0.9, red: 0.85, roe: 0.95 };
+export const SPAR_FIT = { mule: 1.1, elk: 1.29, sambar: 0.86, palmate: 0.9, red: 0.85, roe: 0.95 };
 
 // Where an animal is drawn up and down, by mode: the first that applies (actors-*.js).
 function drawnHeight(A, c) {
@@ -59,16 +61,16 @@ function drawnHeight(A, c) {
     c.afloat = c.y > ground; // (not sat on the bed of water too shallow to float in)
   }
   else if ((def.move === 'ground' || def.move === 'semi') && !def.reef && mo.eye && inside && w.distWater[i] <= 2) wadeOrSwim(A, c);
-  else if (def.move === 'fly' && (a.bird?.kind === 'trunk' || a.bird?.cling) && inside && (c.cling = A.trunkCling(game, w, i, a, def, sc))) c.y = c.cling.y; // (a woodpecker on a trunk, a hole nester at its hole)
+  else if (def.move === 'fly' && (a.bird?.kind === 'trunk' || a.bird?.cling) && inside && (c.cling = A.trunkCling(game, w, i, a, def, sc, mo.birdSkin?.rig.cling, c.st))) c.y = c.cling.y; // (a woodpecker on a trunk, a hole nester at its hole)
   else if (def.move === 'fly' && a.bird?.nest && a.nest && inside && a.nest.i === i && (c.nestAt = nestSpot(A.flora, game, w, a.nest, def))?.sitY != null) c.y = c.nestAt.sitY; // (sitting in its nest: bird-nests.js)
-  else if (def.move === 'fly' && !a.birdGround && inside && w.tree[crownTile(A, c)] && w.treeG[crownTile(A, c)] > 0.5 && (a.bird?.kind === 'nest' || trait(def, 'sitsInCrowns') !== false)) crownPerch(A, c);
+  else if (def.move === 'fly' && !a.birdGround && inside && w.tree[crownTile(A, c)] && w.treeG[crownTile(A, c)] > 0.5 && (a.bird?.kind === 'nest' || trait(def, 'sitsInCrowns') !== false)) { if (!restCling(A, c)) crownPerch(A, c); }
   else if (def.move === 'fly' && !a.birdGround && inside && w.feature[crownTile(A, c)] === FEAT.SNAG) snagPerch(A, c);
   else if (def.move === 'fly' && a.bird?.kind === 'nest' && inside && w.feature[i] === FEAT.NESTBOX) c.y += 0.65;
   else if (def.move === 'tree' && inside && a.move !== 'ground') crownHeight(A, c); // (a squirrel down foraging is on the ground: sim/climbers.js)
 }
 
 export class Actors {
-  trunkCling(game, w, i, a, def, sc) { return trunkCling(this.flora, game, w, i, a, def, sc); } // (actors-fly.js)
+  trunkCling(game, w, i, a, def, sc, grip, st) { return trunkCling(this.flora, game, w, i, a, def, sc, grip, st); } // (actors-fly.js)
   // The water surface an animal that floats (trait floats) floats at here: the drawn sheet (the
   // creek's own level, terrain.waterAt), else the simulated one on a water tile (surf). Off a water
   // tile, only where the drawn sheet is deep enough to float in (sink below the surface clears the
@@ -198,7 +200,7 @@ export class Actors {
       const c = beginAnimal(this, fr, a);
       if (!c) continue;
       drawnHeight(this, c);
-      birdHeight(c);
+      birdHeight(this, c);
       canopyHeight(c);
       munchTarget(c);
       turnBody(c);
@@ -218,6 +220,8 @@ export class Actors {
       dabblePose(c);
       flightPose(c);
       mantlePose(c);
+      splashPose(c);
+      sipPose(this, c);
       munchPose(c);
       perchLimb(this, c);
       branchPose(this, c);
@@ -248,6 +252,7 @@ export class Actors {
       const cdef = game.catalog.animals[c.sp];
       if (!cdef) continue;
       const def = drawDef(cdef, c, game.month); // (no day: a kill keeps hard antlers rather than regrowing them as it rots)
+      if (!arrived(def)) continue;
       const ageF = def.mature > 0 ? clamp(0.55 + 0.45 * c.age / (def.mature * 120), 0.55, 1) : 1;
       const sc = adultAnimalScale(def.sprite) * ageF, ground = w.heightAt(clamp(c.x, -BORDER, w.w + BORDER - 0.001), clamp(c.y, -BORDER, w.h + BORDER - 0.001)) * LEVEL; // (a kill out in the border lies on the border land)
       const yaw = -c.yaw, roll = c.side * Math.PI / 2;
@@ -362,7 +367,9 @@ export class Actors {
   // kind's first appearance stalled a frame for 10-100 ms on a fast laptop (its model, its distant
   // model and a shader compiled while drawing), and a new game has 20-30 kinds arriving in its
   // first minutes. Anything not ready when it's needed is still built on the spot.
-  warmAnimals(game, gl = null, camera = null, scene = null) {
+  // Close-up models aren't built here (their coats take 10-20 MB of graphics memory each): the usual
+  // model stands in while one is made ready (Fauna.closeUp).
+  warmAnimals(game) {
     const F = this.fauna, state = game.wildlife.state, kinds = game.catalog.animals.map((def, k) => [def, k]).filter(([def]) => def);
     kinds.sort((a, b) => (state[b[1]]?.pop > 0) - (state[a[1]]?.pop > 0));
     const waiting = kinds.flatMap(([def]) => drawLooks(def, game.day)), catalog = game.catalog;
@@ -372,7 +379,7 @@ export class Actors {
     let lookedOn = game.day;
     const idle = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(() => f({ timeRemaining: () => 6 }), 50));
     // (one model per idle moment: the finest take tens of milliseconds)
-    const step = () => {
+    const step = async () => {
       if (game.catalog !== catalog) return; // (another map was loaded)
       while (waiting.length && F.species.get(F.modelKey(waiting[0]))?.far) waiting.shift();
       const def = waiting[0];
@@ -382,10 +389,14 @@ export class Actors {
         setTimeout(() => idle(step), 3000);
         return;
       }
-      if (F.species.has(F.modelKey(def))) F.pool(def).distant();
-      else {
-        const p = F.pool(def);
-        if (gl?.compileAsync) gl.compileAsync(p.mesh, camera, scene).catch(() => {});
+      try { await loadModels(animalModels(def)); } catch { setTimeout(() => idle(step), 5000); return; } // (offline for a moment: ask again)
+      if (F.species.has(F.modelKey(def))) {
+        // A streamed model can still be loading. Let the visible pool
+        // finish it on demand without blocking the other seasonal looks.
+        await F.settle(F.pool(def).distant());
+        waiting.shift();
+      } else {
+        await F.settle(F.pool(def)); // (its coat too, so the shader is built once, for the coat it will wear)
       }
       idle(step);
     };
@@ -423,12 +434,16 @@ export class Actors {
     // stand so the lowered antlers (or horns) of the two just interlock, wherever the
     // simulation put them: each steps back or in by half the difference
     const F = this.fauna, oDef = drawDef(game.catalog.animals[o.sp], o), oSt = this.pose.get(o.id);
-    const reach = F.headReach(drawDef(game.catalog.animals[a.sp], a)) * (st.sc || 0) + F.headReach(oDef) * (oSt?.sc || st.sc || 0);
+    const def = drawDef(game.catalog.animals[a.sp], a);
+    const reach = F.headReach(def) * (st.sc || 0) + F.headReach(oDef) * (oSt?.sc || st.sc || 0);
     // (how far the racks interlock: a small whitetail or mule deer rack meets close in; an elk's
     // long, sweeping beams would reach right past the other bull's face, so elk stand further off)
-    const span = reach * (SPAR_FIT[drawDef(game.catalog.animals[a.sp], a).sprite.antlers] ?? 0.8);
+    const span = reach * (SPAR_FIT[def.sprite.antlers] ?? 0.8);
     const fit = (d - span) / 2;
-    const back = (apart * 0.16 - crash * 0.04) * span - fit;
+    // The sculpted bull nods from the neck base, extending the beams beyond
+    // headReach's pivot estimate. Leave room for the extra lean at impact.
+    const lunge = (def.sprite.elkSculpt || def.sprite.blacktail) ? 0.012 : 0.04;
+    const back = (apart * 0.16 - crash * lunge) * span - fit;
     // each steps back along its own facing (away from the rival) while the pair shoves together
     const bx = -(o.x - a.x) / d * back, bz = -(o.y - a.y) / d * back;
     return {

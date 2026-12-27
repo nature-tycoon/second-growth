@@ -11,7 +11,8 @@
 - Models stand on their origin; a carcass on its side passes the ground along z (`aGround`). A carcass is drawn with graze 0, the pose the skeleton is fitted to.
 - Nothing is built while loading: `Actors.warmRemains` builds skeletons in idle time; the bone shader compiles with `compileAsync` and recompiles when sun shadows switch.
 - Following a killed animal stays on its carcass (`Input.trackFollow`, `Renderer.followCarcass`); `animal-locate-check`.
-- Checks: `node tools/carcass-decay-check.mjs [--print]`, `moments-browser-check`, `canopy-reveal-browser-check`; review `http://localhost:8347/tools/skeleton-review.html`.
+- On continuous sculpted hides, thin and cut away the resting surface in the animal shader. Pulling connected vertices onto different bones leaves sheets between the limbs and spine. Every detail level shares the usual pool's carcass uniforms even when coats have separate materials.
+- Checks: `node tools/carcass-decay-browser-check.mjs` (skin pixels before removal), `node tools/carcass-decay-check.mjs [--print]`, `moments-browser-check`, `canopy-reveal-browser-check`; review `http://localhost:8347/tools/skeleton-review.html`.
 
 ## History
 

@@ -34,7 +34,7 @@
         "shadows_dropped": false,
         "far_models": false,
         "triangles": 545452,
-        "draw_calls": 75,
+        "draw_calls": 89,
         "zoom": 0.7,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
         "renderer_revision": "dev",
@@ -80,7 +80,7 @@
         "shadows_dropped": false,
         "far_models": false,
         "triangles": 1029005,
-        "draw_calls": 75,
+        "draw_calls": 89,
         "zoom": 0.7,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
         "renderer_revision": "dev",
@@ -125,7 +125,7 @@
         "shadows": true,
         "shadows_dropped": false,
         "far_models": false,
-        "triangles": 409078,
+        "triangles": 693140,
         "draw_calls": 48,
         "zoom": 0.43,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
@@ -142,7 +142,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 46,
-        "textures": 8,
+        "textures": 25,
         "animals": 102
       }
     },
@@ -263,7 +263,7 @@
         "shadows": true,
         "shadows_dropped": false,
         "far_models": false,
-        "triangles": 331988,
+        "triangles": 493214,
         "draw_calls": 35,
         "zoom": 0.43,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
@@ -280,7 +280,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 33,
-        "textures": 8,
+        "textures": 11,
         "animals": 78
       }
     },
@@ -401,7 +401,7 @@
         "shadows": true,
         "shadows_dropped": false,
         "far_models": false,
-        "triangles": 448079,
+        "triangles": 757402,
         "draw_calls": 40,
         "zoom": 0.43,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
@@ -418,7 +418,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 38,
-        "textures": 8,
+        "textures": 11,
         "animals": 84
       }
     },
@@ -539,7 +539,7 @@
         "shadows": true,
         "shadows_dropped": false,
         "far_models": false,
-        "triangles": 370555,
+        "triangles": 562988,
         "draw_calls": 46,
         "zoom": 0.43,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
@@ -556,7 +556,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 44,
-        "textures": 8,
+        "textures": 11,
         "animals": 96
       }
     },
@@ -677,7 +677,7 @@
         "shadows": true,
         "shadows_dropped": false,
         "far_models": false,
-        "triangles": 309509,
+        "triangles": 426212,
         "draw_calls": 35,
         "zoom": 0.43,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
@@ -694,7 +694,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 33,
-        "textures": 8,
+        "textures": 11,
         "animals": 75
       }
     },
@@ -815,7 +815,7 @@
         "shadows": true,
         "shadows_dropped": false,
         "far_models": false,
-        "triangles": 226281,
+        "triangles": 308766,
         "draw_calls": 34,
         "zoom": 0.43,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
@@ -832,7 +832,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 32,
-        "textures": 8,
+        "textures": 11,
         "animals": 72
       }
     },
@@ -953,7 +953,7 @@
         "shadows": true,
         "shadows_dropped": false,
         "far_models": false,
-        "triangles": 491784,
+        "triangles": 696716,
         "draw_calls": 47,
         "zoom": 0.43,
         "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), Swi",
@@ -970,7 +970,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 45,
-        "textures": 8,
+        "textures": 11,
         "animals": 102
       }
     }

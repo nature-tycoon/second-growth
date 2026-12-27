@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — Barn review</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:16px;background:#eef0e8;color:#27392d;font:15px system-ui}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 12px}
+main{display:grid;grid-template-columns:repeat(2,560px);gap:12px}canvas,img{width:560px;height:340px;display:block;border-radius:6px;object-fit:cover}figure{margin:0}figcaption{padding:4px 0 6px}</style>
+<h1>Barn: today and rebuilt</h1><p>The game's shading and camera angle.</p><main></main>
+<script type="module">
+import * as THREE from 'three';
+import { building } from '../js/render3d/geometry.js';
+const W = 560, H = 340, gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(2); gl.setSize(W, H); gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true;
+const main = document.querySelector('main');
+const add = (el, text) => { const f = document.createElement('figure'), t = document.createElement('figcaption'); t.textContent = text; f.append(el, t); main.append(f); };
+for (const [name, turn, el, hh] of [['front and hay hood, game angle', .7, 34, 1.9], ['front and other end', -.7, 34, 1.9], ['back', 3.8, 34, 1.9], ['eye level', .55, 5, 1.8], ['play zoom', .785, 34, 7]])
+  for (const who of ['barn', 'pnwbarn']) {
+    const shape = building(who, 4, 3), scene = new THREE.Scene(); scene.background = new THREE.Color(el < 10 ? '#b9cbd6' : '#6d8a3c');
+    scene.add(new THREE.HemisphereLight('#e4eeff', '#497552', 1.16)); const sun = new THREE.DirectionalLight('#fff3dc', 2.65); sun.position.set(-3, 5.5, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .02;
+    Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); scene.add(sun);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#6d8a3c' })); ground.receiveShadow = true; scene.add(ground);
+    const m = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !shape.userData.smooth })); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const hw = hh * W / H, e = THREE.MathUtils.degToRad(el), cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, .1, 60);
+    cam.position.set(Math.sin(turn) * Math.cos(e), Math.sin(e), Math.cos(turn) * Math.cos(e)).multiplyScalar(20).add(new THREE.Vector3(0, 1.35, 0)); cam.lookAt(0, 1.35, 0); gl.render(scene, cam);
+    const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.getContext('2d').drawImage(gl.domElement, 0, 0); add(c, `${who === 'barn' ? 'Today' : 'Rebuilt'} · ${name} · ${shape.attributes.position.count / 3} triangles`);
+  }
+const im = new Image(); im.src = 'barn-studio/mock-barn.jpg'; await im.decode(); add(im, 'The approved mock');
+document.title += ' ready';
+</script></html>

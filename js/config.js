@@ -24,9 +24,10 @@ export const MOIST_BY_MONTH = [0.07, 0.05, 0.0, -0.05, -0.12, -0.15, -0.08, 0.02
 
 // Game days per real second at each speed setting: pause, normal, fast, fastest, then watch.
 // (normal speed: a year takes about 2¾ minutes.) Watch pace (index 4, last so older saves keep
-// their numbers) slows the calendar to a year in about 15 minutes. Compare speeds by their values
+// their numbers) slows the calendar to a year in about 31 minutes (a month in about 2½), so a
+// season's work, a nest or a brood on the water, lasts long enough to sit and watch. Compare speeds by their values
 // here, not by index.
-export const SPEEDS = [0, 0.72, 3, 8, 0.13];
+export const SPEEDS = [0, 0.72, 3, 8, 0.065];
 export const WATCH_PACE = 4;
 // How fast animals (and visitors) live at each speed, in game days per real second. It matches the
 // calendar except at watch pace, where the days crawl and the animals move at about 60% of the

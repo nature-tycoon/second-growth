@@ -1,6 +1,7 @@
 // Farm buildings, visitor facilities, jetty and boat models.
 import * as THREE from 'three';
 import { at, bakeAO, merge, prep, soft } from './primitives.js';
+import { sculptedBuilding } from './sculpted.js';
 
 // ---------------------------------------------------------------- buildings (unit: tiles)
 function gableRoof(len, width, rise, color, overhang = 0.12) {
@@ -158,6 +159,8 @@ export function diveBoat(bollardY = 0.45) { // (bollardY: how far the jetty's bo
 }
 
 export function building(type, w, d) {
+  const model = sculptedBuilding(type); // (a map names one in look.structures: 0073)
+  if (model) return model;
   const parts = [];
   switch (type) {
     case 'barn': {

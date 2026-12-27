@@ -47,6 +47,8 @@ check('a coyote passes through early, hunts, and goes again', () => {
   // (a visitor comes in at the open edge nearest the prey, hungry, and heads for it: rangingVisits.
   // Before that, one came in fed at a random edge spot and hunted in 1 visit of 6: the check
   // passed or failed on how the run's random draws fell)
+  // (about 5 runs in 6 get one: 30 of 36, before and after the ducks' nests of 2026-12-26; six runs drew 3 by chance)
+  const SEEDS = Array.from({ length: 12 }, (_, k) => k + 1);
   let early = 0, left = 0, hunted = 0;
   for (const seed of SEEDS) {
     const g = fresh(seed), def = g.catalog.animal.coyote, wl = g.wildlife;
@@ -66,7 +68,7 @@ check('a coyote passes through early, hunts, and goes again', () => {
       left += gone;
     }
   }
-  assert.ok(early >= SEEDS.length - 2, `a coyote passed through in the first 90 days in ${early}/${SEEDS.length} runs`);
+  assert.ok(early >= SEEDS.length - 4, `a coyote passed through in the first 90 days in ${early}/${SEEDS.length} runs`);
   assert.ok(left >= early - 1, `visitors went again (${left}/${early})`);
   assert.ok(hunted >= early / 2, `a passing coyote hunts while it is here (${hunted}/${early} visits)`);
 });

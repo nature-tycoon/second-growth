@@ -3,6 +3,7 @@ import { Game } from '../js/game.js';
 import { BIOME_LIST, setBiome } from '../js/biome.js';
 import { DIFFICULTY, DAYS_PER_MONTH, SPEEDS, ANIMAL_SPEEDS, WATCH_PACE, lifeAge } from '../js/config.js';
 import { createFarmState } from '../js/farm-state.js';
+import { beginHunt, endHunt, huntSpent } from '../js/sim/animal-life.js';
 
 let checks = 0;
 function check(name, run) { run(); checks++; console.log('PASS ' + name); }
@@ -47,6 +48,9 @@ for (const map of BIOME_LIST) check(`${map.id}: restore binds the owning map and
 });
 
 check('Watch pace survives a save and runs the clock at its slow pace', () => {
+  const yearMin = 12 * DAYS_PER_MONTH / SPEEDS[WATCH_PACE] / 60;
+  assert.ok(yearMin > 28 && yearMin < 33, `a year of watching takes about 30 minutes (${yearMin.toFixed(1)})`);
+  assert.equal(ANIMAL_SPEEDS[WATCH_PACE], 0.45, 'the animals keep their own pace');
   g.newGame(1987, 'free', 'standard', 'pnw');
   const data = g.saveData(); data.speed = WATCH_PACE;
   g.newGame(2, 'free', 'standard', 'reef');
@@ -64,6 +68,24 @@ check('Watch pace survives a save and runs the clock at its slow pace', () => {
   assert.ok(Math.abs(g.wildlife.lifePace - SPEEDS[WATCH_PACE] / ANIMAL_SPEEDS[WATCH_PACE]) < 1e-9);
   g.speed = 1; g.update(0.1);
   assert.equal(g.wildlife.lifePace, 1, 'at the other speeds the two clocks agree');
+});
+
+// A hunt takes about five days of the animals' clock, under a day of the calendar at watch pace: the
+// hunter waits for the calendar to catch up before the next, or voles fall by half in two years of watching.
+check('Watching makes no more hunts per calendar day', () => {
+  g.newGame(1987, 'free', 'standard', 'pnw');
+  const wl = g.wildlife, a = wl.agents.find(Boolean), def = g.catalog.animal.hawk;
+  const hunt = share => {
+    a.huntFree = undefined; a.lag = a.lag || 0; beginHunt(wl, a, def, a);
+    a.age += 5; a.lag += 5 * (1 - share); endHunt(a);
+    return huntSpent(a);
+  };
+  assert.equal(hunt(1), false, 'free to hunt again at once at the other speeds');
+  const share = SPEEDS[WATCH_PACE] / ANIMAL_SPEEDS[WATCH_PACE];
+  assert.equal(hunt(share), true, 'not at watch pace, where the hunt took hardly any of the calendar');
+  a.age += 5 * (1 - share) - 0.01; assert.equal(huntSpent(a), true);
+  a.age += 0.02; assert.equal(huntSpent(a), false, 'free once the calendar has caught up');
+  assert.equal(hunt(1), false); endHunt(a); assert.equal(huntSpent(a), false, 'ending twice changes nothing');
 });
 
 check('Season names and fire scheduling use the owning farm configuration', () => {

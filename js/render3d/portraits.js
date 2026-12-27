@@ -7,6 +7,7 @@ import { trait } from '../data/animal-kinds.js';
 import { faunaMaterial } from './animals/animal-material.js';
 import * as G from './geometry.js';
 import { leafColor, shrubShape } from './flora.js';
+import { windy } from './plant-materials.js';
 import { plantPhase } from '../data/plants.js';
 import { CHECK_SHADERS } from '../performance.js';
 
@@ -74,8 +75,8 @@ export function renderPlants(list) {
   if (!R) setup();
   const added = [], box = new THREE.Box3();
   // (one-sided, as in the valley, except for groundcover: thin leaves are built two-sided where they need it)
-  const put = (geo, color, x, z = 0, sc = 1, side = THREE.FrontSide) => {
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: !!geo.attributes.color, color, side });
+  const put = (geo, color, x, z = 0, sc = 1, side = THREE.FrontSide, dress = m => m) => {
+    const mat = dress(new THREE.MeshLambertMaterial({ vertexColors: !!geo.attributes.color, color, side }));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, 0, z); mesh.scale.setScalar(sc);
     scene.add(mesh); added.push(mesh);
@@ -91,7 +92,7 @@ export function renderPlants(list) {
       const parts = G.treeParts(G.TREE_SHAPES[type] || G.TREE_SHAPES.oak || Object.values(G.TREE_SHAPES)[0], 500 + p.id);
       const sh = G.TREE_SHAPES[type], small = (sh?.height || 2) < 0.8; // (a coral is far smaller than a tree)
       const sc = list.length > 1 ? (small ? 1 : 0.8) : 1;
-      put(parts.crown, leaf, x, 0, sc); put(parts.trunk, lin(p.look.bark || '#6a5a48'), x, 0, sc);
+      put(parts.crown, new THREE.Color(...G.crownTint(parts.crown, leaf.toArray())), x, 0, sc); put(parts.trunk, lin(p.look.bark || '#6a5a48'), x, 0, sc);
       if (parts.fruit && phase === 'fruit' && p.look.berry) put(parts.fruit, lin(p.look.berry), x, 0, sc); // (the oil palm's bunches)
       x += small ? 0.75 : 1.3;
     } else if (p.layer === 1) {
@@ -109,6 +110,19 @@ export function renderPlants(list) {
       if (phase === 'bloom') { put(G.tuft('titanbloom', seed), lin(p.look.flower || '#6a1a2a'), x); put(G.accent('titanbloom', seed), lin(p.look.head || '#e4d48c'), x); }
       else put(G.tuft('titan', seed), leaf, x);
       x += 0.75;
+    } else if (p.look.model) {
+      // a Blender-built plant, as the valley draws it (flora.js): its own leaves, and its own flowers or seed heads.
+      // One is enough of those whose model is a whole clump.
+      const model = p.look.model, n = p.look.bunch || type === 'fern' || type === 'skunk' ? 1 : 3;
+      for (let k = 0; k < n; k++) {
+        const ox = x + (n > 1 ? (k - 1) * 0.14 : 0), oz = n > 1 ? (k % 2) * 0.12 - 0.06 : 0;
+        // (the valley's leaf light, and its tints in linear light as plant-pools.js has them: the models are coloured for both)
+        const add = (geo, color) => put(geo, color.clone().convertSRGBToLinear(), ox, oz, 1.1, THREE.DoubleSide, m => windy(m, 0, { value: 0 }, true, 0.5, 0.7));
+        add(G.sculpted(model, k), leaf);
+        if (phase === 'bloom' && G.hasSculptedBloom(model)) add(G.sculptedBloom(model), lin(p.look.flower));
+        else if (phase !== 'spring' && G.hasSculptedHeads(model)) add(G.sculptedHeads(model), lin(p.look.head));
+      }
+      x += 0.55;
     } else {
       for (let k = 0; k < 3; k++) {
         const ox = x + (k - 1) * 0.14, oz = (k % 2) * 0.12 - 0.06;
@@ -137,6 +151,7 @@ function gameModel(def) {
   // look-through.js's ghost does: disposing it after the portrait frees only this context's copy)
   const geo = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(pool.geo.attributes)) if (!attr.isInstancedBufferAttribute) geo.setAttribute(name, attr);
+  if (pool.motion.elk) Object.assign(geo.userData, pool.geo.userData);
   if (pool.geo.index) geo.setIndex(pool.geo.index);
   for (const g of pool.geo.groups) geo.addGroup(g.start, g.count, g.materialIndex);
   return { geo, motion: pool.motion };
@@ -150,7 +165,7 @@ export function renderPortrait(def, { fly: flying = false } = {}) {
   geo.setAttribute('aAnim', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, fly, 0]), 4));
   if (motion.canopyFeet) for (const name of ['aGripA', 'aGripB', 'aGripC'])
     geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
-  const mat = faunaMaterial(motion);
+  const mat = faunaMaterial(motion, geo);
   const mesh = new THREE.InstancedMesh(geo, mat, 1);
   mesh.setMatrixAt(0, new THREE.Matrix4());
   scene.add(mesh);

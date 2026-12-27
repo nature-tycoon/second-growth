@@ -1,0 +1,19 @@
+# Black-tailed deer study
+
+Only use this studio on the local packet at tools/release-output/wildlife/pnw/deer. The isolated game lives inside its sculpt subdirectory. The game uses the Doe03 and Buck03 exports in assets/elk, with the bt prefix. Keep further revisions isolated until review. Use the Python packages in cougar-studio plus fast-simplification and xatlas. Preserve the generated reference PNGs and the packet before starting a new revision.
+
+Run form.py and call form.rack for bare, v1, v2, v3 and hard. In a fresh dedicated Blender Lab scene run lab.py via runpy with globals name (Doe or Buck) and mode preview. Inspect the 61-frame diagnostic before mode lock. That action writes a new clay file and immutable lock. Run detail.py on the selected clay, then repaint.py on the saved 01 to sync the final vertex palette. Back up and export each revision via wildlife-blender.sh and wildlife-master.py. Buck stages are independently selectable animated meshes in the file. The body PLY intentionally excludes the detachable racks.
+
+Run replay.py offline on both final masters before baking. It exports the evaluated key coordinates and checks the movement against the clay lock. 01 and 02 have identical triangle indices and vertex positions. The viewport palette changed in 02. Run bake.py, rig.py and fold.py with the same Python environment, then install.py on the isolated copy. The decoder follows the existing elk file layout, so review the generated diff when that module changes. Never aim install.py at the live game. The rig embeds the back rise in the joint translations. Adding the generic bob again doubles it. The extra fold sampler transfers the fitted Blender motion once per vertex. Test sampler cost and loading on phones before integrating.
+
+For studio and verify, copy the studio scripts to the same relative location inside the lab and use that directory as the game root. Pass SCULPT_PYTHON as the interpreter path. Studio reads the parent checkout as the comparison. Recheck that it matches the saved baseline. The shader probe uses the animal-pilot setup with both sampler units and the poll vector bound. It reads actual deformed vertices, welds UV copies and tests the shoulder through the poll. A planted muzzle alone can hide local folds. Check the middle of lowering too. Keep body baselines unchanged until visual approval.
+
+### Replaying the neck revision
+
+Keep the 02 masters and their original locks. Run refit.py via wildlife-blender.sh batch on each 02 file with preview, inspect both 03-motion boards against PoseReference.png and the field evidence, then use save once for each new 03 lock. Export each 03 PLY with wildlife-master.py and back up the packet. Run replay.py on both 03 masters before fold.py and install.py. The neutral vertices, coat and gait are unchanged. The neck cross sections now follow the shoulder-to-skull line through the swing. The terrain table and shader shorten the grazing reach by the same amount. The extra head-slot range is for the standing skin only.
+
+Before the first revised review preserve the 02 coatdip images with a prior prefix in the studio output and copy PoseReference.png into the isolated packet. The comparison board uses those originals. Run the studio from the isolated root as above. Check both action slots through a drink-to-forage switch and recovery, the resting fallback, lip and foot contacts, and all six reduced skins. Keep the fitted edge factor below five. Inspect DoeReach.jpg and BuckReach.jpg for local pinching even when the checks pass.
+
+### The run
+
+rig.py builds the run from shoulder and rump heights, so the trunk rocks while the head stays level. A planted leg must fit within its bones (rig.py stops otherwise) and an airborne one is capped at its length. After a change check that planted fore legs stay nearly straight, and that the walk frames have not moved. tools/elk-integration-check.mjs covers the rocking and the leg lengths.

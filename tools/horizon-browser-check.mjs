@@ -47,20 +47,28 @@ try {
   const eye = await b.evaluate(`(async () => {
     const { game: g, ui, renderer: r } = window.secondGrowth;
     const { haze } = await import('/js/render3d/atmosphere.js');
-    const a = g.wildlife.agents.find(x => !x.leaving && !x.gate);
-    if (!a) return null;
+    const { spawnPassage } = await import('/js/sim/bird-passage.js');
+    const { PASSAGE_SPECIES } = await import('/js/data/bird-passage.js');
+    const [a] = spawnPassage(g.wildlife, PASSAGE_SPECIES.canada_goose, { angle: 0, n: 1, y: 30 });
+    a.x = 32;
+    g.weather = 'clear'; r.todClock = 0.4 * 360;
     r.setEyeLevel(a);
     // (the eye camera takes over within a frame or two, once the animal is posed)
     for (let i = 0; i < 4; i++) r.draw(g, ui.state, 0.05);
-    if (!r.eyeOn) { r.setEyeLevel(null); return null; }
-    r.draw(g, ui.state, 0.05);
+    if (!r.eyeOn) throw new Error('could not follow passing goose');
+    r.draw(g, ui.state, 2); // settle both cameras’ weather from the misty dawn above
+    const veil = haze.uHazeAmount.value, { near, far } = r.scene.fog;
     const melt = haze.uMelt.value, t = haze.uLightTint.value, tint = [t.r, t.g, t.b];
     r.setEyeLevel(null); r.draw(g, ui.state, 0.05);
-    return { melt, tint, back: haze.uMelt.value };
+    return { melt, tint, veil, near, far, overhead: haze.uHazeAmount.value, back: haze.uMelt.value };
   })()`);
-  if (eye) {
-    // (the light's wash, season, golden hour and night, is the usual view's alone: off at once at eye level)
-    assert.ok(eye.tint.every(v => v === 1), `no light tint at eye level, even from night (${eye.tint.map(v => v.toFixed(3))})`);
-    assert.equal(eye.melt, 0, 'no melt at eye level'); assert.ok(eye.back > 0, 'the melt returns with the usual view'); console.log('PASS eye level: melt off, back on leaving'); } else console.log('SKIP eye level: no animal to ride along with');
+  assert.equal(eye.veil, 0, 'no overhead haze while following a goose');
+  assert.deepEqual([eye.near, eye.far], [15, 34], 'clear air and a hidden far plane');
+  assert.ok(eye.overhead > 0 && eye.overhead < .11, 'subtle overhead haze returns immediately');
+  // (the light's wash, season, golden hour and night, is the usual view's alone: off at once at eye level)
+  assert.ok(eye.tint.every(v => v === 1), `no light tint at eye level, even from night (${eye.tint.map(v => v.toFixed(3))})`);
+  assert.equal(eye.melt, 0, 'no melt at eye level');
+  assert.ok(eye.back > 0, 'the melt returns with the usual view');
+  console.log('PASS goose tracking and return to overhead');
   b.assertHealthy();
 } finally { await b.close(); }

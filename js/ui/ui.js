@@ -45,6 +45,7 @@ import { Opening } from './opening.js';
 import { IntroFilm } from './intro.js';
 import { Timelapse } from './timelapse.js';
 import { animalThumb, plantThumb, iconThumb, thumbSrc, fillThumbs } from './thumbnails.js';
+import { arrived } from '../render3d/models.js';
 import { wildlifeDiagnostics } from '../sim/wildlife-diagnostics.js';
 import { saves } from '../saves.js';
 import { CHALLENGE_TOOL_ADVICE, pressureTileNotes } from '../sim/ecological-pressure.js';
@@ -243,6 +244,7 @@ export class UI {
       // (one is a long task on a weak chip, so never just after a click or key: one that lands on a
       // press holds its paint back, INP 0059; the guide draws any not ready after its own paint)
       if (performance.now() - (this.lastInput ?? 0) < 3000) { setTimeout(() => idle(step), 1000); return; }
+      if (!arrived(catalog.animal[queue[0]])) { setTimeout(() => idle(step), 2000); return; } // (its model is still downloading)
       animalThumb(queue.shift(), catalog);
       idle(step);
     };
@@ -820,7 +822,7 @@ export class UI {
   }
   // What an animal is doing, in a few words (the inspector's Status line, and watch mode's caption).
   agentStatus(a, def = animalDef(a, this.game.catalog)) {
-    const hunt = { creep: 'Stalking prey', rush: 'Chasing prey', circle: 'Circling over prey', ease: 'Giving up the chase' }[a.hunt?.phase] || 'Hunting';
+    const hunt = { creep: 'Stalking prey', rush: 'Chasing prey', circle: 'Circling over prey', ease: 'Giving up the chase', climb: 'Climbing for another dive', leave: 'Giving up the chase' }[a.hunt?.phase] || 'Hunting';
     const birdStatus = { trunk: 'Pecking at a tree trunk', forage: 'Pecking for food', perch: 'Resting on a perch', preen: 'Preening feathers', bathe: 'Bathing at the water’s edge', nest: 'Visiting a nest site', fruit: 'Eating fruit in a treetop', rest: 'Resting', soar: a.bird?.carcass != null ? 'Circling down to a carcass' : 'Soaring over open ground' }[a.bird?.kind];
     const fishStyle = def.behavior.fishing?.style;
     const fishStatus = a.fishing?.phase === 'dive' ? (fishStyle === 'plunge' || fishStyle === 'dive' ? 'Diving for a fish' : fishStyle === 'dip' ? 'Dipping at the surface for a fish' : 'Swooping on a fish')

@@ -6,7 +6,7 @@
 // resident adult females nest. Births are untouched (the population tick draws game.rng, never the
 // nests' simRandom). A save keeps the nest as a copy; an alarm drops the load.
 // cud-and-squirrels s4: a duck leads her brood off the nest and onto water within the chick phase
-// (leadsBrood); colonial birds (herons) nest together, one slot each on a tree, the platforms standing
+// (leadsBrood) and keeps it with her about RAISE days; colonial birds (herons) nest together, one slot each on a tree, the platforms standing
 // into the next spring.
 //   node tools/bird-nest-check.mjs [--report]
 import assert from 'node:assert/strict';
@@ -69,6 +69,7 @@ function spring(map, seed) {
         if (a.nest.k != null) out.colony.set(a.id, a.nest);
         if (trait(def, 'leadsBrood') && p?.phase === 'chicks') {
           o.broodT = (o.broodT || 0) + 1;
+          (o.broodDays ??= [t, t])[1] = t;
           if (N.withBrood(a) && isWater(w.terrain[w.idx(Math.floor(a.x), Math.floor(a.y))])) o.broodWater = (o.broodWater || 0) + 1;
           if (a.state === 'fly' && a.birdGoal?.kind === 'gather') out.bad.push(`${def.key} ${a.id} gathering food for ducklings`);
         }
@@ -86,6 +87,7 @@ function spring(map, seed) {
       }
     }
   }
+  for (const [id, o] of by) o.lost = !wl.agents.some(a => a.id === id && !a.leaving); // (died or left)
   for (const o of by.values()) out.byType[o.type] = (out.byType[o.type] || 0) + 1;
   out.nests = by.size;
   return { g, out };
@@ -95,12 +97,13 @@ const results = {};
 // (pnw: whether a heron nests on Hollis by the fourth spring is chance; before backlog s9 only run seed 7 of 7, 11, 23, 31 had one, after it 31; after sussex-herds s2's longer lying bouts 7, 11, 29, 37, 53, of which only 53 also before it)
 // (weald: whether the hen woodpecker is seen sitting inside her hole in the sampled days is chance too; after backlog s10's mast feeding
 // moved the run, seed 13's pair nested but no sitting was sampled, seed 11's hen sat inside 8 times)
-for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 53)], ['weald', +(process.env.WEALD_SEED || 11)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
+for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 220)], ['weald', +(process.env.WEALD_SEED || 11)]]) { // (weald: a hen woodpecker is put in if none lived, hen())
+  // (after the raptors' longer dives, 2026-12-26, none of the first eight had one; of seeds 201-224 eight did, before and after)
   // (pnw: a seed that grows no heron here may on another machine: float results differ a hair between macOS and CI's Linux,
   // and seed 53 nested a heron on the Mac but not on CI. Take the first seed whose spring has a heronry; the rules are tested on it)
   // (weald likewise: take the first seed on which a hen is sampled sitting inside; after the 2026-12-15 edge
   // browsing moved the run, seed 11's woodpeckers nested but none was sampled inside)
-  const seeds = map === 'pnw' && !process.env.PNW_SEED ? [seed, 31, 7, 11, 29, 37, 13, 17, 19, 23]
+  const seeds = map === 'pnw' && !process.env.PNW_SEED ? [seed, 218, 211, 214, 219, 53, 31, 7, 13, 17]
     : map === 'weald' && !process.env.WEALD_SEED ? [seed, 13, 7, 23, 29, 31] : [seed];
   const satInside = out => [...out.seen.values()].some(o => o.type === 'hole' && o.inside > 0);
   let run; for (const s of seeds) { run = spring(map, s); if (map === 'pnw' ? run.out.colony.size : map !== 'weald' || satInside(run.out)) break; }
@@ -132,6 +135,10 @@ for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 53)], ['weald', +(p
   // ducks: every brood that hatched with time to go was led onto water
   const ducks = all.filter(o => o.broodT > 20 && o.sat > 0); // (a hen a hawk kept off her eggs all month leads no brood)
   if (report) for (const o of ducks) console.log('  brood', o.key, 'on water', ((o.broodWater || 0) / o.broodT).toFixed(2));
+  // (a duck's habitat is water, its nest on land: tested against the nest's own tile, no duck on the
+  // Pacific Northwest map ever nested. Hollis has several hens every spring; Sussex may by chance have none that sat)
+  if (map === 'pnw') assert.ok(ducks.length >= 1, 'pnw: no duck nested and hatched a brood');
+  for (const o of ducks) assert.ok(o.broodDays[1] - o.broodDays[0] > N.RAISE * 0.8 || o.lost, `${map} ${o.key}: her brood stayed ${(o.broodDays[1] - o.broodDays[0]).toFixed(1)} days, not about ${N.RAISE}`);
   assert.ok(ducks.length === 0 || ducks.some(o => o.broodWater / o.broodT > 0.3), `${map}: no duck took her brood onto the water`);
   // heronries: one slot per platform on a tree, and this spring's together (within a few tiles of each other)
   const col = [...out.colony.values()], keys = new Set(), w = g.world, start = Math.max(...col.map(n => n.start));
@@ -200,6 +207,49 @@ for (const [map, seed] of [['pnw', +(process.env.PNW_SEED || 53)], ['weald', +(p
   const d = hens(mallard);
   N.nestChoose(wl, d, mallard);
   assert.ok(d.nest && d.nest.n >= 5 && d.nest.n <= 8, `a mallard's brood drawn as ${d.nest?.n}`);
+}
+
+// A bird that nests in a bank (nestType 'bank') sits on the dry bank with its burrow's mouth above the
+// drawn water, on the nest's own tile, on every kind of bank; a nest dug at the water's edge by an older
+// version moves up when the save loads, and its bird with it.
+for (const map of ['pnw', 'weald']) {
+  const { underWater } = await import('../js/sim/waterline.js');
+  const g = new Game(); g.newGame(1987, undefined, undefined, map, 7);
+  const w = g.world, wl = g.wildlife, def = g.catalog.animals.find(a => N.nestType(a) === 'bank');
+  while (g.month !== N.nestMonth(def)) g.day += DAYS_PER_MONTH;
+  g.day -= g.day % DAYS_PER_MONTH; g.acc = 0;
+  let a; do { a = wl.spawn(def, 5, 5, { silent: true }); } while (isMale(def, a));
+  Object.assign(a, { juvenile: false, lag: 0, age: 20 * 120, hunger: 0 });
+  wl.agents = [a];
+  const mouth = n => { const f = n.face ?? n.side; return [n.x + Math.cos(f) * 0.12, n.y + Math.sin(f) * 0.12]; };
+  const dry = (n, i, what) => {
+    assert.equal(w.idx(Math.floor(n.x), Math.floor(n.y)), i, `${map} ${what}: the bird sits off its nest's tile`);
+    assert.ok(!underWater(w, n.x, n.y), `${map} ${what}: the bird sits in the water at ${n.x.toFixed(2)},${n.y.toFixed(2)}`);
+    assert.ok(!underWater(w, ...mouth(n)), `${map} ${what}: the burrow's mouth is under water at ${n.x.toFixed(2)},${n.y.toFixed(2)}`);
+  };
+  // the game's own choice of spot, on every bank it would take
+  let tried = 0, old = null;
+  for (let i = 0; i < w.n; i++) {
+    if (!N.nestSiteOk(w, i, 'bank', def)) continue;
+    a.nest = null; a.nestSite = i; a.state = 'idle'; a.bird = a.birdGoal = null; a.x = i % w.w + 0.5; a.y = (i / w.w | 0) + 0.5;
+    wl.suit[def.index][i] = 1;
+    N.nestChoose(wl, a, def);
+    if (!a.nest || a.nest.i !== i) continue; // (no dry bank on that tile: it went elsewhere)
+    tried++; dry(a.nest, i, 'a new burrow');
+    old ??= a.nest;
+  }
+  assert.ok(tried >= 100, `${map}: only ${tried} bank sites`);
+  // an old save: the nest 0.3 of a tile from the middle toward the water, no face, the bird on it
+  const { i } = old, x = i % w.w, y = i / w.w | 0, c = Math.round(Math.cos(old.face)), s = Math.round(Math.sin(old.face));
+  const { face, ...was } = old, at = { x: x + 0.5 + c * 0.3, y: y + 0.5 + s * 0.3 };
+  Object.assign(a, at, { nest: { ...was, ...at }, state: 'bird', bird: { kind: 'nest', t: 5, nest: true, phase: 'sit' }, birdGoal: null, flying: false });
+  wl.load(JSON.parse(JSON.stringify(wl.serialize())));
+  const b = wl.agents.find(o => o.id === a.id);
+  dry(b.nest, i, "an old save's burrow");
+  assert.ok(b.x === b.nest.x && b.y === b.nest.y && b.nest.start === was.start, `${map}: an old save's bird was not on its burrow`);
+  const again = JSON.stringify(b.nest);
+  wl.load(JSON.parse(JSON.stringify(wl.serialize())));
+  assert.equal(JSON.stringify(wl.agents.find(o => o.id === a.id).nest), again, `${map}: a burrow moved on a second load`);
 }
 
 // A new decision mid-carry (a scare, a hunt or anything else goes through chooseTarget or bolt,

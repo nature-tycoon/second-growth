@@ -22,7 +22,14 @@ export async function latestVersion(fetchFn = fetch, base = location.href, timeo
 // page itself, so the modules would still come from the 10-minute cache.)
 export async function refreshCache(version, fetchFn = fetch, base = location.href) {
   const urls = ['./', 'styles.css', ...(version.files || [])];
-  await Promise.all(urls.map(u => fetchFn(new URL(u, base), { cache: 'reload' }).catch(() => {})));
+  // (no-cache asks whether each file changed, so an update downloads only what did. The Blender models' data is
+  // most of the game's size and other maps' was never downloaded: only what this browser holds is asked about)
+  const check = async u => {
+    const url = new URL(u, base);
+    if (u.endsWith('-data.js') && !(await fetchFn(url, { cache: 'only-if-cached', mode: 'same-origin' })).ok) return;
+    await (await fetchFn(url, { cache: 'no-cache' })).arrayBuffer?.();
+  };
+  await Promise.all(urls.map(u => check(u).catch(() => {})));
 }
 
 // At launch, before play: true when the page is reloading into a newer version.

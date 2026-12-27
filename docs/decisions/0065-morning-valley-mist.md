@@ -9,6 +9,7 @@
 - How: the shared `withClouds` patch (atmosphere.js) measures how far the view ray runs through the layer and mixes toward the lit mist colour. This works in the orthographic usual view and at eye level alike. It goes in **before** the haze and the far edge's melt, so the backdrop still matches the land's edge (0058). It is behind `if (uMistOn > 0.0)`, so it costs only that test on a morning without mist. It adds no shader programs, passes, particles or draw calls.
 - Colour: the sky's light plus some of the low sun's (`MIST_LIGHT`), times `haze.uLightTint`, so it goes rosy at dawn and blue by moonlight. Never a 2D wash.
 - Never fully opaque (`MAX` 0.72 from above): a deer in it still shows as a shape. Eye level has its own thinner density (`DENSITY_EYE`), because the rays there run flat along the layer.
+- Optional `look.mistOpacity` scales density and the opacity cap in both views. PNW uses 0.85 to let more of the ground show through without changing the lit colour, layer height or timing. Other maps default to 1.
 - The field is rebuilt only while mist shows, and only when the ground's heights change (`w.hv`), at most twice a second while the player reshapes land.
 - The ground's unlit blob and contact shadows (actors.js, animal-shadows.js, plant-materials.js `contact`) fade with the mist through `withMistFade`. A new dark decal on the ground needs it too.
 - The field also rebuilds when the farm's water tiles change without the ground moving (a filling beaver pond, a flood, a cut-off loop). A tally is taken once a second while mist shows.

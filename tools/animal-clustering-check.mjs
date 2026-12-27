@@ -6,6 +6,7 @@ import { BIOME_LIST } from '../js/biome.js';
 import { T, DAYS_PER_YEAR } from '../js/config.js';
 import { mulberry32 } from '../js/rng.js';
 import { passable } from '../js/sim/animal-terrain.js';
+import { isMale } from '../js/data/animals.js';
 const audit = process.argv.includes('--audit');
 const rows = [];
 function setup(map) {
@@ -137,5 +138,53 @@ if (!audit) {
     assert.equal(sim.roam(a, d), false, `${movement} specialist cannot cross an empty dry gap`);
   }
   console.log('PASS stable local herds, expanding schools, flight reservations and specialist corridors');
+}
+// Animals that live alone don't knot together (0005, 2026-12-26): litters are shared out among the
+// mothers with room, littermates leave for different patches, and one born on full ground leaves it.
+if (!audit) {
+  const vole = () => { const g = setup('pnw'), wl = g.wildlife, def = g.catalog.animal.vole; wl.suit[def.index].fill(1); return { g, wl, w: g.world, def }; };
+  const closePairs = l => { let n = 0; for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) < 3) n++; return n; };
+  {
+    const { wl, def, w } = vole(), s = wl.suit[def.index];
+    // (one patch better than the rest: each took it, seeing only where the others still stood)
+    s.fill(0.5); for (const [x, y] of [[67, 45], [68, 45], [67, 46], [68, 46]]) s[w.idx(x, y)] = 1;
+    const litter = Array.from({ length: 6 }, () => wl.spawn(def, 60, 45, { silent: true, age: 40 }));
+    for (const a of litter) assert.ok(wl.disperse(a, def), 'a young vole finds somewhere to go');
+    const to = litter.map(a => ({ x: a.trip % w.w, y: a.trip / w.w | 0 }));
+    assert.ok(closePairs(to) <= 1, `littermates head for patches of their own (${closePairs(to)} pairs together)`);
+  }
+  {
+    const { wl, def, w } = vole(), s = wl.suit[def.index];
+    // A scrap of habitat full of its kind, and the only other habitat far beyond a litter's reach.
+    s.fill(0); for (let y = 43; y < 48; y++) for (let x = 20; x < 25; x++) s[w.idx(x, y)] = 0.5;
+    for (let y = 30; y < 60; y++) for (let x = 80; x < 110; x++) s[w.idx(x, y)] = 1;
+    const crowd = Array.from({ length: 12 }, () => wl.spawn(def, 22, 45, { silent: true, age: 60 }));
+    assert.ok(wl.disperse(crowd[0], def), 'a vole in a full scrap of habitat can leave it');
+    assert.ok(crowd[0].trip % w.w >= 80, 'and crosses the farm to the empty meadow');
+  }
+  {
+    const { wl, def, w } = vole(), s = wl.suit[def.index];
+    // (a full patch and no other habitat at all: it still takes the best spot it can reach)
+    s.fill(0); for (let y = 40; y < 51; y++) for (let x = 50; x < 61; x++) { s[w.idx(x, y)] = 0.6; wl.spawn(def, x, y, { silent: true, age: 60 }); }
+    const young = wl.spawn(def, 55, 45, { silent: true, age: 40 });
+    assert.ok(wl.disperse(young, def), 'a young vole on a full, lone patch still moves off');
+  }
+  {
+    const { g, wl, def } = vole();
+    // Eight females in a knot and four each on their own; room for more, in a breeding month.
+    const knot = [], apart = [], female = a => !isMale(def, a);
+    for (let k = 0; knot.length < 8 || apart.length < 4; k++) {
+      const far = knot.length >= 8, a = wl.spawn(def, far ? 20 + apart.length * 20 : 60, far ? 20 : 45, { silent: true, age: 60 });
+      if (female(a)) (far ? apart : knot).push(a); else a.x = 100.5;
+    }
+    wl.suitabilityWork = function* () { for (const st of this.state) st.K = 0; this.state[def.index].K = 45; }; // (this test's room, not the bare map's)
+    g.day = 60; wl.immigrate = () => 0;
+    const born = [], spawn = wl.spawn; wl.spawn = function (d, x, y, o) { const a = spawn.call(this, d, x, y, o); if (d === def && o?.age === 0) born.push(a); return a; };
+    for (let k = 0; k < 6 && born.length < 4; k++) wl.monthly();
+    assert.ok(born.length >= 4, 'voles breed');
+    const outside = born.filter(b => Math.hypot(b.x - 60.5, b.y - 45.5) > 5).length;
+    assert.ok(outside >= born.length * 0.85, `mothers with room round them breed first (${outside} of ${born.length} born outside the crowd)`);
+  }
+  console.log('PASS animals that live alone spread out: littermates, full scraps of habitat and births');
 }
 if (!audit) console.log(`PASS clustering across ${rows.reduce((n, r) => n + r.species, 0)} species on ${rows.length} maps`);

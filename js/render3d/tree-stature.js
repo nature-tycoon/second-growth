@@ -24,11 +24,12 @@ export function treeStature(p) {
 // The species' tree shape at its own height. The extra height is a longer trunk under a crown of
 // the shape's own size and branching (lift: geometry/trees.js), so elk walk under the branches
 // and the limbs climbers use keep their angles. A conifer puts half of it into a longer crown
-// (its tiers spread over a taller height), or it reads as a short crown on a bare pole.
+// (its tiers spread over a taller height), or it reads as a short crown on a bare pole. A shape's own
+// crownShare changes that: a redcedar's hangs low.
 export function statureShape(p, shape) {
   const k = treeStature(p);
   if (k === 1) return shape;
-  const rise = shape.height * (k - 1), grow = shape.kind === 'conifer' ? rise / 2 : 0;
+  const rise = shape.height * (k - 1), grow = shape.kind === 'conifer' ? rise * (shape.crownShare ?? 0.5) : 0;
   return { ...shape, height: shape.height + grow, lift: rise - grow };
 }
 

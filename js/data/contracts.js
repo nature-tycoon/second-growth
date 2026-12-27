@@ -18,6 +18,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @typedef {Object} PlantLook
  * @property {string} type Geometry/growth habit, independent of species key.
  * @property {string} leaf CSS colour.
+ * @property {string} [model] A Blender-built model in render3d/geometry/sculpted.js, drawn in place of the type's own.
  * @property {number[]} [bloom] March-based month indices, 0..11.
  * @property {number[]} [fruit]
  * @property {boolean} [deciduous]
@@ -41,6 +42,9 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {boolean} [airy]
  * @property {boolean} [small]
  * @property {boolean} [crownBloom]
+ * @property {boolean} [bunch]
+ * @property {boolean} [mat]
+ * @property {string} [ripe]
  * @property {boolean} [hangFruit]
  * @property {boolean} [fruitOnWood] hung fruit grows on the trunk and main limbs (cauliflory), not round the crown
  * @property {boolean} [climbs]
@@ -180,6 +184,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {boolean} [soar] a raptor that circles high over open ground between perches
  * @property {boolean} [ambush]
  * @property {boolean} [huntsAshore] a semi-aquatic hunter that also hunts away from the water's edge (a garter snake)
+ * @property {boolean} [activeForager] a snake that cruises about looking for prey, with pauses to bask, rather than lying in wait (animal-activity.js)
  * @property {boolean} [noDrink]
  * @property {boolean} [quick]
  * @property {boolean} [domestic]
@@ -318,7 +323,7 @@ const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverF
 const PLANT_NUMBERS = 'compete soil spread radius life cost graze browse mast fuel fireSurvival matureAge soilK pioneer bleach seedSpacing smother fruitFood harvest heightM cndd windfirm decay farSeed grassFireKill floodDays leafOut weakensGrass barkStrip';
 const PLANT_FIELDS = keys(`key name sci desc layer moist light grow look mapId id host disperser seedTravel kindName tab was nectar dormant ${PLANT_BOOLEANS} ${PLANT_NUMBERS}`);
 const LOOK_HABITS = new Set(['round', 'spread', 'spire', 'vase', 'layered', 'arching', 'airy', 'sprawl', 'bigleaf']);
-const LOOK_FIELDS = keys('type leaf bloom fruit deciduous evergreen tropical savanna dryForest scale flower berry fall dry bark head stem seed plume bloomTint fruitSize airy small crownBloom hangFruit fruitOnWood climbs morphs habit flowerHead');
+const LOOK_FIELDS = keys('type leaf bloom fruit deciduous evergreen tropical savanna dryForest scale flower berry fall dry bark head stem seed plume bloomTint fruitSize airy small crownBloom hangFruit fruitOnWood climbs morphs habit flowerHead fruitHead model bunch mat ripe winterBerries');
 
 /** @param {PlantSpec} p */
 export function assertPlantSpec(p, path = 'plant') {
@@ -333,9 +338,9 @@ export function assertPlantSpec(p, path = 'plant') {
   object(p.look, `${path}.look`); fields(p.look, `${path}.look`, LOOK_FIELDS);
   text(p.look.type, `${path}.look.type`); text(p.look.leaf, `${path}.look.leaf`);
   optional(p.look, 'bloom fruit', `${path}.look`, months);
-  optional(p.look, 'deciduous evergreen tropical savanna dryForest airy small crownBloom hangFruit fruitOnWood climbs plume', `${path}.look`, boolean);
+  optional(p.look, 'deciduous evergreen tropical savanna dryForest airy small crownBloom hangFruit fruitOnWood climbs plume bunch mat winterBerries', `${path}.look`, boolean);
   optional(p.look, 'scale fruitSize bloomTint', `${path}.look`, (v, q) => number(v, q, Number.MIN_VALUE));
-  optional(p.look, 'flower berry fall dry bark head stem seed flowerHead', `${path}.look`, text);
+  optional(p.look, 'flower berry fall dry bark head stem seed flowerHead fruitHead model ripe', `${path}.look`, text);
   // (a tree's habit, render3d/geometry/trees.js broadleaf, or a bush's, flora.js SHRUB_HABIT)
   if (p.look.habit != null && !LOOK_HABITS.has(p.look.habit)) fail(`${path}.look.habit`, `one of ${[...LOOK_HABITS].join(', ')}`);
   if (p.nectar != null) { object(p.nectar, `${path}.nectar`); fields(p.nectar, `${path}.nectar`, keys('months amount')); months(p.nectar.months, `${path}.nectar.months`); number(p.nectar.amount, `${path}.nectar.amount`, 0); }
@@ -352,9 +357,9 @@ export function assertSeedMix(m, plant, path = 'mix') {
   // Repeated keys are intentional weights (for example, the reef's starter mix).
 }
 
-const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
-const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches eatsMast browseShare crownLeap groundForage stripsBark berryMeal raidsNests';
-const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
+const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore activeForager noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
+const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches eatsMast browseShare crownLeap groundForage stripsBark berryMeal raidsNests stalker';
+const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat drinkPose climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const IUCN_CATEGORIES = Object.freeze(['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD']);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
 
@@ -380,6 +385,7 @@ export function assertAnimalSpec(a, path = 'animal') {
   if (a.iucn && a.domestic) fail(`${path}.iucn`, 'no Red List status on a domestic breed');
   optional(a, 'wiki', path, text); // English Wikipedia article title, when the sci name doesn't lead to it
   optional(a, 'idleEat', path, (v, q) => choice(v, q, ['graze', 'nibble']));
+  optional(a, 'drinkPose', path, (v, q) => choice(v, q, ['bend', 'crouch']));
   optional(a, 'climb', path, (v, q) => choice(v, q, ['walk', 'clamber', 'hang']));
   optional(a, 'eatsFruit', path, (v, q) => choice(v, q, ['toss', 'chew', 'peck']));
   optional(a, 'flightStyle', path, (v, q) => choice(v, q, ['soar', 'bound', 'swoop', 'steady']));

@@ -4,6 +4,7 @@ import { mulberry32 } from '../../rng.js';
 import { CONIFER_HABITS, TREE_SHAPES } from './tree-shapes.js';
 export { TREE_SHAPES };
 import { bakeAO, frond, merge, ribbon, rod, shadeVerts, sheet, soft, strap, twoSided, volumeNormals, wobble } from './primitives.js';
+import { sculptedBare, sculptedCrown, sculptedTree } from './sculpted.js';
 import { boulderCoral, brainCoral, platingCoral, staghorn, tableCoral } from './corals.js';
 
 // ---------------------------------------------------------------- trees (unit: tiles, mature size)
@@ -15,11 +16,29 @@ function trunk(h, r0, r1, color = 0xffffff, sides = 7) {
   return g;
 }
 
+// The same trunk with a flared foot and broad furrows: every other side stands proud and paler, its
+// neighbours sunk and dark. (No bottom, which is never seen. Its top stays: it is
+// the only upward-facing wood on a conifer, where squirrels take hold. 54 triangles to trunk's 56. The close crown's stem carries
+// on from its top, so change its width, sides or close colours in the conifer studios' build.py too.)
+function furrowed(h, r0, r1, close, [flare, swell, rise] = [1.55, 1.06, 0.09]) { // (foot: how far the ground ring and the next stand out, and how far up the next is)
+  const g = trunk(h, r0, r1), sides = 8, at = [0, rise, 0.42, 1], turn = Math.PI * 2 / sides, pos = [], col = [];
+  const P = (k, s) => { const t = at[k], r = (r0 + (r1 - r0) * t) * [flare, swell, 1.06, 1.06][k] * (s % 2 ? (close ? 0.76 : 0.86) : (close ? 1.14 : 1.1)), a = s * turn + 0.12 * Math.sin(k * 2.1 + s); return [Math.cos(a) * r, t * h, Math.sin(a) * r]; };
+  for (let k = 0; k < 3; k++) for (let s = 0; s < sides; s++) for (const [i, j] of [[k, s], [k + 1, s], [k + 1, s + 1], [k, s], [k + 1, s + 1], [k, s + 1]]) {
+    pos.push(...P(i, j % sides)); const v = j % 2 ? 0.62 : close ? 2.1 : 1.32; col.push(v, v * (close ? 1.02 : 0.98), v * (close ? 1.06 : 0.94)); // (close up, paler and greyer ridges)
+  }
+  for (let s = 1; s < sides - 1; s++) for (const j of [0, s + 1, s]) { pos.push(...P(3, j)); col.push(1, 0.98, 0.94); }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const nor = pos.slice(); for (let i = 0; i < nor.length; i += 3) { const d = Math.hypot(pos[i], pos[i + 2]); nor[i] = pos[i] / d; nor[i + 1] = 0.1; nor[i + 2] = pos[i + 2] / d; }
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.normalizeNormals();
+  out.userData.canopyTrunks = g.userData.canopyTrunks; g.dispose(); // (what climbs it sees the trunk it always had)
+  return out;
+}
+
 // Evergreen crowns: a stack of dense, lobed branch tiers. Each tier is a skirt whose lobes are
 // branches of varied length (now and then a short one leaves a gap), sagging at their tips and,
 // for some species, curling up again at the very end; underneath, a darker belly closes it.
-// The habit sets the look: Douglas-fir narrow and spiky, redcedar broad with drooping, upturned
-// sprays, hemlock fine and soft with a nodding leader. Loblolly is a tall bare pole with tufts.
+// The habit sets the look. (The Northwest's fir, redcedar and hemlock are built in Blender instead:
+// shape.model, geometry/sculpted.js.) Loblolly is a tall bare pole with tufts.
 // lod: 0 close, 1 distant, MID the in-between model for the normal play zoom (the close model's
 // outline with fewer points; it draws the same random numbers so the two match exactly)
 function skirt(y, r, drop, h, rng, lod, bottom) {
@@ -98,6 +117,7 @@ function pineTree(opts, seed, lod) {
 export function conifer(opts, seed, lod = 0) {
   if (opts.habit === 'pine') return pineTree(opts, seed, lod === MID ? 0 : lod);
   const rng = mulberry32(seed), { height: H, radius: R, tiers } = opts, h = CONIFER_HABITS[opts.habit] || CONIFER_HABITS.fir;
+  if (opts.model) return { crown: sculptedCrown(opts.model, seed, lod === 1 ? 2 : lod === MID ? 1 : 0, H), trunk: furrowed(H * h.base + 0.35, h.trunkR, h.topR ?? 0.035, !lod, h.foot) };
   const base = H * h.base, n = lod === 1 ? Math.ceil((tiers + 2) * 0.6) : tiers + 2, parts = [];
   const span = H * 0.88 - base, drop = span / n * h.drop;
   for (let k = 0; k < n; k++) {
@@ -110,10 +130,6 @@ export function conifer(opts, seed, lod = 0) {
   parts.push(soft(new THREE.ConeGeometry(R * 0.1, H * 0.16, lod ? 4 : 6, 1), { transform: g => g.translate(0, H * 0.91, 0) }));
   const crown = merge(parts);
   volumeNormals(crown, 0, 0, 0, 0.4, true);
-  if (h.nod) { // (a hemlock's leader droops over)
-    const p = crown.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), u = (y - H * 0.72) / (H * 0.28); if (u > 0) { p.setX(i, p.getX(i) + u * u * R * h.nod); p.setY(i, y - u * u * H * 0.035); } }
-  }
   return { crown, trunk: trunk(base + 0.35, h.trunkR, 0.035) };
 }
 
@@ -128,6 +144,7 @@ export function forkHeight({ height: H, ry, trunkH, habit = 'round' }) {
   return habit === 'spread' ? trunkH * 0.75 : habit === 'vase' ? Math.min(trunkH, H * 0.22) : habit === 'spire' ? Math.min(trunkH, H - ry - ry * 0.6) : trunkH * 0.9;
 }
 export function broadleaf(opts, seed, lod = 0) {
+  if (opts.model) return sculptedTree(opts.model, seed, lod === 1 ? 2 : lod === MID ? 1 : 0, opts.trunkR);
   // (the in-between model is the close one with plainer leaf clumps: same branches, same outline)
   if (lod === MID) return broadleaf(opts, seed, -1);
   const rng = mulberry32(seed), { height: H, rx, ry, trunkH, trunkR = 0.06 } = opts;
@@ -210,6 +227,10 @@ export function broadleaf(opts, seed, lod = 0) {
 // lod: 0 every twig, 1 distant (no finest twigs, four-sided limbs), 3 far (the main limbs only,
 // three-sided). The same limbs in the same places at every level.
 export function bareTree(opts, seed, lod = 0) {
+  if (opts.model) { // (its own limbs, with their twigs: give it the seed treeParts has, or it changes tree in autumn)
+    const g = sculptedBare(opts.model, seed, lod === 3 ? 2 : lod, opts.trunkR);
+    return opts.lift ? liftTree({ trunk: g }, opts.lift).trunk : g;
+  }
   const r = mulberry32(seed + 7);
   const { height: H, trunkR = 0.06 } = opts, trunkH = opts.trunkH ?? H * (opts.fork ?? 0.62); // (emergent crowns like ceiba and guanacaste give no trunk height)
   const sides = lod === 3 ? 3 : lod === 1 ? 4 : 5, finest = lod === 3 ? 2 : lod === 1 ? 1 : 0;

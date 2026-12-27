@@ -23,7 +23,13 @@ export function activityProfileFor(def) {
     return { ...DEFAULT, hungry: 7, search: 5, rest: 0.4, fed: 7, bout: [1, 2], digest: 1, soar: def.soar ? 0.7 : 0, seek: true };
   // Snakes lie in wait (lieInWait in sim/animal-life.js), the water snakes at the water's edge, and
   // after swallowing a meal lie up for days digesting it: an anaconda or python eats only now and then.
-  if (def.sprite.kind === 'snake') return { ...DEFAULT, hungry: 9, search: 99, rest: 0.8, fed: 9, bout: [2, 5], digest: 5, lieInWait: true, atWater: WATER_SNAKES.has(def.key) };
+  if (def.sprite.kind === 'snake') {
+    const snake = { ...DEFAULT, hungry: 9, digest: 5 };
+    // An active forager (a garter snake) cruises its patch instead, basking a day or two between moves,
+    // fed or hungry (lying in wait it sat still for months), and strikes at prey within the same reach.
+    if (def.activeForager) return { ...snake, search: 9, rest: 0.4, fed: 99, bout: [1, 2.5], seek: true, atWater: false };
+    return { ...snake, search: 99, rest: 0.8, fed: 9, bout: [2, 5], lieInWait: true, atWater: WATER_SNAKES.has(def.key) };
+  }
   return DEFAULT;
 }
 // Night animals (behavior.nocturnal) are out from sunset until just before dawn, as drawn, and by

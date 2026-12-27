@@ -5,6 +5,7 @@
 - Watch mode is `js/ui/watch.js` (`C`); the director picks by `interest()` and `pick()`. The caption reuses `UI.agentStatus`. Clicks, drags and wheel in watch mode never reach the map. Shuffle (`Watch.shuffle`) is off at eye level, on in the usual view.
 - Keystone moments leave the eye camera (`Cinematics.play` calls `setEyeLevel(null)`) and the next shot returns to eye level; a click during a moment does nothing. Check `tools/moment-camera-browser-check.mjs`.
 - Eye level is a ride-along camera (`js/render3d/eye-camera.js`), never closer than 0.3 tiles to the ground. Framing comes from the drawn model (`Fauna.height`/`st.tall`, `Fauna.extent`), not sprite numbers. `EyeCamera.forward` is where the eye looks; `heading` is the animal's.
+- Apply only one distance haze per camera. Eye level uses perspective fog (clear daytime 15–34 tiles, cloud 10–31). Keep the overhead gradient easing separately and switch it off after selecting the eye camera, or turning above the land reveals a second veil tied to the map azimuth. Check `tools/horizon-browser-check.mjs` and `tools/eye-angle-browser-check.mjs`. The latter isolates the close coat and plants within two tiles, since whole-frame averages can hide a pale foreground.
 - Fog stays in every shader permanently (pushed to ~1e5 in the usual view) so switching to eye level never recompiles materials. Keep it that way.
 - three's fog is applied after tone mapping in sRGB (`fogColor`): a ShaderMaterial that fogs must mix in after `colorspace_fragment` (as `sea.js` does with `uFogOut`), or the horizon shows a band.
 - Eye level only: far plane 34 tiles (14 under water, `WATER_FAR`), perspective culling in `ActorView`, distant models by distance (`begin(ppu, eye)`), plant detail `Renderer.eyeDetail`, 2D effects layer skipped.
@@ -17,6 +18,9 @@
 - The time-lapse (`ui/timelapse.js`) runs inside watch mode with `start({ lapse })`: no bar (`#watch.lapse`), one slow eased drift by `lapseShot` round the densest part of the planting (`densest`, `ui/opening-plan.js`), never an animal, ended by any input through a capture listener (`Watch.key` stands aside). Its days come from the game's own lapse clock, not a speed (`Game.startLapse`/`lapseDay`/`stopLapse`: each day exactly as `balance-sim` steps it, in parts between frames by a frame-rate budget, at most 60 days a second; monthly autosaves wait for its end). Animals, carcasses and visitors aren't drawn meanwhile (`Actors.hidden`). At the end, one newcomer at normal speed, then the line. Keystone moments wait (`isBusy`), and fire and flood banners and the event pause stay off while it runs. Checks: `first-minutes-browser-check`, `opening-lapse-check`; numbers: `tools/timelapse-probe.mjs`.
 
 ## History
+
+The storm effect uses a tapered white channel and finer offshoots. Two depth-tested quads share the bolt mesh for cloud and contact glow. Keep the lower glow above the ground so terrain cannot cut a hard line across it. The weaker return stroke reuses the channel and never queues a second thunder sound. Check both views and cloud-only flashes with `tools/watch-check.mjs` and `tools/thunder-check.mjs`.
+
 
 2026-10-23. Cole asked for a cinematic mode just for watching, and to explore watching in first person.
 

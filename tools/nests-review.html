@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — Nests review</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:16px;background:#eef0e8;color:#27392d;font:15px system-ui}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 12px}
+main{display:grid;grid-template-columns:repeat(4,320px);gap:10px}canvas{width:320px;height:240px;display:block;border-radius:6px}img{width:660px;border-radius:6px}figure{margin:0}figcaption{padding:4px 0 6px;font-size:13px}</style>
+<h1>Nests: today and rebuilt</h1><p>The game's shading, tints and squash.</p><main></main><img src="nests-studio/mock-nests.jpg" alt="The approved mock">
+<script type="module">
+import * as THREE from 'three';
+import { sculptedNest } from '../js/render3d/geometry/sculpted.js';
+import * as OLD from './nests-studio/old-shapes.mjs';
+const W = 320, H = 240, gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setPixelRatio(2); gl.setSize(W, H); gl.toneMapping = THREE.NeutralToneMapping;
+const main = document.querySelector('main'), old = { cup: OLD.bowlGeometry, platform: OLD.bowlGeometry, ground: OLD.bowlGeometry, chick: OLD.chickGeometry, duckling: OLD.ducklingGeometry };
+const TINT = { cup: '#a08763', platform: '#8c7356', ground: '#b3a27c' }, FLAT = { platform: .5, ground: .45 };
+for (const what of ['cup', 'platform', 'ground', 'chick', 'duckling']) for (const [turn, el] of [[.7, 34], [what === 'duckling' ? 1.5 : .9, 6]]) for (const now of [false, true]) {
+  const g = now ? sculptedNest(what === 'ground' ? 'cup' : what) : old[what](), scene = new THREE.Scene(); scene.background = new THREE.Color('#6d8a3c');
+  scene.add(new THREE.HemisphereLight('#e4eeff', '#497552', 1.16)); const sun = new THREE.DirectionalLight('#fff3dc', 2.65); sun.position.set(-3, 5.5, 4); scene.add(sun);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, color: TINT[what] || '#fff' })); m.scale.y = FLAT[what] || 1; scene.add(m);
+  const mid = what === 'duckling' ? .42 : what === 'chick' ? .12 : .15, e = THREE.MathUtils.degToRad(el), hh = .72, cam = new THREE.OrthographicCamera(-hh * W / H, hh * W / H, hh, -hh, .1, 60);
+  cam.position.set(Math.sin(turn) * Math.cos(e), Math.sin(e), Math.cos(turn) * Math.cos(e)).multiplyScalar(20); cam.position.y += mid; cam.lookAt(0, mid, 0); gl.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.getContext('2d').drawImage(gl.domElement, 0, 0);
+  const f = document.createElement('figure'), t = document.createElement('figcaption'); t.textContent = `${now ? 'Rebuilt' : 'Today'} · ${what} · ${g.attributes.position.count / 3} triangles`; f.append(c, t); main.append(f);
+}
+document.title += ' ready';
+</script></html>

@@ -1,4 +1,4 @@
-// Shadows shaped like the animal, for reef animals and birds: each species' own model seen from
+// Shadows shaped like the animal (all but snakes, primates and remains: actors-common.js finishAnimal): each species' own model seen from
 // straight above, blurred and kept in one atlas, then drawn as a flat quad under it, turned with
 // its heading. A flying bird's shadow spreads its wings and narrows with each beat. One draw call
 // for all of them; a species' silhouette is drawn once, the first time it needs a shadow.
@@ -38,7 +38,7 @@ export class AnimalShadows {
     this.mat.customProgramCacheKey = () => 'animal-silhouette';
     withMistFade(this.mat); // (fading in the morning mist, as the blob shadows do: 0065)
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.o = new THREE.Vector3();
-    this.yAxis = new THREE.Vector3(0, 1, 0);
+    this.yAxis = new THREE.Vector3(0, 1, 0); this.xAxis = new THREE.Vector3(1, 0, 0); this.zAxis = new THREE.Vector3(0, 0, 1); this.tilt = new THREE.Quaternion();
     this.grow(64);
   }
   grow(cap) {
@@ -131,16 +131,19 @@ export class AnimalShadows {
     return { u: col / COLS, v: 1 - (row + 1) / ROWS, cx, size };
   }
   // One shadow: at x, y, z under a model turned by yaw and scaled by sc. fly blends to the flight
-  // silhouette, beat is sin(phase * flap) as in the wing shader, shade fades it (0..1).
-  add(c, x, y, z, yaw, sc, fly, beat, shade) {
+  // silhouette, beat is sin(phase * flap) as in the wing shader, shade fades it (0..1),
+  // slope tilts it nose up with the ground and cross its right side (+z) up.
+  add(c, x, y, z, yaw, sc, fly, beat, shade, slope = 0, cross = 0) {
     const s = fly > 0.5 ? c.flight : c.rest;
     // a beating wing seen from above: its span shortens with the beat's angle (see animal-material.js)
     const across = c.wings && fly > 0 ? 1 - fly * (1 - Math.cos(beat * 0.75)) * 0.85 : 1;
     if (this.count >= this.cap) this.grow(this.cap * 2);
     const k = this.count++;
     this.q.setFromAxisAngle(this.yAxis, yaw);
+    if (slope) this.q.multiply(this.tilt.setFromAxisAngle(this.zAxis, slope));
+    if (cross) this.q.multiply(this.tilt.setFromAxisAngle(this.xAxis, -cross));
     this.o.set(s.cx * sc, 0, 0).applyQuaternion(this.q);
-    this.m.compose(this.v.set(x + this.o.x, y + 0.012, z + this.o.z), this.q, this.s.set(s.size * sc, 1, s.size * sc * across));
+    this.m.compose(this.v.set(x + this.o.x, y + this.o.y + 0.012, z + this.o.z), this.q, this.s.set(s.size * sc, 1, s.size * sc * across));
     this.mesh.setMatrixAt(k, this.m);
     const a = this.cell.array;
     a[k * 3] = s.u; a[k * 3 + 1] = s.v; a[k * 3 + 2] = shade;

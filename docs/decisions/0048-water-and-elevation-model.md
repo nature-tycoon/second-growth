@@ -118,7 +118,7 @@ up to eight neighbours.
 1. *Fixed fill, every map.* A water tile's surface is its own lowest corner plus `WATER_FILL` for its
    kind (pond 0.4, creek 0.32, river 0.35, marsh 0.16: `tileWaterLevel`, `waterline.js`). It never
    changes with weather or season. A creek running downhill is a staircase of flat pools, one a tile.
-2. *The Hollis water model* (`sim/hollis-water.js`, PNW only, 0034). Each connected pond and each beaver
+2. *The Hollis water model* (`sim/hollis-water.js`, PNW, and Sussex for its beaver dams, 0034). Each connected pond and each beaver
    dam is a basin with one level and a volume budget (rain, snowmelt, evaporation, seepage, overflow);
    it publishes `w.waterLevel`, `waterDepth`, `waterManaged` and rewrites `w.terrain` (pond, marsh,
    mud) from depth. Creeks and the river are not basins: their tiles keep the fixed fill.

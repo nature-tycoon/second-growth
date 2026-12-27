@@ -2,13 +2,14 @@
 
 import { arrivalMoment, momentsDaily, momentsUpdate, ARRIVAL_MOMENTS } from './sim/moments.js';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, MONTH_NAMES, SPEEDS, ANIMAL_SPEEDS, WATCH_PACE, DIFFICULTY, seasonOfMonth, money, T, LAID } from './config.js';
+import { restoreNorth } from './terrain-edit.js';
 import { biome, BIOME_LIST, setBiome, mapCatalog } from './biome.js';
 import { saves, legacySaveKey, bytesFromBase64, intact } from './saves.js';
 import { World, Border } from './world.js';
 import { mulberry32 } from './rng.js';
 import { useSimRandom, wildSeed } from './sim/sim-random.js';
 import { updateEnvironment, updateHydrology } from './sim/environment.js';
-import { HollisWater, waterModelOn } from './sim/hollis-water.js';
+import { waterFor, waterModelOn } from './sim/hollis-water.js';
 import { meadowDay, migrateMarkedPools } from './sim/beaver-ponds.js';
 import { assignGrowthLeans } from './sim/tree-lean.js';
 import { wallowDay } from './sim/wallows.js';
@@ -63,7 +64,7 @@ export class Game {
     this.world = this.mapDefinition.generate(seed, this.catalog);
     assignGrowthLeans(this.world); // (with every tree and the land laid out: sim/tree-lean.js)
     assertWorld(this.world, this.catalog, `${this.map}.world`);
-    this.water = waterModelOn(this.map) ? new HollisWater(this.world) : null;
+    this.water = waterFor(this.map, this.world);
     this.border = new Border(this.world, this.mapDefinition.borderCell);
     this.rng = mulberry32(runSeed);
     this.wildRng = mulberry32(wildSeed(runSeed)); useSimRandom(this.wildRng); // wildlife and visitors (sim-random.js)
@@ -598,10 +599,13 @@ export class Game {
     // (a farm saved before the model ran its beaver ponds by marks: the model rebuilds the pond
     // behind each standing dam, and the old flooded ground becomes beaver meadow)
     if (waterModelOn(definition.id) && !savedWater) migrateMarkedPools(w);
-    this.water = waterModelOn(definition.id) ? new HollisWater(w, savedWater) : null;
+    this.water = waterFor(definition.id, w, savedWater);
+    // (their dams stood full grown, so they start full, not as new ones)
+    if (this.water && !savedWater) { for (const b of this.water.basins) if (b.kind === 'dam') this.water.raiseDam(b.site, 1); this.water.sync(); }
     Object.assign(this, farmState);
     this.dayRun = null; this.lapse = null; this.saveDue = false;
     this.world = w;
+    if (this.mapDefinition.northCreek) restoreNorth(w, fresh);
     this.border = new Border(w, this.mapDefinition.borderCell);
     this.rng = mulberry32(1); this.rng.setState(data.rng);
     // (a farm saved before wildlife had its own stream starts one from its rng state)

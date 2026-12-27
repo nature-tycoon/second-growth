@@ -18,11 +18,11 @@ assert.equal(m.isNewer('2026-11-20-bbbbbbb', live), false);
 assert.equal(m.isNewer('2026-11-19-aaaaaaa', live), true);
 assert.equal(m.isNewer('2026-11-19-aaaaaaa', null), false);
 
-// launch: newer -> every file refetched with cache 'reload', then one reload; a second try is refused
+// launch: newer -> every file asked about again (cache 'no-cache'), then one reload; a second try is refused
 assert.equal(await m.reloadIfStale('2026-11-19-aaaaaaa'), true);
 assert.equal(reloads, 1);
 assert.equal(calls[0].cache, 'no-store');
-assert.deepEqual(calls.filter(c => c.cache === 'reload').map(c => c.url.replace('https://secondgrowth.earth/play/', '')), ['', 'styles.css', 'js/main.js', 'js/game.js']);
+assert.deepEqual(calls.filter(c => c.cache === 'no-cache').map(c => c.url.replace('https://secondgrowth.earth/play/', '')), ['', 'styles.css', 'js/main.js', 'js/game.js']);
 assert.equal(await m.reloadIfStale('2026-11-19-aaaaaaa'), false, 'no reload loop');
 assert.equal(reloads, 1);
 assert.equal(await m.reloadIfStale('dev'), false);

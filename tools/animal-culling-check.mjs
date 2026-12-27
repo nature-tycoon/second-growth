@@ -6,6 +6,7 @@ const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
 const { ActorView, animalViewRadius } = await import('../js/render3d/actor-view.js');
 const { buildSpecies } = await import('../js/render3d/fauna.js');
+const { footfallMesh } = await import('../js/render3d/footfall.js');
 const { Renderer } = await import('../js/render3d/scene.js');
 import { Game } from '../js/game.js';
 import { ANIMAL, ANIMALS } from '../js/data/animals.js';
@@ -34,9 +35,9 @@ function spawn(key = 'zebra', x = 30, y = 30, opts = {}) {
 }
 function frame(time = 1) { actors.update(g, right, time, camera, 600); }
 function count() { return [...actors.fauna.species.values()].reduce((n, p) => n + p.mesh.count, 0); }
-const ctx = new Proxy({}, { get: (o, k) => o[k] ?? (() => {}) });
 function sceneStub() {
-  return { actors, world: g.world, zoom: 1, time: 1, trailFx: [],
+  return { actors, world: g.world, zoom: 1, time: 1, trailFx: [], footfalls: footfallMesh(null),
+    terrain: { tiles: { wet: { value: 0 } } }, waterLife: { ring: () => false, surface: () => null },
     project: () => ({ x: 100, y: 100 }),
     camera, vw: 1000, vh: 600 };
 }
@@ -145,17 +146,32 @@ check('A dense visible herd keeps every shadow when the camera moves or the buff
 check('Drawing and animal effects do not modify wildlife, saves or simulation randomness', () => {
   reset('pnw'); const a = spawn('coho'); g.world.terrain[g.world.idx(30, 30)] = T.CREEK;
   frame(); const r = sceneStub(); const data = JSON.stringify(g.wildlife.serialize()), rng = g.rng.state(), wild = g.wildRng.state();
-  frame(2); Renderer.prototype.drawTrails.call(r, ctx, g, 1); // (drawing may draw Math.random; never the sim's streams)
+  frame(2); Renderer.prototype.updateTrails.call(r, g, 1); // (drawing may draw Math.random; never the sim's streams)
   assert.equal(JSON.stringify(g.wildlife.serialize()), data); assert.equal(g.rng.state(), rng); assert.equal(g.wildRng.state(), wild);
-  aim(100, 80); frame(3); r.trailFx = []; Renderer.prototype.drawTrails.call(r, ctx, g, 1);
+  aim(100, 80); frame(3); r.trailFx = []; Renderer.prototype.updateTrails.call(r, g, 1);
   assert.equal(r.trailFx.length, 0); assert.equal(a.rippled, undefined); assert.equal(a.leaping, undefined);
+});
+check('A dry stride kicks dust once, wet ground and rain suppress it', () => {
+  reset(); const a = spawn(); frame();
+  const r = sceneStub(), st = actors.pose.get(a.id);
+  r.heightAtScene = () => 0; r.trailRng = () => 0;
+  g.weather = 'clear'; g.speed = 1;
+  st.gait = 1;
+  const step = n => { st.legPhase = n * Math.PI; Renderer.prototype.updateTrails.call(r, g, 0.02); };
+  step(0); step(1);
+  const count = r.trailFx.length;
+  assert.ok(count > 0 && r.trailFx.every(p => p.k === 'dust'));
+  step(1); assert.equal(r.trailFx.length, count);
+  r.terrain.tiles.wet.value = 1; step(2);
+  r.terrain.tiles.wet.value = 0; g.weather = 'rain'; step(3);
+  assert.equal(r.trailFx.length, count);
 });
 check('Hidden effect particles still expire and move, without being drawn', () => {
   reset(); aim(30, 30); frame(); const r = sceneStub();
   r.trailFx = [{ k: 'drop', x: 100, z: 80, y: 1, vx: 1, vz: 1, vy: 1, life: 1, max: 1 },
-    { k: 'ring', x: 100, z: 80, y: 0, life: 0.1, max: 1, s: 1 }];
+    { k: 'dust', x: 100, z: 80, y: 0, vx: 0, vy: 0, vz: 0, life: 0.1, max: 1, s: 1 }];
   r.project = () => { throw new Error('Offscreen effect was projected for drawing'); };
-  Renderer.prototype.drawTrails.call(r, ctx, g, 0.2);
+  Renderer.prototype.updateTrails.call(r, g, 0.2);
   assert.equal(r.trailFx.length, 1); assert.equal(r.trailFx[0].life, 0.8); assert.ok(r.trailFx[0].x > 100);
 });
 check('Offscreen animals continue moving and predators continue catching prey', () => {

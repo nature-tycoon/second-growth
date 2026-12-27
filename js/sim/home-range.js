@@ -9,6 +9,7 @@ import { passable } from './animal-terrain.js';
 import { travelSpeed } from './climb-pace.js';
 import { followRoute, preferTrailPath } from './animal-trails.js';
 import { hasTerritory } from './animal-territory.js';
+import { bedOf } from './hunter-rounds.js';
 import { riskAt, safety } from './predation-risk.js';
 import { simRandom } from './sim-random.js';
 
@@ -45,6 +46,7 @@ export function ensureHome(wl, a, def) {
   if (a.range && ok(a.range.rest)) { center = a.range.rest; radius = Math.max(r, dist(w, a.range.feed, a.range.rest) + 3); }
   if (center < 0 && def.damBuilder) center = colonyDam(w, a, j => !w.fire[j] && passable(w, j, a), Math.ceil(r * 3));
   if (center < 0 && hasTerritory(wl, a, def)) center = a.territory.home;
+  if (center < 0 && ok(bedOf(def, a))) center = a.rounds.bed; // (one that travels: where it is lying up)
   if (center >= 0) {
     if (!h || h.center !== center) { h = a.home = { center, r: radius, water: null, waterRoute: null, back: false }; }
     else h.r = radius;
@@ -214,7 +216,7 @@ export function walkToWater(wl, a, def) {
 export function homeChoose(wl, a, def) {
   const h = a.home, w = wl.game.world;
   // (in the rut a bull's harem, not his home, decides where he and his cows go)
-  if (!h || a.leaving || a.follow || a.drinkT || a.rutActive || a.haremOf != null) return false;
+  if (!h || bedOf(def, a) >= 0 || a.leaving || a.follow || a.drinkT || a.rutActive || a.haremOf != null) return false;
   const [cx, cy] = at(w, h.center), d = Math.hypot(a.x - cx, a.y - cy), back = h.back;
   h.back = false;
   if (back ? d < h.r * 0.6 : d < h.r * 1.5) return false;

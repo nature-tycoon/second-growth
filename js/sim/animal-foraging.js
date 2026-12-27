@@ -65,25 +65,29 @@ export function forageChoose(wl, a, def) {
   if (preyFor(def, wl.game) && !trait(def, 'berryMeal')) return false;
   // Fruit primates already have meals, grip poses and harvest effects of their own.
   if (['monkey', 'orangutan'].includes(def.sprite.kind) && !def.behavior.forage.includes('leaves')) return false;
-  a.forageAfter = a.age + 4 + simRandom() * 4;
-  if (simRandom() > 0.65) return false;
+  // Hover feeders work a patch, then take a break for ordinary flights and perching.
+  const hover = trait(def, 'hoverFeeds');
+  a.forageAfter = a.age + (hover ? 2 : 4 + simRandom() * 4);
+  if (!hover && simRandom() > 0.65) return false;
   const w = wl.game.world, x = Math.floor(a.x), y = Math.floor(a.y);
   if (!w.inb(x, y)) return false;
   const i = w.idx(x, y);
-  if (beginMeal(wl, a, def, i)) return true;
+  if ((!hover || !a.flying) && beginMeal(wl, a, def, i)) return true;
   if (def.behavior.territory?.tether && a.territory) return false; // (a clownfish feeds about its own anemone)
   // Stay close to the herd/canopy patch. Never search the whole property for a bite.
   // (A humphead wrasse cruises its stretch of reef looking for starfish, so it looks further.)
-  const reach = def.behavior.forage.includes('starfish') ? 8 : 3;
+  const reach = hover ? 7 : def.behavior.forage.includes('starfish') ? 8 : 3;
   const good = j => !!foodAt(wl, def, j) && (def.move !== 'fly' || canLand(w, j, def));
   if (def.move === 'fly') {
     let target = -1, distance = Infinity;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+    // Prefer another flowering tile to feeding at the same plant again.
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
       if (!w.inb(x + dx, y + dy)) continue;
       const j = w.idx(x + dx, y + dy), d = dx * dx + dy * dy;
+      if (hover && (!d || d > reach * reach || !w.nectar[j])) continue;
       if (d < distance && good(j)) { target = j; distance = d; }
     }
-    if (target < 0) return false;
+    if (target < 0) return !!hover && beginMeal(wl, a, def, i);
     a.forageGoal = target; a.tx = target % w.w + 0.5; a.ty = (target / w.w | 0) + 0.5;
     a.state = 'fly'; a.flying = true; a.trip = null; return true;
   }
@@ -122,6 +126,10 @@ export function forageUpdate(wl, a, def, dt) {
   if (berries) a.hunger = Math.max(0, a.hunger - berries); // (berries take the edge off a marten's hunger, never all of it)
   else if (meal.food !== 'cleaned') a.hunger = 0;
   a.forage = null; a.state = 'idle'; a.wait = 1 + simRandom();
+  if (trait(def, 'hoverFeeds') && simRandom() < 0.7) {
+    a.wait = 0.15; a.forageAfter = a.age;
+    return;
+  }
   // (while there are starfish about, the wrasse finishes one and goes on to the next)
   a.forageAfter = a.age + (meal.food === 'starfish' ? 0.5 + simRandom() : 6 + simRandom() * 6);
 }

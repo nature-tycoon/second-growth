@@ -5,6 +5,7 @@ import { hash2, valueNoise } from '../rng.js';
 import { plantPhase } from '../data/plants.js';
 import { prep, merge } from './geometry/primitives.js';
 import { tuft } from './geometry/groundcover.js';
+import { sculptedBankStone } from './geometry/sculpted.js';
 import { withClouds } from './atmosphere.js';
 import { withSnowTops } from './snow.js';
 import { paletteLeafColor } from './palettes.js';
@@ -71,6 +72,13 @@ export function cellDetails(world, border, x, z, waterAt, terrainAt, month, out)
           size: (.45 + hash2(x, z, 481 + k) * .3) * plantGrowth, color: grassColor });
       }
     }
+    // A stone standing in a creek, clear of the water by a little, for the current to break on (water-life.js)
+    if (!marshy && terrainAt(x, z) === T.CREEK && hash2(x, z, 511) < .34) {
+      const px = x + .25 + hash2(x, z, 512) * .5, pz = z + .25 + hash2(x, z, 513) * .5, water = waterAt(px, pz), ground = groundAt(px, pz);
+      const deep = water - ground, size = (deep + .012 + hash2(x, z, 514) * .035) / .75; // (its top is .75 of its size over the bed)
+      if (deep > .055 && size < .21) out.stones.push({ x: px, y: ground + size * .2, z: pz, size,
+        angle: hash2(x, z, 515) * Math.PI * 2, tone: .4 + hash2(x, z, 516) * .14, wet: true, mid: true });
+    }
     // Short washed-up branches, sparse and restricted to wooded banks.
     if (marshy || hash2(x, z, 503) > .045) return;
     let wooded = false;
@@ -94,6 +102,8 @@ export function cellDetails(world, border, x, z, waterAt, terrainAt, month, out)
   }
 }
 
+// The rock piles' greys (0073): warm, warm, cool, pale. A stone takes one by its angle, which is as good as random.
+const GREYS = [[1.02, .98, .915], [1.02, .98, .915], [.99, 1, .985], [1.08, 1.06, .99]];
 const cellKey = (x, z) => (z + 1024) * 4096 + x + 1024;
 // (a float's bits, for the per-cell fingerprints: Riverbanks.refresh)
 const F64 = new Float64Array(1), U32 = new Uint32Array(F64.buffer);
@@ -112,7 +122,7 @@ function driftwoodGeometry() {
 export class Riverbanks {
   constructor(scene) {
     this.scene = scene; this.meshes = []; this.key = null; this.version = 0; // (bumped when the stones and branches change: their shadows need redrawing)
-    this.geometries = [prep(new THREE.IcosahedronGeometry(1, 0)), tuft('sedge', 379, true), driftwoodGeometry()];
+    this.geometries = [sculptedBankStone(), tuft('sedge', 379, true), driftwoodGeometry()];
     this.materials = this.geometries.map((_, k) => withClouds(withSnowTops(
       new THREE.MeshLambertMaterial({ vertexColors: true, side: k === 1 ? THREE.DoubleSide : THREE.FrontSide }), k === 1 ? 1.2 : .8)));
   }
@@ -201,12 +211,14 @@ export class Riverbanks {
       mesh.castShadow = k !== 1; mesh.receiveShadow = true;
       // Put alternating samples first so reducing count keeps detail along the whole shoreline.
       const order = list.filter((_, j) => j % 2 === 0).concat(list.filter((_, j) => j % 2 === 1));
+      if (k === 0) this.stoneOrder = order;
       for (const [j, p] of order.entries()) {
         pos.set(p.x, p.y, p.z); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.angle);
         if (k === 0) {
           scale.set(p.size * 1.3, p.size * .55, p.size);
           const t = p.tone * (p.wet ? .76 : 1);
-          color.setRGB(t, t * .96, t * .88, THREE.SRGBColorSpace);
+          const g = GREYS[Math.floor(p.angle * 100) % 4];
+          color.setRGB(t * g[0], t * g[1], t * g[2], THREE.SRGBColorSpace);
         } else if (k === 1) { scale.setScalar(p.size); color.setRGB(...p.color, THREE.SRGBColorSpace); }
         else {
           scale.set(p.length, 1, 1);
@@ -219,6 +231,11 @@ export class Riverbanks {
       mesh.computeBoundingSphere(); this.scene.add(mesh); this.meshes.push(mesh);
     }
     this.setFast(this.fast);
+  }
+  // The stones as drawn now (Fast draws the first half of them).
+  drawnStones() {
+    const mesh = this.meshes.find(m => m.geometry === this.geometries[0]);
+    return mesh ? this.stoneOrder.slice(0, mesh.count) : [];
   }
   setFast(on) {
     this.version++;

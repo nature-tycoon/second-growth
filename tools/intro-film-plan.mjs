@@ -124,22 +124,17 @@ export const SHOTS = [
   {
     n: 2, layer: 'ears', from: 5.5, to: 8.5, title: 'His ears', farm: 'start', subjects: ['buck'],
     see: 'Close on the buck\'s head and ears as he chews: one ear turns back, then the other. He doesn\'t look up.',
-    camera: { move: 'still', lens: 'long', fov: 10, pos: [70.8, -0.95, .3], look: ['buck', 'head'], lookUp: .2, frameHead: true },
-    // (s8, Cole: "the deer's head must be in frame": at 5.5° the buck's ears and rack ran off the top of the
-    // frame (his head a whole frame tall, measured by intro-film-motion check 7); 10° and aimed 0.2 above his
-    // eyes (the middle of head and rack) holds the whole head, ears and antlers, with room round them. From
-    // F3's spot, 72.55, -1.86, the salmonberry he browses stood between the lens and his face, which the
-    // tracking lens showed faintly through the leaves as a green-washed face; 2 m further round to the south,
-    // between two alders, his face is clear. Shot 5 keeps F3's spot: his head is up above the bush there.)
-    where: 'Low, 33 m off to the south-south-east, between two alders',
+    camera: { move: 'still', lens: 'long', fov: 10, pos: [70.8, -0.95, .3], look: ['buck', 'head'], lookUp: .065, frameHead: true },
+    // Through the alders, aim just above the eye to keep the lowered muzzle and hard rack in view.
+    where: 'Low between two alders, south of the buck',
     animals: 'Buck chews, ears flick.',
     sound: 'close: his chewing, a twig; the creek behind',
   },
   {
     n: 3, layer: 'eyes', from: 8.5, to: 12, title: 'The cougar', farm: 'start', subjects: ['cougar'],
     see: 'Long lens, low among the ferns: two eyes and the shoulders of a cougar, flat to the ground, fixed on the buck. At 9.8 s it starts to creep.',
-    camera: { move: 'still', lens: 'long', fov: 5.5, pos: [71.35, -3.04, .25], look: ['cougar', 'head'], frameHead: true },
-    where: 'Low at the forest edge, 30 m south-east of the cougar, so it looks almost toward us',
+    camera: { move: 'still', lens: 'long', fov: 10, pos: [69.87, -4.15, .34], clearShrubs: .35, look: ['cougar', 'head'], frameHead: true },
+    where: 'Low at the forest edge, south-east of the cougar, so it looks almost toward us',
     animals: 'Cougar still, then begins to creep (under 1 m/s).',
     sound: 'the forest goes quiet; wind only',
   },
@@ -159,12 +154,9 @@ export const SHOTS = [
   {
     n: 5, layer: 'headup', from: 15.5, to: 17.35, title: 'Head up', farm: 'start', subjects: ['buck'],
     see: 'Back to the close on the buck: his head snaps up, ears forward, frozen.',
-    camera: { move: 'still', lens: 'long', fov: 11, pos: [72.55, -1.86, .3], look: [69.66, -4.94, .4], frameHead: true },
-    // (2026-12-12: aimed 0.4 up, not 0.5: since grazers lower the whole neck (decision 0043) the buck's muzzle,
-    // browsing before his head comes up, ran 6% below the frame's bottom; now 17% inside, check 7)
-    // (F3: 9.5°, not 8°: as drawn, the doe's whirl at 16.7 s crossed the 8° frame at 0.78 widths a second, limit 0.7;
-    // 11° for the buck, drawn about 12% bigger: he crossed the 9.5° frame at 0.76)
-    where: 'As shot 2',
+    camera: { move: 'still', lens: 'long', fov: 14.5, pos: [72.55, -1.86, .3], look: [69.66, -4.94, .4], frameHead: true },
+    // Give the full rise room in one fixed frame, from the browsing muzzle to the tips of the rack.
+    where: 'Low to the south-east, looking back across the salmonberry',
     animals: 'Buck head up at 16.0 s, still.',
     sound: 'silence but the creek',
   },

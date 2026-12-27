@@ -57,6 +57,37 @@ const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 // ahead of the withers is the neck's root; left standing it was a hump the mane lay over). `skull`: a
 // point on the skull (SKULL_Z), carried rigidly. Every point then turns with the forehand.
 export function dipPoint(d, x, y, r, out = [0, 0], body = false, skull = false) {
+  if (d.blacktail) {
+    const u=d.blacktail, t=Math.min(1,r), a=-.8901179*t, dx=x-415*u, dy=y-696*u;
+    out[0]=(415+90*t+112*Math.sin(Math.PI*t))*u+dx*Math.cos(a)-dy*Math.sin(a);
+    out[1]=(696+d.drop*t-240*Math.max(0,r-1))*u+dy*Math.cos(a)+dx*Math.sin(a);
+    return out;
+  }
+  // The short, thick ruff folds inside a circular arc. Slide the poll
+  // forward as it descends, carrying the skull rigidly beyond the ruff.
+  if (d.coyoteSkin) {
+    const L = d.len, u = (x - d.base[0]) / L, v = (y - d.base[1]) / L;
+    const w = skull ? 1 : ss(-.417, .176, u) * ss(-.201, .27, v - .059 * u);
+    const slide = skull ? .06 : .06 + .128 * (v + .067) * (1 - ss(.283, .46, u));
+    const down = skull ? 1 : ss(-.175, .522, u - .606 * (1 - ss(-.157, .517, v)) + .242 * ss(.416, .654, v));
+    const a = (d.turn - d.tuck) * r, c = Math.cos(a), s = Math.sin(a);
+    const dx = x - d.poll[0], dy = y - d.poll[1];
+    out[0] = x + w * (slide * L * r + (c - 1) * dx + s * dy);
+    out[1] = y + down * (-.82 * L * d.turn * r - s * dx + (c - 1) * dy);
+    const crest = skull ? 0 : ss(.09, .566, v) * ss(-.235, .202, u) * (1 - ss(.202, .393, u));
+    const lift = 4 * r * Math.max(0, 1 - r); // (passing over the back of the skull, not through it)
+    out[0] += (.244 * r - .061 * lift) * L * crest;
+    out[1] += (.188 * r + .084 * lift) * L * crest;
+    return forehand(d, r, out);
+  }
+  if (d.foldUnit) {
+    // Rigid face of the authored crouch, shared with springDip in the shader.
+    const u = d.foldUnit, t = Math.min(1,r), angle = -0.75049158*t;
+    const dx = x-28*u, dy = y-40*u;
+    out[0] = 28*u + dx*Math.cos(angle) - dy*Math.sin(angle);
+    out[1] = (40-29.1*t-15*Math.max(0,r-1))*u + dy*Math.cos(angle) + dx*Math.sin(angle);
+    return out;
+  }
   if (skull) { // (rigid: carried by the poll and turned with the head as one)
     const o = bendAt(d, d.poll[0], d.poll[1], r, 1, out), a = (d.tuck - d.turn) * r, c = Math.cos(a), sn = Math.sin(a);
     const dx = x - d.poll[0], dy = y - d.poll[1], ox = o[0], oy = o[1];
@@ -149,6 +180,7 @@ export function neckDip(def, geo, eye, len, headTurn = 0.9) {
   // (the forehand turns about the hind hips; no legs (a model without them), about the body's back end at the base's height)
   const hip = hind ?? [-len * 0.4, base[1]];
   const d = { base, poll, top, len: L, axis, split: [sx / sl, sy / sl], band: len * 0.12, turn: 0, tuck: 0, stretch: 0, pitch: 0, hip, fore: fore ?? [base[0], base[1]], ground };
+  if (geo.userData.coyoteLevel) d.coyoteSkin = true;
   const set = (turn, pitch, stretch) => { d.turn = turn; d.pitch = pitch; d.tuck = Math.max(0, FACE - face0 + turn + pitch); d.stretch = stretch; };
   const reach = (turn, pitch, stretch) => { set(turn, pitch, stretch); return lowest(d, head, 1)[1] - ground; };
   // The least that brings the muzzle to the ground ahead of the forefeet, in this order: swing the
@@ -169,7 +201,12 @@ export function neckDip(def, geo, eye, len, headTurn = 0.9) {
   for (let p = 0; p <= PITCH_EASY + 1e-9; p += 0.01) steps.push([p, 0]);
   for (let st = 0.02; st <= MAX_STRETCH + 1e-9; st += 0.02) steps.push([PITCH_EASY, st]);
   for (let p = PITCH_EASY + 0.01; p <= PITCH_MAX + 1e-9; p += 0.01) steps.push([p, MAX_STRETCH]);
-  for (const [p, st] of steps) if ((done = tryAt(p, st))) break;
+  if (geo.userData.foldUnit) {
+    d.blacktail=geo.userData.foldUnit;
+    d.drop=geo.userData.elkStage==='btcow'?-551.31:-545.34;
+    done=true;
+  } else if (geo.userData.bobcatLevel) { d.foldUnit = len/52; done = true; }
+  else for (const [p, st] of d.coyoteSkin ? [[.16,0]] : steps) if ((done = tryAt(p, st))) break;
   // (no muzzle ahead of the forefeet: the first that reached the ground, a short neck grazing at its
   // hooves; none reached: as far as it goes, and reachFor takes the lowest it gets)
   if (!done) set(...(first ?? [maxTurn, PITCH_MAX, MAX_STRETCH]));
@@ -199,6 +236,11 @@ export function neckDip(def, geo, eye, len, headTurn = 0.9) {
       for (let q = 0; q < hs.length; q++) hs[q] = Math.min(hs[q], ox * sp[q] + (oy - ground) * cp[q]);
     }
     d.nods.push(hs);
+  }
+  if (d.blacktail) {
+    const inset=k=>44*d.blacktail*Math.min(1,DIP_MAX*k/TABLE)**2;
+    d.crop={...d, table:d.table.map(([x,y],k)=>[x-inset(k),y]),
+      lows:d.lows.map((row,k)=>row.map((h,q)=>h-inset(k)*sp[q]))};
   }
   d.face0 = face0;
   return d;
@@ -235,8 +277,8 @@ export function reachFor(d, target, pitch, nod = false) {
 }
 
 // A foreleg point (x, y) flexed by drop, its hip at hip (feet at y 0): the shader's dipFold, for checks.
-export function dipFold(hip, x, y, drop, out = [0, 0]) {
-  const H = Math.max(hip[1], 1e-3), a = Math.sqrt(Math.max(0, drop / H) / 0.607), b = Math.asin(Math.min(1, Math.max(-1, 1.4286 * Math.sin(a))));
+export function dipFold(hip, x, y, drop, out = [0, 0], elbowBack = false) {
+  const H = Math.max(hip[1], 1e-3), a = (elbowBack ? -1 : 1) * Math.sqrt(Math.max(0, drop / H) / 0.607), b = Math.asin(Math.min(1, Math.max(-1, 1.4286 * Math.sin(a))));
   const top = 1 - ss(H * 0.8, H * 1.1, y), w = 1 - ss(H * 0.4, H * 0.6, y), wp = 1 - ss(H * 0.1, H * 0.2, y);
   const rot = (p, o, t) => { const c = Math.cos(t), s = Math.sin(t), dx = p[0] - o[0], dy = p[1] - o[1]; return [o[0] + dx * c - dy * s, o[1] + dx * s + dy * c]; };
   const knee = rot([hip[0], H * 0.5], hip, a), ankle = rot(rot([hip[0], H * 0.15], hip, a), knee, -(a + b));

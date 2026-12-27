@@ -39,6 +39,19 @@ for (const map of ['pnw', 'weald']) {
   w.setPlant(i, plant, .2);
   flora.rebuild(g, true);
   const dots = count('dot'), leaves = count('tuft:cattail:');
+  if (plant.look.model) { // (Blender-built, 0073: its stalks are joined on in both settings, one clump in two, but not in spring)
+    const heads = count('heads:cattail');
+    assert.ok(heads > 0 && heads === Math.ceil(leaves / 2));
+    flora.setWetStems(true); flush();
+    assert.deepEqual([count('heads:cattail'), count('dot'), count('tuft:cattail:'), count('tuft:wet:')], [heads, dots, leaves, 0]);
+    for (g.day = 0; g.day < 40 && phaseOn(g)(plant,x,y) !== 'spring'; g.day++);
+    assert.ok(g.day < 40);
+    flora.rebuild(g, true); assert.equal(count('heads:cattail'), 0);
+    g.day = 40; flora.rebuild(g, true); assert.equal(count('heads:cattail'), heads);
+    w.ground[i] = 0; flora.rebuild(g, true); assert.equal(count('heads:cattail'), 0);
+    console.log('PASS', map, 'sculpted stalks, both settings, spring and removal');
+    continue;
+  }
   assert.ok(flora.setWetStems(true)); flush();
   const spikes = count('tuft:wet:');
   assert.ok(spikes > 0);

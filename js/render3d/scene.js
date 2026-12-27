@@ -14,7 +14,7 @@ import { treeTrunk, trunkRadius } from '../sim/ground-obstacles.js';
 import { canopyTile } from './canopy-support.js';
 import { treeHeight } from './tree-stature.js';
 import { TREE_SHAPES } from './geometry/tree-shapes.js';
-import { snow, withSnowTops } from './snow.js';
+import { snow, updateSnow, withSnowTops } from './snow.js';
 import { sky, haze, sea, withClouds } from './atmosphere.js';
 import { ValleyMist } from './valley-mist.js';
 import { lightingBalance } from './lighting.js';
@@ -23,10 +23,13 @@ import { Backdrop, screenColor } from './backdrop.js';
 import { activeCatalog } from '../data/catalog.js';
 import { BORDER, LEVEL, T, H, isWater, clamp, SPEEDS } from '../config.js';
 import { animalDef, isMale } from '../data/animals.js';
+import { trait } from '../data/animal-kinds.js';
 import { pluckTug } from './eating-pose.js';
 import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
+import { footfallMesh, kickDust, splash, updateFootfalls } from './footfall.js';
+import { WaterLife } from './water-life.js';
 import { Actors } from './actors.js';
 import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
@@ -258,6 +261,8 @@ export class Renderer {
     this.scene.add(this.hemi, this.sun, this.sun.target);
     this.atlas = buildAtlas(this.catalog);
     this.terrain = new Terrain(this.scene, this.atlas);
+    this.footfalls = footfallMesh(this.terrain.noise); this.scene.add(this.footfalls);
+    this.waterLife = new WaterLife(this.scene, this.terrain); // (rings, wakes, white water, floating leaves)
     // far crowns as baked cards (decision 0042): quarter-size pictures (about 11 MB of graphics
     // memory instead of 43 per page) on phones, tablets, weak graphics and screens without Retina,
     // where a far crown is under 64 device pixels
@@ -265,10 +270,12 @@ export class Renderer {
     this.flora = new Flora(this.scene, { catalog: this.catalog, impostors: smallCards ? { cell: 64, size: 1024 } : {} });
     this.lightingDepth = true;
     this.actors = new Actors(this.scene, this.flora);
+    this.actors.fauna.prepare = mesh => this.prepareModel(mesh);
     sharePortraitModels(this.actors.fauna); // (field-guide portraits reuse the models built here)
     this.actors.terrain = this.terrain; // (for the drawn water surface)
     this.seaSurface = new SeaSurface(this.scene);
     this.structMat = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 1.1));
+    this.smoothStructMat = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true })), 1.1)); // (Blender-built ones: rounded, not faceted)
     this.structs = new Map();
     this.time = 0;
     this.lastDay = -1; this.lastFlora = 0; this.editDirty = false;
@@ -424,7 +431,15 @@ export class Renderer {
   // Kills' skeletons and their shader, prepared in idle moments (see Actors.warmRemains).
   warmRemains(game) { this.actors.warmRemains(game, this.gl, this.camera, this.scene, () => `${this.gl.shadowMap.enabled}:${this.sun.castShadow}`); }
   // Every animal kind's models and shader, prepared in idle moments (see Actors.warmAnimals).
-  warmAnimals(game) { this.actors.warmAnimals(game, this.gl, this.camera, this.scene); }
+  warmAnimals(game) { this.actors.warmAnimals(game); }
+  // One animal model made ready to draw (Fauna.settle): its coat sent to the graphics chip, then its shader
+  // compiled with that coat on, in the background where the browser can.
+  async prepareModel(mesh) {
+    const coat = await mesh.material.userData.coatReady;
+    if (this.contextLost) return;
+    if (coat?.isTexture) this.gl.initTexture(coat);
+    if (this.gl.compileAsync) await this.gl.compileAsync(mesh, this.camera, this.scene);
+  }
 
   // Phones and older laptops vary enormously, so the view sets its own resolution: it steps down
   // while the frame rate is low and creeps back up once there's room again, never above the
@@ -932,7 +947,7 @@ export class Renderer {
     const weatherOn = this.weatherOn !== false;
     W.storm += ((wx === 'rain' ? 1 : wx === 'snow' ? 0.55 : 0) - W.storm) * k;
     W.snow += ((wx === 'snow' && weatherOn ? 1 : 0) - W.snow) * Math.min(1, dt * 1.5);
-    const near = (wx === 'rain' ? 3 : wx === 'snow' ? 2 : wx === 'cloud' ? 7 : EYE_FOG_NEAR) * (1 - 0.5 * this.dawn);
+    const near = (wx === 'rain' ? 3 : wx === 'snow' ? 2 : wx === 'cloud' ? 10 : EYE_FOG_NEAR) * (1 - 0.5 * this.dawn);
     const far = Math.min(wx === 'rain' ? 22 : wx === 'snow' ? 18 : wx === 'cloud' ? 31 : EYE_FAR, EYE_FAR - 8 * this.dawn);
     W.near += (near - W.near) * k; W.far += (far - W.far) * k;
     const fog = this.scene.fog;
@@ -1080,7 +1095,7 @@ export class Renderer {
     }
     this.catalog = game.catalog;
     this.world = game.world;
-    this.terrain.setWorld(game.world, game.border);
+    this.terrain.setWorld(game.world, game.border); this.waterLife.clear(); this.trailFx = [];
     this.seaSurface.setWorld(game.world);
     // (each building's geometry is its own, as when syncStructures removes one)
     for (const m of this.structs.values()) { this.scene.remove(m); m.geometry.dispose(); m.userData.boat?.geometry.dispose(); }
@@ -1106,7 +1121,8 @@ export class Renderer {
         return;
       }
       const look = this.catalog.definition.look.structures?.[s.type] || s.type;
-      const m = new THREE.Mesh(building(look, s.w, s.h), this.structMat); // (a map can draw a building its own way: the reef's boat landing is a jetty)
+      const shape = building(look, s.w, s.h);
+      const m = new THREE.Mesh(shape, shape.userData.smooth ? this.smoothStructMat : this.structMat); // (a map can draw a building its own way: the reef's boat landing is a jetty)
       m.position.set(s.x + s.w / 2, w.tileH(s.x, s.y) * LEVEL, s.y + s.h / 2);
       if (s.turn) m.rotation.y = Math.PI; // (a building that faces north, onto the street behind it)
       m.castShadow = true; m.receiveShadow = true;
@@ -1457,7 +1473,8 @@ export class Renderer {
     haze.uHazeSpan.value = Math.max(8, this.vh / (2 * this.ppu * Math.sin(EL)));
     const humid = game.catalog.definition.id === 'amazon' || game.catalog.definition.id === 'sumatra';
     const hazeTo = balance.haze * (humid ? 1.25 : 1) * (this.light ? .75 : 1) * (0.6 + .4 * Math.min(1, tod.sun));
-    haze.uHazeAmount.value += (hazeTo - haze.uHazeAmount.value) * k;
+    // Ease the overhead veil even while away, so returning to it has no fade-in.
+    this.overheadHaze = first ? hazeTo : this.overheadHaze + (hazeTo - this.overheadHaze) * k;
     haze.uHazeColor.value.copy(this.hemi.color).multiplyScalar(.5 * (0.65 + .35 * Math.min(1, Math.max(tod.sun, 1 - this.night)))); // (a veil as light as the sky until nightfall)
     // the season, the dry glare, the golden hour and the night as a tint on the light (WASH_*)
     const wash = haze.uLightTint.value;
@@ -1539,6 +1556,8 @@ export class Renderer {
     this.terrain.rain.value += ((raining ? 1 : 0) - this.terrain.rain.value) * Math.min(1, dt * 1.5);
     this.terrain.tiles.wet.value += ((raining ? 1 : 0) - this.terrain.tiles.wet.value) * Math.min(1, dt * (raining ? 0.4 : 0.3)); // dries within a few seconds
     this.terrain.sky.value.copy(this.hemi.color);
+    // (the web of sunlight on a creek's bed needs sun: living-water.js)
+    this.terrain.sunny.value = clamp(tod.sun, 0, 1) * (1 - this.night) * (game.weather === 'rain' || game.weather === 'snow' ? 0.15 : game.weather === 'cloud' ? 0.5 : 1);
     // a low, warm sun flashes off the water: sharper and stronger highlights toward golden hour and
     // sunset (and dawn), none of it under the midday sun or the blue moonlight (WATER_GLINT)
     {
@@ -1561,16 +1580,19 @@ export class Renderer {
     this.actors.pollinators = this.pollinators;
     this.lap('other');
     this.actors.update(game, this.eyeOn ? this.eye.right : r, this.time, this.eyeOn ? this.eye.camera : this.camera, this.vh);
+    this.updateTrails(game, wdt);
+    this.waterLife.update(game, this.actors, wdt, this.eyeOn || this.zoom > 0.45, this.eyeOn ? this.eye.pos.x : this.target.x, this.eyeOn ? this.eye.pos.z : this.target.z);
     this.lap('animals');
     this.updateLightning(wdt, game);
     this.updateEye(dt, game);
+    // Only the selected camera contributes haze. The overhead gradient follows the map azimuth.
+    haze.uHazeAmount.value = this.eyeOn ? 0 : this.overheadHaze;
     const cam = this.eyeOn ? this.eye.camera : this.camera;
     if (!this.eyeOn) this.updateAnimalCamera(dt);
     this.rockBoats();
     this.updateFocus(game, dt);
     // snow settles and melts gradually on screen rather than popping in with the daily tick
-    const su = snow.uSnow;
-    su.value += ((game.snow || 0) - su.value) * Math.min(1, dt * 1.5);
+    updateSnow(game, dt);
     this.actors.updateFire(game, this.time, wdt);
     this.seaSurface.update(this.time, this.sun, this.hemi, this.viewDir(), game, this.scene.fog, this.eyeOn);
     if (this.cinematic && !this.preparing) {
@@ -1729,7 +1751,7 @@ export class Renderer {
     const [bx0, bx1, bz0, bz1] = this.viewTiles();
 
     this.ambience.drawWorld(ctx, this, game, dt, bx0, bx1, bz0, bz1);
-    this.drawTrails(ctx, game, dt);
+    drawTrailOverlay(this, ctx, game, dt);
     this.drawNight(ctx, game, dt, bx0, bx1, bz0, bz1);
 
     // the opening's planting guide: the ground to plant, and a finger when the player is stuck (guide.js)
@@ -1805,26 +1827,28 @@ export class Renderer {
   }
 }
 
-// Little signs of life on the ground and water, drawn in 2D over the scene: dust kicked up
-// behind hoofed animals on dry ground, a wake behind anything swimming, and rings spreading
-// where an animal drinks or a heron strikes.
+// Surface contacts are queued after posing, before the scene is drawn.
 const DRY = new Set([T.PASTURE, T.FIELD, T.SOIL, T.GRAVEL, T.ROAD, T.TRAIL]);
-Renderer.prototype.drawTrails = function (ctx, game, dt) {
+Renderer.prototype.updateTrails = function (game, dt) {
   const w = this.world, fx = this.trailFx || (this.trailFx = []);
   const random = this.trailRng || (this.trailRng = mulberry32(0x74726169)); // visual-only randomness
-  if (this.zoom > 0.45 && game.speed > 0) for (const a of this.actors.visibleWildlife) {
+  const water = this.waterLife, sea = this.seaY;
+  const impact = (x, z, size, life, spray) => {
+    if (!water.ring(x, z, size, life, 0.65, null, sea)) return;
+    if (spray) splash(fx, random, x, water.surface(x, z, sea), z, spray);
+  };
+  const dry = game.weather !== 'rain' && game.weather !== 'snow' && snow.uSnow.value < 0.05 && this.terrain.tiles.wet.value < 0.25;
+  if ((this.eyeOn || this.zoom > 0.45) && game.speed > 0 && dt > 0) for (const a of this.actors.visibleWildlife) {
     const st = this.actors.pose.get(a.id);
     if (!st) continue;
     // a plunging booby throws up a splash where it goes into the sea and leaves a ring where it comes
-    // up; a noddy's dip leaves a small ring (sim/fishing.js)
-    const plunging = a.state === 'fish' ? a.fishing?.phase === 'under' ? 'under' : a.fishing?.phase === 'touch' ? 'touch' : null : null;
+    // up; a noddy's dip leaves a small ring (sim/fishing.js); a kingfisher's dive splashes too, as it meets the water (billFisher), and so do an
+    // eagle's feet as they take a fish (st.snatch)
+    const plunging = (a.state === 'fish' ? a.fishing?.phase === 'under' ? 'under' : a.fishing?.phase === 'touch' ? 'touch' : null : null) || (st.plunge > 0.05 && trait(animalDef(a, game.catalog), 'billFisher') && st.y < (waterSurfaceY(w, a.x, a.y) ?? -Infinity) + 0.1 ? 'under' : null)
+      || (st.snatch > 0.5 && st.y < (waterSurfaceY(w, a.x, a.y) ?? -Infinity) + 0.1 ? 'under' : null);
     if (plunging !== (st.plunging ?? null)) {
-      const sea = game.catalog.definition.look.underwater ? game.catalog.definition.look.underwater.level * LEVEL : waterSurfaceY(w, a.x, a.y);
-      if (sea != null && (plunging || st.plunging === 'under')) {
-        const big = plunging === 'under';
-        fx.push({ k: 'ring', x: a.x, z: a.y, y: sea, life: big ? 1.3 : 0.8, max: big ? 1.3 : 0.8, s: big ? 0.6 : 0.35 });
-        if (big) for (let d = 0; d < 7; d++) fx.push({ k: 'drop', x: a.x, z: a.y, y: sea, vx: (random() - 0.5) * 0.9, vz: (random() - 0.5) * 0.9, vy: 1.4 + random() * 1.2, life: 0.6, max: 0.6 });
-      }
+      if (plunging === 'under') impact(a.x, a.y, 0.6, 1.3, 1);
+      else if (plunging || st.plunging === 'under') impact(a.x, a.y, 0.35, 0.8, 0);
       st.plunging = plunging;
     }
     if (a.flying) continue;
@@ -1832,9 +1856,22 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
     if (!w.inb(xi, yi)) continue;
     const i = w.idx(xi, yi), t = w.terrain[i], def = animalDef(a, game.catalog);
     const wet = isWater(t);
-    if (wet && st.gait > 0.3 && random() < dt * 1.8 * st.gait) fx.push({ k: 'wake', x: a.x, z: a.y, y: st.y, yaw: st.yaw, life: 1.3, max: 1.3, s: Math.max(0.5, (def.sprite.len || def.sprite.size || 10) / 38) });
-    else if (!wet && def.move === 'ground' && (def.sprite.len || 0) >= 20 && st.gait > 0.5 && (DRY.has(t) || game.catalog.definition.savanna && game.season > 0) && !(w.ground[i] && w.groundG[i] > 0.7 && !game.catalog.definition.savanna)
-      && random() < dt * 1.4 * st.gait) fx.push({ k: 'dust', x: a.x - Math.cos(st.yaw) * 0.25, z: a.y + Math.sin(st.yaw) * 0.25, y: st.y, life: 1.6, max: 1.6, s: (def.sprite.len || 20) / 36 });
+    if (wet && sea != null && st.y >= sea - 0.1 && st.gait > 0.3 && random() < dt * 1.8 * st.gait)
+      water.ring(a.x, a.y, 0.5, 1.3, 0.45, -st.yaw, sea);
+    // Alternate hind feet on the drawn stride. A blocked animal doesn't shed a trail.
+    if (def.move === 'ground' && def.sprite.len >= 20 && Number.isFinite(st.legPhase)) {
+      const step = Math.floor(st.legPhase / Math.PI), last = st.trailStep;
+      st.trailStep = step;
+      if (last != null && last !== step && st.gait > 0.5 && (st.leapU ?? -1) < 0) {
+        const len = def.sprite.len * st.sc, side = (step % 2 ? 1 : -1) * 0.085 * len;
+        const x = a.x - Math.cos(st.yaw) * len * 0.27 + Math.sin(st.yaw) * side;
+        const z = a.y + Math.sin(st.yaw) * len * 0.27 + Math.cos(st.yaw) * side;
+        if (wet && st.y + st.h > (water.surface(x, z, sea) ?? Infinity) && random() < 0.6) impact(x, z, 0.28, 0.75, 0.34);
+        else if (!wet && dry && (DRY.has(t) || game.catalog.definition.savanna && game.season > 0)
+          && !(w.ground[i] && w.groundG[i] > 0.7 && !game.catalog.definition.savanna) && random() < 0.55 * st.gait)
+          kickDust(fx, random, x, this.heightAtScene(x, z), z, st.yaw, clamp(len, 0.35, 1.25));
+      }
+    }
     // a raptor or owl plucking its catch sends up a little puff of feathers (or fur) with each tug,
     // in the prey's colours, which drifts down and fades (eating-pose.js pluckTug; drawing only)
     if (a.prey && !a.prey.fish && a.state === 'feed' && def.move === 'fly') {
@@ -1853,67 +1890,50 @@ Renderer.prototype.drawTrails = function (ctx, game, dt) {
       if ((jp >= 0) !== !!st.leaping) {
         st.leaping = jp >= 0;
         const ahead = st.leaping ? 0 : 0.45, sx = a.x + Math.cos(st.yaw) * ahead, sz = a.y - Math.sin(st.yaw) * ahead;
-        fx.push({ k: 'ring', x: sx, z: sz, y: st.y, life: 1.2, max: 1.2, s: 0.8 });
-        for (let d = 0; d < 6; d++) fx.push({ k: 'drop', x: sx, z: sz, y: st.y, vx: (random() - 0.5) * 1.2, vz: (random() - 0.5) * 1.2, vy: 1.2 + random() * 1.2, life: 0.6, max: 0.6 });
+        impact(sx, sz, 0.8, 1.2, 0.86);
       }
     }
     // a pouncing cat or fox kicks up dust (a splash in the shallows) where it springs and lands
     if ((st.leapU ?? -1) >= 0 !== !!st.pouncing) {
       st.pouncing = !st.pouncing;
       const ahead = st.pouncing ? -0.2 : 0.25, sx = a.x + Math.cos(st.yaw) * ahead, sz = a.y - Math.sin(st.yaw) * ahead, s = (def.sprite.len || 20) / 36;
-      if (wet) { fx.push({ k: 'ring', x: sx, z: sz, y: st.y, life: 1, max: 1, s: 0.6 }); for (let d = 0; d < 5; d++) fx.push({ k: 'drop', x: sx, z: sz, y: st.y, vx: (random() - 0.5) * 1.2, vz: (random() - 0.5) * 1.2, vy: 1 + random(), life: 0.5, max: 0.5 }); }
-      else for (let d = 0; d < 2; d++) fx.push({ k: 'dust', x: sx + (random() - 0.5) * 0.2, z: sz + (random() - 0.5) * 0.2, y: st.y, life: 1.2, max: 1.6, s });
+      if (wet) impact(sx, sz, 0.6, 1, 0.72);
+      else if (dry) kickDust(fx, random, sx, this.heightAtScene(sx, sz), sz, st.yaw, s);
     }
     // a longtom skipping away from a hunter splashes each time it leaves the sea and lands again
     if (def.sprite.escape === 'skip' && (st.skipP ?? -1) >= 0 !== !!st.skipping) {
       st.skipping = !st.skipping;
       const ahead = st.skipping ? 0 : 0.3, sx = a.x + Math.cos(st.yaw) * ahead, sz = a.y - Math.sin(st.yaw) * ahead;
-      fx.push({ k: 'ring', x: sx, z: sz, y: st.y, life: 0.9, max: 0.9, s: 0.55 });
-      for (let d = 0; d < 4; d++) fx.push({ k: 'drop', x: sx, z: sz, y: st.y, vx: (random() - 0.5) * 1, vz: (random() - 0.5) * 1, vy: 1 + random(), life: 0.5, max: 0.5 });
+      impact(sx, sz, 0.55, 0.9, 0.62);
     }
-    if (a.drinkT > 0 && !st.rippled && (wet || w.distWater[i] <= 1)) { st.rippled = true; fx.push({ k: 'ring', x: a.x + Math.cos(st.yaw) * 0.3, z: a.y - Math.sin(st.yaw) * 0.3, y: st.y, life: 1.8, max: 1.8, s: 1 }); }
-    if (!(a.drinkT > 0)) st.rippled = false;
+    // WaterLife.animals owns drinking and freshwater wakes.
     if (a.bird?.kind === 'bathe' && a.bird.water && random() < dt * 2) {
       const [x, z] = a.bird.water, surface = waterSurfaceY(w, x, z);
-      if (surface != null) fx.push({ k: 'ring', x, z, y: surface, life: 1.1, max: 1.1, s: 0.45 });
+      if (surface != null) impact(x, z, 0.45, 1.1, 0.4);
     }
   }
-  if (fx.length > 400) fx.splice(0, fx.length - 400);
-  const z = this.zoom;
-  drawCatchPuffs(this, ctx, game, dt, random);
+  updateFootfalls(this, dt);
+};
+
+function drawTrailOverlay(renderer, ctx, game, dt) {
+  const fx = renderer.trailFx, z = renderer.zoom;
+  drawCatchPuffs(renderer, ctx, game, dt, renderer.trailRng);
   for (let k = fx.length - 1; k >= 0; k--) {
     const p = fx[k];
-    p.life -= dt;
-    if (p.life <= 0) { fx.splice(k, 1); continue; }
     if (p.k === 'down') {
+      p.life -= dt;
+      if (p.life <= 0) { fx.splice(k, 1); continue; }
       // (a feather drifting: up with the tug, then floating down, swaying, never below the ground it rose from)
       p.x += (p.vx + Math.sin(p.life * 5 + p.vz * 9) * 0.12) * dt; p.z += p.vz * dt; p.vy = Math.max(-0.12, p.vy - 1.2 * dt); p.y = Math.max(p.y0, p.y + p.vy * dt);
       p.vx *= 1 - dt * 2; p.vz *= 1 - dt * 2;
-      if (!this.actors.view.visible(p.x, p.y, p.y, p.z, 1)) continue;
-      const d = this.project(p.x, p.y, p.z), a = Math.min(1, p.life / 0.6) * 0.9, r = Math.max(0.8, 0.4 * z); // (a feather's size at this zoom: about a tenth of a falcon)
+      if (!renderer.actors.view.visible(p.x, p.y, p.y, p.z, 1)) continue;
+      const d = renderer.project(p.x, p.y, p.z), a = Math.min(1, p.life / 0.6) * 0.9, r = Math.max(0.8, 0.4 * z); // (a feather's size at this zoom: about a tenth of a falcon)
       ctx.globalAlpha = a; ctx.fillStyle = p.c || '#d8d0c4';
       ctx.beginPath(); ctx.ellipse(d.x, d.y, r * 1.6, r * 0.8, p.life * 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
       continue;
     }
-    if (p.k === 'drop') {
-      p.x += p.vx * dt; p.z += p.vz * dt; p.vy -= 6 * dt; p.y += p.vy * dt * 0.35;
-      if (!this.actors.view.visible(p.x, p.y, p.y, p.z, 1)) continue;
-      const d = this.project(p.x, p.y, p.z);
-      ctx.fillStyle = `rgba(240,248,248,${(0.85 * p.life / p.max).toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(d.x, d.y, 1.3 * Math.max(1, z), 0, 7); ctx.fill();
-      continue;
-    }
-    if (!this.actors.view.visible(p.x, p.y, p.y + 0.3, p.z, 1)) continue;
-    const f = 1 - p.life / p.max, sp = this.project(p.x, p.y + (p.k === 'dust' ? 0.05 + f * 0.25 : 0.02), p.z);
-    if (p.k === 'dust') {
-      ctx.fillStyle = `rgba(206,184,146,${(0.18 * (1 - f)).toFixed(3)})`;
-      ctx.beginPath(); ctx.ellipse(sp.x, sp.y, (5 + f * 16) * z * p.s, (3 + f * 9) * z * p.s, 0, 0, 7); ctx.fill();
-    } else {
-      ctx.strokeStyle = `rgba(236,246,244,${((p.k === 'ring' ? 0.28 : 0.24) * (1 - f)).toFixed(3)})`; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(sp.x, sp.y, (3 + f * (p.k === 'ring' ? 16 : 11)) * z * p.s, (1.6 + f * (p.k === 'ring' ? 8 : 5.5)) * z * p.s, 0, 0, 7); ctx.stroke();
-    }
   }
-};
+}
 
 // A fish eaten by another fish: a faint, dark red-brown cloud of a few soft blobs where it was
 // taken, drifting apart and fading in about a second and a half. The game keeps the last few
@@ -2014,7 +2034,9 @@ Renderer.prototype.drawNight = function (ctx, game, dt, bx0, bx1, bz0, bz1) {
       const [ex0, ey0, ez] = st.eye, [px, py] = st.eyePivot, dip = -st.graze * 0.9;
       const ca = Math.cos(dip), sa = Math.sin(dip), qx = ex0 - px, qy = ey0 - py, bent = st.dipR > 0 ? dipPoint(st.dip, ex0, ey0, st.dipR, [0, 0], false, true) : null; // (a grazer's neck dip, the eye on its skull: neck-dip.js)
       const ex = bent ? bent[0] : px + qx * ca - qy * sa, ey = (bent ? bent[1] : py + qx * sa + qy * ca) + st.bob;
-      const c = Math.cos(st.yaw), sn = Math.sin(st.yaw), s = st.sc;
+      // (its head leading a turn, turn-bend.js: the eyes come round about the neck's base)
+      const c = Math.cos(st.yaw + (st.lead || 0)), sn = Math.sin(st.yaw + (st.lead || 0)), s = st.sc, nx = st.lead ? (st.neckX ?? 0) * s : 0;
+      const ox = st.x + nx * (Math.cos(st.yaw) - c), oz = st.z - nx * (Math.sin(st.yaw) - sn);
       // only animals facing the camera shine, and only from the eye on the near side of the head
       const cx = this.camera.position.x - st.x, cz = this.camera.position.z - st.z, cl = Math.hypot(cx, cz) || 1;
       const face = (c * cx - sn * cz) / cl, across = (sn * cx + c * cz) / cl;
@@ -2024,7 +2046,7 @@ Renderer.prototype.drawNight = function (ctx, game, dt, bx0, bx1, bz0, bz1) {
       for (const side of [-1, 1]) {
         if (side * across < -0.55) continue;
         const lx = ex * s, lz = side * ez * s;
-        const p = this.project(st.x + c * lx + sn * lz, st.y + ey * s, st.z - sn * lx + c * lz);
+        const p = this.project(ox + c * lx + sn * lz, st.y + ey * s, oz - sn * lx + c * lz);
         ctx.beginPath(); ctx.arc(p.x, p.y, Math.min(1.9, 0.7 + this.zoom * 0.3), 0, 7); ctx.fill();
       }
     }

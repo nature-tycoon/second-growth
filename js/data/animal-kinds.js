@@ -25,6 +25,7 @@
 //   firmSkin      scales, shells, skin or fins: a firmer edge to the light than fur or feathers
 //                 (animal-model.js)
 //   groundFeed    a bird that feeds on the ground (bird-behavior.js)
+//   hoverFeeds    seeks nectar on the wing and hovers with its bill at a bloom
 //   perches       false: a bird that never picks a tree to perch in (bird-behavior.js)
 //   nestHole      a bird that nests in a cavity: a tree hole or a nest box (bird-behavior.js)
 //   nestType      the nest it builds in spring (sim/bird-nests.js, drawn by render3d/bird-nests.js):
@@ -76,6 +77,8 @@
 //   hovers        a hunting flier that stops wheeling over its prey and hangs on beating wings,
 //                 turned to it, for a moment before it drops: buzzards (animal-life.js circle phase;
 //                 drawn beating hard, body raised: actors-fly.js flightPose)
+//   billFisher    a river bird that hangs over the water on beating wings, goes in bill first with a splash,
+//                 and carries its fish crosswise in its bill (actors-fly.js, actors-common.js drawCatch)
 //   jinks         a runner that escapes by cutting hard to one side as its hunter closes in, so the
 //                 faster hunter overshoots: hares, gazelles, impala, deer (animal-life.js, decision 0026)
 //   freezes      small prey that lives by cover: with a hunter in view but not yet close it freezes,
@@ -124,6 +127,13 @@
 //                 squirrels by kind, the leaping monkeys by species)
 //   ranges        a hunter whose range runs over the neighbouring land too: while none live here,
 //                 one crosses the farm now and then, hunts a few days and moves on (wildlife-population.js)
+//   travels       a hunter whose home range is bigger than the farm: it keeps no core but goes from one
+//                 lying-up place to the next over all its ground, and back to a big kill until it is
+//                 eaten (sim/hunter-rounds.js, decision 0013). For a species with no rivals here
+//   stalker       a hunter that lives by the long stalk: it notices prey as it walks, goes low, freezes when
+//                 the prey looks up, and makes one short rush or gives up (animal-life.js PATIENT, decision
+//                 0026). The number scales its distances: 1 for a cougar on deer, less for a smaller cat
+//   mouser        listens and springs once on mousePrey (small rodents), runs other prey down openly
 //   tumbles       soaring or gliding, now and then it rolls right over and comes up level (a raven;
 //                 drawing only: actors-fly.js flightPose)
 //   carrionSoar   hungry with no carcass in sight, it goes up and searches from the soar (bird-behavior.js)
@@ -146,8 +156,13 @@
 //   drinkPose     how a hunter lowers its muzzle to the water to drink, drawing only (actors-ground.js
 //                 headPose, decision 0043): 'crouch' all four legs folded and the head down (cats), 'bend'
 //                 the forelegs bent and the front end lowered (dogs, bears); it gets a neck dip used only then
+//   turnNeck     how far its neck comes round to lead a turn (render3d/animals/turn-bend.js; default 1): half for one
+//                with hardly any neck, 0 for one that turns in one piece
+//   turnSpine    how far its trunk bows into a turn: 0 in a shell (default 1)
 //   earMood       how far its ears move by mood, laid back, pricked or flat (render3d/animals/ear-mood.js;
 //                 default 1, every pinna ear): small round ears move less, a horse's long ones more
+//   loner         lives alone: its young leave a full patch for empty ground (wildlife-shared.js
+//                 livesAlone); unset, any walker that arrives by ones and twos with no herd or dam
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
 //                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
 //                 England, not at home in America (sim/bark-stripping.js, decision 0067)
@@ -161,25 +176,25 @@ const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
   deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6], eatsMast: 0.2 }, // (cast early March, clean by late August: elk and most temperate deer)
-  rabbit: { ...graze, jinks: true, freezes: true }, rodent: { ...graze, earMood: 0.5 }, peccary: { ...graze, rests: 'flat' }, agouti: graze,
+  rabbit: { ...graze, jinks: true, freezes: true }, rodent: { ...graze, mousePrey: true, earMood: 0.5 }, peccary: { ...graze, rests: 'flat' }, agouti: graze,
   gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat', kneelsToGraze: true }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true, rests: 'stand', earMood: 1.4 }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
-  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
-  turtle: { ...nibble, ...firm, floats: true }, beaver: { ...nibble, floats: true }, ostrich: nibble,
-  otter: { floats: true }, frog: { ...firm, floats: true }, newt: { ...firm, floats: true },
+  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true, turnNeck: 0.5 },
+  turtle: { ...nibble, ...firm, floats: true, turnSpine: 0 }, beaver: { ...nibble, floats: true }, ostrich: nibble,
+  otter: { floats: true }, frog: { ...firm, floats: true, turnNeck: 0 }, newt: { ...firm, floats: true },
   caiman: { ...firm, floats: true }, snake: { ...firm, floats: true, scaresSmallBirds: true, swallowsWhole: true },
   monitor: { ...firm, scaresSmallBirds: true },
   feline: { drinkPose: 'crouch' }, canine: { drinkPose: 'bend' }, hyena: { drinkPose: 'bend' }, bear: { drinkPose: 'bend', earMood: 0.4 }, // (cats crouch to lap; dogs and bears bend at the elbows, front end down)
   fish: firm, butterflyfish: firm, idol: firm, shark: firm, dolphin: firm, dugong: firm,
-  seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
+  seacucumber: firm, urchin: firm, beetle: { ...firm, turnNeck: 0 }, pangolin: firm, armadillo: { ...firm, turnSpine: 0 }, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
   marten: { crownLeap: 4, leaps: true, crossesGround: true, groundForage: 0.3, berryMeal: 3, midHunter: true, walksToWater: true, raidsNests: 0.6 }, // (a pine marten leaps 2-4 m crown to crown and hunts on the ground as much as in the trees)
   squirrel: { caches: 4, eatsMast: 0.6, crownLeap: 3, leaps: true, crossesGround: true, groundForage: 0.2 }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
-  hummer: { ...smallBird, bathes: false, nestType: 'cup' },
+  hummer: { ...smallBird, hoverFeeds: true, bathes: false, nestType: 'cup' },
   woodpecker: { ...smallBird, nestHole: true, trunkFeed: true, flightStyle: 'bound' },
   duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl', nestType: 'ground', leadsBrood: true },
   booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightBout: 'aerial', nestType: 'ground' },
@@ -201,4 +216,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater';
+export const TRAIT_BOOLEANS = 'hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';

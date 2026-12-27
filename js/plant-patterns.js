@@ -43,7 +43,7 @@ const FRUITS = {
 
 export function fruitForm(p) {
   if (!p.look.berry) return null;
-  return FRUITS[p.key] || (p.layer === 1 ? 'berries' : null);
+  return p.look.fruitHead || FRUITS[p.key] || (p.layer === 1 ? 'berries' : null);
 }
 
 // Trees that show real blossom heads round the crown in bloom (render3d/flora.js); the rest

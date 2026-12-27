@@ -44,7 +44,7 @@ assert(length('serengeti', 'lion') < at('serengeti', 'lion', 'male').world[0]);
 assert(length('sumatra', 'clouded') < length('sumatra', 'tiger') * 0.75);
 assert(height('sumatra', 'sambar') < height('sumatra', 'gajah'));
 assert(height('pnw', 'heron') < height('pnw', 'deer'));
-assert(Math.abs(height('pnw', 'heron') - height('atlanta', 'heron')) < 1e-6);
+assert(Math.abs(height('pnw', 'heron') / height('atlanta', 'heron') - 1) < 0.03); // (one species, two models since the Northwest's was sculpted: the same size to 3%)
 assert(length('reef', 'dugong') > length('reef', 'shark'));
 assert(at('reef', 'manta').world[2] > at('reef', 'greenturtle').world[2]);
 assert(adultAnimalScale({ scale: 0.7, show: 3 }, false) === ANIMAL_MODEL_UNIT * 0.7, 'Disabling visibility boosts must retain proportion tuning');

@@ -7,6 +7,7 @@ import { maleLook } from '../data/animals.js';
 import { activeCatalog } from '../data/catalog.js';
 import * as S from '../render/sprites.js';
 import { renderPortrait, renderPlants } from '../render3d/portraits.js';
+import { animalModels, arrived, loadModels } from '../render3d/models.js';
 import { ICONS } from './icons.js';
 
 // ---------------------------------------------------------------- thumbnails
@@ -77,6 +78,7 @@ export function animalThumb(key, catalog = activeCatalog, male = true) {
   if (thumbCache.has(k)) return thumbCache.get(k);
   const base = catalog.animal[key] || PASSAGE_SPECIES[key], def = male ? maleLook(base) : base;
   // the species' 3D model, rendered once; the old 2D art is a fallback if WebGL isn't available
+  if (!arrived(def)) return trim(S.animalPortrait(def), 6).toDataURL(); // (its model is still downloading: not kept, so the next look has the real one)
   let url;
   try { url = trim(renderPortrait(def), 6).toDataURL(); } catch (e) { url = trim(S.animalPortrait(def), 6).toDataURL(); }
   thumbCache.set(k, url);
@@ -120,12 +122,13 @@ export function fillThumbs(root, catalog = activeCatalog) {
   if (filling.has(root)) return;
   filling.add(root);
   if (!listening) { listening = true; for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { lastPress = performance.now(); }, { capture: true, passive: true }); }
-  const next = () => {
+  const next = async () => {
     if (performance.now() - lastPress < PRESS_GAP_MS) { setTimeout(next, PRESS_GAP_MS); return; }
     const img = root.isConnected && root.querySelector('img[data-thumb]');
     if (!img) { filling.delete(root); return; }
     const [kind, key] = img.dataset.thumb.split(':');
     delete img.dataset.thumb;
+    if (kind === 'a') await loadModels(animalModels(catalog.animal[key] || PASSAGE_SPECIES[key])).catch(() => {}); // (usually here already)
     try { img.src = kind === 'a' ? animalThumb(key, catalog) : plantThumb(key, catalog); } catch (e) { /* leave it blank */ }
     setTimeout(next, 0);
   };

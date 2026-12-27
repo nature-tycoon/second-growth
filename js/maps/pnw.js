@@ -3,7 +3,7 @@
 import buildPnwPlants from '../data/plants-pnw.js';
 import buildPnwAnimals from '../data/animals-pnw.js';
 import { PNW_GOALS, PNW_CHAIN } from '../sim/goals.js';
-import { generateFarm, pnwBorderCell, pnwNorthCreek, pnwNorthKeep } from '../world.js';
+import { generateFarm, pnwBorderCell, pnwNorthCreek } from '../world.js';
 
 export default {
   id: 'pnw',
@@ -40,7 +40,6 @@ export default {
   clay: 0.5, // how well the soil holds standing water through the wet months (0034 wallows): the damp ground lies on compacted till, a hardpan; the outwash drains
   borderCell: pnwBorderCell,
   fencedCreek: true, // (its ditch comes in at the north fence, held shut to arrivals while the fence stands: waterGapClosed, 0053)
-  northCreekKeep: pnwNorthKeep,
   northCreek: pnwNorthCreek, // (its creek carried on through the drawn land beyond the north fence, outsideCreek)
   northCreekHalf: 0.72, // (drawn that wide beyond the fence: as wide as its ditch draws on the farm, about 1.4 tiles; offmap-creek-check)
   // (old pasture is Townsend's vole country, and a red-tailed hawk hunts it; American crows work
@@ -121,8 +120,10 @@ export default {
     crownOut: 'Fireweed, lupine and grasses will turn the burn into meadow for years before trees return, and woodpeckers love the snags.',
   },
   look: {
+    structures: { barn: 'pnwbarn', house: 'pnwhouse', silo: 'pnwsilo', shed: 'pnwshed', tractor: 'pnwtractor', center: 'pnwcenter' }, // the dairy farm and visitor center modelled in Blender (geometry/sculpted.js, 0073)
     // morning valley mist: the chance a morning has it, by season (0065, valley-mist.js): often, thickest in autumn and winter: the valleys of western Washington and Oregon
     morningMist: [0.35, 0.15, 0.5, 0.4],
+    mistOpacity: 0.85, // soften both thin wisps and dense banks without tinting them
     skyHaze: 0.15, // the clear-day sky at eye level: clean, cool air (0..1, see SKY_DEEP in scene.js)
     // colour grade: fresh and a touch cool, crisp rather than misty
     grade: { gain: [0.985, 1.0, 1.02], lift: [0.001, 0.002, 0.003], sat: 1.05, contrast: 1.12 },
@@ -139,11 +140,11 @@ export default {
     // falling leaves, seed fluff and mist (0..1 per season), and the flocks that pass over
     ambience: {
       // bees and butterflies at the flowers (pollinators.js): western tiger swallowtail, mourning cloak, yellow-faced bumblebee
-      pollinators: [{ sprite: { kind: 'butterfly', size: 10, color: '#f0cc2a', vein: '#1a1612', spots: '#3a6ad0', tails: true, show: 1 }, w: 2 },
+      pollinators: [{ sprite: { kind: 'butterfly', size: 10, color: '#f0cc2a', vein: '#1a1612', spots: '#3a6ad0', tails: true, show: 1, insectSculpt: 'swallowtail' }, w: 2 },
         { sprite: { kind: 'butterfly', size: 9, show: 1, wings: 'eyed', color: '#4a1c1e', vein: '#ecdc94', body: '#1c1210', edge: 0.075,
           rim: { color: '#4a86e8', at: 0.13, r: 0.022, n: 26 },
-          under: '#3a2c26', underVein: '#d8c880' }, w: 1 },
-        { sprite: { kind: 'bee', size: 5, color: '#e8c02a', dark: '#1a1612', show: 1.32 }, w: 4 }],
+          under: '#3a2c26', underVein: '#d8c880', insectSculpt: 'mourningcloak' }, w: 1 },
+        { sprite: { kind: 'bee', size: 5, color: '#e8c02a', dark: '#1a1612', show: 1.32, insectSculpt: 'yellowfacedbee' }, w: 4 }],
       leaves: [0, 0.05, 1, 0.08], fluff: [0.55, 1, 0.3, 0], mist: [0.3, 0, 0.45, 0.55],
       leafColors: ['#d89a2a', '#c8602a', '#e0b83a', '#a8482a', '#b8903a'],
       flocks: [['geese', 'geese', 'songbirds', 'swallows'], ['swallows', 'songbirds'], ['geese', 'geese', 'songbirds'], ['geese', 'songbirds']],

@@ -6,6 +6,7 @@ register('./three-loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { buildSpecies } = await import('../js/render3d/fauna.js');
 const { Actors } = await import('../js/render3d/actors.js');
+const { footfallMesh } = await import('../js/render3d/footfall.js');
 const { Renderer } = await import('../js/render3d/scene.js');
 import { Game } from '../js/game.js';
 import { ANIMALS, ANIMAL, animalDef } from '../js/data/animals.js';
@@ -44,16 +45,18 @@ check('A bathing bird renders splash rings without crashing the frame, including
     actors: { visibleWildlife: [a], pose: new Map([[a.id, { gait: 0, y: 0, yaw: 0 }]]), view: { visible: () => true } },
     project: (x, y, z) => ({ x: x - z, y }),
   };
-  let drawn = 0;
-  const ctx = { beginPath() {}, ellipse(...args) { assert.ok(args.every(Number.isFinite)); drawn++; }, stroke() {} };
-  Renderer.prototype.drawTrails.call(r, ctx, g, .1);
-  assert.equal(drawn, 1); assert.equal(r.trailFx.length, 1);
-  const ring = r.trailFx[0]; assert.equal(ring.k, 'ring');
-  assert.deepEqual([ring.x, ring.z], a.bird.water); assert.ok(Number.isFinite(ring.y) && ring.y > 0);
+  const rings = [];
+  r.terrain = { tiles: { wet: { value: 0 } } };
+  r.waterLife = { ring(x, z) { rings.push([x, z]); return true; }, surface: () => 0.3 };
+  r.footfalls = footfallMesh(null);
+  Renderer.prototype.updateTrails.call(r, g, .1);
+  assert.deepEqual(rings, [a.bird.water]);
+  assert.ok(r.trailFx.length > 0 && r.trailFx.every(p => p.k === 'drop' && p.y > 0.3));
+  assert.equal(r.footfalls.geometry.instanceCount, r.trailFx.length);
   r.trailFx = []; g.speed = 0;
-  Renderer.prototype.drawTrails.call(r, ctx, g, .1); assert.equal(r.trailFx.length, 0);
+  Renderer.prototype.updateTrails.call(r, g, .1); assert.equal(r.trailFx.length, 0);
   g.speed = 1; w.terrain[water] = T.SOIL;
-  Renderer.prototype.drawTrails.call(r, ctx, g, .1); assert.equal(r.trailFx.length, 0);
+  Renderer.prototype.updateTrails.call(r, g, .1); assert.equal(r.trailFx.length, 0);
 });
 check('Every map and season uses real flyable species; reef passage is seabirds', () => {
   for (const map of ['pnw', 'atlanta', 'amazon', 'serengeti', 'chinandega', 'sumatra', 'reef']) {

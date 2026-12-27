@@ -5,7 +5,7 @@ import { BIOME_LIST } from '../js/biome.js';
 import { T, F } from '../js/config.js';
 import { preyFor } from '../js/data/animals.js';
 import { passable, canLand } from '../js/sim/animal-terrain.js';
-import { watch, bolt, fleeUpdate, updateVigilance, huntStep } from '../js/sim/animal-life.js';
+import { watch, bolt, fleeUpdate, updateVigilance, huntStep, huntStyle } from '../js/sim/animal-life.js';
 import { mulberry32 } from '../js/rng.js';
 let checks = 0;
 function check(name, run) { run(); checks++; console.log(`PASS ${name}`); }
@@ -199,6 +199,8 @@ check('Every map can alert prey for its registered predator diets', () => {
       // (a bird of prey hunts only the young of prey over 3x its weight, decision 0012: a serpent eagle and a python)
       const big = def.move === 'fly' && def.kg > 0 && pd.kg > 3 * def.kg;
       const a = spawn(g, key, 40.5, 30.5, big ? { age: 0 } : {}), p = spawn(g, def.key, 36.5, 30.5); pursue(p, a);
+      // (a stalking cat takes a bird only on the ground, decision 0026: off it, the bird has nothing to fear)
+      if (pd.move === 'fly' && huntStyle(def).patient) { a.birdGround = false; assert.ok(!watch(wl, a, pd)); a.flying = false; a.alt = 0; a.birdGround = true; }
       assert.ok(watch(wl, a, pd), `${biome.id}/${def.key}/${key}`);
       assert.notEqual(a.state, 'idle', `${key} escapes`);
       relationships++;

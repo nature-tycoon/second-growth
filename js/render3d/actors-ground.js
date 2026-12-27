@@ -1,10 +1,13 @@
+import { strideScale } from './animals/prowl.js';
 import { LEVEL, BORDER } from '../config.js';
 // Drawing walkers (part of Actors.update, actors.js): a land animal wading or swimming out of its
 // depth, its stride and gait (birds' wings blend here too), where its head is (grazing, drinking,
 // stalking, a bout, a bird's head), and a hunter's crouch, pounce, lunge and stumble.
 import { trait } from '../data/animal-kinds.js';
-import { strideFollowsGround } from './stride.js';
-import { mealHead, nibbles, fruitHead } from './eating-pose.js';
+import { cougarStep, bankLift, lipReach } from './animals/cougar.js';
+import { strideFollowsGround, rigStride, runGait, turnSteps, TURN_GAIT } from './stride.js';
+import { reachTo } from './animals/sculpted-bird.js';
+import { mealHead, nibbles, fruitHead, swallowHead } from './eating-pose.js';
 import { grazeWalking } from '../sim/graze-walk.js';
 import { waterSurfaceY } from './terrain.js';
 import { DIP_SLOT, DIP_ONE, DIP_STRIDE, dipRamp, reachFor } from './animals/neck-dip.js';
@@ -20,6 +23,40 @@ export function wadeOrSwim(A, c) {
   const level = Number.isFinite(drawn) ? drawn : surf ?? waterSurfaceY(w, a.x, a.y) ?? -Infinity;
   const swimY = level - mo.eye[1] * sc * 0.85;
   if (swimY > ground) { c.y = swimY; c.swimming = true; }
+}
+
+// A bird that walks in true steps (rig.step, animals/sculpted-bird.js): on the ground its legs turn with the
+// distance it covers, so a planted foot stays put. Its wings and legs share one clock (st.wing), so this keeps the
+// offset between them, eased back to whole wingbeats in the air. A dash is held to a cadence the eye can follow.
+const STEP_CADENCE = 24; // radians a second
+function birdStep(c) {
+  const { st, mo, sc, dx, dz, moving, flying, returning, frameDt } = c;
+  const wing = st.wing ?? 0, beat = Math.PI * 2 / (mo.flap || 1), clock = returning ? 0 : wing - (st.stepWing ?? wing);
+  st.stepWing = wing; st.stepOff ??= 0;
+  if (flying || st.sinking) { const off = Math.round(st.stepOff / beat) * beat - st.stepOff; st.stepOff += Math.max(-1, Math.min(1, off / Math.max(1e-6, frameDt * 2))) * frameDt * 2; return; }
+  const turn = moving && !returning ? Math.min(frameDt * STEP_CADENCE, Math.hypot(dx, dz) / (mo.stepReach * sc * Math.max(0.3, st.gait))) : 0;
+  st.stepOff += turn - clock;
+  c.birdWalked = turn / (Math.PI * 2);
+}
+
+// Turning, it steps round (stride.js turnSteps): the legs take the extra cycles the turn needs. Standing, only
+// those: the step clock ticks on while it stands, which showed nothing with the legs still.
+function stepRound(c, phase0) {
+  const { a, st, mo, sc, k, frameDt, moving, walker } = c;
+  const yaw = st.yaw - c.yaw0, turn = yaw - Math.round(yaw / (Math.PI * 2)) * Math.PI * 2, still = !moving && (c.turning || st.turnQ !== 0 && st.gait > 0.02);
+  if (walker) {
+    if (still) st.legPhase = phase0 ?? st.legPhase;
+    const walked = (st.legPhase - (phase0 ?? st.legPhase)) / (Math.PI * 2);
+    const cycles = turnSteps(st, turn, walked, st.gait, mo.len * sc, frameDt, k);
+    if (cycles !== walked) st.legPhase += (cycles - walked) * Math.PI * 2;
+  } else {
+    // (a bird's legs go by its wing clock, and that ticks on while it stands: birdStep holds it for the true walkers)
+    const beat = st.wing ?? a.phase * Math.PI, tick = Math.max(0, Math.min(9, beat - (st.turnClock ?? beat)));
+    const walked = mo.stepReach ? c.birdWalked ?? 0 : moving ? tick / (Math.PI * 2) : 0; // (a true walker's own steps, whatever its wings do)
+    st.turnClock = beat;
+    if (still && !mo.stepReach) st.turnOff = (st.turnOff || 0) - tick;
+    st.turnOff = (st.turnOff || 0) + (turnSteps(st, turn, walked, st.gait, mo.len * sc, frameDt, k) - walked) * Math.PI * 2;
+  }
 }
 
 // a longer stride at a sprint, a shorter one at a creep, and blend between standing, walking and flying
@@ -39,21 +76,48 @@ export function gait(c) {
   const stride = stepping ? strideFollowsGround(st, def, travel, clock, k) : null;
   // (head down grazing on the move the drawn stride is shorter, so the steps quicken to cover the same ground: last frame's dip, reachPose runs later)
   const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;
-  st.gait += ((moving ? Math.min(1.35, 0.55 + 0.45 * (a.run || 1)) * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
-  if (walker) {
+  const elk = walker && mo.elk;
+  const amplitude = elk ? (a.run > 1 ? runGait(elk, def, st, a.run, game.speed, c.sc) : 1) : Math.min(1.35, 0.55 + 0.45 * (a.run || 1));
+  const walkGait = moving ? amplitude * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0;
+  st.gait += ((c.turning ? Math.max(TURN_GAIT, walkGait) : walkGait) - st.gait) * k;
+  const phase0 = st.legPhase;
+  if (walker && mo.cougarSkin) cougarStep(c, returning ? 0 : travel);
+  else if (elk) {
+    // Match the shader's blended stride, including short steps in a crowd.
+    const distance = c.sc * elk.unit * rigStride(elk, st.gait) * Math.max(.3, Math.min(1, st.gait));
+    st.legPhase = (st.legPhase ?? a.phase * Math.PI) + (returning ? 0 : travel * 2 * Math.PI / distance);
+  } else if (walker) {
     const tick = Math.max(0, Math.min(3, clock)) * Math.PI;
     // The planted foot travels back one stride per cycle. Follow actual travel, including
     // a shortened grazing step. Limit catch-up on tiny young, spacing shoves and starts.
-    // A sprint already accelerates the clock. Never add catch-up on top of it.
+    // (mo.cadence: a small animal that keeps up on quicker steps, the sculpted newt)
+    // A sprint already accelerates the clock. Never add catch-up on top of it
+    // (only the quicker beat of a step still lengthening from a walk's to a run's: prowl.js).
     const advance = mo.stride && moving && stride
-      ? Math.min(a.run > 1 ? tick : tick * 1.35, travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait)))
+      ? Math.min(a.run > 1 ? tick * (mo.runStride || 1) / strideScale(mo, st.gait) : tick * 1.35 * (mo.cadence || 1), travel * (2 * Math.PI) / (c.sc * mo.stride * Math.max(0.3, st.gait) * strideScale(mo, st.gait)))
       : tick * (moving && stride ? stride.rate : 1);
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;
   }
+  if (mo.stepReach) birdStep(c);
+  if (!c.steps) { st.turnQ = 0; if (flying) st.turnOff = 0; }
+  else if (game.speed > 0) stepRound(c, phase0); // (paused mid-turn, the step it is taking stays a turn)
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
-  const birdWings = bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
-  st.fly += ((flying ? 1 : birdWings) - st.fly) * k * 1.5;
+  const airborne = flying || st.sinking;
+  st.fly += ((airborne ? 1 : 0) - st.fly) * k * 1.5;
+  // (wings opened on its feet, to splash or preen, are no part of st.fly: any fly between 0 and 1 lifts the
+  // legs. They wait for a landing to finish. actors-fly.js splashPose draws them)
+  const settled = !airborne && st.fly < 0.02 && !(st.flare > 0.02);
+  const birdWings = !settled ? 0 : bathing ? 0.16 + Math.abs(Math.sin(a.phase * 1.7)) * 0.2 : preening ? 0.08 : 0;
+  st.splash = (st.splash || 0) + (birdWings - (st.splash || 0)) * k * 1.5;
   c.walker = walker; c.bathing = bathing; c.preening = preening;
+}
+
+// How far down a long-necked wader (rig.sneck) must reach for the tip of its bill to dip into the water it stands in or beside, or touch the
+// ground: the head slot, remembered on the rig by height, to half a model unit.
+function neckReach({ mo, sc, surf, y }) {
+  const rig = mo.birdSkin.rig, up = Math.round(Math.max(0, surf != null ? (surf - y) / sc - 1 : 0) * 2) / 2, seen = rig.sneck.reach ||= new Map();
+  if (!seen.has(up)) seen.set(up, reachTo(rig, up));
+  return seen.get(up);
 }
 
 // heads down to graze, and for everyone drinking at the water's edge or feeding at a kill;
@@ -62,7 +126,13 @@ export function headPose(A, c) {
   const { game, w, a, def, st, mo, sc, k, time, swimming, heading, moving, bathing, preening } = c;
   let { y } = c;
   const aligned = heading == null || Math.cos(st.yaw + heading) > 0.95;
-  const stalking = a.state === 'hunt' && a.hunt?.phase === 'creep';
+  const creep = a.state === 'hunt' && a.hunt?.phase === 'creep' ? a.hunt : null;
+  // A rear fold only. The planted rig lowers its own hips and tucks the hind paws.
+  if (creep?.sit > 0 || st.sit) {
+    st.sit = Math.max(0, Math.min(1, (st.sit || 0) + (creep?.sit > 0 && !moving ? 1 : -1) * k));
+    if (st.sit) c.poseFly = lieSlot(0, st.sit);
+  }
+  const stalking = creep && !creep.mousing && !st.sit && !(creep.sit > 0);
   // (a freezer gone still at a hunter in view sits crouched with its head low, not up and staring:
   // trait freezes, sim/animal-life.js freeze)
   const frozen = a.state === 'idle' && a.alertT > 0 && trait(def, 'freezes');
@@ -70,7 +140,7 @@ export function headPose(A, c) {
   const bugling = a.bugleT > 0 && !moving; // (a bull elk throws his head back to bugle)
   const birdHead = a.bird?.kind === 'fruit' ? fruitHead(def, a, time) : a.bird?.kind === 'forage' ? (Math.sin(a.phase * 1.8) > 0.25 ? 1 : -0.1)
     : bathing ? 0.5 + Math.sin(a.phase * 2.1) * 0.35 : preening ? 0.35 + Math.sin(a.phase * 0.8) * 0.3 : a.bird?.kind === 'nest' ? 0.45 : null;
-  const meal = mealHead(a, w, time); // (the eating styles: eating-pose.js)
+  const meal = c.turning && !aligned ? null : mealHead(a, w, time); // (the eating styles: eating-pose.js; it comes round to its food first)
   const plucking = meal != null && !!a.prey && a.move === 'fly';
   // (a herd grazing on a few slow steps crops as it goes, head down: sim/graze-walk.js. Any other
   // walk keeps its head up while it pauses or pivots on the spot: the head dropped to graze and
@@ -84,17 +154,32 @@ export function headPose(A, c) {
     : grazeWalk ? 0.9 + 0.06 * Math.sin(time * 2.5 + a.id * 1.3) : !moving && !walking && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
   // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
   // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)
-  let aim = head;
+  // Listening is upright. The ears already face forward in a hunt. The deep negative
+  // nod also rolls the head on the continuous canine neck (animal-material.js).
+  let aim = creep?.mousing ? (creep.listen > 0 ? -0.65 : 0.32) : st.sit ? 0.08 : head;
   // (a hunter that bends to drink, trait drinkPose: its dip only while it drinks at the water, the old nod
   // otherwise, so a stalk, a kill and a fight look as before)
   const drinkPose = mo.dip && trait(def, 'idleEat') !== 'graze' ? trait(def, 'drinkPose') : null;
   const drinking = !!drinkPose && a.drinkT > 0 && !moving && !walking;
   if (mo.dip) {
-    const want = fight || drinkPose && !drinking ? 'nod' : 'reach';
+    // The continuous ruff must follow the shoulder through a bite too.
+    // Retain the shallow nod for stalking, fighting and looking around.
+    const feeding = mo.coyoteSkin && !moving && !walking && (meal != null || a.cache);
+    const want = fight || drinkPose && !drinking && !feeding ? 'nod' : 'reach';
+    if (mo.dip.crop) {
+      // Retain the current reach through recovery. Change only near neutral.
+      const crop = !(a.drinkT > 0);
+      if (Math.abs(st.graze) < .05 || st.crop == null) st.crop = crop;
+      else if (aim > 0 && st.crop !== crop) aim = 0;
+    }
     st.dipMode ??= want;
     if (st.dipMode !== want) { if (Math.abs(st.graze) < 0.05) st.dipMode = want; else aim = 0; }
   }
-  st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight || plucking ? 3 : 0.5); // (a raptor's pluck is a sharp tug: eating-pose.js pluckHead)
+  const reach = mo.birdSkin?.rig.sneck ? neckReach(c) : 0; // (a long neck stops where its bill's tip meets the water or the ground)
+  const gulping = reach ? swallowHead(st, a, c.frameDt, !moving && !a.flying && !swimming, reach) : null;
+  if (reach) aim = plucking ? 0 : a.bird?.kind === 'nest' ? 0.06 : aim > 0 ? aim * reach : aim; // (it swallows its catch whole and never plucks it; on its nest it sits with its neck drawn in)
+  if (gulping != null) st.graze = gulping;
+  else st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight || plucking ? 3 : 0.5); // (a raptor's pluck is a sharp tug: eating-pose.js pluckHead)
   if (fight) st.gait += (fight.gait - st.gait) * k;
   // stalking cats sink low to the ground, and a frozen rabbit a little. A walker's legs fold under
   // it so its paws stay on the ground (it sank them by a third of a leg: f3.md question 2): the fly
@@ -104,7 +189,7 @@ export function headPose(A, c) {
   // (a cat drinking crouches, all four legs folded, as it laps: drinkPose 'crouch')
   const lapping = drinking && drinkPose === 'crouch' && st.dipMode === 'reach' && st.graze > 0.3;
   st.crouch = (st.crouch || 0) + ((swimming ? 0 : stalking ? 1 : frozen ? 0.5 : lapping ? 0.75 : 0) - (st.crouch || 0)) * k;
-  const drop = st.crouch > 0.01 && !mo.slither ? st.crouch * (def.sprite.leg || def.sprite.h || 8) * 0.3 : 0;
+  const drop = !st.sit && st.crouch > 0.01 && !mo.slither && !mo.cougarSkin ? st.crouch * (def.sprite.leg || def.sprite.h || 8) * 0.3 : 0;
   const folds = drop && c.walker && !mo.primate;
   y -= drop * sc; st.fold = folds ? drop * sc : 0; // (how far its paws are drawn up from the body's height: the motion sweep's `sunk`)
   if (folds) c.poseFly = -(2 + drop);
@@ -170,19 +255,27 @@ export function liePose(c) {
 export function reachPose(A, c) {
   const { w, st, mo, sc } = c;
   st.dip = mo.dip; st.dipR = 0; c.headSlot = null;
-  if (!mo.dip || st.dipMode !== 'reach') return;
+  const clip = mo.cougarSkin && c.a.drinkT > 0 && !c.swimming;
+  if (!clip && (!mo.dip || st.dipMode !== 'reach')) return;
   if (st.graze <= 0) { c.headSlot = DIP_SLOT + st.graze; return; }
-  const d = mo.dip, x = d.table[DIP_ONE][0] * sc, mx = c.ax + Math.cos(st.yaw) * x, mz = c.az - Math.sin(st.yaw) * x;
+  const d = st.crop && mo.dip?.crop && !(c.poseFly ?? st.fly) ? mo.dip.crop : mo.dip, x = (clip ? lipReach : d.table[DIP_ONE][0]) * sc, mx = c.ax + Math.cos(st.yaw) * x, mz = c.az - Math.sin(st.yaw) * x;
   const cx = Math.min(w.w + BORDER - 0.001, Math.max(-BORDER, mx)), cz = Math.min(w.h + BORDER - 0.001, Math.max(-BORDER, mz));
   let level = w.heightAt(cx, cz) * LEVEL;
   const drawn = A.terrain?.waterAt?.(mx, mz), sim = waterSurfaceY(w, mx, mz);
   if (Number.isFinite(drawn)) level = Math.max(level, drawn);
   if (sim != null) level = Math.max(level, sim);
   // (eased: the point under the muzzle crossing a water's edge mustn't drop the head in one frame)
-  const want = reachFor(d, (level - c.y) / sc, c.posePitch + (st.pitch || 0), st.kneel > 0); // (on its knees the head may have to come up a little instead: liePose)
+  const height = (level - c.y) / sc, pitch = c.posePitch + (st.pitch || 0);
+  if (clip) {
+    const lift = bankLift(height, pitch);
+    st.bankLift = st.bankLift == null ? lift : st.bankLift + (lift - st.bankLift) * Math.min(1, c.k * 2);
+    return;
+  }
+  const want = reachFor(d, height, pitch, st.kneel > 0); // (on its knees the head may have to come up a little instead: liePose)
   st.dipFull = st.dipFull == null ? want : st.dipFull + (want - st.dipFull) * Math.min(1, c.k * 2);
   st.dipR = st.dipFull * dipRamp(st.graze);
-  c.headSlot = DIP_SLOT + st.dipR;
+  // A second positive range above DIP_MAX selects the short crop in elk.js.
+  c.headSlot = DIP_SLOT + st.dipR + (d === mo.dip.crop && st.dipR > 0 ? 2 : 0);
 }
 
 // A pounce (startLeap in sim/animal-life.js): up on its arc, the body stretched out, forelegs
@@ -199,7 +292,10 @@ export function huntPose(c) {
     const u = leap.u;
     y += 4 * u * (1 - u) * leap.arc * mo.len * sc;
     posePitch = (0.5 - u) * Math.min(0.7, 0.15 + leap.arc * 1.2);
-    poseFly = -(0.55 + 0.45 * Math.sin(Math.PI * u));
+    // A mouser reaches down before it lands. Ease the pitch out over the last
+    // part of the descent so the front paws meet the ground before the hinds.
+    if (hunt.mousing) posePitch *= Math.min(1, (1 - u) * 9);
+    poseFly = hunt.mousing ? -Math.sin(Math.PI * u) : -(0.55 + 0.45 * Math.sin(Math.PI * u));
     st.gait = 0.1;
   }
   st.lunge = (st.lunge || 0) + ((hunt?.lunge || 0) - (st.lunge || 0)) * Math.min(1, k * 3);
@@ -214,9 +310,11 @@ export function huntPose(c) {
 // A sprawler (mo.sprawl: caiman, monitor) swimming lays its legs back along its flanks and drives
 // with its tail, as crocodilians and monitors do, rather than striding through the water. The fly
 // slot carries how far (0..1, eased), read by the shader's sprawl branch (animal-material.js).
+// A pond turtle (mo.paddles) floats rather than swims by this code's reckoning (trait floats), and rows;
+// a sculpted frog (mo.kicks) floats too, and kicks (sculpted-frog.js).
 export function sprawlSwim(c) {
-  const { mo, st, k, swimming } = c;
-  if (!mo.sprawl) return;
+  const { mo, st, k } = c, swimming = c.swimming || (mo.paddles || mo.kicks) && c.afloat;
+  if (!mo.sprawl && !mo.kicks) return;
   st.swimTuck = (st.swimTuck || 0) + ((swimming ? 1 : 0) - (st.swimTuck || 0)) * Math.min(1, k * 2);
   if (st.swimTuck > 0.01 && c.poseFly == null) c.poseFly = st.swimTuck;
 }
@@ -233,12 +331,16 @@ export function stumblePose(c) {
 export function slopePose(c) {
   const { w, a, st, mo, sc, k, walker, swimming } = c;
   st.swimming = swimming;
-  if (!walker || swimming || mo.slither) { st.slope = 0; return; }
+  if (!walker || swimming || mo.slither) { st.slope = st.cross = 0; return; }
   const L = (st.foot || mo.len * sc) * 0.32, fx = Math.cos(st.yaw) * L, fy = -Math.sin(st.yaw) * L;
   const at = (x, y) => w.heightAt(Math.min(w.w + BORDER - 0.001, Math.max(-BORDER, x)), Math.min(w.h + BORDER - 0.001, Math.max(-BORDER, y))) * LEVEL;
   const want = Math.max(-0.5, Math.min(0.5, Math.atan2(at(a.x + fx, a.y + fy) - at(a.x - fx, a.y - fy), 2 * L)));
   st.slope = st.slope == null ? want : st.slope + (want - st.slope) * Math.min(1, k * 2);
   c.posePitch += st.slope;
+  // (and across it, up toward its right side: only its shadow leans that way, or a bank it stands along cuts the shadow off)
+  const sx = Math.sin(st.yaw) * L * 0.5, sy = Math.cos(st.yaw) * L * 0.5;
+  const lean = Math.max(-0.6, Math.min(0.6, Math.atan2(at(a.x + sx, a.y + sy) - at(a.x - sx, a.y - sy), L)));
+  st.cross = st.cross == null ? lean : st.cross + (lean - st.cross) * Math.min(1, k * 2);
   // (on ground that dips under its middle, the foot of a bank, the line pitched through its middle
   // runs below the ground at the hooves: it stands on its hooves, the body lifted that much, never
   // over a tenth of its height. An elephant idle below a Serengeti bank had a forefoot 0.04 in it, 2026-11-24)

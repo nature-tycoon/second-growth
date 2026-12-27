@@ -13,6 +13,8 @@ import { Undo } from '../js/undo.js';
 import { mulberry32 } from '../js/rng.js';
 import { tr } from '../js/i18n.js';
 import '../js/lang/es.js';
+import { trait } from '../js/data/animal-kinds.js';
+import { onTheWing } from '../js/sim/animal-life.js';
 
 const g = new Game();
 let checks = 0;
@@ -54,6 +56,15 @@ function huntPair(predKey, preyKey, terrain = T.SOIL, preyOpts = {}) {
   const predator = g.wildlife.spawn(def, 30, 30, { silent: true });
   prey.x = 30.7; prey.y = 30.5; prey.state = 'idle'; prey.wait = 100;
   predator.x = 30.5; predator.y = 30.5; predator.hunger = 12;
+  // Give a listening hunter room to land and a ground hunter a bird on foot.
+  // Hold lookout until contact here. The avoidance checks exercise escapes.
+  if (trait(def, 'mouser') && trait(ANIMAL[preyKey], 'mousePrey')) {
+    predator.x = 29.1; predator.heading = 0; g.wildlife.vigilanceWait = 3;
+  }
+  if (trait(def, 'stalker')) {
+    g.wildlife.vigilanceWait = 1;
+    if (prey.move === 'fly') { prey.flying = false; prey.birdGround = true; prey.alt = 0; }
+  }
   g.wildlife.startHunt(predator, def);
   return { i, prey, predator };
 }
@@ -197,8 +208,9 @@ check('Every registered predator-prey relationship catches a real animal across 
       const { prey, predator } = huntPair(def.key, key, def.move === 'swim' ? T.POND : T.SOIL, big ? { age: 0 } : {});
       g.rng = () => 0; const catches = g.stats.predations || 0;
       assert.equal(predator.state, 'hunt', `${map}/${def.key}/${key}`);
-      // (a bird has to finish its dive before it can catch: a few steps, under a fifth of a day)
-      for (let k = 0; k < (def.move === 'fly' ? 4 : 1) && g.wildlife.agents.includes(prey); k++) g.wildlife.update(0.05);
+      // (a bird turns in and dives before it can catch: a day or two, raptor-swoop.js)
+      const steps = onTheWing(def) || predator.hunt.mousing ? 60 : def.move === 'fly' ? 4 : predator.hunt.patient ? 2 : 1;
+      for (let k = 0; k < steps && g.wildlife.agents.includes(prey); k++) g.wildlife.update(0.05);
       assert.ok(!g.wildlife.agents.includes(prey), `${map}/${def.key}/${key}`);
       assert.equal(g.stats.predations, catches + 1);
       assert.equal(g.wildlife.state[ANIMAL[key].index].pop, 0); assert.equal(predator.hunger, 0);
@@ -208,10 +220,12 @@ check('Every registered predator-prey relationship catches a real animal across 
   assert.ok(relationships >= 80); console.log(`  Verified ${relationships} predator-prey relationships.`);
 });
 check('Brush shelters rabbits from bobcats, while the same exposed rabbit is caught', () => {
-  reset(); let pair = huntPair('bobcat', 'rabbit'); g.rng = () => 0.35;
-  g.wildlife.update(0.05); assert.ok(!g.wildlife.agents.includes(pair.prey));
-  reset(); pair = huntPair('bobcat', 'rabbit'); g.world.feature[pair.i + 1] = F.BRUSH; g.rng = () => 0.35;
-  g.wildlife.update(0.05); assert.ok(g.wildlife.agents.includes(pair.prey));
+  // A single patient rush has a stronger grab. At 0.55 it still loses to
+  // brush (0.44) and succeeds in the open (0.82).
+  reset(); let pair = huntPair('bobcat', 'rabbit'); g.rng = () => 0.55;
+  g.wildlife.update(0.05); g.wildlife.update(0.05); assert.ok(!g.wildlife.agents.includes(pair.prey));
+  reset(); pair = huntPair('bobcat', 'rabbit'); g.world.feature[pair.i + 1] = F.BRUSH; g.rng = () => 0.55;
+  g.wildlife.update(0.05); g.wildlife.update(0.05); assert.ok(g.wildlife.agents.includes(pair.prey));
   assert.equal(pair.predator.hunger, 12); assert.equal(pair.prey.state, 'walk');
 });
 check('Cover helps land prey against raptors and snakes, but a small refuge cannot hide a buffalo', () => {

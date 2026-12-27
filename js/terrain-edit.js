@@ -13,7 +13,7 @@
 // shares with the rest of it, as tipped earth slumps into the water's edge.
 
 import { forgetSwimRoutes } from './sim/swim-routes.js';
-import { T, isWater, clamp } from './config.js';
+import { T, BORDER, isWater, clamp } from './config.js';
 import { WATER_FILL } from './sim/waterline.js';
 import { CHANNEL_STEP, CHANNEL_CUT } from './maps/landform.js';
 import { shoreHeights } from './maps/water-shape.js';
@@ -325,4 +325,10 @@ export function trialEdit(w, fn) {
   const vh = w.vh.slice(), terrain = w.terrain.slice(), dug = w.dugBed.slice(), hv = w.hv, dirty = w.heightDirty;
   try { return fn(); }
   finally { w.vh.set(vh); w.terrain.set(terrain); w.dugBed.set(dug); w.hv = hv; w.heightDirty = dirty; forgetSwimRoutes(w); }
+}
+
+/** On load: the land beyond the north fence as generated (`fresh`), before the creek there is carved into it. A save
+ * keeps the channel carved when it was made, which stayed as a dry gully once the creek's course changed. */
+export function restoreNorth(w, fresh) {
+  for (let vy = -BORDER; vy < 0; vy++) for (let vx = -BORDER; vx <= w.w + BORDER; vx++) w.setVert(vx, vy, fresh.vert(vx, vy));
 }

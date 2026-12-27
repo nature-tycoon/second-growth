@@ -179,7 +179,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 0.9, MATURE_FOREST: 0.6, RIPARIAN: 0.6 });
-    def({ key: 'dormouse', eatsMast: 0, name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'dormouse', loner: false, eatsMast: 0, name: 'Hazel dormouse', sci: 'Muscardinus avellanarius', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 0.7, hr: 6, max: 20, sources: ['N', 'E'], mig: 0.15, breed: [3, 4], litter: [2, 4], life: 4, mature: 0.3,
       suit: (W, i) => w[W.habitat[i]] * (W.shrub[i] ? 1 : 0.3) * (0.4 + 0.6 * Math.min(1, W.berries[i] + W.nectar[i])),
       req: g => Math.min(1, stat(g, 'thicket') / 300),
@@ -463,7 +463,7 @@ export default function buildWealdAnimals(def) {
   }
   {
     const w = habW({ MARSH: 1, POND: 0.9, RIPARIAN: 0.9, MEADOW: 0.7, SHRUB: 0.7, CREEK: 0.6 });
-    def({ key: 'grasssnake', huntsAshore: true, name: 'Grass snake', sci: 'Natrix helvetica', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
+    def({ key: 'grasssnake', huntsAshore: true, activeForager: true, name: 'Grass snake', sci: 'Natrix helvetica', iucn: 'LC', group: 'Reptiles & amphibians', move: 'semi',
       speed: 0.6, hr: 20, max: 6, sources: ['N', 'E', 'S'], mig: 0.25, breed: [3], litter: [3, 5], life: 12, mature: 2,
       prey: ['toad', 'newt'], preyPer: 4,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 8, 0.3),

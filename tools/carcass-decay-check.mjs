@@ -8,7 +8,7 @@
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 const THREE = await import('three');
-const { carcassDecay, carcassAnatomy, remainsGeometry, Remains } = await import('../js/render3d/carcass-decay.js');
+const { carcassDecay, carcassAnatomy, fitCarcass, remainsGeometry, Remains } = await import('../js/render3d/carcass-decay.js');
 const { Fauna, carcassPhase } = await import('../js/render3d/animals/animal-pools.js');
 const { buildSpecies } = await import('../js/render3d/animals/animal-model.js');
 const { createAnimals, drawDef } = await import('../js/data/animals.js');
@@ -146,6 +146,14 @@ for (const [map, keys] of Object.entries(HORNED)) {
     const list = createAnimals((await import(`../js/data/animals-${map}.js`)).default, map), defs = list.animals || list;
     for (const base of defs) for (const def of [base, ...(base.sprite.male ? [{ ...base, key: base.key + '-male', sprite: { ...base.sprite, ...base.sprite.male } }] : [])]) {
       const p = F2.pool(def), n = Object.keys(p.geo.attributes).length + 4 + (p.mesh.instanceColor ? 1 : 0);
+      if (map === 'pnw' && leavesCarcass(def)) {
+        const far = p.distant(); // load one level before fitting, the other after
+        const fit = fitCarcass(p), close = p.closeUp();
+        for (const level of [far, close]) {
+          ok(level?.mat.userData.carcass.uTorso.value.x === fit.spineY && level.mat.userData.carcass === p.mat.userData.carcass,
+            def.key + ' shares the fitted carcass across detail levels');
+        }
+      }
       if (n > worst) { worst = n; worstName = `${map} ${def.key}`; }
     }
   }

@@ -25,6 +25,7 @@ import { muxMp4, muxWebm } from './video-mux.mjs';
 import { FPS, SECONDS, LAYERS, TIME_OF_DAY, BEATS, SOUND, SLOWMO, HUSH } from './intro-film-shots.mjs';
 import { SHOTS, ANIMALS, animalAt, cameraAt, mapAt as planMap, realAt } from './intro-film-plan.mjs';
 import { makeProbe, meshGround } from './intro-film-probe.mjs';
+import { useFilmCreek } from './intro-film-creek.mjs';
 import { northCreekBank } from '../js/maps/water-shape.js';
 import { LEVEL } from '../js/config.js';
 
@@ -47,6 +48,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const lerp = (a, b, t) => a + (b - a) * t;
 const rateAt = t => SLOWMO.find(([a, b]) => t >= a && t < b)?.[2] ?? 1; // the world's clock in the slow motion
 window.introFilm = { ready: false };
+useFilmCreek(); // (before either farm is made)
 
 // ------------------------------------------------------------------ the two farms
 function startGame() {
@@ -136,7 +138,7 @@ function castOf(g, farm, hide = []) {
   for (const [name, A] of Object.entries(ANIMALS)) {
     if (A.farm !== farm || hide.includes(name)) continue; // (a shot's hide: left out of it, plan)
     const def = g.catalog.animal[A.species], p = animalAt(name, -1);
-    if (name === 'buck') while (!isMaleVariant(def, { id: W.nextId, age: 600 })) W.nextId++; // (a buck, antlered as the game draws him all year; Cole chose this over a March buck's shed head, 2026-11-22)
+    if (name === 'buck') while (!isMaleVariant(def, { id: W.nextId, age: 600 })) W.nextId++; // (a buck, in hard antler; Cole chose this over a March buck's shed head, 2026-11-22)
     const a = W.spawn(def, p.x, p.y, { silent: true, age: A.species === 'cougar' ? 700 : 600 });
     Object.assign(a, { wait: 1e9, hunger: 0, thirst: 0, path: null, heading: p.heading });
     cast[name] = a; defs[name] = def;
@@ -214,6 +216,8 @@ async function filmLayer(name) {
   let gap = null;
   if (L.game === 'start') {
     g = startGame();
+    // Stage the chase in September for the buck's hard rack. Keep the actual first visit in March.
+    if (name !== 'start') g.day = 60;
     r = renderer(g);
     // (before the plants are first built: the gap in the near cover for the shot's key animal)
     if (!camShot.camera.map && L.subjects[0]) gap = nearGap(r, camShot, L.subjects[0]);
@@ -297,6 +301,12 @@ async function filmLayer(name) {
       const t = at / FPS, rate = rateAt(t);
       if (at > begin && simulate) simulate(rate / FPS);
       stage(at, realOf(at)); camera(at);
+      // A leap tucks the legs by setting gait to .1 after the stride clock runs. Carry the
+      // takeoff stride into the next step so the airborne distance is counted at a gallop.
+      for (const a of Object.values(cast)) {
+        const pose = r.actors.pose.get(a.id);
+        if (pose?.leapU >= 0) pose.gait = 1.35;
+      }
       r.todClock = lerp(tod[0], tod[1], Math.max(0, (t - L.from) / (L.to - L.from))) * DAY_CYCLE;
       clock += 1000 / FPS * rate; r.diagnosticTime = clock;
       const dt = at > begin ? rate / FPS : 0;

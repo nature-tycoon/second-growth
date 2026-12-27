@@ -54,8 +54,8 @@ const git = (...a) => execFileSync('git', a, { cwd: projectRoot, encoding: 'utf8
 // A file over its budget is encoded again one quantizer step coarser (the frames are already filmed).
 const OVERVIEWS = { rise: -2, rise30: -4, start: -6 };
 const OUTPUTS = [
-  { id: 'game', width: 1280, height: 720, quantizer: { mp4: 27, shots: OVERVIEWS }, gop: 300, audio: 96e3, budget: 16.5e6, files: { mp4: gameOut + 'intro-film.mp4' }, drop: [gameOut + 'intro-film.webm'] },
-  { id: 'site', width: 1920, height: 1080, quantizer: { mp4: 29, shots: { rise: -1, rise30: -3, start: -5 } }, gop: 300, audio: 128e3, budget: 29e6, files: { mp4: siteOut + 'intro-film-1080.mp4' }, copies: { mp4: gameOut + 'intro-film-1080.mp4' }, drop: [siteOut + 'intro-film-1080.webm'] },
+  { id: 'game', width: 1280, height: 720, quantizer: { mp4: 30, shots: OVERVIEWS }, gop: 300, audio: 96e3, budget: 16.5e6, files: { mp4: gameOut + 'intro-film.mp4' }, drop: [gameOut + 'intro-film.webm'] },
+  { id: 'site', width: 1920, height: 1080, quantizer: { mp4: 31, shots: { rise: -1, rise30: -3, start: -5 } }, gop: 300, audio: 128e3, budget: 29e6, files: { mp4: siteOut + 'intro-film-1080.mp4' }, copies: { mp4: gameOut + 'intro-film-1080.mp4' }, drop: [siteOut + 'intro-film-1080.webm'] },
 ];
 
 const browser = await openBrowser({ label: 'intro-film', software: false, width: 1920, height: 1080 });
@@ -137,7 +137,7 @@ try {
         result = await browser.evaluate(`introFilm.assemble(${JSON.stringify({ width: out.width, height: out.height, quantizer, gop: out.gop, webm: false, audioBitrate: out.audio, samples })})`, 1800000);
         console.log(`Assembled ${out.id} ${out.width}×${out.height} in ${Math.round((Date.now() - started) / 1000)} s: mp4 ${(result.sizes.mp4 / 1e6).toFixed(2)} MB at quantizer ${quantizer.mp4}, sound peak ${result.audio.peak}`);
         if (result.sizes.mp4 <= out.budget) break;
-        if (attempt === 2) throw Error(`${out.id}: still over ${out.budget / 1e6} MB`);
+        if (attempt === 4) throw Error(`${out.id}: still over ${out.budget / 1e6} MB`);
         quantizer.mp4++;
         console.log(`  over budget; again at quantizer ${quantizer.mp4}`);
       }

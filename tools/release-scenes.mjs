@@ -18,6 +18,9 @@ try {
   renderer.applySettings({ quality, qualityChosen: true, shadows: true, wind: false, dayCycle: false, weather: false });
   renderer.autoRes = false;
   renderer.time = 17;
+  // (the shadows' own clock too: they're redrawn every half second besides when something changes, and a measured
+  // frame that happened to redraw them counted their triangles as well, on a different scene each run)
+  renderer.diagnosticTime = performance.now();
   renderer.az = renderer.azTarget = kind === 'animals' ? 0 : Math.PI / 4;
   renderer.zoom = kind === 'animals' ? .43 : kind === 'herd' ? .65 : .7;
   renderer.centerOn(...center); renderer.updateCamera();
@@ -28,6 +31,12 @@ try {
   const finish = () => gl.finish();
   const draw = () => { renderer.draw(game, ui, 0); finish(); };
   for (let n = 0; n < 4; n++) draw();
+  // Sculpted animals' fur images arrive after the first frame. Wait for them, so the pictures show the
+  // fur and the texture count is the same on a fast or a slow machine.
+  const waiting = new Set();
+  renderer.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.userData?.coatReady) waiting.add(m.userData.coatReady); });
+  await Promise.all([...waiting, (await import('../js/render3d/animals/elk.js')).loadedCoats()]);
+  draw();
   // Production field-guide portraits make every adult appearance readable at inspection scale.
   // The actual world gallery still supplies rendering/work budgets and restore checks.
   let contact = null, portraits = [];

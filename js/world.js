@@ -456,17 +456,11 @@ function pondGroups(w, tiles) {
 // ---------------------------------------------------------------- Surroundings (render only)
 
 // The ditch's course beyond the north fence (drawn only, outsideCreek), by rows north of the fence:
-// a forest creek coming down from the north-west into the ditch. It swings west at once so the intro
-// film's stage, the salmonberry opening at x 69 where the buck browses and the cougar creeps
-// (tools/intro-film-plan.mjs ANIMALS, x 67-71, rows -6 to -1), stays dry ground: two tiles clear of the
-// cougar's ferns. It turns 45° at most, gentler than 0054's limit. (Its bed's cut reaches the corners
-// of the buck's tiles: run intro-film-motion after changing it or the gorge, GORGE in water-shape.js)
-const PNW_NORTH = [69, 68, 67, 66, 65, 64, 63, 63, 63, 63, 64, 64, 65, 65, 66];
-// (the film's stage keeps its ground on the gorge's east bank: every corner of the tiles the buck runs
-// and the cougar creeps and stands on, so neither tips into it. Only those: kept a tile wider, by the
-// fence the creek had to turn 50° within one row to clear them, Cole: "angular", batch phone-creeks-fish s9)
-const PNW_KEEP_FROM = { [-1]: 70, [-2]: 70, [-3]: 69, [-4]: 68, [-5]: 67, [-6]: 67, [-7]: 67 };
-export const pnwNorthKeep = (vx, vy) => vy >= -7 && vy <= -1 && vx <= 73 && vx >= PNW_KEEP_FROM[vy];
+// a forest creek that carries straight on out of the ditch and only then bends away north-west, a
+// little more each row. It used to swing 45° right at the fence, to keep the intro film's stage dry
+// (Cole, 2026-12-26: "this kink in it where it enters the farm"); the film lays that course itself now
+// (tools/intro-film-creek.mjs).
+const PNW_NORTH = [69, 69, 69, 69, 68, 68, 68, 67, 67, 66, 65, 65, 64, 63, 63];
 export const pnwNorthCreek = y => PNW_NORTH[Math.min(PNW_NORTH.length - 1, Math.max(0, -y))];
 
 // Hollis farm surroundings: conifer forest north and east, fields and blackberry west, the river south.

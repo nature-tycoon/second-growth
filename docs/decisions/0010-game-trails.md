@@ -5,12 +5,15 @@
 - Which animals wear trails, and how much, is data in `data/animal-trails.js`: large terrestrial mammals only (hoofed mammals, tapirs, large bears/canids/felids/hyenas). Tiny, canopy, flying, aquatic and ground-feeding birds never draw trails. Migrating herds keep migration, not resident circuits.
 - Only a journey draws a trail: a curved walk (`a.course`) or a herd leaving the map. Herd keeping-up, foraging steps, chases and flight still count as edge crossings (`trailE`/`trailS`, route choice, `trod`) but draw nothing. Standing, flying, dormancy, spacing pushes and recovery jumps make no wear.
 - `trailDensity` (16 samples a tile) is what terrain and grass openings draw; tune through the shared constants (`TRAIL_FOOTPRINT` 0.17, `TRAIL_FULL`, `TRAIL_FADE`, `TRAIL_CAP` 0.4, `rut`), which the shader reads too. Undo doesn't snapshot it. No wear in water, on roads, gravel, structures or reef.
+- Drawing goes by wear, not by a new constant: pressed grass from `TRAIL_THRESHOLD`, earth in patches, bare at `TRAIL_FULL`, a paler sunken middle on toward `TRAIL_CAP` (`gameTrail`, `trailFloor` in `terrain-materials.js`). It fades quieter with distance. Hoof prints, leaves and roots draw only up close and never on Fast. Each print looks up one grid cell and takes its direction at that cell's middle, so it can't bend.
+- `uTrailSite` (`trailSite` in `terrain.js`, one RGBA texel a tile: damp, litter, trail direction as the cosine and sine of twice its angle) is read straight from the world. Damp reaches many tiles from water, so an edit's patch redoes it for the whole map and only a day's bands do their own rows.
+- Plants (`Flora.rebuild`): grass on a faint trail lies flat and thins, everything goes past 0.6 of `trailMask`, and plants within 0.2 tile are cropped with grass leaning away. Keep that reach under a tile, or `flora-changes.js` misses rebuilds.
 - Courses: `sim/animal-course.js` redraws walks of six tiles or more as a curve from a land-anchored meander (shared, so return trips retrace it), refused if unwalkable or more than 35% + 2 tiles longer. `pathPoint` gives the walker its point. Fleeing (`a.run`), fire escapes and off-map starts keep the plain route. Don't add per-animal bows (`resourceBend` was removed).
 - Route preference (`preferTrailPath`) stays within a 25% + 2 steps detour; searches are bounded (1,800 expansions) and fall back to the original BFS route.
 - Continuous walking (`animal-walking.js`) must never cut a fence, building, pond or fire corner (swept segment test).
 - Resource ranges: arrival flips the leg first (`rangeChoose`), keep the bed when only the feeding ground went (`sharedSite`), followers walk the leader's route (`followLeaderTrip`). Trails never attract animals to empty ground or change habitat, capacity or food.
 - `range` records are copied on wildlife serialization so undo/save snapshots stay independent; derived bounds, textures and `trailMax` aren't saved. Old saves' marks fade; never invent paths from them.
-- Checks: `animal-trails-check`, `animal-turning-check`, `animal-trails-render-check`, `animal-course-check`, `animal-trails-soak`, `animal-trails-browser-check`, `node tools/trail-width-report.mjs serengeti 5 <seed>`; regression gates: clustering, territory, home-range and `balance-sim restore 15` (seeded).
+- Checks: `animal-trails-check`, `animal-turning-check`, `animal-trails-render-check`, `animal-course-check`, `animal-trails-soak`, `animal-trails-browser-check`, `node tools/trail-width-report.mjs serengeti 5 <seed>`; looks: `node tools/trail-shots.mjs shoot|pair|cost`; regression gates: clustering, territory, home-range and `balance-sim restore 15` (seeded).
 
 ## History
 
@@ -292,3 +295,10 @@ after, so trails aren't weaker, only reshuffled. `tools/animal-trails-review.htm
 1–30 (×7919) through `strongestTrailSeed` (`tools/animal-trails-fixtures.mjs`) and keeps the one
 that wears the most drawn trail; the check sees about 1,300 pixels change (the old seed passed at 147), a plain path from the
 bedding trees to the feeding grass.
+
+### Trodden look (2026-12-26)
+
+Cole: "Improve the visualization on the game trails to make them look like the new models." Every trail,
+faint or busy, was the same orange stripe with a smooth rim. Wear, width and fading are unchanged; the
+drawing now uses the wear between `TRAIL_FULL` and the cap, which used to look the same as fully worn.
+Pictures and frame cost: [session notes](../ideas/2026-12-26-watching-closely/s12.md).

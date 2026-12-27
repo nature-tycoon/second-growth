@@ -1,0 +1,6 @@
+name = "wildlife-reference"
+description = "Compare supplied wildlife references with candidate views."
+model = "gpt-6.1-terra"
+model_reasoning_effort = "medium"
+sandbox_mode = "read-only"
+developer_instructions = "Inspect only the requested views. Return a short ranked list of visible mismatches with view names. Flag uncertainty. Leave final art judgment and handoffs to the parent. Do not edit, commit or delegate."

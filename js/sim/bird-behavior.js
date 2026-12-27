@@ -12,8 +12,9 @@ import { treeTrunk } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 import { fruitAt } from './primate-behavior.js';
 import { simRandom } from './sim-random.js';
+import { flightStep, landingPace } from './raptor-swoop.js';
 import { flightBout, longFlight, onWater } from './bird-flight.js';
-import { nestType, nestSiteOk, gatherArrive, gatherDone, nestArrive, nestStayOver, nestBusy, broodArrive } from './bird-nests.js';
+import { nestType, nestSiteOk, nestStartOk, bankLip, gatherArrive, gatherDone, nestArrive, nestStayOver, nestBusy, broodArrive } from './bird-nests.js';
 
 export const isBird = def => def?.move === 'fly' && (def.group === 'Birds' || def.group === 'Seabirds');
 // What a bird does when it lands, from its traits (js/data/animal-kinds.js). trunk: it forages on
@@ -32,7 +33,7 @@ function groundTile(w, i) {
 function forageTile(w, i) {
   return !isWater(w.terrain[i]) && !w.fire[i] && w.struct[i] < 0 && w.feature[i] !== F.SNAG;
 }
-function perchTile(w, i) {
+export function perchTile(w, i) {
   return !w.fire[i] && (w.tree[i] && w.treeG[i] > 0.55 || w.feature[i] === F.SNAG);
 }
 // A tree big enough to work over, with a trunk drawn (trees without one, like palms, have none).
@@ -176,6 +177,7 @@ function circleDownStep(wl, a, def, b, dt) {
 // peregrine with a mallard; a buzzard with a rabbit). Before 2026-12-06 a talon bird with no list ate
 // every catch in a moment with nothing drawn, and one taken over water on the wing.
 const LIFT = 0.6;
+// (carryUpdate flies it off by flightStep, raptor-swoop.js: a.carry keeps its speed `v` and `line`)
 export const carrier = def => def.move === 'fly' && (Array.isArray(def.carries) || !!trait(def, 'talons'));
 const bodyLen = d => d.sprite.len || d.sprite.size || 10;
 export const preyWeight = (def, preyDef) => def.kg && preyDef.kg ? preyDef.kg / def.kg : (bodyLen(preyDef) / bodyLen(def)) ** 3;
@@ -212,9 +214,12 @@ export function carryCatch(wl, a, def, b) {
   const i = w.inb(Math.floor(b.x), Math.floor(b.y)) ? w.idx(Math.floor(b.x), Math.floor(b.y)) : w.idx(Math.floor(a.x), Math.floor(a.y)), wet = isWater(w.terrain[i]);
   a.prey = { id: b.id, sp: b.sp, age: lifeAge(b), juvenile: !!b.juvenile, fish: bd.move === 'swim' };
   a.carcass = null; a.feedAt = null;
+  const onGround = bd.move !== 'tree' && !(b.alt > 0.2); // (it eats it there, not up in the crown of a tree over it)
   if (liftable(def, bd, b)) {
-    const j = nearby(wl, a, j => perchTile(w, j), 10);
-    if (j < 0 && !wet) { eatHere(a, def, bd); return true; }
+    // (a few tiles off if it can: laden, it needs the way there to climb to a crown)
+    let j = nearby(wl, a, j => perchTile(w, j), 10, 3);
+    if (j < 0) j = nearby(wl, a, j => perchTile(w, j), 3);
+    if (j < 0 && !wet) { eatHere(a, def, bd); a.birdGround = onGround; return true; }
     const k = j >= 0 ? j : nearby(wl, a, j => !isWater(w.terrain[j]) && canLand(w, j, def) && !w.fire[j], 12);
     if (k < 0) { a.prey = null; return false; }
     // mantle over a catch on open ground; a fish or a monkey in a crown is taken in one movement
@@ -224,9 +229,10 @@ export function carryCatch(wl, a, def, b) {
     const k = nearby(wl, a, j => !isWater(w.terrain[j]) && canLand(w, j, def) && !w.fire[j], 12);
     if (k < 0) { a.prey = null; return false; }
     a.carry = { phase: 'lift', t: 0, i: k, tx: k % w.w + 0.5, ty: (k / w.w | 0) + 0.5, low: true, left: 20 };
-  } else { eatHere(a, def, bd); return true; }
+  } else { eatHere(a, def, bd); a.birdGround = onGround; return true; }
   a.state = 'carry'; a.path = null; a.bird = null; a.birdGoal = null;
   a.flying = a.carry.phase === 'lift';
+  a.birdGround = !a.flying; // (mantling on the ground, not up in the crown of a tree it caught it under)
   a.alt = Math.min(a.alt || 0, 0.15); // (it rises from where it caught the prey, laden)
   return true;
 }
@@ -235,14 +241,19 @@ export function carryUpdate(wl, a, def, dt, sp) {
   if (!c || !preyDef) { a.carry = null; a.prey = null; a.state = 'idle'; a.wait = 0.5; a.flying = false; return; }
   if (c.phase === 'mantle') {
     a.alt = Math.max(0, a.alt - dt * 3); a.flying = false;
-    if ((c.t -= dt) <= 0) { c.phase = 'lift'; a.flying = true; }
+    // (the last of the strike's speed runs out along the ground)
+    if (c.v > 0) { c.v = Math.max(0, c.v - dt * 12); const h = a.heading ?? 0, x = a.x + Math.cos(h) * sp * c.v, y = a.y + Math.sin(h) * sp * c.v;
+      if (w.inb(Math.floor(x), Math.floor(y)) && canLand(w, w.idx(Math.floor(x), Math.floor(y)), def)) wl.stepToward(a, x, y, sp * c.v); }
+    if (c.eat) { if (!(c.v > 0)) { a.carry = null; a.state = 'feed'; } return; } // (too heavy to lift: eaten here)
+    if ((c.t -= dt) <= 0) { c.phase = 'lift'; a.flying = true; a.birdGround = false; }
     return;
   }
   // laden: lower and slower than usual; a fish too heavy to lift skims the water
   const top = c.low ? 0.08 : 0.6;
   a.alt = a.alt > top ? Math.max(top, a.alt - dt * 0.8) : Math.min(top, a.alt + dt * (c.low ? 1 : 1.5));
   c.left -= dt;
-  if (wl.stepToward(a, c.tx, c.ty, sp * (c.low ? 0.4 : 0.75)) || c.left <= 0) {
+  const far = Math.hypot(c.tx - a.x, c.ty - a.y);
+  if (flightStep(wl, a, c, c.tx, c.ty, landingPace(c.low ? 0.4 : 0.75, far), sp, dt) < 0.08 || c.left <= 0) {
     const i = w.inb(Math.floor(a.x), Math.floor(a.y)) ? w.idx(Math.floor(a.x), Math.floor(a.y)) : -1;
     if (i < 0 || !canLand(w, i, def) || w.fire[i]) {
       // the perch is gone (or it can't land here): make for the nearest other one, or let go
@@ -325,10 +336,11 @@ export function birdChoose(wl, a, def) {
   // snag or nest box makes it choose another; the visit is a visible routine.
   if (def.breed?.includes(wl.game.month) && roll < 0.16 && !nestBusy(wl.game, a)) { // (not while its own nest is under way: bird-nests.js)
     if (a.nestSite == null || !nestTile(w, a.nestSite, profile, def))
-      a.nestSite = nearby(wl, a, j => nestTile(w, j, profile, def) && suit[j] > 0.05);
+      a.nestSite = nearby(wl, a, j => suit[j] > 0.05 && nestTile(w, j, profile, def) && (nestType(def) !== 'bank' || nestStartOk(w, j, 'bank', def)));
     if (a.nestSite >= 0) {
-      if (a.nestSite === i) hold(wl, a, 'nest');
-      else flyTo(a, w, a.nestSite, 'nest');
+      const lip = nestType(def) === 'bank' ? bankLip(w, a.nestSite, true) : null; // (on the dry bank by its burrow)
+      if (a.nestSite === i && !(lip && Math.hypot(a.x - lip.x, a.y - lip.y) > 0.1)) hold(wl, a, 'nest');
+      else flyTo(a, w, a.nestSite, 'nest', lip?.x, lip?.y);
       return true;
     }
   }

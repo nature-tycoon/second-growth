@@ -16,7 +16,7 @@ for (const file of files) {
   graph.set(resolve(root, file), local);
   for (const dependency of local) {
     assert.ok(!/\/js\/(sim|ui|maps)\/|\/js\/(game|world|tools|input)\.js$/.test(dependency), `${file} imports gameplay code: ${dependency}`);
-    if (file.startsWith('geometry/')) assert.ok(dependency.startsWith(resolve(root, 'geometry') + '/') || dependency.endsWith('/js/rng.js'), `${file}: geometry must only use geometry and deterministic RNG helpers`);
+    if (file.startsWith('geometry/')) assert.ok(dependency.startsWith(resolve(root, 'geometry') + '/') || dependency.endsWith('/js/rng.js') || dependency === resolve(root, 'models.js'), `${file}: geometry must only use geometry, its models' data (models.js) and deterministic RNG helpers`);
     if (file.startsWith('animals/') && !file.endsWith('animal-pools.js')) {
       assert.ok(!dependency.endsWith('/animal-pools.js'), `${file}: models and materials must not allocate instance pools`);
       if (!file.endsWith('animal-material.js')) assert.ok(!dependency.endsWith('/animal-material.js'), `${file}: model builders must not construct GPU materials`);

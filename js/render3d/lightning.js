@@ -17,32 +17,52 @@ const LIFE = 0.42;           // seconds a bolt shows (it flickers on and off thr
 
 const VERT = `
   attribute vec3 aOther; // a point further along the segment: the ribbon widens across the line toward it
-  attribute float aSide, aW, aT;
+  attribute float aSide, aW, aT, aPower;
   uniform vec2 uView;    // the drawing buffer, in pixels
-  varying float vSide, vT, vW;
+  varying float vSide, vT, vW, vPower;
   void main() {
     vec4 a = projectionMatrix * viewMatrix * vec4(position, 1.0);
+    vSide = aSide; vT = aT; vW = aW; vPower = aPower;
+    // Negative widths mark the soft pools of light at the two ends, in the same draw.
+    if (aW < 0.0) {
+      // Lift the impact haze above the terrain so the depth test cannot slice it in half.
+      // For a halo aOther.x is 1 at ground level and 0 in the cloud.
+      float y = mix(aT, (aT + 1.0) * 0.50, aOther.x);
+      vT = mix(aT, (y - 0.14) / 0.86, aOther.x);
+      vW = -1.0 - aOther.x;
+      a.xy += vec2(aSide, y) * (-aW * 2.0) / uView * a.w;
+      gl_Position = a;
+      return;
+    }
     vec4 b = projectionMatrix * viewMatrix * vec4(aOther, 1.0);
     vec2 d = (b.xy / b.w - a.xy / a.w) * uView;
     d = length(d) > 1e-4 ? normalize(d) : vec2(0.0, 1.0);
     a.xy += vec2(-d.y, d.x) * aSide * aW / uView * 2.0 * a.w;
     gl_Position = a;
-    vSide = aSide; vT = aT; vW = aW;
   }`;
 const FRAG = `
   uniform float uGlow;
-  varying float vSide, vT, vW;
+  varying float vSide, vT, vW, vPower;
   void main() {
+    vec3 mist = vec3(0.55, 0.74, 1.0);
+    if (vW < 0.0) {
+      float y = vT < 0.0 && vW < -1.5 ? vT * (0.86 / 0.14) : vT;
+      float r = length(vec2(vSide, y));
+      float halo = pow(max(0.0, 1.0 - r), 3.0);
+      gl_FragColor = vec4(mist * halo * vPower * uGlow, 1.0);
+      return;
+    }
     float s = abs(vSide);
-    float core = 1.0 - smoothstep(0.4 / vW, 2.2 / vW, s); // a white core a pixel or two wide...
-    float glow = pow(1.0 - s, 3.0) * 0.45;           // ...in a blue-violet glow
-    float top = smoothstep(0.0, 0.18, vT);           // (out of the cloud base, not a hard end)
-    vec3 c = vec3(1.0) * core + vec3(0.62, 0.66, 1.0) * glow;
-    gl_FragColor = vec4(c * uGlow * top, 1.0);
+    // Keep subpixel filaments continuous, reducing brightness with coverage.
+    float edge = max(0.06, 0.5 * fwidth(vSide));
+    float core = (1.0 - smoothstep(0.08 - edge, 0.08 + edge, s)) * min(1.0, 0.12 / edge);
+    float air = pow(1.0 - s, 4.0);
+    float light = smoothstep(0.0, 0.16, vT) * vPower * uGlow;
+    gl_FragColor = vec4((vec3(0.98, 0.99, 1.0) * core + mist * air * 0.38) * light, 1.0);
   }`;
 
 // The bolt's path: midpoint displacement from the cloud to the ground, with a few forks that
-// wander off sideways and die out in the air. Returns segments [x0,y0,z0, x1,y1,z1, width px, t0, t1].
+// wander off sideways and die out in the air. Returns segments [x0,y0,z0, x1,y1,z1, width px, t0, t1, power0, power1].
 export function boltPath(x0, y0, z0, x1, y1, z1, rand = Math.random) {
   const segs = [];
   const split = (a, b, depth, rough) => {
@@ -52,15 +72,26 @@ export function boltPath(x0, y0, z0, x1, y1, z1, rand = Math.random) {
       (a[2] + b[2]) / 2 + (rand() - 0.5) * len * rough, (a[3] + b[3]) / 2];
     return [...split(a, m, depth - 1, rough), ...split(m, b, depth - 1, rough).slice(1)];
   };
-  const add = (pts, w) => { for (let i = 0; i + 1 < pts.length && segs.length < MAX_SEG; i++) segs.push([...pts[i].slice(0, 3), ...pts[i + 1].slice(0, 3), w, pts[i][3], pts[i + 1][3]]); };
+  const add = (pts, w, strength) => {
+    const power = i => strength * (w === 9 ? 1 : 1 - i / (pts.length - 1));
+    for (let i = 0; i + 1 < pts.length && segs.length < MAX_SEG - 2; i++) {
+      const a = pts[i], b = pts[i + 1];
+      segs.push([...a.slice(0, 3), ...b.slice(0, 3), w, a[3], b[3], power(i), power(i + 1)]);
+    }
+  };
   const main = split([x0, y0, z0, 0], [x1, y1, z1, 1], 6, 0.42);
-  add(main, 9);
+  add(main, 9, 1);
   const forks = 2 + Math.floor(rand() * 4);
   for (let f = 0; f < forks; f++) {
     const i = 4 + Math.floor(rand() * (main.length * 0.6)), p = main[Math.min(i, main.length - 2)];
     const h = p[1] - y1, ang = rand() * Math.PI * 2, reach = h * (0.1 + rand() * 0.2);
     const end = [p[0] + Math.cos(ang) * reach, p[1] - h * (0.25 + rand() * 0.35), p[2] + Math.sin(ang) * reach, p[3] + 0.3];
-    add(split(p, end, 4, 0.5), 5);
+    const branch = split(p, end, 4, 0.44);
+    add(branch, 5, 0.76);
+    // A short secondary filament peels away from the first bend.
+    const q = branch[6], turn = ang + (f % 2 ? 1 : -1);
+    add(split(q, [q[0] + Math.cos(turn) * reach * 0.52, q[1] - h * 0.12,
+      q[2] + Math.sin(turn) * reach * 0.52, q[3] + 0.12], 3, 0.45), 3, 0.4);
   }
   return segs;
 }
@@ -72,7 +103,7 @@ export class Lightning {
     this.attr = {
       position: new THREE.BufferAttribute(new Float32Array(n * 3), 3), aOther: new THREE.BufferAttribute(new Float32Array(n * 3), 3),
       aSide: new THREE.BufferAttribute(new Float32Array(n), 1), aW: new THREE.BufferAttribute(new Float32Array(n), 1),
-      aT: new THREE.BufferAttribute(new Float32Array(n), 1),
+      aPower: new THREE.BufferAttribute(new Float32Array(n), 1), aT: new THREE.BufferAttribute(new Float32Array(n), 1),
     };
     for (const [k, a] of Object.entries(this.attr)) { a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
     const idx = new Uint16Array(MAX_SEG * 6);
@@ -85,6 +116,7 @@ export class Lightning {
       side: THREE.DoubleSide, // (a ribbon faces whichever way its segment runs on screen)
     }));
     this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 20;
+    this.mesh.material.forceSinglePass = true;
     scene.add(this.mesh);
     this.flash = 0; this.next = 2; this.age = LIFE; this.reflash = 0; this.count = 0;
     this.pxScale = 1; // drawing-buffer pixels per CSS pixel
@@ -96,12 +128,13 @@ export class Lightning {
   // high above it the bolt starts (top, BOLT_TOP if not given). (70% of flashes have a bolt.) view: drawing-buffer size, for the bolt's width in pixels.
   // Returns how bright the flash is (0..1).
   update(dt, storm, place, viewW, viewH) {
-    this.flash *= Math.exp(-dt * 7);
+    this.flash *= Math.exp(-dt * 10);
     this.age += dt;
     if (storm && (this.next -= dt) <= 0) this.strike(Math.random() < 0.7 ? place() : null);
-    if (this.reflash > 0 && (this.reflash -= dt) <= 0) { this.flash = Math.max(this.flash, 0.8); this.age = Math.min(this.age, 0.08); }
-    // a bolt flickers: on, dim, on again (the return strokes), then gone
-    const a = this.age, on = a < 0.06 ? 1 : a < 0.1 ? 0.25 : a < 0.2 ? 0.9 : a < LIFE ? 0.9 * (1 - (a - 0.2) / (LIFE - 0.2)) : 0;
+    if (this.reflash > 0 && (this.reflash -= dt) <= 0) { this.flash = Math.max(this.flash, 0.48); this.age = 0.055; }
+    // A short white stroke, then a fading channel. A return stroke
+    // reuses the same path and pulse, without triggering another thunder cue.
+    const on = this.age < LIFE ? Math.exp(-Math.max(0, this.age - 0.035) * 12) : 0;
     this.mesh.visible = on > 0 && this.count > 0;
     this.u.uGlow.value = on;
     this.u.uView.value.set(viewW, viewH);
@@ -119,14 +152,19 @@ export class Lightning {
     const top = at.top || BOLT_TOP, lean = () => (Math.random() - 0.5) * top * 0.4;
     const segs = boltPath(at.x + lean(), at.y + top, at.z + lean(), at.x, at.y, at.z);
     const A = this.attr;
+    const halo = (x, y, z, radius, light, lift) => segs.push([x, y, z, lift, 0, 0, -radius, -1, 1, light, light]);
+    halo(...segs[0].slice(0, 3), 190, 0.4, 0);
+    halo(at.x, at.y, at.z, 44, 0.48, 1);
     segs.forEach((s, i) => {
       for (let k = 0; k < 4; k++) {
         const v = i * 4 + k, end = k >> 1, side = k & 1 ? 1 : -1;
         // (the far end looks on past itself, so both ends widen the same way)
-        const p = end ? 3 : 0;
+        const isHalo = s[6] < 0, p = end && !isHalo ? 3 : 0;
         A.position.array.set([s[p], s[p + 1], s[p + 2]], v * 3);
-        A.aOther.array.set(end ? [2 * s[3] - s[0], 2 * s[4] - s[1], 2 * s[5] - s[2]] : [s[3], s[4], s[5]], v * 3);
-        A.aSide.array[v] = side; A.aW.array[v] = s[6] * this.pxScale; A.aT.array[v] = end ? s[8] : s[7];
+        A.aOther.array.set(end && !isHalo ? [2 * s[3] - s[0], 2 * s[4] - s[1], 2 * s[5] - s[2]] : [s[3], s[4], s[5]], v * 3);
+        A.aSide.array[v] = side; A.aPower.array[v] = s[9 + end];
+        const taper = s[6] > 0 && s[6] < 9 ? 0.70 + 0.75 * s[9 + end] : 1;
+        A.aW.array[v] = s[6] * this.pxScale * taper; A.aT.array[v] = end ? s[8] : s[7];
       }
     });
     this.count = segs.length;

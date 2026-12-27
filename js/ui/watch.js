@@ -44,9 +44,10 @@ import { SEASONS, MONTH_NAMES, clamp, SPEEDS, WATCH_PACE, DAYS_PER_MONTH } from 
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { track } from '../analytics.js';
 import { animalThumb } from './thumbnails.js';
+import { arrived } from '../render3d/models.js';
 import { mulberry32 } from '../rng.js';
 import { densest } from './opening-plan.js';
-import { insideNest } from '../sim/bird-nests.js';
+import { insideNest, withBrood } from '../sim/bird-nests.js';
 
 const SHOT = { follow: 16, eye: 18, wide: 11 }; // seconds a shot lasts
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; // (as the thumbstick shows)
@@ -65,6 +66,7 @@ function interest(a, def, out) {
     : a.state === 'spar' ? 6 : a.state === 'flee' ? 4 : a.state === 'play' ? 4 : a.drinkT > 0 ? 3.5 : a.bugleT > 0 ? 4
     : a.state === 'forage' ? 2 : a.bird?.kind === 'trunk' || a.bird?.kind === 'fruit' || a.bird?.nest || a.bird?.kind === 'gather' || a.birdGoal?.load ? 3 : a.bird?.kind === 'soar' ? 2.5 : a.state === 'walk' || a.state === 'fly' ? 1.5 : 1;
   if (a.mom != null && a.follow) s += 1.5; // a young one at its mother's side
+  if (withBrood(a)) s = Math.max(s, 4); // (a duck out with her ducklings: a few minutes of the year)
   return s;
 }
 // The speed in plain words, for the top letterbox bar: its name, then how long a month takes (dropped
@@ -72,7 +74,9 @@ function interest(a, def, out) {
 const PACE_NAMES = ['Paused', 'Normal speed', 'Fast', 'Fastest', 'Watch pace'];
 export function paceWords(speed, narrow = false) {
   const name = PACE_NAMES[speed] ?? '';
-  return narrow || !SPEEDS[speed] ? [name] : [name, `a month every ${Math.round(DAYS_PER_MONTH / SPEEDS[speed])} s`];
+  if (narrow || !SPEEDS[speed]) return [name];
+  const s = DAYS_PER_MONTH / SPEEDS[speed];
+  return [name, s < 100 ? `a month every ${Math.round(s)} s` : `a month every ${Math.round(s / 60)} min`];
 }
 const busy = a => a.state === 'hunt' || a.state === 'flee' || a.state === 'carry' || a.state === 'spar' || (a.state === 'feed' && a.prey);
 
@@ -485,7 +489,7 @@ export class Watch {
       // its size (the sprite's numbers made a capybara or a squirrel look as big as a deer), but not so
       // close a big animal or a herd overflows the frame, nor so close the ground goes soft
       const def = animalDef(a, g.catalog), sc = adultAnimalScale(def.sprite) * (a.juvenile ? def.sprite.juv ?? 0.5 : 1);
-      const size = r.actors.fauna.extent(drawDef(def, a, g.month, g.day)) * sc;
+      const look = drawDef(def, a, g.month, g.day), size = (arrived(look) ? r.actors.fauna.extent(look) : def.sprite.len || def.sprite.size || 10) * sc;
       r.flyTo(a.x, a.y, clamp(FILL / size, 2.3, CLOSEST) * (0.9 + Math.random() * 0.25), keep ? 0.6 : 2.2, CLOSEST);
       ui.follow = null; g.selectedAgent = a;
       // join the animal once the glide is over (following straight away would cut the glide short)

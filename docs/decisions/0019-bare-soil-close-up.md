@@ -4,7 +4,7 @@
 
 - Bare earth is painted per pixel in the ground shader (`bareEarth`, `render3d/terrain-materials.js`) only where a tile is bare and close enough that its texture is stretched (`soilNear`); elsewhere it costs nothing. Every layer fades to its average below a pixel so nothing shimmers.
 - `Terrain.updateSurface` says how bare each tile is: amount and a mud bit in the low 6 bits of the tile texture's green channel (rotation keeps the top 2); blue 0 marks crisp tiles, else the bare kind (255 earth, 200 stones, 150 sand). Keep these encodings in step.
-- Gravel reads as crusted earth on `hardpan` maps, sand on `look.sand` maps, stones elsewhere. Worn game trails get the same soil.
+- Gravel reads as crusted earth on `hardpan` maps, sand on `look.sand` maps, stones elsewhere. Worn game trails get the same soil, plus their own marks (`trailFloor`, 0010). Pass damp in as `wet`, never as `mud`: `mud` sets clod size, so a smooth change in it would stretch the pattern.
 - The clod pattern is scaled from the map's corner: never let clod size change over time (it slides the whole pattern).
 - Fast (`GROUND_FAST`) keeps only the flattened texture and grit. Budget: about +2 ms on Balanced/High at eye level over bare ground.
 - The 3D atlas uses neutral litter, stream stones and seabed rubble. Keep their base in step with turf. `Terrain.updateSurface` puts their colours into the tint relative to that base in linear RGB. The field and tool icons retain their own colours.
@@ -13,6 +13,14 @@
 - Check with `bare-soil-check`, `ground-patch-check`, `terrain-patch-check` and `animal-trails-browser-check`.
 
 ## History
+
+### Mineral surfaces and fields, 2026-12-26
+
+Road and trail tiles rotate independently, so long wheel ruts made right angles at random boundaries. `paintMineral` uses short washes and grouped stones instead. Field rows keep matching endpoints across variants. At close zoom the ground shader keeps 28% of the underlying painted texture on fully bare, soft-edged ground and uses larger, lower-contrast clods and fewer bright pebbles. The same packed samples and distance fades still apply.
+
+### Grass and woodland litter, 2026-12-26
+
+`paintGround` in `js/render/sprites.js` groups tapered marks over small washes in the cached 64px turf and litter sprites. Adjacent atlas variants rotate independently. Clip the radius of each wash to its distance from the edge, since a broad stroke cut off at the boundary reveals the square grid at close zoom. This keeps the existing texture size, sampling and shader work.
 
 ### Submerged ground, 2026-12-11
 

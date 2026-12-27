@@ -1,6 +1,12 @@
+import { coyoteReady } from './coyote-sculpt.js';
 // Species instance buffers, uploads and active draw counts.
 import * as THREE from 'three';
 import { withClouds } from '../atmosphere.js';
+import { distantElk, elkReady } from './elk.js';
+import { beaverReady } from './beaver-sculpt.js';
+import { raccoonReady } from './raccoon-sculpt.js';
+import { cougarReady } from './cougar.js';
+import { bobcatReady } from './bobcat-sculpt.js';
 import { buildSpecies } from './animal-model.js';
 import { faunaMaterial } from './animal-material.js';
 import { withLookShift } from '../look-through.js';
@@ -16,25 +22,34 @@ function endPool(p) {
     p.anim.clearUpdateRanges(); p.anim.addUpdateRange(0, p.count * 4);
     p.mesh.instanceMatrix.needsUpdate = true; p.anim.needsUpdate = true;
     if (p.grips) for (const a of p.grips) { a.clearUpdateRanges(); a.addUpdateRange(0, p.count * 4); a.needsUpdate = true; }
-    if (p.ears) { p.ears.clearUpdateRanges(); p.ears.addUpdateRange(0, p.count * 3); p.ears.needsUpdate = true; }
+    if (p.ears) { p.ears.clearUpdateRanges(); p.ears.addUpdateRange(0, p.count * 4); p.ears.needsUpdate = true; }
   }
 }
 class SpeciesMesh {
-  constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion)))) {
+  constructor(scene, def, { geo, motion, carcass } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion, geo, carcass)))) {
+    this.levelReady = motion.otterReady || (motion.coyoteSkin ? coyoteReady : motion.beaverSkin ? beaverReady : motion.raccoonSkin ? raccoonReady : motion.bobcatSkin ? bobcatReady : motion.bearReady);
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
     this.mat = mat; // (the field-guide portraits use faunaMaterial bare)
     this.cap = 0; this.count = 0; this.mesh = null; this.far = null; this.close = null;
+    this.ready = true; // (false while a far or close model waits for its coat and shader: Fauna.settle)
     this.grow(16);
   }
-  // The distant model, built the first time an animal of this kind is small on screen. It has
-  // its own instance buffers but shares the material, motion and detailed source geometry.
+  // Separate coat materials must still share the usual model's carcass uniforms,
+  // whether fitCarcass runs before or after the other detail levels are built.
   distant() {
+    if (this.motion.cougarSkin || this.motion.douglasSkin || this.motion.townsendSkin || this.motion.rabbitSkin || this.motion.pondSkin || this.motion.troutSkin || this.motion.frogSkin || this.motion.birdSkin || this.motion.ownLevels) return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion }, this.mat);
+    if (this.levelReady) {
+      if (!this.levelReady('Far')) return null;
+      return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion, carcass: this.mat.userData.carcass });
+    }
+    if (this.motion.elk && !elkReady(this.geo, 'Far')) return null;
+    if (this.motion.elk) return this.far ||= new SpeciesMesh(this.scene, null, { geo: distantElk(this.geo, this.motion.elk), motion:this.motion, carcass: this.mat.userData.carcass });
     return this.far ||= new SpeciesMesh(this.scene, null, { geo: simplifyAnimal(this.geo, this.motion.len), motion: this.motion }, this.mat);
   }
   // The close-up model, built in idle time once an animal of this kind is large on screen (see
-  // Fauna.closeUp); like the distant model, it shares the material and motion.
+  // Fauna.closeUp). It shares motion and the fit even with a separate coat.
   closeUp() {
-    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.mat);
+    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion, carcass: this.mat.userData.carcass }, this.motion.elk || this.motion.cougarSkin || this.levelReady ? undefined : this.mat);
   }
   grow(cap) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); }
@@ -46,8 +61,8 @@ class SpeciesMesh {
       const attribute = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
       attribute.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute(name, attribute); return attribute;
     }) : null;
-    // (ears by mood, ear-mood.js: back, turn, swivel; only a model with movable ears has them)
-    this.ears = this.motion.ears ? new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3) : null;
+    // (ears by mood, ear-mood.js: back, turn, swivel; and how much of its step is a turn, stride.js turnQ)
+    this.ears = this.motion.ears || this.motion.steps ? new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4) : null;
     if (this.ears) { this.ears.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('aEar', this.ears); }
     this.mesh = new THREE.InstancedMesh(this.geo, this.mat, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -80,6 +95,7 @@ export class Fauna {
     this.farModels = true; this.pixelsPerUnit = Infinity;
     // and close-up models for animals larger than CLOSE_PIXELS, built one at a time when the page is idle
     this.closeModels = true; this.closeWanted = new Set(); this.closeBuilding = false; this.frame = 0;
+    this.prepare = null; // (the renderer's: a mesh's coat sent to the graphics chip and its shader finished, off the frame)
     this.farWanted = new Set(); // (kinds small on screen whose distant model waits for idle time, see distant)
     this.tracked = [];
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
@@ -100,6 +116,18 @@ export class Fauna {
     return s;
   }
   motion(def) { return this.pool(def).motion; }
+  // The tip of its snout at rest, in model units: the middle of its foremost points (a snake grips its
+  // catch there, actors-common.js preyInJaws). Measured once per model.
+  snout(def) {
+    const p = this.pool(def);
+    if (!p.snout) {
+      const pos = p.geo.attributes.position, box = p.motion.revealBounds, from = box.max.x - (box.max.x - box.min.x) * 0.03, sum = [0, 0, 0];
+      let n = 0;
+      for (let i = 0; i < pos.count; i++) if (pos.getX(i) >= from) { sum[0] += pos.getX(i); sum[1] += pos.getY(i); sum[2] += pos.getZ(i); n++; }
+      p.snout = sum.map(v => v / n);
+    }
+    return p.snout;
+  }
   // How far forward of its origin the model reaches with its head fully lowered (antler or horn
   // tips, in model units): two rivals stand so these just interlock. Measured once per model.
   headReach(def) {
@@ -147,6 +175,17 @@ export class Fauna {
     this.tracked = []; // (where the tracked animals went this frame, for look-through.js)
     for (const p of this.species.values()) { p.count = 0; if (p.far) p.far.count = 0; if (p.close) p.close.count = 0; }
   }
+  // Has the renderer get a new model ready to draw: its coat loaded and on the graphics chip, its shader
+  // linked. Drawn before that, the frame waits for both (50-240 ms for a sculpted animal's first sight). Until
+  // then distant and closeUp keep the usual model on screen. Something stuck is drawn anyway after 5 seconds.
+  async settle(p) {
+    if (!p || !this.prepare || p.settled) return p?.settled;
+    p.ready = false;
+    let timer;
+    p.settled = Promise.race([this.prepare(p.mesh), new Promise(r => { timer = setTimeout(r, 5000); })])
+      .catch(() => {}).then(() => { clearTimeout(timer); p.ready = true; });
+    return p.settled;
+  }
   // The close-up model if it's ready; otherwise null, and it's built when the page is next idle
   // (one per idle moment: the finest take a few tens of milliseconds, several times that on a slow
   // laptop). When the wait times out instead (a busy page with no idle time between frames), only a
@@ -154,7 +193,10 @@ export class Fauna {
   // the queue, and asked for again the next time it's large on screen.
   closeUp(near) {
     near.closeFrame = this.frame;
-    if (near.close || !near.def) return near.close;
+    if (near.close || !near.def) return near.close?.ready ? near.close : null;
+    if (near.motion.cougarSkin && !cougarReady()) return null;
+    if (near.levelReady && !near.levelReady('Close')) return null;
+    if (near.motion.elk && !elkReady(near.geo,'Elk')) return null;
     this.closeWanted.add(near);
     this.buildLater();
     return null;
@@ -164,8 +206,10 @@ export class Fauna {
   // long pause in the frame that first drew a kind (a slow laptop: tens of milliseconds more on
   // top of the usual model's own build). In node, with no idle time, it's built on the spot.
   distant(near) {
-    if (near.far) return near.far;
+    if (near.far) return near.far.ready ? near.far : near;
     if (typeof window === 'undefined') return near.distant();
+    if (near.levelReady && !near.levelReady('Far')) return near;
+    if (near.motion.elk && !elkReady(near.geo,'Far')) return near;
     near.farFrame = this.frame;
     this.farWanted.add(near);
     this.buildLater();
@@ -183,8 +227,8 @@ export class Fauna {
         for (const p of this.closeWanted) if (this.frame - p.closeFrame > CLOSE_STALE) this.closeWanted.delete(p);
       }
       const far = this.farWanted.values().next().value, next = far ? null : this.closeWanted.values().next().value;
-      if (far) { this.farWanted.delete(far); far.distant(); }
-      else if (next) { this.closeWanted.delete(next); next.closeUp(); }
+      if (far) { this.farWanted.delete(far); this.settle(far.distant()); }
+      else if (next) { this.closeWanted.delete(next); this.settle(next.closeUp()); }
       if (this.farWanted.size || this.closeWanted.size) idle(step); else this.closeBuilding = false;
     };
     idle(step);
@@ -193,8 +237,8 @@ export class Fauna {
   // model whatever its size (the selected or followed animal). remains, for a kill:
   // { strip, wither, dry } (see carcassDecay in render3d/carcass-decay.js): its flesh drawn back onto
   // its bones, and its coat dulled as it dries.
-  // ear: [back, turn, swivel] (ear-mood.js), or null for ears at rest.
-  add(def, x, y, z, yaw, scale, phase, gait, fly, graze, pitch = 0, roll = 0, grips = null, detail = false, remains = null, ear = null) {
+  // ear: [back, turn, swivel] (ear-mood.js), or null for ears at rest. turn: its step's turn and its head's lead in one number (turn-bend.js packTurn).
+  add(def, x, y, z, yaw, scale, phase, gait, fly, graze, pitch = 0, roll = 0, grips = null, detail = false, remains = null, ear = null, turn = 0) {
     const near = this.pool(def);
     const e = this.eye, ppu = e ? e.scale / Math.max(0.05, Math.hypot(x - e.x, y - e.y, z - e.z)) : this.pixelsPerUnit;
     const pixels = near.motion.len * scale * ppu;
@@ -203,7 +247,7 @@ export class Fauna {
     if (p.count >= p.cap) {
       // carry over what this frame has already written, then grow
       const oldM = p.mesh.instanceMatrix.array.slice(0, p.count * 16), oldA = p.anim.array.slice(0, p.count * 4), n = p.count;
-      const oldGrips = p.grips?.map(a => a.array.slice(0, n * 4)), oldEars = p.ears?.array.slice(0, n * 3);
+      const oldGrips = p.grips?.map(a => a.array.slice(0, n * 4)), oldEars = p.ears?.array.slice(0, n * 4);
       p.grow(p.cap * 2);
       p.mesh.instanceMatrix.array.set(oldM); p.anim.array.set(oldA); p.count = n;
       oldGrips?.forEach((a, i) => p.grips[i].array.set(a));
@@ -218,7 +262,7 @@ export class Fauna {
     p.mesh.setMatrixAt(k, this.m);
     const a = p.anim.array;
     a[k * 4] = remains ? carcassPhase(remains) : phase; a[k * 4 + 1] = gait; a[k * 4 + 2] = fly; a[k * 4 + 3] = grips ? Math.min(-1, graze) : graze; // (on a branch -1 says gripping; a howler's roar rides below it: howler-roar.js)
-    if (p.ears) { const e = p.ears.array; e[k * 3] = ear ? ear[0] : 0; e[k * 3 + 1] = ear ? ear[1] : 0; e[k * 3 + 2] = ear ? ear[2] : 0; }
+    if (p.ears) { const e = p.ears.array; e[k * 4] = ear ? ear[0] : 0; e[k * 4 + 1] = ear ? ear[1] : 0; e[k * 4 + 2] = ear ? ear[2] : 0; e[k * 4 + 3] = turn; }
     if (p.grips) {
       // Four xyz offsets occupy three attributes, staying within WebGL's
       // minimum attribute budget. Primates do not use the grazing slot.

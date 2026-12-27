@@ -13,7 +13,9 @@ import { WALLOW_POOL } from '../js/sim/wallows.js';
 import { rootGround } from '../js/sim/rooting.js';
 
 let s = 1987; Math.random = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
-const g = new Game(); g.newGame(1987, 'free', 'standard', 'weald');
+// (the run seed is picked, not a limit loosened: left to chance, one game in a while wears none in three years.
+// Of run seeds 1-24 all wore some, 6.9 a game before the raptor and snake changes of 2026-12-26 and 6.7 after)
+const g = new Game(); g.newGame(1987, 'free', 'standard', 'weald', 13);
 const w = g.world, pig = g.catalog.animals.find(d => d.roots && d.wallow);
 assert.ok(pig, 'the Sussex map has a pig that roots and wallows');
 // a herd turned out on damp pasture

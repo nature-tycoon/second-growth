@@ -66,7 +66,7 @@ export function plantPhase(p, m) {
   const lk = p.look;
   if (lk.bloom && lk.bloom.includes(m)) return 'bloom';
   if (lk.evergreen) return 'green'; // (irrigated cane: the same green all year)
-  if (lk.fruit && lk.fruit.includes(m)) return 'fruit';
+  if (lk.fruit && lk.fruit.includes(m) && !(lk.winterBerries && m >= 7)) return 'fruit'; // (look.winterBerries: its leaves turn and fall while the berries stay on, a snowberry)
   // tropical dry forest: bare through the dry season (December to April), a flush of new leaves
   // with the first rains in May; grasses and herbs cure brown from December to April
   if (lk.dryForest) {
@@ -116,8 +116,8 @@ export function plantPhaseOn(p, day, x, y, cool = 0) {
   if (!DAY_PHASED(p)) return plantPhase(p, m);
   const lk = p.look, mb = Math.floor(((doy - hash2(x, y, 405) * 6 + 3 + YEAR) % YEAR) / MONTH); // (each plant flowers and fruits a few days either side of the month)
   if (lk.bloom && lk.bloom.includes(mb)) return 'bloom';
-  if (lk.fruit && lk.fruit.includes(mb)) return 'fruit';
   const L = leafDays(p, x, y, cool), d = doy >= 10 * MONTH ? doy - YEAR : doy; // (late winter counts toward spring)
+  if (lk.fruit && lk.fruit.includes(mb) && !(lk.winterBerries && (d < L.spring || d >= L.color))) return 'fruit';
   if (d < L.spring) return 'winter';
   if (d < L.spring + MONTH) return 'spring';
   if (!lk.dryForest && d >= L.late && d < L.color) return 'late';

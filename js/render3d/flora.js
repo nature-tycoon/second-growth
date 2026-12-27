@@ -86,6 +86,7 @@ const morph = (p, x, y, col) => {
 };
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const FLOOR_FERN = [0.32, 0.46, 0.22]; // (forest-floor ferns: see the floor in rebuild)
+const floorFernModel = catalog => catalog.plants.find(p => p?.look?.type === 'fern' && p.look.model)?.look.model;
 const vary = (c, x, y, salt, amt = 0.08) => { const f = 1 + (hash2(x, y, salt) - 0.5) * amt * 2; return [c[0] * f, c[1] * f, c[2] * f]; };
 // Each tree crown its own shade of its species' green, so a mixed forest doesn't read as a
 // plantation: lighter or darker by up to `value`, and a few degrees warmer (yellower) or cooler
@@ -106,7 +107,8 @@ export function leafColor(p, phase) {
   return paletteLeafColor(p, phase, p.mapId || 'pnw');
 }
 
-const STEM = { dogwood: '#b0302a', willow: '#c8923a' };
+const STEM = { dogwood: '#b0302a', willow: '#c8923a', vinemaple: '#8f8a4c', salmonberry: '#b8935a', huckleberry: '#86ad4a', redelder: '#97897a', oceanspray: '#8b7c69', snowberry: '#8f7f6d', nootkarose: '#8b5847' };
+const BLOOMS_KEPT = 6;
 const SPADIX = '#e4d48c'; // (a corpse flower's spadix, unless its look gives a head colour)
 const FROND_CROWNS = new Set(['palm', 'oilpalm', 'fanpalm', 'banana', 'cecropia']); // (tree shapes whose far crown is a star of leaves: far-models.js farFronds)
 const FAR_BUILT = new Set(['brain', 'tablecoral']); // (tree shapes whose builder makes its own far crown, lod 3: geometry/corals.js)
@@ -132,7 +134,7 @@ export function climberSpot(w, catalog, i, hAt, tg = w.treeG[i]) {
 }
 // (look.habit on a bush: one of the habits above, so a species elsewhere borrows a habit the map already draws)
 const BUSH_HABITS = new Set(Object.values(SHRUB_HABIT));
-export const shrubShape = p => SHRUB_HABIT[p.key] || (BUSH_HABITS.has(p.look.habit) ? p.look.habit : SHRUB_SHAPES.includes(p.look.type) ? p.look.type : 'shrub');
+export const shrubShape = p => p.look.model || SHRUB_HABIT[p.key] || (BUSH_HABITS.has(p.look.habit) ? p.look.habit : SHRUB_SHAPES.includes(p.look.type) ? p.look.type : 'shrub');
 // Where a wallow's dish lies in its tile, and how big it is (sim/wallows.js): [x, z, scale].
 const wallowSpot = (w, x, y, i) => [x + 0.3 + hash2(x, y, 211) * 0.4, y + 0.3 + hash2(x, y, 212) * 0.4, 0.7 + Math.min(1, w.wallow[i] / 140) * 0.6];
 const STAR_LEAVES = new Set(['star', 'daisy', 'darkdaisy', 'aster', 'cone', 'crown', 'trumpet', 'puff', 'claw']); // (two stems, plain leaves: wildflowerParts)
@@ -178,7 +180,7 @@ export class Flora {
     this.impostors = impostors ? new TreeImpostors(this.wind, impostors) : null;
     this.treeSites = new Map(); this.canopyPools = new Map(); this.canopyVisible = new Set();
     this.pools = new Map();
-    this.geos = new Map();
+    this.geos = new Map(); this.blooms = new Map(); // (blooms: keepBloom)
     this.view = [0, true, true, 0];
     this.far = true; // (far models with the valley in view, see setZoom; false reverts to the distant ones, for comparing)
     this.grassBelow = 0.5; // hide individual blades below this zoom, keeping the coloured ground
@@ -249,6 +251,20 @@ export class Flora {
     return e > 0.15 ? { e: Math.min(1, e), tree, shrub } : null;
   }
 
+  // Where the flowers on each tile were drawn, up to BLOOMS_KEPT a tile, for a hummingbird to hang at (actors-hover.js):
+  // [x, y, z, out x, out z], the last two the way a bush's flower faces, 0 for one in the grass.
+  keepBloom(i, x, y, z, ox = 0, oz = 0) {
+    const list = this.blooms.get(i);
+    if (!list) this.blooms.set(i, [[x, y, z, ox, oz]]); else if (list.length < BLOOMS_KEPT) list.push([x, y, z, ox, oz]);
+  }
+
+  // How high a Blender-built plant's own flowers stand, for keepBloom.
+  bloomTop(model) {
+    const key = `bloomtop:${model}`;
+    if (!this.geos.has(key)) { const g = G.sculptedBloom(model); g.computeBoundingBox(); this.geos.set(key, g.boundingBox.max.y * 0.92); g.dispose(); }
+    return this.geos.get(key);
+  }
+
   // Points on a shrub's outer, upper surface, lifted clear of the leaves so heads sit on them rather
   // than in them. A shrub is several lumpy masses: only the points on the outermost shell count,
   // the farthest from the centre in their own direction, not those tucked between two masses.
@@ -256,6 +272,7 @@ export class Flora {
     let spots = this.geos.get(key + ':spots');
     if (!spots) {
       const g = this.geos.get(key), p = g.attributes.position, nor = g.attributes.normal;
+      if (g.userData.spots) { this.geos.set(key + ':spots', g.userData.spots); return g.userData.spots; } // (a Blender-built bush brings its own)
       let top = 0;
       for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
       const cy = top * 0.35, bin = (x, y, z) => Math.floor((Math.atan2(z, x) / Math.PI + 1) * 6) % 12 * 4 + Math.min(3, Math.max(0, Math.floor(Math.atan2(y - cy, Math.hypot(x, z)) / (Math.PI / 2) * 4)));
@@ -275,6 +292,17 @@ export class Flora {
       this.geos.set(key + ':spots', spots);
     }
     return spots;
+  }
+
+  // Berries that stay on as the leaves turn and fall (look.winterBerries: the snowberry): a cluster to a twig end, never two,
+  // at the same ends in leaf and bare. (key: the bush's pool, for its spots)
+  twigBerries(p, key, x, y, g, sx, sy, sz, sc, rot, dim) {
+    const form = fruitForm(p), col = p.look.berry, spots = this.shrubSpots(key), cr = Math.cos(rot), sr = Math.sin(rot);
+    const heads = this.pool(`shrubfruit:${form}:${col}`, () => Botanical.fruitHead(form, col), this.grass, { shadow: false, kind: 'shrub', far: () => Botanical.marbleDot(col, true) }, () => Botanical.marbleDot(col), 'lo');
+    for (let k = 0, n = 4 + Math.round(g * 5), first = Math.floor(hash2(x, y, 110) * spots.length); k < n; k++) {
+      const [ox, oy, oz] = spots[(first + k * 7) % spots.length];
+      heads.add(sx + (ox * cr + oz * sr) * sc, sy + oy * sc, sz + (-ox * sr + oz * cr) * sc, sc, sc, sc, hash2(x, y, 130 + k) * 6.28, [dim, dim, dim]);
+    }
   }
 
   // Simpler models when zoomed out; grass blades vanish once they'd be too small to see.
@@ -475,12 +503,14 @@ export class Flora {
     const size = this.chunkSize, all = [[x0, x1]], rows = dirty ? new Map() : null;
     if (rows) for (const k of dirty) { const cy = k % 65536, cx = (k - cy) / 65536; (rows.get(cy) || rows.set(cy, []).get(cy)).push(cx); }
     if (rows) for (const [cy, xs] of rows) rows.set(cy, xs.sort((a, b) => a - b).map(cx => [Math.max(x0, cx * size - BORDER), Math.min(x1, (cx + 1) * size - BORDER)]));
+    const floorFern = floorFernModel(game.catalog); // (the map's own Blender-built fern, where it has one)
     for (let y = y0; y < y1; y++) for (const [xa, xb] of rows ? rows.get(Math.floor((y + BORDER) / size)) || [] : all) for (let x = xa; x < xb; x++) {
       this.activeChunk = floraChunkKey(x, y, this.chunkSize);
       if (dirty && !dirty.has(this.activeChunk)) continue;
       this.lastRebuild.tiles++;
       const inside = w.inb(x, y);
       const i = inside ? w.idx(x, y) : -1;
+      this.blooms.delete(i);
       const bi = inside ? -1 : B.bi(x, y);
       if (!inside && bi < 0) continue;
       const canopyKey = canopyTile(w, B, x, y);
@@ -530,7 +560,9 @@ export class Flora {
         // (lush: on maps whose wildflower gardens are the payoff, a mature bed is drawn thick and full)
         const lush = game.catalog.definition.look.lush && (type === 'forb' || type === 'tallforb') && g >= 0.3;
         const titan = type === 'titan'; // (one to a tile, a little tree of a leaf, so drawn with the shrubs)
-        const n0 = titan ? 1 : lush ? (g < 0.65 ? 4 : 6) : g < 0.3 ? 4 : g < 0.65 ? (grassy ? 4 : 3) : (type === 'fern' || type === 'skunk' || type === 'tallforb' ? 3 : grassy ? 7 : 4); // a healthy sward fills its tile
+        const bunch = !!p.look.bunch; // (a bunchgrass whose model is a whole bunch: fewer of them, apart, with ground between)
+        const solid = !!p.look.mat; // (a grass that runs underground into one unbroken stand: as many tufts, but spread evenly, not in clumps with bare gaps)
+        const n0 = titan ? 1 : bunch ? (g < 0.65 ? 3 : 4) : lush ? (g < 0.65 ? 4 : 6) : g < 0.3 ? 4 : g < 0.65 ? (grassy ? 4 : 3) : (type === 'fern' || type === 'skunk' || type === 'tallforb' ? 3 : grassy ? 7 : 4); // a healthy sward fills its tile
         // meadow patches: thicker, taller and deeper green in some places, thinner and more golden in others
         const pt = meadowPatch(x + 0.5, y + 0.5), aquaticT = type === 'lily' || type === 'cattail' || type === 'tule';
         // wildflowers bloom in drifts: thick in the lush patches, a few stragglers in the thin ones,
@@ -538,18 +570,21 @@ export class Flora {
         const drift = 0.35 + 1.6 * clamp((pt.lush - 0.3) / 0.4, 0, 1);
         // and a sward comes in clumps a couple of tiles across with thin, near-bare ground between
         // (clumpMask): a tile's tufts run from one to nearly twice the usual
-        const mask = aquaticT || titan || lush ? 1 : clumpMask(x, y);
-        const n = Math.max(1, Math.round((aquaticT ? n0 : n0 * (0.6 + pt.lush * 0.8) * mask) * (this.light ? 0.5 : 1)));
+        const mask = aquaticT || titan || lush || solid ? 1 : clumpMask(x, y);
+        const n = solid ? Math.floor(n0 * (this.light ? 0.5 : 1) + hash2(x, y, 19) * 0.99) // (on Light graphics half of seven is three on some tiles and four on others)
+          : Math.max(1, Math.round((aquaticT ? n0 : n0 * (0.6 + pt.lush * 0.8) * mask) * (this.light ? 0.5 : 1)));
         const phase = phaseAt(p, x, y);
         // (cut for hay a short while ago: short, pale stubble, no flowers or seed heads; sim/hay.js)
         const stub = inside && !aquaticT ? stubble(w, i, game.day) : 0;
-        const col0 = aquaticT ? leafColor(p, phase) : patchColor(leafColor(p, phase), pt);
+        // (a modelled spring bulb, once its flowers are over: its leaves lie down and wither to straw until next spring)
+        const spent = !!(p.look.model && p.dormant) && phase !== 'bloom' && phase !== 'spring' && (phase !== 'green' || p.dormant.includes(month));
+        const look = spent && phase !== 'winter' ? 'fall' : phase, col0 = aquaticT ? leafColor(p, look) : patchColor(leafColor(p, look), pt);
         const col = stub ? col0.map((c, j) => c + (STRAW[j] - c) * 0.55 * stub) : col0;
-        const hy = stub ? 1 - 0.6 * stub : 1;
+        const hy = stub ? 1 - 0.6 * stub : spent ? 0.45 : solid && phase === 'winter' ? 0.6 : 1; // (a mat's dead leaves sink into thatch for the winter, under its standing stalks)
         // grasses grow in clumps: one or two centres per tile that the tufts gather round
         // (a beaver meadow's sedge stands on tussocks: hummocks of root and old leaf, one under each clump: 0034)
         const tussock = inside && type === 'sedge' && isMeadow(w, i);
-        const clumps = tussock ? 2 : grassy || form && !p.aquatic ? 1 + (hash2(x, y, 17) < 0.5 ? 1 : 0) : 0;
+        const clumps = tussock ? 2 : bunch || solid ? 0 : grassy || form && !p.aquatic ? 1 + (hash2(x, y, 17) < 0.5 ? 1 : 0) : 0;
         if (tussock) for (let c = 0; c < clumps; c++) {
           const hx = x + 0.2 + hash2(x, y, 14 + c) * 0.6, hz = y + 0.2 + hash2(x, y, 15 + c) * 0.6, hs = 0.8 + hash2(x, y, 16 + c) * 0.5;
           this.pool(`hummock:${v}`, () => G.hummock(1200 + v), this.grass, { shadow: false, kind: 'grass' }).add(hx, hAt(hx, hz) - 0.005, hz, hs, hs * (0.6 + 0.4 * g), hs, hash2(x, y, 18 + c) * 6.28, vary([dim, dim, dim], x, y, c));
@@ -559,33 +594,46 @@ export class Flora {
         const leafForm = form && STAR_LEAVES.has(form) ? 'star' : form;
         // Spend the two tuft variants on plain and flowering plants. Both
         // use the grass material, so wind and distance fade share one origin.
-        const wet = type === 'cattail' && this.wetStems;
-        if (type === 'cattail' && rec) { rec.wet = true; this.wetTufts.set(tk, this.activeChunk); }
-        const variant = wet ? 0 : v;
+        // (a model has its stalks joined on already, so the wetland setting changes nothing in it)
+        const joins = type === 'cattail' && !p.look.model, wet = joins && this.wetStems;
+        if (joins && rec) { rec.wet = true; this.wetTufts.set(tk, this.activeChunk); }
+        const single = G.isSingleSculpt(p.look.model); // (one shape, its heads on its own stems: the bulrush)
+        const variant = wet || single ? 0 : v;
         const tseed = 100 + variant * 17 + (leafForm || drawType).length;
         const bloomT = titan && phase === 'bloom' ? 'titanbloom' : type; // (in its rare flowering, the corpse flower is a spathe instead of a leaf)
+        // (a Blender-built plant brings its own leaves, and its own flowers in its bloom months: sculpted.js)
+        const model = p.look.model, ownBloom = G.hasSculptedBloom(model);
         let botanical;
-        if (form) {
+        if (form && !model) {
           const key = `botanical:${form}:${p.look.flower}:${v}`;
           botanical = this.geos.get(key);
           if (!botanical) {
             botanical = Botanical.wildflowerParts(form, tseed, p.look.flower);
             botanical.lo = Botanical.wildflowerParts(form, tseed, p.look.flower, true);
+            botanical.blossom.computeBoundingBox(); botanical.blossomTop = botanical.blossom.boundingBox.max.y * 0.92;
             this.geos.set(key, botanical);
           }
         }
-        const flowerLeaves = form && (type === 'forb' || type === 'tallforb');
-        const mat = tall ? this.tallGrass : this.grass;
+        const flowerLeaves = form && !model && (type === 'forb' || type === 'tallforb');
+        const mat = tall || solid ? this.tallGrass : this.grass; // (stout stems sway less: in the soft grass's wind, tall plumes cross)
         const pool = titan ? this.pool(`tuft:${bloomT}:${v}`, () => G.tuft(bloomT, tseed), this.shrubs, { kind: 'shrub' }, () => G.tuft(bloomT, tseed, true))
           : flowerLeaves ? this.pool(`tuft:flower:${leafForm}:${v}`, () => botanical.foliage, mat, { shadow: false, kind: 'grass' }, () => botanical.lo.foliage)
-          : form ? this.pool(`tuft:flower:${type}:${leafForm}:${v}`, () => G.merge([G.tuft(drawType,tseed),botanical.foliage]), mat, { shadow: false, kind: 'grass' }, () => G.merge([G.tuft(drawType,tseed,true),botanical.lo.foliage]))
+          : form && !model ? this.pool(`tuft:flower:${type}:${leafForm}:${v}`, () => G.merge([G.tuft(drawType,tseed),botanical.foliage]), mat, { shadow: false, kind: 'grass' }, () => G.merge([G.tuft(drawType,tseed,true),botanical.lo.foliage]))
+          : model ? this.pool(`tuft:${model}:${variant}`, () => G.sculpted(model, variant), mat, { shadow: false, kind: 'grass' }, () => G.sculpted(model, variant, true))
           : this.pool(`tuft:${drawType}:${variant}`, () => G.tuft(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => G.tuft(drawType, tseed, true));
         const spike = wet && phase !== 'spring' && !stub
           ? this.pool(`tuft:wet:${p.look.flowerHead || 'spike'}:${p.look.head}:${p.look.leaf}`,
             () => G.tuft(drawType, tseed + 17, false, p.look), mat, { shadow: false, kind: 'grass' },
             () => G.tuft(drawType, tseed + 17, true, p.look)) : null;
-        const blossoms = form && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
-        const seedHeads = flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
+        const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedBloom(model, true))
+          : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
+        const flowerTop = !blossoms ? 0 : ownBloom ? this.bloomTop(model) : botanical.blossomTop;
+        const stalksUp = p.look.evergreen ? month > 0 && month < 8 : phase !== 'spring' && !(bunch && phase === 'winter'); // (an evergreen has no spring or winter phase: its stalks stand April to October)
+        const stalks = G.hasSculptedHeads(model) && stalksUp && !stub ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;
+        const headCol = stalks && rgb(p.look.ripe && phase !== 'green' ? p.look.ripe : p.look.head); // (look.ripe: heads that change colour once the summer green is over)
+        const petals = ownBloom ? rgb(p.look.flower).map(c => c * dim) : [dim, dim, dim]; // (its flowers take the flower colour here; the others carry theirs)
+        const seedHeads = G.hasSculptedSeed(model) ? (phase === 'late' || phase === 'fall' ? this.pool(`seed:${model}`, () => G.sculptedSeed(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedSeed(model, true)) : null)
+          : flowerLeaves && (phase === 'late' || phase === 'fall' || phase === 'winter') ? this.pool(`seed:${leafForm}:${v}`, () => botanical.seed, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.seed) : null;
         const grassHeads = tall && g > 0.55 ? this.pool(`grasshead:${drawType}:${v}`, () => Botanical.grassHeads(drawType, tseed), mat, { shadow: false, kind: 'grass' }, () => Botanical.grassHeads(drawType, tseed, true)) : null;
         // parts in a colour of their own: the pitchers (always), the spadix (in flower)
         const acc = type === 'pitcher' ? this.pool(`tuft:acc:pitcher:${v}`, () => G.accent('pitcher', tseed), this.grass, { shadow: false, kind: 'grass' }, () => G.accent('pitcher', tseed, true))
@@ -593,6 +641,7 @@ export class Flora {
         const accCol = type === 'pitcher' ? rgb(p.look.flower || '#a8442e') : rgb(p.look.head || SPADIX);
         for (let k = 0; k < n; k++) {
           let px = x + 0.08 + hash2(x, y, 20 + k) * 0.84, pz = y + 0.08 + hash2(x, y, 40 + k) * 0.84;
+          if (bunch || solid) { px = x + 0.04 + (hash2(x, y, 20) + k * 0.7549) % 1 * 0.92; pz = y + 0.04 + (hash2(x, y, 40) + k * 0.5698) % 1 * 0.92; } // (evenly spread, never on top of each other)
           if (titan) { px = x + 0.3 + hash2(x, y, 20) * 0.4; pz = y + 0.3 + hash2(x, y, 40) * 0.4; }
           if (clumps && k % 3 !== 2) { // two in three tufts close in round a clump; the rest scatter between
             const c = k % clumps, a = hash2(x, y, 21 + k) * 6.28, r = Math.sqrt(hash2(x, y, 41 + k)) * 0.2;
@@ -602,17 +651,32 @@ export class Flora {
             px = clamp(cxp + Math.cos(a) * r, x + 0.04, x + 0.96); pz = clamp(czp + Math.sin(a) * r, y + 0.04, y + 0.96);
           }
           // Keep the plant opening aligned with the actual narrow track, not the whole tile.
-          if (inside && !p.aquatic && w.trailDensity && trailMask(w, i, px - x, pz - y, 0.06) > TRAIL_OPENING) continue;
+          // A faint trail is grass trodden flat, thinning as it wears to earth; the plants along its
+          // sides are cropped and knocked down, and grass leans away from the track.
+          let trod = 1, lean = 0, away = 0;
+          if (inside && !p.aquatic && w.trailDensity && trailMask(w, i, px - x, pz - y, 0.2) > TRAIL_OPENING) {
+            const worn = trailMask(w, i, px - x, pz - y, 0.06);
+            if (worn > TRAIL_OPENING) {
+              if (!grassy || worn > 0.6 || hash2(x, y, 130 + k) < 0.3 + worn) continue;
+              trod = 0.5;
+            } else trod = 0.68 + hash2(x, y, 130 + k) * 0.22;
+            if (grassy && !tall) {
+              const u = px - x, v = pz - y, e = 0.14;
+              const gx = trailMask(w, i, u + e, v) - trailMask(w, i, u - e, v), gz = trailMask(w, i, u, v + e) - trailMask(w, i, u, v - e);
+              away = Math.atan2(gz, -gx) + (hash2(x, y, 150 + k) - 0.5) * 1.2; lean = -(trod === 0.5 ? 0.85 : 0.45);
+            }
+          }
           if (inside && w.wallow[i]) { const [wx, wz, ws] = wallowSpot(w, x, y, i); if (Math.hypot(px - wx, pz - wz) < 0.32 * ws) continue; } // (nothing grows in a wallow's trodden mud)
-          const sc = (0.35 + 0.6 * Math.max(g, SPROUT_G)) * (0.85 + hash2(x, y, 60 + k) * 0.3) * (lush ? 1.12 : 1) * (aquaticT ? 1 : 0.88 + pt.lush * 0.26) * (edge && grassy ? 1 + edge.e * 0.35 : 1); // (grass grows taller where the woods shelter it)
+          const sc = (0.35 + 0.6 * Math.max(g, SPROUT_G)) * (0.85 + hash2(x, y, 60 + k) * 0.3) * (lush ? 1.12 : 1) * (aquaticT ? 1 : 0.88 + pt.lush * 0.26) * (edge && grassy ? 1 + edge.e * 0.35 : 1) * trod; // (grass grows taller where the woods shelter it)
           // lily pads float on the water surface instead of sitting on the pond bed
           if (bankTile && !aquaticT && !grassyWet(type) && underWater(w, px, pz)) continue; // (dry-land groundcover doesn't grow in the creek)
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
-          const turn = hash2(x, y, 80 + k) * 6.28;
-          (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
-          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) blossoms.add(px, py, pz, sc, sc, sc, turn, vary([dim, dim, dim], x, y, k, 0.035));
-          if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
-          if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
+          const turn = lean ? away : hash2(x, y, 80 + k) * 6.28;
+          (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k), 0, lean);
+          if (stalks && (single || k % 2 === 0)) stalks.add(px, py, pz, sc, sc, sc, turn, vary(headCol.map(c => c * dim), x, y, k, 0.035), 0, lean);
+          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) { blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035), 0, lean); if (inside) this.keepBloom(i, px, py + flowerTop * sc, pz); }
+          if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim], 0, lean);
+          if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim], 0, lean);
           if (acc) acc.add(px, py, pz, sc, sc, sc, turn, vary(accCol.map(c => c * dim), x, y, 70 + k));
           if (stub) continue; // (stubble: no flowers or seed heads standing above the cut)
           // flowers, seed heads and spathes
@@ -630,7 +694,7 @@ export class Flora {
             if (plume) dots.add(px, py + 0.2 * sc, pz, 1.1, 2.2, 1.1, 0, c);
             else dots.add(px, py + 0.16 * sc, pz, 1.2, 1.2, 1.2, 0, c);
           }
-          if (!wet && type === 'cattail' && phase !== 'spring' && k % 2 === 0) dots.add(px, py + 0.5 * sc, pz, 0.9, 2.8, 0.9, 0, rgb(p.look.head));
+          if (joins && !wet && phase !== 'spring' && k % 2 === 0) dots.add(px, py + 0.5 * sc, pz, 0.9, 2.8, 0.9, 0, rgb(p.look.head));
         }
       }
 
@@ -644,9 +708,10 @@ export class Flora {
         this.pool(`litter:${lv}`, () => G.floorLitter(760 + lv), this.small, { shadow: false, kind: 'grass' })
           .add(lx, hAt(lx, lz), lz, 1.4, 1.4, 1.4, hash2(x, y, 704) * 6.28, vary([dim, dim, dim], x, y, 705, 0.06));
         if (!gid && !game.catalog.definition.savanna) {
-          const fern = this.pool(`floorfern:${v}`, () => G.tuft('fern', 730 + v), this.grass, { shadow: false, kind: 'grass' }, () => G.tuft('fern', 730 + v, true));
+          const fern = this.pool(`floorfern:${v}`, () => floorFern ? G.sculpted(floorFern, v) : G.tuft('fern', 730 + v), this.grass, { shadow: false, kind: 'grass' }, () => floorFern ? G.sculpted(floorFern, v, true) : G.tuft('fern', 730 + v, true));
           for (let k = 0, n = hash2(x, y, 706) < 0.4 ? 2 : 3; k < n; k++) {
             const fx = x + 0.15 + hash2(x, y, 707 + k) * 0.7, fz = y + 0.15 + hash2(x, y, 709 + k) * 0.7, fs = 0.8 + hash2(x, y, 711 + k) * 0.5;
+            if (w.trailDensity && trailMask(w, i, fx - x, fz - y, 0.1) > TRAIL_OPENING) continue; // (trodden out)
             fern.add(fx, hAt(fx, fz), fz, fs, fs, fs, hash2(x, y, 713 + k) * 6.28, vary(FLOOR_FERN.map(c => c * dim), x, y, 715 + k));
           }
         }
@@ -667,8 +732,12 @@ export class Flora {
           * (aquaticTile ? 1 : bushStature(w, x, y, i, inside, sid)); // (patches of big old bushes and young ones; a thicket's heart grows into one mass)
         const rot = hash2(x, y, 7) * 6.28;
         if (p.look.deciduous && phase === 'winter') {
-          const stem = rgb(STEM[p.key] || '#7a6a52');
-          this.pool(`twig:${v}`, () => G.twigs(300 + v), this.bark).add(sx, sy, sz, sc, sc * (p.key === 'willow' ? 1.6 : 1), sc, rot, stem.map(c => c * dim));
+          const stem = rgb(STEM[p.look.model] || STEM[p.key] || '#7a6a52');
+          const model = p.look.model, own = G.hasBareShrub(model), tseed = 200 + v * 31 + (model || '').length; // (a sculpted bush keeps its stems through the year: the seed its leaves have below)
+          const twigs = own ? this.pool(`twig:${model}:${v}`, () => G.sculptedBareShrub(model, tseed, 0), this.bark, { far: () => G.sculptedBareShrub(model, tseed, 3) }, () => G.sculptedBareShrub(model, tseed, 1), () => G.sculptedBareShrub(model, tseed, 2))
+            : this.pool(`twig:${v}`, () => G.twigs(300 + v), this.bark);
+          twigs.add(sx, sy, sz, sc, sc * (p.key === 'willow' && !own ? 1.6 : 1), sc, rot, stem.map(c => c * dim));
+          if (p.look.winterBerries && own && g > 0.3) this.twigBerries(p, `twig:${model}:${v}`, x, y, g, sx, sy, sz, sc, rot, dim);
         } else {
           const type = p.look.type;
           const shape = shrubShape(p);
@@ -676,33 +745,36 @@ export class Flora {
           if (p.aquatic && crownLook.sat) col = saturate(col, crownLook.sat); // (sponges, sea fans: as the corals)
           if (inside && w.bleach && p.bleach && w.bleach[i] > 0) col = mixc(col, BLEACHED, w.bleach[i]);
           const sseed = 200 + v * 31 + shape.length;
-          this.pool(`shrub:${shape}:${v}`, () => G.shrub(shape, sseed), this.shrubs, { kind: 'shrub', far: G.FAR_SHRUBS.has(shape) ? () => G.shrub(shape, sseed, 3) : true }, () => G.shrub(shape, sseed, 1), () => G.shrub(shape, sseed, 2)).add(sx, sy, sz, sc, sc, sc, rot, col);
+          this.pool(`shrub:${shape}:${v}`, () => G.shrub(shape, sseed), this.shrubs, { kind: 'shrub', far: G.FAR_SHRUBS.has(shape) || G.isSculptedShrub(shape) ? () => G.shrub(shape, sseed, 3) : true }, () => G.shrub(shape, sseed, 1), () => G.shrub(shape, sseed, 2)).add(sx, sy, sz, sc, sc, sc, rot, col);
           if (!aquaticTile && !SEA_SHAPES.has(shape)) this.contactShadow(hAt, sx, sz, 0.34 * sc);
           // a giant clam's shells are pale and chalky, whatever colour its mantle is
           if (shape === 'clam') this.pool(`clamshell:${v}`, () => G.clamShell(sseed), this.shrubs, { kind: 'shrub', far: () => G.clamShell(sseed, 3) }, () => G.clamShell(sseed, 1), 'lo').add(sx, sy, sz, sc, sc, sc, rot, vary([0.86, 0.84, 0.76].map(c => c * dim), x, y, 10, 0.05));
           // torch ginger's flowers are torches on stalks of their own, and pandan's fruit hangs under its tufts, not dots among the leaves
           const accCol = shape === 'ginger' && phase === 'bloom' ? p.look.flower : shape === 'pandan' && phase === 'fruit' ? p.look.berry : null;
           if (accCol && g > 0.3) this.pool(`shrub:acc:${shape}:${v}`, () => G.accent(shape, sseed), this.shrubs, { kind: 'shrub', far: () => G.accent(shape, sseed, 3) }, () => G.accent(shape, sseed, 1)).add(sx, sy, sz, sc, sc, sc, rot, vary(rgb(accCol).map(c => c * dim), x, y, 9, 0.06));
-          const dotCol = accCol ? null : phase === 'bloom' && p.look.flower ? rgb(p.look.flower) : phase === 'fruit' && p.look.berry ? rgb(p.look.berry) : null;
+          const twigEnds = p.look.winterBerries && (phase === 'fruit' || phase === 'fall');
+          if (twigEnds && g > 0.3) this.twigBerries(p, `shrub:${shape}:${v}`, x, y, g, sx, sy, sz, sc, rot, dim);
+          const dotCol = accCol || twigEnds ? null : phase === 'bloom' && p.look.flower ? rgb(p.look.flower) : phase === 'fruit' && p.look.berry ? rgb(p.look.berry) : null;
           if (dotCol && g > 0.3) {
             const n = 4 + Math.round(g * 5);
             const flowering = phase === 'bloom', fruiting = !flowering;
             const flowerShape = p.look.flowerHead || (p.key === 'buttonbush' ? 'puff' : shape === 'heliconia' ? 'claw' : p.key === 'hydrangea' || p.look.plume ? 'plume'
               : p.key === 'elderberry' || p.key === 'lantana' || p.key === 'oceanspray' ? 'umbel'
               : p.key === 'salal' ? 'bells'
-              : p.key === 'broom' || p.key === 'oregongrape' || p.key === 'aloe' || p.key === 'sweetspire' ? 'spike' : 'star'); // (look.flowerHead: a bush's own head form)
+              : p.key === 'aloe' || p.key === 'sweetspire' ? 'spike' : 'star'); // (look.flowerHead: a bush's own head form)
             const fruit = fruiting && p.key !== 'piper' ? fruitForm(p) : null; // (spiked pepper's fruit is a curved spike, not a berry)
             const headShape = flowering ? flowerShape : p.key === 'piper' ? 'catkin' : fruit;
             const headCol = flowering ? p.look.flower : p.look.berry;
-            const heads = headShape ? this.pool(`${fruit ? 'shrubfruit' : 'shrubflower'}:${headShape}:${headCol}`, () => fruit ? Botanical.fruitHead(fruit, headCol) : Botanical.blossomHead(headShape, headCol), this.grass, { shadow: false, kind: 'shrub', far: () => G.blob(headCol, 0.035, 3) }, () => G.blob(headCol, 0.035), 'lo') : null; // (from afar, and at play zoom, a dot of colour is all a flower head or berry cluster shows)
+            const heads = headShape ? this.pool(`${fruit ? 'shrubfruit' : 'shrubflower'}:${headShape}:${headCol}`, () => fruit ? Botanical.fruitHead(fruit, headCol) : Botanical.blossomHead(headShape, headCol), this.grass, { shadow: false, kind: 'shrub', far: () => headShape === 'cone' ? Botanical.coneDot(headCol, true) : headShape === 'foam' ? Botanical.foamDot(headCol, true) : headShape === 'wildrose' ? Botanical.roseDot(headCol, true) : headShape === 'broom' ? Botanical.broomDot(headCol, true) : G.blob(headCol, headShape === 'rosehips' ? 0.05 : 0.035, 3) }, () => headShape === 'cone' ? Botanical.coneDot(headCol) : headShape === 'foam' ? Botanical.foamDot(headCol) : headShape === 'broom' ? Botanical.broomDot(headCol) : headShape === 'wildrose' ? Botanical.roseDot(headCol) : G.blob(headCol, headShape === 'rosehips' ? 0.05 : 0.035), 'lo') : null; // (from afar, and at play zoom, a dot of colour is all a flower head or berry cluster shows, or a red elderberry's cone, or an oceanspray's hanging plume, or a rose's open face, or a Scotch broom's spray)
             // flowers and fruit sit on the bush's own outer surface, wherever its leaves actually are
             const spots = this.shrubSpots(`shrub:${shape}:${v}`);
             const cr = Math.cos(rot), sr = Math.sin(rot);
             for (let k = 0; k < n; k++) {
-              const [ox, oy, oz] = spots[Math.floor(hash2(x, y, 110 + k) * spots.length)];
+              const broom = headShape === 'broom', foam = headShape === 'foam' || headShape === 'wildrose' || headShape === 'rosehips', [ox, oy, oz] = spots[foam || broom ? (Math.floor(hash2(x, y, 110) * spots.length) + k) % spots.length : Math.floor(hash2(x, y, 110 + k) * spots.length)]; // (one plume, rose or bunch of hips to a branch tip, or spray of broom to a stem, never two)
               const wx = ox * cr + oz * sr, wz = -ox * sr + oz * cr, fx = sx + wx * sc, fy = sy + oy * sc, fz = sz + wz * sc;
               // (a bell spray arches along the bush's surface, not out into the air; its spray points 0.6 rad round in its own frame)
-              const yaw = headShape === 'bells' ? 0.6 - Math.atan2(wz, wx) - (hash2(x, y, 130 + k) < 0.5 ? 1.4 : -1.4) : hash2(x, y, 130 + k) * 6.28;
+              const yaw = headShape === 'bells' ? 0.6 - Math.atan2(wz, wx) - (hash2(x, y, 130 + k) < 0.5 ? 1.4 : -1.4) : broom ? -Math.atan2(wz, wx) : foam ? -Math.atan2(wz, wx) + (hash2(x, y, 130 + k) - 0.5) : hash2(x, y, 130 + k) * 6.28; // (a plume carries on its branch's arch, outward and down; a rose faces outward; broom flowers lie exactly on their stems' own wands)
+              if (flowering && inside) this.keepBloom(i, fx, fy, fz, wx, wz);
               if (heads) heads.add(fx, fy, fz, sc, sc, sc, yaw, [dim, dim, dim]);
               else dots.add(fx, fy, fz, 1, 1, 1, 0, dotCol);
             }
@@ -751,7 +823,8 @@ export class Flora {
         const key = `${p.look.type}:${p.key}:${v}:${shapeDef.lift ?? 0}`;
         const build = (lod = 0) => G.treeParts(shapeDef, 500 + v * 13 + p.id, lod);
         if (!p.conifer && phase === 'winter') {
-          const bare = this.pool(`bare:${key}`, () => G.bareTree(shapeDef, 700 + v), this.bark, { far: () => G.bareTree(shapeDef, 700 + v, 3) }, () => G.bareTree(shapeDef, 700 + v, 1));
+          const twigs = shapeDef.model ? 500 + v * 13 + p.id : 700 + v; // (a sculpted tree keeps its limbs through the year)
+          const bare = this.pool(`bare:${key}`, () => G.bareTree(shapeDef, twigs), this.bark, { far: () => G.bareTree(shapeDef, twigs, 3) }, () => G.bareTree(shapeDef, twigs, 1));
           bare.add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);
           if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(this.geos.get(`bare:${key}`), pose, bark, canopyKey, p.id, [x, y]));
         } else {
@@ -773,7 +846,7 @@ export class Flora {
           let leaf = morph(p, x, y, leafColor(p, phase));
           if (phase === 'fall') leaf = mixc(leaf, rgb(p.look.leaf), hash2(x, y, 11) * 0.35);
           if (inside && w.bleach && w.bleach[i] > 0) leaf = mixc(leaf, BLEACHED, w.bleach[i]); // (a coral bleaching in a marine heatwave)
-          const crownColor = crownVary(leaf.map(c => c * dim * grove.tint), x, y, crownLook, p.conifer, p.aquatic);
+          const crownColor = crownVary(G.crownTint(shape.crown, leaf).map(c => c * dim * grove.tint), x, y, crownLook, p.conifer, p.aquatic);
           if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(shape.trunk, pose, bark, canopyKey, p.id, [x, y], { geo: shape.crown, color: crownColor }));
           this.pools.get(`crown:${key}`).add(tx, ty, tz, sx, sy, sz, rot, crownColor, ex, ez);
           this.pools.get(`trunk:${key}`).add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);
@@ -792,7 +865,9 @@ export class Flora {
             for (let k = 0; k < n && spots.length; k++) {
               const j = Math.floor(hash2(x + k, y, k + 133) * spots.length / 3) * 3, a = k * 2.4;
               // (a trumpet's petals start below its centre, so it stands up out of the leaves on its base)
-              flowers.add(...onTree(spots[j], spots[j + 1] + (hang ? -0.01 : blossom === 'trumpet' ? 0.045 : -0.005), spots[j + 2]), size, size, size, rot + a, [dim, dim, dim]);
+              const pos = onTree(spots[j], spots[j + 1] + (hang ? -0.01 : blossom === 'trumpet' ? 0.045 : -0.005), spots[j + 2]);
+              if (inside && p.nectar) this.keepBloom(i, ...pos, pos[0] - tx, pos[2] - tz);
+              flowers.add(...pos, size, size, size, rot + a, [dim, dim, dim]);
             }
           }
           // trees with a fruit part of their own (the oil palm's bunches) show it, in the berry colour, once old enough to bear
@@ -892,10 +967,10 @@ export class Flora {
           // a sound log weathers silver-grey and beds into the ground as it heads for rotten, so a
           // burn's fallen trees settle into the meadow rather than standing out as fresh timber
           // (its bark sloughs off within a few years, so the grey comes first: the tint pulls the warm
-          // brown toward grey, less red and more blue)
+          // brown toward grey, less red and a little more blue; much more and the sculpted log, greyer to start with, turns blue)
           const age = clamp(w.featureAge[i] / (DECAY.rotten * 120), 0, 1), bare = Math.min(1, age * 3);
           this.pool('log', () => G.log(), this.bark).add(lx, ly - (soft ? 0.03 : 0.035 * age), lz, 1, soft ? 0.62 : 1 - 0.15 * age, 1, yaw,
-            soft ? [0.74, 0.86, 0.6] : [1 - 0.24 * bare, 1 - 0.02 * bare, 1 + 0.3 * bare]);
+            soft ? (game.catalog.definition.savanna ? [0.7, 0.68, 0.62] : [0.62, 0.78, 0.56]) : [1 - 0.16 * bare, 1 - 0.04 * bare, 1 + 0.08 * bare]); // (no moss on the dry savanna)
           break;
         }
         case F.STUMP: {
@@ -907,8 +982,8 @@ export class Flora {
           // stones turned up by loosening the soil (tools.js STONES): a small, low heap off the tile's middle
           if (w.featureAge[i] === STONES && !(w.marks[i] & PLACED)) {
             const s = 0.45 + hash2(x, y, 72) * 0.25, sx = x + 0.3 + hash2(x, y, 73) * 0.4, sz = y + 0.3 + hash2(x, y, 74) * 0.4;
-            this.pool(`rocks:${v}`, () => G.rocks(950 + v), this.small).add(sx, hAt(sx, sz) - 0.01, sz, s, s * 0.8, s, rot, [0.92, 0.9, 0.86]);
-          } else this.pool(`rocks:${v}`, () => G.rocks(950 + v), this.small).add(cx, cy, cz, 1, 1, 1, rot, [1, 1, 1]);
+            this.pool(`rocks:${v}`, () => G.sculptedRocks(v), this.small).add(sx, hAt(sx, sz) - 0.01, sz, s, s * 0.8, s, rot, [0.92, 0.9, 0.86]);
+          } else this.pool(`rocks:${v}`, () => G.sculptedRocks(v), this.small).add(cx, cy, cz, 1, 1, 1, rot, [1, 1, 1]);
           break;
         }
         case F.BRUSH: this.pool('brush', () => G.brushPile(970), this.bark).add(cx, cy, cz, 1, 1, 1, rot, [1, 1, 1]); break;
@@ -943,24 +1018,25 @@ export class Flora {
           const surf = Math.max(...w.corners(x, y)) * LEVEL;
           if (f === F.DAM && (w.marks[i] & 4)) this.pool('canalblock', () => G.canalBlock(985), this.bark).add(cx, w.tileH(x, y) * LEVEL, cz, 1, 1, 1, vertical ? 0 : Math.PI / 2, [1, 1, 1]); // (a canal block across a drainage canal)
           else if (f === F.DAM) {
-            const basin = game.water?.basins.find(b => b.kind === 'dam' && b.site === i), pool = this.pool('dam', () => G.dam(980), this.bark);
+            const basin = game.water?.basins.find(b => b.kind === 'dam' && b.site === i), pool = this.pool('dam', () => G.beaverDam(), this.bark);
             if (basin?.dam?.length) {
               // One mound on each edge the dam holds, bank to bank across the creek (damLine in
               // hollis-water.js), its top at the crest and its ends running out where the bank rises
-              // to meet it, bowed a little upstream toward the middle as beaver dams are.
-              const [ax, ay] = basin.axis, angle = ay ? 0 : Math.PI / 2, top = basin.crest * LEVEL;
+              // to meet it, bowed a little upstream toward the middle as beaver dams are. The model's
+              // sticks slope down its +z face, which goes downstream (the axis).
+              const [ax, ay] = basin.axis, angle = Math.atan2(ax, ay), top = basin.crest * LEVEL;
               const across = e => (e[0] % w.w - x) * ay - (((e[0] / w.w) | 0) - y) * ax, half = Math.max(1, ...basin.dam.map(e => Math.abs(across(e))));
               for (const e of basin.dam) {
                 const p = across(e), bow = 0.16 * (1 - (p / (half + 1)) ** 2);
                 const mx = (e[0] % w.w + e[1] % w.w) / 2 + 0.5 - ax * bow, mz = ((e[0] / w.w) | 0) / 2 + ((e[1] / w.w) | 0) / 2 + 0.5 - ay * bow;
                 const baseY = hAt(mx, mz) + .03;
                 if (top - baseY < -.02) continue; // (an end on ground already above the water)
-                pool.add(mx, baseY, mz, 1.15, Math.max(.5, (top - baseY + .025) / .16), 1, angle, [1, 1, 1]);
+                pool.add(mx, baseY, mz, 1.15, Math.max(.5, (top - baseY + .025) / .16), 1, angle, vary([1, 1, 1], mx, mz, 986, .07));
               }
             } else {
               const baseY = w.tileH(x, y) * LEVEL + .03;
               const damHeight = basin ? Math.max(1, (basin.crest * LEVEL - baseY + .025) / .16) : 1;
-              const angle = basin ? (basin.axis[1] ? 0 : Math.PI / 2) : vertical ? 0 : Math.PI / 2;
+              const angle = basin ? Math.atan2(...basin.axis) : vertical ? 0 : Math.PI / 2;
               pool.add(cx, baseY, cz, 1, damHeight, 1, angle, [1, 1, 1]);
             }
           }

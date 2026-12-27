@@ -1,3 +1,4 @@
+import { animalModels, landModels, loadModels } from './render3d/models.js';
 import { Game, PENDING_KEY } from './game.js';
 import { Renderer, LATE_START } from './render3d/scene.js';
 import { UI } from './ui/ui.js';
@@ -109,6 +110,10 @@ async function boot() {
     const game = new Game();
     game.newGame(1987, 'free', 'standard', startMap, pending?.runSeed ?? Game.randomRunSeed());
     game.speed = 0; // paused until the player chooses Start or Continue
+    // The plants, the buildings and the animals already here; the rest arrive during play (render3d/models.js)
+    const present = () => loadModels(game.wildlife.agents.flatMap(a => animalModels(game.catalog.animals[a.sp])));
+    const land = loadModels(landModels(game.catalog)), residents = present();
+    residents.catch(() => {}); // (asked again below)
     stage('Growing the landscape', 52);
     await nextPaint();
 
@@ -120,6 +125,7 @@ async function boot() {
       track('auto_quality', { from: settings.quality, to: 'fast', reason: 'graphics_chip', gpu: chip });
       settings.quality = 'fast'; saveSettings();
     }
+    await land;
     const renderer = new Renderer(document.getElementById('view'), { catalog: game.catalog });
     renderer.gpuName(); // (asked now, while the chip is idle: asked first after the first draw, it waited for that frame to finish, a second on weak graphics)
     const ui = new UI(game, renderer);
@@ -176,6 +182,7 @@ async function boot() {
     if (pending) void music.start();
     stage('Welcoming the wild', 82);
     await nextPaint();
+    await present(); // (a saved farm's own animals)
 
     // Frame rate: a slow, calm game reads just as well at 30 frames a second, and half the
     // drawing keeps phones cool and laptop batteries going. Auto means 30 on Light, on touch screens and

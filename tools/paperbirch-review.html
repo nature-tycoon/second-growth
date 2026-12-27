@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — paper birch review</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:20px;background:#eef0e8;color:#27392d;font:15px system-ui}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 12px}
+main{display:grid;grid-template-columns:repeat(6,260px);gap:12px}canvas{display:block;border-radius:6px}figure{margin:0}figcaption{padding:4px 0 6px}</style>
+<h1>Paper birch: today and rebuilt</h1><p>The game's own materials and camera angle; then eye level, and winter. ?close shows the close model large.</p><main></main>
+<script type="module">
+import * as THREE from 'three';
+import * as G from '../js/render3d/geometry.js';
+import { createPlantMaterials } from '../js/render3d/plant-materials.js';
+import { statureShape } from '../js/render3d/tree-stature.js';
+import { farHull, farTrunk } from '../js/render3d/far-models.js';
+import { snowCrown } from '../js/render3d/snow.js';
+const big = location.search === '?close', W = big ? 520 : 260, H = big ? 860 : 400;
+const gl = new THREE.WebGLRenderer({ antialias: true }), main = document.querySelector('main');
+gl.setPixelRatio(2); gl.setSize(W, H); gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true;
+const leaf = new THREE.Color('#6fa856'), bark = new THREE.Color('#ebe8df'), tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+if (big) main.style.gridTemplateColumns = `repeat(4,${W}px)`;
+const VIEWS = [['close', 0], ['play zoom', G.MID], ['distant', 1], ['farthest', 3], ['eye level', 0, true], ['winter', 'bare', true]];
+for (const [who, type] of [['Today', 'alder'], ['Rebuilt', 'paperbirch']]) for (const [name, lod, eye] of VIEWS) {
+  if (big && (who === 'Today' || (lod && lod !== 'bare'))) continue;
+  const shape = statureShape({ heightM: 20, look: { type } }, G.TREE_SHAPES[type]), at = k => new THREE.Matrix4().makeTranslation(k ? .36 : -.36, 0, k ? -.36 : .36);
+  const scene = new THREE.Scene(), mats = createPlantMaterials({ value: 0 }); scene.background = new THREE.Color(eye ? '#b9cbd6' : '#6d8a3c');
+  scene.add(new THREE.HemisphereLight('#dfeaff', '#6b5a40', 1.5)); const sun = new THREE.DirectionalLight('#fff2d8', 2.6); sun.position.set(-3, 5.5, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 4, bottom: -4 }); sun.shadow.normalBias = .02; scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#6d8a3c' })); ground.receiveShadow = true; scene.add(ground);
+  let n = [];
+  [527, 540].forEach((seed, k) => {
+    let t = lod === 'bare' ? { trunk: G.bareTree(shape, seed) } : G.treeParts(shape, seed, lod === 3 ? 1 : lod); if (t.crown) snowCrown(t.crown);
+    if (lod === 3) t = { crown: farHull(t.crown), trunk: farTrunk(t.trunk) };
+    n = [t.crown, t.trunk].filter(Boolean).map(tris);
+    for (const [g, m, c] of [[t.crown, mats.foliage, leaf], [t.trunk, mats.bark, bark]]) if (g) { const o = new THREE.InstancedMesh(g, m, 1); o.setMatrixAt(0, at(k)); o.setColorAt(0, new THREE.Color(...(m === mats.foliage && type === 'paperbirch' ? G.crownTint(G.treeParts(shape, seed, 1).crown, c.toArray()) : c.toArray()))); o.receiveShadow = true; o.frustumCulled = false; scene.add(o); }
+    for (const g of lod === 'bare' ? [t.trunk] : Object.values(G.treeParts(shape, seed, 1))) { const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); o.applyMatrix4(at(k)); o.castShadow = true; scene.add(o); }
+  });
+  const el = eye ? -.02 : THREE.MathUtils.degToRad(34), hh = 1.4, hw = hh * W / H, cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, .1, 60);
+  cam.position.set(Math.SQRT1_2 * Math.cos(el), Math.sin(el), Math.SQRT1_2 * Math.cos(el)).multiplyScalar(20).add(new THREE.Vector3(0, 1.2, 0)); cam.lookAt(0, 1.2, 0); gl.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.style.cssText = `width:${W}px;height:${H}px`; c.getContext('2d').drawImage(gl.domElement, 0, 0);
+  const f = document.createElement('figure'), cap = document.createElement('figcaption'); cap.textContent = `${who} · ${name} · ${n.join(' + ')} triangles`; f.append(c, cap); main.append(f);
+}
+if (big) { const f = document.createElement('figure'), im = new Image(); im.src = 'paperbirch-studio/mock-side.jpg'; im.style.cssText = `height:${H}px;border-radius:6px`; await im.decode(); f.append(im, Object.assign(document.createElement('figcaption'), { textContent: 'The approved mock' })); main.append(f); }
+document.title += ' ready';
+</script></html>

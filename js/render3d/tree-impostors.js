@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { windy } from './plant-materials.js';
 import { withFocusFade } from './focus.js';
 import { withClouds } from './atmosphere.js';
-import { snow, SNOW_RGB } from './snow.js';
+import { snow, SNOW_GLSL, crownSnow } from './snow.js';
 
 export const VIEW_TILT = THREE.MathUtils.degToRad(34); // the play camera's fixed tilt (scene.js EL)
 const VIEWS = 8; // (pictures round each crown: the nearest is drawn, at most 22.5° off)
@@ -182,7 +182,7 @@ function cardMaterial(wind, uniforms) {
   mat.onBeforeCompile = (shader, renderer) => {
     prev.call(mat, shader, renderer); // (first: the wind adds its sway after the begin_vertex line, which becomes the card's corner below)
     Object.assign(shader.uniforms, uniforms);
-    shader.uniforms.uSnow = snow.uSnow;
+    Object.assign(shader.uniforms, snow);
     shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `
       mat3 cardM = mat3(instanceMatrix);
       float cardS = length(cardM[0]), cardSy = length(cardM[1]);
@@ -231,17 +231,14 @@ function cardMaterial(wind, uniforms) {
       vec3 cardNo = normalize(cardN.xyz * 2.0 - 1.0);
       vec3 cardNw = vec3(cardNo.x * vCardTurn.x + cardNo.z * vCardTurn.y, cardNo.y, -cardNo.x * vCardTurn.y + cardNo.z * vCardTurn.x);
       float cardDepth = cardN.a * 2.0 - 1.0;
-      if (uSnow > 0.01) { // (as withSnowTops on a crown: snow.js)
-        float snGrain = fract(sin(dot(floor(vCardXZ * 9.0), vec2(12.9898, 78.233))) * 43758.5453);
-        float snDust = uSnow * 0.95 * smoothstep(0.25, 0.8, cardNw.y) * (0.7 + 0.3 * snGrain) * (0.75 + 0.4 * vCardH);
-        float snDeep = smoothstep(0.6, 1.0, uSnow) * smoothstep(0.1, 0.6, cardNw.y) * (0.42 + 0.3 * snGrain) * (0.8 + 0.25 * vCardH);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_RGB}, clamp(max(snDust * 1.15, snDeep), 0.0, 0.8));
+      if (uSnow > 0.01) {
+        ${crownSnow('vCardXZ', 'cardNw.y', 'vCardH')}
       }`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       normal = normalize(mat3(viewMatrix) * cardNw); nonPerturbedNormal = normal;`)
       // (shadows are looked up on the crown's front surface, from the picture's depth)
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('vDirectionalShadowCoord[ i ]', '( vDirectionalShadowCoord[ i ] + vCardShadow * cardDepth )'));
-    shader.fragmentShader = 'uniform sampler2D tCardColor;\nuniform sampler2D tCardNormal;\nuniform float uSnow;\nvarying vec2 vCardUv;\nvarying vec2 vCardUv2;\nvarying float vCardMix;\nvarying vec2 vCardTurn;\nvarying float vCardH;\nvarying vec2 vCardXZ;\nvarying vec4 vCardShadow;\n' + shader.fragmentShader;
+    shader.fragmentShader = SNOW_GLSL + 'uniform sampler2D tCardColor;\nuniform sampler2D tCardNormal;\nvarying vec2 vCardUv;\nvarying vec2 vCardUv2;\nvarying float vCardMix;\nvarying vec2 vCardTurn;\nvarying float vCardH;\nvarying vec2 vCardXZ;\nvarying vec4 vCardShadow;\n' + shader.fragmentShader;
   };
   mat.customProgramCacheKey = () => baseKey + '|card' + VIEWS;
   return mat;

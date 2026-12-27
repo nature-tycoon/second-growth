@@ -8,6 +8,20 @@ const {Box3, Vector3} = await import('three');
 const models = new Map();
 for (const map of ['pnw','atlanta','amazon','chinandega','sumatra','serengeti']) {
   loadAnimals((await import(`../js/data/animals-${map}.js`)).default);
+  for (const def of ANIMALS) {
+    if (def.sprite.kind !== 'squirrel') continue;
+    const { motion } = buildSpecies(def);
+    assert.equal(!!motion.douglasSkin, map === 'pnw', map + ' squirrel coat');
+    if (!motion.douglasSkin) continue;
+    assert.ok(motion.leapTail);
+    let previous = 0;
+    for (const [options, cap] of [[{far:true},2200], [{},3500], [{close:true},9600]]) {
+      const { geo } = buildSpecies(def, options);
+      const triangles = geo.index.count / 3;
+      assert.ok(triangles > previous && triangles <= cap, 'Douglas squirrel triangles ' + triangles);
+      previous = triangles;
+    }
+  }
   for (const def of ANIMALS) models.set(`${map}/${def.key}`, {...buildSpecies(def), sprite:def.sprite});
 }
 const get = (map,key) => {const m=models.get(`${map}/${key}`);assert(m,`${map}/${key} exists`);return m;};

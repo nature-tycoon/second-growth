@@ -197,8 +197,9 @@ export class ValleyMist {
     this.ensureField(game, R.terrain);
     mist.uMistLift.value = this.lift;
     mist.uMistT.value = R.time;
-    mist.uMistDensity.value = R.eyeOn ? DENSITY_EYE : DENSITY;
-    mist.uMistMax.value = R.eyeOn ? MAX_EYE : MAX;
+    const opacity = game.catalog.definition.look?.mistOpacity ?? 1;
+    mist.uMistDensity.value = (R.eyeOn ? DENSITY_EYE : DENSITY) * opacity;
+    mist.uMistMax.value = (R.eyeOn ? MAX_EYE : MAX) * opacity;
     // lit as a bright, white, scattering layer: the sky's light from all round and some of the low
     // sun's, a little dimmer than a white sheet facing up; carried by the light's tint like the
     // land under it (haze.uLightTint), so it goes rosy at dawn and blue by moonlight

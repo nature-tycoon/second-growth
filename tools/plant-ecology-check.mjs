@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
 import { World } from '../js/world.js';
 import { setBiome } from '../js/biome.js';
-import { PLANT, plantLeafCover, plantPhase } from '../js/data/plants.js';
+import { PLANT, isFruiting, plantLeafCover, plantPhase } from '../js/data/plants.js';
 import { terrainFit, plantSuit, trySeed, updatePlants, removeTree, patchOdds } from '../js/sim/plants.js';
 import { updateCanopy, layerLight, updateEnvironment, classifyAndResources } from '../js/sim/environment.js';
 import { TOOLS } from '../js/tools.js';
@@ -85,7 +85,8 @@ check('Evergreen trees retain shade, while deciduous shrubs admit winter ground 
   w.clearPlants(i); w.setPlant(i, PLANT.snowberry, 1);
   updateCanopy(w, 4); const shrubSummer = layerLight(w, i, 0);
   updateCanopy(w, 10);
-  assert.equal(plantPhase(PLANT.snowberry, 10), 'fruit', 'fruit can remain after leaves drop');
+  assert.ok(isFruiting(PLANT.snowberry, 10), 'fruit can remain after leaves drop');
+  assert.equal(plantPhase(PLANT.snowberry, 10), 'winter', 'and it is drawn bare then, its berries on the twigs (look.winterBerries)');
   assert.ok(layerLight(w, i, 0) > shrubSummer + .3);
   w.clearPlants(i); w.setPlant(i, PLANT.salal, 1);
   updateCanopy(w, 4); const salalSummer = layerLight(w, i, 0);

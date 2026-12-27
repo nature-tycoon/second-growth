@@ -2,7 +2,7 @@
 
 ## Rules
 
-- Territory is a defended core inside a home range, only for species with an explicit, evidence-based profile in `animal-territories.js` (bobcat, cougar, ocelot, jaguar, leopard, Sumatran tiger, robin, cardinal, clownfish). Other species keep their behavior; group territories (lions, coyotes) need their own researched model.
+- Territory is a defended core inside a home range, only for species with an explicit, evidence-based profile in `animal-territories.js` (bobcat, ocelot, jaguar, leopard, Sumatran tiger, robin, cardinal, clownfish). Other species keep their behavior; group territories (lions, coyotes) need their own researched model. The PNW cougar has no core since 2026-12-26: its range is far bigger than the farm, so it travels (trait `travels`, 0013).
 - `animal-territory.js` owns claims, core return, patrols and boundary responses, using ordinary pathfinding, passability, facing and alert poses. No new movement state or renderer position correction.
 - `chooseTarget` runs territorial choices after danger, family care, hunting, scavenging, drinking and feeding. A territory is not a prison; escapes and hunts cancel patrols but keep the home.
 - Encounters are nonlethal (pause, face, display, retreat); no damage, no new population cap, no eviction. No space means a retry after five days. Food, breeding, K and predation formulas are unchanged.

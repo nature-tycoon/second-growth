@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../../rng.js';
 import { at, frond, merge, prep, ribbon, rod, shadeVerts, sheet, soft, speck, strap, twoSided, volumeNormals } from './primitives.js';
+import { isSculptedShrub, sculptedShrub } from './sculpted.js';
 
 // ---------------------------------------------------------------- shrubs
 // Pandan's branches: two or three (one to three in life, but each map only gets a couple of
@@ -33,6 +34,7 @@ function gingerStalks(seed) {
 // and plainer, the stems too thin to see left out.
 export const FAR_SHRUBS = new Set(['heliconia', 'bamboo', 'rattan', 'pandan', 'ginger', 'softcoral', 'seafan', 'clam', 'mushroom', 'sponge']);
 export function shrub(type, seed, lod = 0) {
+  if (isSculptedShrub(type)) return sculptedShrub(type, seed, lod);
   const r = mulberry32(seed);
   const parts = [];
   const far = lod === 3, mid = lod === 2;
