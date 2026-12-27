@@ -1,5 +1,6 @@
 // The rolling walk (rolling-walk.js) fitted to the coyote, bobcat and cougar. Up to a full walk it moves the
 // whole animal; as they break into a run it hands over within a few frames to the gait each already had.
+import { LIE } from './lie-pose.js';
 import { rollingWalk } from './rolling-walk.js';
 
 // Ground covered per cycle as a share of mo.stride: a shorter step walking, the full one running. The leg clock
@@ -16,7 +17,7 @@ export function strideScale({ walkStride = 1, runStride = 1 }, gait) {
 // The paw is set down first, by the shared walk's timing (hindLag), so the hand-over to a run never moves a planted
 // paw to another beat. The foot stands on it, and the two upper bones are solved to meet between hip and foot.
 const vec = ([x, y]) => `vec2(${x.toFixed(1)}, ${y.toFixed(1)})`;
-const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, edge }) => `
+const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, edge, sits }) => `
   vec2 turnBy(vec2 q, vec2 v) { return vec2(q.x * v.x - q.y * v.y, q.x * v.y + q.y * v.x); }
   vec2 turnOf(vec2 from, vec2 to) { return vec2(dot(from, to), from.x * to.y - from.y * to.x) / dot(from, from); }
   // How far the walk moves a leg's vertex at rest at u. ride: how far its hip has gone with the body.
@@ -35,8 +36,12 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
     // Paws step about a point set from the hip, so a sculpt posed mid-stance walks evenly.
     float stepD = 0.5 * SUPPORT - c + b, reach = stepD * uStride * strideScale(gait) * gait * cut / S * walkShare();
     vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? 0.45 : 1.0) + ${toe.toFixed(1)} * sin(peel));
+    ${sits ? `// Sit with the rear paws brought forward beneath the folded haunch.
+    float sit = seat();
+    if (!fore) { p3.x += 47.0 * sit; ride.y -= 113.0 * sit; }` : ''}
     // The heel comes up over a paw left behind, and the foot folds under as it swings.
     float lean = fore ? 0.22 * reach / 70.0 - 0.45 * f * (1.0 - 0.5 * b) * g : 0.30 * reach / 70.0 - 0.30 * f * (1.0 - b) * g;
+    ${sits ? 'if (!fore) lean -= 1.15 * sit;' : ''}
     vec2 foot = vec2(cos(lean), sin(lean)), p2 = p3 + turnBy(foot, j2 - j3);
     vec2 p0 = j0 + ride + vec2(reach * (fore ? ${glide[0].toFixed(2)} : ${glide[1].toFixed(2)}), fore ? 15.0 * f * g : 0.0); // (a swinging foreleg is lifted from the shoulder, or its elbow jabs up behind)
     vec2 span = p2 - p0; float far = length(span), A = distance(j0, j1), B = distance(j1, j2);
@@ -57,6 +62,7 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
 
 // flank: where the hind leg's hold on the skin ends and the fore leg's begins; chest: where the fore leg's ends.
 const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...rig }) => `
+  ${rig.sits ? `float seat() { return clamp((-aAnim.z - ${LIE}.0) / 63.0, 0.0, 1.0); }` : ''}
   float prowlShare(float gait) { return 1.0 - smoothstep(1.0, 1.12, gait); }
   float strideScale(float gait) { return mix(${rig.walkStride.toFixed(4)}, ${rig.runStride.toFixed(4)}, ${RUN_BLEND}); }
 ` + rollingWalk({
@@ -73,11 +79,13 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
     float hind = thigh * (1.0 - smoothstep(${h0}.0, ${h1 + 25}.0, u.x)) * (1.0 - smoothstep(140.0, 205.0, u.y));`,
   // (the trunk sinks as the legs spread and rises over a straight one: rise. The hips go with it)
   pose: `float own = 1.0 - smoothstep(${rig.belly - 5}.0, 185.0, u.y);
+    ${rig.sits ? `float lower = 113.0 * seat() * (1.0 - smoothstep(-67.0, 75.0, u.x));
+    b.y -= lower;` : ''}
     vec3 at = mix(b, v, max(own * front, hind));
     if (front * own > 0.0) at += front * own * legStep(u, true, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.52)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));
     if (hind > 0.0) at += hind * legStep(u, false, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.32)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));`,
   entry: `    float gait = aAnim.y, cut = prowlShare(gait) * (1.0 - uDipD.w * min(1.0, dipR())) * (aAnim.z > -1.5 ? 1.0 - min(1.0, abs(aAnim.z)) : 1.0);
-    if (gait <= 0.0 || cut <= 0.0) return;
+    if ((gait <= 0.0 ${rig.sits ? '&& seat() <= 0.0' : ''}) || cut <= 0.0) return;
     float run = 0.0, e = uLength * 0.002;
     p.y -= abs(sin(animPhase())) * uBob * gait * cut; // (the shared bounce, added later to every vertex: this walk has its own rise)`,
   ...rig,
@@ -92,7 +100,7 @@ const RIGS = {
     under: [2, -22], lift: 20, toe: 27, glide: [0.28, 0.15], narrow: 5,
     hip: -79, shoulder: 73, belly: 124, flank: [-63, -10, -10, 37], chest: [94, 131], neck: [94, 173], throat: [150, 196], poll: [89, 189],
     nod: [0.13, 0.03], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [4, 6], blade: [6, 4, 73, -84, 5] },
-  bobcat: { walkStride: 0.72, runStride: 1, length: 288,
+  bobcat: { sits: true, walkStride: 0.72, runStride: 1, length: 288,
     fore: both([[72, 176], [68, 112], [93, 34], [106, 9]]), hind: both([[-80, 178], [-66, 112], [-110, 52], [-102, 9]]),
     under: [14, -12], lift: 19, toe: 27, glide: [0.28, 0.15], narrow: 6,
     hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],

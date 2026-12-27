@@ -845,6 +845,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         float lieF = 0.0, lieH = 0.0, cock = 0.0, cockSide = 0.0;
         if (fly < -${(COCK - 0.5).toFixed(1)}) { float q = -fly - ${COCK}.0; cockSide = q > 63.5 ? 1.0 : -1.0; cock = (q - step(63.5, q) * 64.0) / 63.0; fly = 0.0; }
         else if (fly < -${(LIE - 0.5).toFixed(1)}) { float q = -fly - ${LIE}.0, f = floor(q / 64.0 + 0.001); lieF = f / 63.0; lieH = (q - f * 64.0) / 63.0; fly = 0.0; }
+        ${motion.bobcatSkin ? 'lieH = 0.0; // the seated hindquarters use the planted rig in prowl.js' : ''}
         float crouch = fly < -1.5 ? -fly - 2.0 : 0.0; if (crouch > 0.0) fly = 0.0;
         // (a negative fly on a bird is a bird afloat, its legs tucked up under it: actors-fly.js dabblePose)
         float tuck = uBird * max(-fly, 0.0); fly = max(fly, -1.0 + uBird);
@@ -987,6 +988,11 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
             ${motion.canopyFeet ? '' : 'stepRound(p, n, stepD * weight);'}
           } else {
             float swing = sin(ph + off) * ${motion.canopyFeet ? '1.0' : 'walkShare()'} * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
+            ${motion.coyoteSkin ? `
+            // Spring with the paws below the chest. Release the swing through
+            // the shoulder and haunch before it can pull the belly into a point.
+            if (lp > 0.0) swing = lp * (aPart < 2.5 ? 0.36 : -0.54)
+              * (1.0 - smoothstep(0.48, 0.87, position.y / aPivot.y));` : ''}
             ${motion.douglasSkin ? `
             // Folded hocks extend behind the hip. Fade the walking swing out in flight.
             float launch = clamp(lp,0.0,1.0);
@@ -1057,7 +1063,13 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
           } else { // (head up, alert or bugling: the dip slot below 0 nods up too)
             // (the skull, model-core SKULL_Z: ears, antlers, horns, the whole head turn as one; only the neck fades.
             // Faded, a rabbit's ears laid back behind the pivot stayed up while its face went down: Cole 2026-12-06)
-            ${motion.coyoteSkin ? 'float nod = -min(g, 1.0) * uHead * smoothstep(aPivot.x, aPivot.x + uLength * (52.0 / 184.0), p.x);' : motion.beaverSkin ? 'float nod = -min(g, 1.0) * uHead * aPivot.z;' : motion.raccoonSkin ? RACCOON.nod : motion.birdSkin ? birdNod(motion.birdSkin.rig) : `
+            ${motion.coyoteSkin ? `
+            float neck = smoothstep(aPivot.x, aPivot.x + uLength * (52.0 / 184.0), p.x);
+            float listen = smoothstep(0.32, 0.65, -g);
+            float tilt = 0.34 * listen * neck;
+            p = rotX(p, vec3(0.0, aPivot.y + uLength * 0.20, 0.0), tilt);
+            n = rotX(n, zero, tilt);
+            float nod = -mix(min(g, 1.0), -0.12, listen) * uHead * neck;` : motion.beaverSkin ? 'float nod = -min(g, 1.0) * uHead * aPivot.z;' : motion.raccoonSkin ? RACCOON.nod : motion.birdSkin ? birdNod(motion.birdSkin.rig) : `
             float nod = -${motion.canopyFeet ? 'max(0.0, g)' : 'min(g, 1.0)'} * uHead * (aPivot.z > 0.5 ? 1.0 : smoothstep(aPivot.x - uLength * 0.12, aPivot.x + uLength * 0.02, p.x));`}
             ${motion.canopyFeet ? `// (a howler's dawn roar, howler-roar.js: on a branch the slot below -1 carries -(1 + r); the head goes back
             // and the open mouth, the tongue slot, grows from its centre (aExt), shrunk to nothing the rest of the time)

@@ -63,6 +63,9 @@ export class WildlifeIntent {
     const stalker = a.move !== 'fly' && huntStyle(def).closeIn > 0;
     for (const b of this.agents) {
       if (!preySet.has(b.sp) || b.leaving || insideNest(b) || (only && !only(b))) continue; // (a bird inside its nest hole is out of reach: bird-nests.js)
+      // A bolting rodent has already given the sound away. Move on after a miss.
+      if (trait(def, 'mouser') && trait(this.game.catalog.animals[b.sp], 'mousePrey') &&
+          (b.state === 'flee' || b.id === a.huntCool && a.age < a.huntCoolUntil)) continue;
       if (!canHuntPrey(this, a, def, b) || this.huntBlocked(a, def, b, climbDown(a, b) ? 'ground' : a.move)) continue;
       // (one it just let go counts as twice as far for a few days: it goes after another if there is one, decision 0026)
       const raw = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
@@ -189,7 +192,7 @@ export class WildlifeIntent {
     // Only an actual catch or carcass meal satisfies hunger.
     // (a swimmer in the crossing can't run or turn: the crocodiles' best chance all year)
     const swimmer = def.ambush && inCrossing(this, b);
-    if ((this.game.diff.ecology ? this.game.rng() : simRandom()) < predationCatchChance(this.game, b, def, swimmer ? 0.7 : catchOdds(this.game.catalog.animals[b.sp], def))) {
+    if ((this.game.diff.ecology ? this.game.rng() : simRandom()) < predationCatchChance(this.game, b, def, swimmer ? 0.7 : a.hunt?.mousing ? 0.61 : catchOdds(this.game.catalog.animals[b.sp], def))) {
       const v = onTheWing(def) ? a.hunt?.v : null;
       a.state = 'idle'; a.wait = 1.5; endHunt(a);
       a.hunger = 0;

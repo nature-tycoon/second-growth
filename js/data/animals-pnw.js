@@ -100,7 +100,7 @@ export default function buildPnwAnimals(def) {
     const w = habW({ MEADOW: 1, FARM: 0.35, SHRUB: 0.6, YOUNG_FOREST: 0.35, INVASIVE: 0.3, RIPARIAN: 0.4 });
     def({ key: 'coyote', name: 'Coyote', sci: 'Canis latrans', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 2, hr: 130, max: 5, sources: ['E', 'W'], mig: 0.3, breed: [2], litter: [2, 4], life: 8,
-      prey: ['vole', 'rabbit'], preyPer: 6,
+      prey: ['vole', 'rabbit'], preyPer: 6, mouser: true,
       ranges: true, // (its range runs over the neighbours' farms too: one passes through now and then while none live here)
       suit: (W, i) => w[W.habitat[i]],
       sprite: { kind: 'canine', len: 30, h: 12, leg: 13, color: '#9c8466', belly: '#cdbfa6', dark: '#4a3b2c', depth: 0.86, prairieSculpt: true, beat: 1.32, wedgeFace: true },
@@ -111,7 +111,7 @@ export default function buildPnwAnimals(def) {
     const w = habW({ SHRUB: 1, YOUNG_FOREST: 1, MATURE_FOREST: 0.7, RIPARIAN: 0.8, MEADOW: 0.35 });
     def({ key: 'bobcat', name: 'Bobcat', sci: 'Lynx rufus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.6, hr: 180, max: 3, sources: ['E', 'N'], mig: 0.25, breed: [2], litter: [1, 3], life: 10,
-      prey: ['rabbit', 'vole', 'squirrel'], preyPer: 7,
+      prey: ['rabbit', 'vole', 'squirrel', 'meadowlark'], preyPer: 7, stalker: 0.72,
       suit: (W, i) => w[W.habitat[i]],
       // Its baked drink already folds all four legs. Skip the extra feline body drop.
       drinkPose: 'bend', sprite: { kind: 'feline', len: 26, h: 12, leg: 12, color: '#a0825c', belly: '#d8c7a8', dark: '#4d3a28', bobtail: true, bobcatSculpt: true, beat: 1.35 },

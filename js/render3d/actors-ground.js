@@ -126,7 +126,13 @@ export function headPose(A, c) {
   const { game, w, a, def, st, mo, sc, k, time, swimming, heading, moving, bathing, preening } = c;
   let { y } = c;
   const aligned = heading == null || Math.cos(st.yaw + heading) > 0.95;
-  const stalking = a.state === 'hunt' && a.hunt?.phase === 'creep';
+  const creep = a.state === 'hunt' && a.hunt?.phase === 'creep' ? a.hunt : null;
+  // A rear fold only. The planted rig lowers its own hips and tucks the hind paws.
+  if (creep?.sit > 0 || st.sit) {
+    st.sit = Math.max(0, Math.min(1, (st.sit || 0) + (creep?.sit > 0 && !moving ? 1 : -1) * k));
+    if (st.sit) c.poseFly = lieSlot(0, st.sit);
+  }
+  const stalking = creep && !creep.mousing && !st.sit && !(creep.sit > 0);
   // (a freezer gone still at a hunter in view sits crouched with its head low, not up and staring:
   // trait freezes, sim/animal-life.js freeze)
   const frozen = a.state === 'idle' && a.alertT > 0 && trait(def, 'freezes');
@@ -148,7 +154,9 @@ export function headPose(A, c) {
     : grazeWalk ? 0.9 + 0.06 * Math.sin(time * 2.5 + a.id * 1.3) : !moving && !walking && (a.drinkT > 0 ? aligned : ((trait(def, 'idleEat') === 'graze' || nibbles(def, a)) && !a.headUp && Math.sin(time * 0.35 + a.id * 1.7) > 0.1)) ? 1 : 0;
   // (a grazer's neck dip, animals/neck-dip.js: in a fight the head nods about its own pivot as before,
   // so rivals' stances hold (SPAR_FIT); between the two the head comes up first, so nothing jumps)
-  let aim = head;
+  // Listening is upright. The ears already face forward in a hunt. The deep negative
+  // nod also rolls the head on the continuous canine neck (animal-material.js).
+  let aim = creep?.mousing ? (creep.listen > 0 ? -0.65 : 0.32) : st.sit ? 0.08 : head;
   // (a hunter that bends to drink, trait drinkPose: its dip only while it drinks at the water, the old nod
   // otherwise, so a stalk, a kill and a fight look as before)
   const drinkPose = mo.dip && trait(def, 'idleEat') !== 'graze' ? trait(def, 'drinkPose') : null;
@@ -181,7 +189,7 @@ export function headPose(A, c) {
   // (a cat drinking crouches, all four legs folded, as it laps: drinkPose 'crouch')
   const lapping = drinking && drinkPose === 'crouch' && st.dipMode === 'reach' && st.graze > 0.3;
   st.crouch = (st.crouch || 0) + ((swimming ? 0 : stalking ? 1 : frozen ? 0.5 : lapping ? 0.75 : 0) - (st.crouch || 0)) * k;
-  const drop = st.crouch > 0.01 && !mo.slither && !mo.cougarSkin ? st.crouch * (def.sprite.leg || def.sprite.h || 8) * 0.3 : 0;
+  const drop = !st.sit && st.crouch > 0.01 && !mo.slither && !mo.cougarSkin ? st.crouch * (def.sprite.leg || def.sprite.h || 8) * 0.3 : 0;
   const folds = drop && c.walker && !mo.primate;
   y -= drop * sc; st.fold = folds ? drop * sc : 0; // (how far its paws are drawn up from the body's height: the motion sweep's `sunk`)
   if (folds) c.poseFly = -(2 + drop);
@@ -284,7 +292,10 @@ export function huntPose(c) {
     const u = leap.u;
     y += 4 * u * (1 - u) * leap.arc * mo.len * sc;
     posePitch = (0.5 - u) * Math.min(0.7, 0.15 + leap.arc * 1.2);
-    poseFly = -(0.55 + 0.45 * Math.sin(Math.PI * u));
+    // A mouser reaches down before it lands. Ease the pitch out over the last
+    // part of the descent so the front paws meet the ground before the hinds.
+    if (hunt.mousing) posePitch *= Math.min(1, (1 - u) * 9);
+    poseFly = hunt.mousing ? -Math.sin(Math.PI * u) : -(0.55 + 0.45 * Math.sin(Math.PI * u));
     st.gait = 0.1;
   }
   st.lunge = (st.lunge || 0) + ((hunt?.lunge || 0) - (st.lunge || 0)) * Math.min(1, k * 3);

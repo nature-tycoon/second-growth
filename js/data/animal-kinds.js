@@ -133,6 +133,7 @@
 //   stalker       a hunter that lives by the long stalk: it notices prey as it walks, goes low, freezes when
 //                 the prey looks up, and makes one short rush or gives up (animal-life.js PATIENT, decision
 //                 0026). The number scales its distances: 1 for a cougar on deer, less for a smaller cat
+//   mouser        listens and springs once on mousePrey (small rodents), runs other prey down openly
 //   tumbles       soaring or gliding, now and then it rolls right over and comes up level (a raven;
 //                 drawing only: actors-fly.js flightPose)
 //   carrionSoar   hungry with no carcass in sight, it goes up and searches from the soar (bird-behavior.js)
@@ -175,7 +176,7 @@ const smallBird = { restless: true, fearsHunters: true };
 
 export const KIND_TRAITS = {
   deer: { ...graze, ...cud, jinks: true, antlerYear: [5, 51, 6], eatsMast: 0.2 }, // (cast early March, clean by late August: elk and most temperate deer)
-  rabbit: { ...graze, jinks: true, freezes: true }, rodent: { ...graze, earMood: 0.5 }, peccary: { ...graze, rests: 'flat' }, agouti: graze,
+  rabbit: { ...graze, jinks: true, freezes: true }, rodent: { ...graze, mousePrey: true, earMood: 0.5 }, peccary: { ...graze, rests: 'flat' }, agouti: graze,
   gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat', kneelsToGraze: true }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true, rests: 'stand', earMood: 1.4 }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
@@ -215,4 +216,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels';
+export const TRAIT_BOOLEANS = 'hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';

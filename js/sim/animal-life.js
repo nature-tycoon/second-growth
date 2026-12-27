@@ -86,12 +86,14 @@ export const onTheWing = def => def.move === 'fly' && !huntStyle(def).grounded;
 const POUNCE_KINDS = new Set(['feline', 'canine']);
 function pounceFor(wl, def, S, b) {
   const P = S.pounce;
+  if (trait(def, 'mouser')) return null; // its spring comes straight from listening and creeping
   if (!P || def.move !== 'ground' || !POUNCE_KINDS.has(def.sprite.kind)) return null;
   return P.kg && (wl.game.catalog.animals[b.sp]?.kg ?? 0) > P.kg ? null : P; // (small prey often has no kg)
 }
 
 export function canHuntPrey(wl, a, def, prey) {
   if (a.state === 'dormant' || prey.state === 'dormant' || prey.leaving || (def.move !== 'fly' || huntStyle(def).grounded) && (prey.flying || prey.alt > 0.2)) return false;
+  if (prey.move === 'fly' && huntStyle(def).patient && !prey.birdGround) return false;
   if (tooBigToKill(def, wl.game.catalog.animals[prey.sp], prey)) return false;
   if (!huntStyle(def).grounded) return true;
   const w = wl.game.world, x = Math.floor(prey.x), y = Math.floor(prey.y);
@@ -143,7 +145,11 @@ export const canStartHunt = a => a.state !== 'dormant' && !a.leaving && !a.fromF
 
 export function beginHunt(wl, a, def, b) {
   a.hunt = { phase: 'approach', age0: a.age, life0: lifeAge(a) }; a.gulp = null;
-  if (huntStyle(def).patient) a.hunt.patient = true;
+  if (huntStyle(def).patient) a.hunt.patient = trait(def, 'stalker');
+  if (trait(def, 'mouser') && trait(wl.game.catalog.animals[b.sp], 'mousePrey')) {
+    a.hunt.mousing = true; a.hunt.hide = 0.65;
+    return; // listen alone, without flankers
+  }
   if (!PACK.has(def.key)) return;
   let remaining = def.behavior?.partners ?? 3;
   // the rest of the pride or pack nearby joins in, fanning out to either side
@@ -165,7 +171,8 @@ export const huntSpent = a => lifeAge(a) < (a.huntFree || 0) - 1e-6;
 export function endHunt(a) {
   // (a stalk given up before the rush took nothing: it holds up no other hunt but its own kind's, stalkAfter)
   if (a.hunt?.age0 != null && !(a.hunt.patient && !a.hunt.rushed)) a.huntFree = a.hunt.life0 + a.age - a.hunt.age0;
-  if (a.hunt?.patient) a.stalkAfter = a.age + STALK.rest[0] + simRandom() * (STALK.rest[1] - STALK.rest[0]);
+  if (a.hunt?.mousing) a.stalkAfter = a.age + 1;
+  if (a.hunt?.patient) a.stalkAfter = a.age + (STALK.rest[0] + simRandom() * (STALK.rest[1] - STALK.rest[0])) * (a.hunt.patient < 1 ? 0.36 : 1);
   a.hunt = null; a.assist = false; a.run = null; a.stoop = 0;
 }
 
@@ -182,14 +189,22 @@ export function huntStep(wl, a, def, b, sp) {
   if (H.bx != null && t > 0) { const k = 1 - Math.exp(-t * 6); H.vx += ((b.x - H.bx) / t - H.vx) * k; H.vy += ((b.y - H.by) / t - H.vy) * k; }
   else { H.vx = 0; H.vy = 0; }
   H.bx = b.x; H.by = b.y;
-  if (onTheWing(def)) return t > 0 && swoopStep(wl, a, def, b, S, H, t, sp);
+  if (onTheWing(def)) {
+    // At watch pace a rodent has more chances to disappear into the grass during a pass.
+    if (H.phase === 'approach' && d < S.rush + 1.4 && wl.lifePace < 1 && trait(wl.game.catalog.animals[b.sp], 'mousePrey')) {
+      H.go ??= simRandom() < 2.2 * wl.lifePace;
+      if (!H.go) return letGo(wl, a, def, b, sp);
+    }
+    return t > 0 && swoopStep(wl, a, def, b, S, H, t, sp);
+  }
   if (H.phase === 'ease') return ease(wl, a, def, S, t, sp);
   if (H.stumble > 0) H.stumble -= t;
   if (H.leap) return leapStep(wl, a, def, b, H, t, sp);
   if (H.miss > 0) H.miss -= t; // (just after a miss the prey has jinked free: no second grab at once)
   const touch = !(H.miss > 0);
   if (S.grounded && d < 1.15 && touch) { a.run = 0; H.v = 0; return true; } // a long bill reaches into the shallows
-  if (d * d < 0.25 && touch) return true;
+  if (H.mousing) return mouseStep(wl, a, def, b, S, H, d, t, sp);
+  if (d * d < 0.25 && touch && (!S.patient || H.rushed)) return true;
   // the prey has seen it and is running (from it or its pack)
   const fled = b.state === 'flee' && !(b.fleeDelay > 0) && (b.threat === a.id || byId(wl, b.threat)?.sp === a.sp);
   // a stalk the prey is drawing away from is given up early, not followed for days
@@ -221,7 +236,7 @@ export function huntStep(wl, a, def, b, sp) {
     frozen = patience(wl, a, def, b, S, H, d, t);
     if (frozen == null) return letGo(wl, a, def, b, sp);
     if ((H.coverT = (H.coverT || 0) - t) <= 0) stalkCover(wl, a, b, d, H);
-    H.hide = Math.min(0.7, STALK.low + (H.cover || 0) * 0.5 + (frozen ? 0.2 : 0));
+    H.hide = Math.min(0.7, STALK.low + (S.near < PATIENT.near ? 0.24 : 0) + (H.cover || 0) * 0.5 + (frozen ? 0.2 : 0));
   } else if (H.phase === 'creep') {
     H.stalk = (H.stalk || 0) + t;
     frozen = b.alertT > 0 && b.state !== 'flee';
@@ -281,8 +296,41 @@ export function huntStep(wl, a, def, b, sp) {
     a.flying = false; a.alt = 0;
   }
   if (step > 1e-4) wl.stepToward(a, gx, gy, step); // (frozen, it holds still as it was: turning on the spot can swing its body into a trunk)
-  return touch && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 0.25;
+  return touch && (!S.patient || H.rushed) && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 0.25;
 }
+// A sound in the grass. Trot within earshot, listen, take a few deliberate steps and
+// commit to one landing point. A lost sound ends the hunt, never a chase or a second leap.
+const MOUSE = { near: 2.45, creep: 0.53, from: 1.45, arc: 0.56, fast: 0.94 };
+function mouseStep(wl, a, def, b, S, H, d, t, sp) {
+  if (b.state === 'flee' || d < 0.56) return letGo(wl, a, def, b, sp);
+  if (H.phase === 'approach' && d <= MOUSE.near) {
+    H.phase = 'creep'; H.listen = 0.45 + simRandom() * 0.35;
+    H.go = !(wl.lifePace < 1) || simRandom() < 3.4 * wl.lifePace;
+    a.huntTime = 3.5;
+  }
+  const creeping = H.phase === 'creep';
+  if (creeping) {
+    H.hide = 0.7;
+    if (d > MOUSE.near + 0.7) return letGo(wl, a, def, b, sp);
+    if (H.listen > 0) H.listen -= t;
+    else if (d <= MOUSE.from) {
+      if (!H.go) return letGo(wl, a, def, b, sp);
+      startRush(wl, a, def, b, S, d);
+      return startLeap(wl, a, def, b, S, MOUSE, H, d, t, sp);
+    }
+  }
+  const want = !creeping ? S.approach : H.listen > 0 ? 0 : MOUSE.creep;
+  H.v ??= 0;
+  a.run = H.v += clamp(want - H.v, -2 * S.accel * t, S.accel * t);
+  if (H.v > 0) {
+    const aim = Math.atan2(b.y - a.y, b.x - a.x);
+    H.line ??= a.heading ?? aim;
+    H.line = wrap(H.line + clamp(wrap(aim - H.line), -S.turn * t, S.turn * t));
+    wl.stepToward(a, a.x + Math.cos(H.line), a.y + Math.sin(H.line), H.v * sp);
+  }
+  return false;
+}
+
 // The pounce: a short ballistic leap at where the prey will be when it lands. It moves only along
 // the ground here (the drawing lifts it on its arc: actors.js reads H.leap). It lands on the prey,
 // or just short of it: a hunter that comes down out of reach stumbles and runs on, or lets it go.
@@ -304,7 +352,7 @@ function leapStep(wl, a, def, b, H, t, sp) {
   a.run = H.v = Math.max(H.v || 0, 1);
   if (du > 0) wl.stepToward(a, L.tx, L.ty, L.len * du);
   const d2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
-  if (d2 < 0.2 && L.u > 0.5) { H.leap = null; return true; } // (down on top of it)
+  if (!H.mousing && d2 < 0.2 && L.u > 0.5) { H.leap = null; return true; } // (down on top of it)
   if (L.u < 1) return false;
   H.leap = null;
   if (d2 < 0.36) return true;
@@ -338,10 +386,16 @@ function coverFor(w, a, pdef, x, y) {
 // pace only the calendar's share of stalks may (lifePace, 0021), so the player sees more tries, not more kills.
 const STALK = { low: 0.25, look: [0.8, 2.2], up: [0.4, 0.9], spot: 0.11, go: 1.5, watch: 1.5, days: 16, rest: [6, 12] };
 function patience(wl, a, def, b, S, H, d, t) {
-  H.go ??= simRandom() < STALK.go * Math.min(1, wl.lifePace ?? 1);
+  const small = S.near < PATIENT.near;
+  H.go ??= simRandom() < (small ? 1.1 : STALK.go) * Math.min(1, wl.lifePace ?? 1);
+  if (small && !H.stalk && d > S.rush + 1) {
+    const w = wl.game.world, i = w.idx(Math.floor(a.x), Math.floor(a.y));
+    if (w.distWoody[i] <= 1 && simRandom() < 0.35) H.sit = 1.2 + simRandom() * 1.8;
+  }
   if (b.state === 'flee' || H.stalk > STALK.days || d > H.d0 + 4) return null;
   H.stalk = (H.stalk || 0) + t;
   a.huntTime = Math.max(a.huntTime, 1); // (it ends by itself, not on the hunt's own clock)
+  if (H.sit > 0) { H.sit -= t; return true; }
   if (H.made) { if (!(b.alertT > 0)) { if (b.state !== 'hunt') bolt(wl, b, a, wl.game.catalog.animals[b.sp].speed * 1.4, 1.2); return null; } return true; }
   if (!(b.alertT > 0) && (H.look = (H.look ?? 1) - t) <= 0 && (b.state === 'idle' || b.state === 'forage') && !b.restPose) {
     H.look = STALK.look[0] + simRandom() * (STALK.look[1] - STALK.look[0]);
@@ -354,13 +408,20 @@ function patience(wl, a, def, b, S, H, d, t) {
   return false;
 }
 // Near enough for its one rush: from closer the better it is hidden, and at once if it has been made out.
-const wantsRush = (a, b, S, H, d) => !!H.go && (H.made ? d < S.rush * 1.3 : !(b.alertT > 0) && d < S.rush * (1 - (H.cover || 0) * S.closeIn));
+const wantsRush = (a, b, S, H, d) => !!H.go && !(H.sit > 0) && (H.made ? d < S.rush * 1.3 : !(b.alertT > 0) && d < S.rush * (1 - (H.cover || 0) * S.closeIn));
 
 // A stalker notices prey as it walks or rests, not only when it next decides what to do, so it never
 // strolls past a herd it might hunt (updateVigilance, every fifth of a day).
 function noticePrey(wl, a, def) {
-  if (!trait(def, 'stalker') || a.juvenile || a.mom != null || a.drinkT > 0) return;
-  if (a.waterTrip || a.age < (a.stalkAfter || 0) || a.hunger < (def.behavior.activity || activityProfileFor(def)).hungry) return goRound(wl, a, def);
+  const listens = trait(def, 'mouser');
+  if (!(listens || trait(def, 'stalker')) || a.juvenile || a.mom != null || a.drinkT > 0) return;
+  const profile = def.behavior.activity || activityProfileFor(def);
+  if (a.waterTrip || a.age < (a.stalkAfter || 0) || a.hunger < (listens ? profile.search : profile.hungry)) return goRound(wl, a, def);
+  if (listens) {
+    if ((a.state === 'walk' || a.state === 'idle') && !huntSpent(a))
+      wl.startHunt(a, def, preyFor(def, wl.game), 7.5, b => trait(wl.game.catalog.animals[b.sp], 'mousePrey'));
+    return;
+  }
   // (nothing it can get at, or its last hunt not yet used up on the calendar, huntSpent: it keeps off them)
   if ((a.state === 'walk' || a.state === 'idle') && !wl.startHunt(a, def, preyFor(def, wl.game), huntStyle(def).near)) goRound(wl, a, def);
 }
@@ -402,7 +463,7 @@ function startRush(wl, a, def, b, S, d) {
 // false when it has none left.
 export function pressOn(wl, a, def) {
   const S = huntStyle(def), H = a.hunt;
-  if (!H || !(S.stamina > 0) || S.once) return false; // (once: one rush, and it lets it go)
+  if (!H || !(S.stamina > 0) || S.once || H.mousing) return false; // (once: one rush, and it lets it go)
   H.stamina = (H.stamina ?? S.stamina) - S.stamina * 0.35;
   if (H.stamina <= S.stamina * 0.1) return false;
   H.miss = 0.3; H.best = null; H.since = 0;
