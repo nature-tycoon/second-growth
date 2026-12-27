@@ -953,7 +953,7 @@ export function faunaMaterial(motion, geo) {
             ${motion.prowlWalk ? `${motion.coyoteSkin ? '' : 'stepX *= strideScale(gait); '}stepX *= 1.0 - prowlShare(gait); stepY *= 1.0 - prowlShare(gait); // (walking, rollingWalk moves the legs: prowl.js)` : ''}
             ${motion.coyoteSkin ? 'reachX = uStride * gait * strideScale(gait); stepD = stepX / reachX;' : ''}
             ${motion.coyoteSkin ? '' : motion.prowlWalk ? 'stepD *= 1.0 - prowlShare(gait); reachX *= strideScale(gait);' : motion.bearReady ? 'stepD = 0.0;' : ''}
-            stepX -= (1.0 - walkShare()) * stepD * reachX; // (turning, the feet step round instead: stride.js)
+            ${motion.canopyFeet ? '' : 'stepX -= (1.0 - walkShare()) * stepD * reachX; // (turning, the feet step round instead: stride.js)'}
             // Keep the shoulder in the trunk and the whole paw together below the ankle.
             float span = 0.82 * aPivot.y;
             float weight = clamp((aPivot.y - position.y) / span, 0.0, 1.0);
