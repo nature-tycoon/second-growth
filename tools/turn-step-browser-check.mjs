@@ -13,6 +13,8 @@ const { buildSpecies, faunaMaterial } = await import('../js/render3d/fauna.js');
 const { gait } = await import('../js/render3d/actors-ground.js');
 const { turnBody } = await import('../js/render3d/actors-common.js');
 const { adultAnimalScale } = await import('../js/render3d/animal-scale.js');
+const { maleLook } = await import('../js/data/animals.js');
+const { packTurn } = await import('../js/render3d/animals/turn-bend.js');
 const { travelSpeed } = await import('../js/sim/climb-pace.js');
 const { turnRate } = await import('../js/sim/steering.js');
 const { Game } = await import('../js/game.js');
@@ -49,7 +51,7 @@ try {
         st.wing = def.move === 'fly' ? a.phase * Math.PI : undefined;
         const phase = def.move === 'fly' ? st.wing + (st.stepOff || 0) + (st.turnOff || 0) : (st.legPhase ?? a.phase * Math.PI);
         poses.push({ x: a.x, z: a.y, yaw: st.yaw, gait: st.gait, turning: st.turning });
-        for (const foot of feet) samples.push([...foot, phase, st.gait, 0, 0, ...(skin[foot[0] - 1].length ? skin[foot[0] - 1] : [0, 0, 0, 0]), 0, 0, 0, st.turnQ || 0]);
+        for (const foot of feet) samples.push([...foot, phase, st.gait, 0, 0, ...(skin[foot[0] - 1].length ? skin[foot[0] - 1] : [0, 0, 0, 0]), 0, 0, 0, packTurn(st.turnQ || 0, st.lead || 0)]);
       }
       const [xz, xy] = [await read({ ...mats[0], mat: 0, frames }, samples), await read({ ...mats[1], mat: 0, frames }, samples)];
       const n = feet.length, at = (f, i) => { const o = 2 * (f * n + i), p = poses[f], x = xz[o] * sc, z = xz[o + 1] * sc, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + c * x + s * z, p.z - s * x + c * z, xy[o + 1]]; };
@@ -72,6 +74,39 @@ try {
       rows.push({ map, key, how, most, slip: slid / dragged, lifts, still: still / all, seconds: poses.findIndex((p, f) => f > 5 && how === 'spot' && !p.turning) / FPS, turned: poses.at(-1).yaw });
       if (print) console.log(key.padEnd(10), how, `slip ${(100 * slid / dragged).toFixed(0)}%`, `lifted ${lifts}`, `still ${(100 * still / all).toFixed(0)}%`, how === 'spot' ? `quarter turn ${rows.at(-1).seconds.toFixed(2)} s` : `turned ${rows.at(-1).turned.toFixed(1)}`);
     }
+    geo.dispose();
+  }
+  // The drawn head points into the turn, clockwise and anticlockwise alike, on every Pacific Northwest animal that bends.
+  for (const def of only ? [] : Object.values(games.pnw.catalog.animal)) {
+    if (def.move === 'fly' || def.move === 'swim') continue;
+    const { geo, motion: mo } = buildSpecies(def), P = geo.attributes, xyz = (at, i) => at ? [at.getX(i), at.getY(i), at.getZ(i)] : [0, 0, 0];
+    if (!mo.turnRig) { geo.dispose(); continue; }
+    let nose = -1; for (let i = 0; i < P.position.count; i++) if (!(P.aPart.getX(i) > 0.5 && P.aPart.getX(i) < 4.5) && (nose < 0 || P.position.getX(i) > P.position.getX(nose))) nose = i;
+    for (const way of [1, -1]) {
+      const a = { id: 1, state: 'idle', move: 'ground', run: 0, phase: 0, x: 0, y: 0, heading: way * Math.PI / 2 }, st = { yaw: 0, gait: 0, fly: 0, px: 0, py: 0 }, samples = [];
+      const cell = { game: games.pnw, a, def, st, mo, sc: adultAnimalScale(def.sprite), k: 0.1, frameDt: 1 / 60, time: 0, flying: false, swimming: false, afloat: false, cling: null, perchSite: null, snagTop: null, returning: false, munch: -1 };
+      for (let f = 0; f < 150; f++) {
+        a.phase += DAY / 10 * (def.sprite.beat ?? 1); turnBody(cell); gait(cell);
+        samples.push([P.aPart.getX(nose), ...xyz(P.aPivot, nose), ...xyz(P.position, nose), ...xyz(P.aExt, nose), st.legPhase ?? 0, st.gait, 0, 0, ...(P.aSkin ? P.aSkin.array.subarray(nose * 4, nose * 4 + 4) : [0, 0, 0, 0]), 0, 0, 0, packTurn(st.turnQ || 0, st.lead || 0)]);
+      }
+      const at = await read({ ...vertexProbe(faunaMaterial(mo), 'xz'), mat: 0, frames: mo.elk && Array.from(mo.elk.texture.image.data) }, samples);
+      const into = samples.map((_, f) => way * Math.atan2(at[2 * f + 1], at[2 * f] - mo.turnRig.neck[0]) * 180 / Math.PI), most = Math.max(...into), least = Math.min(...into);
+      if (print) console.log(def.key, way > 0 ? 'clockwise' : 'anticlockwise', 'head', most.toFixed(0), 'degrees into the turn, at worst', least.toFixed(0));
+      assert.ok(most > 15 && least > -8, `${def.key}: its head points into the turn ${way > 0 ? 'clockwise' : 'anticlockwise'} (${least.toFixed(0)} to ${most.toFixed(0)} degrees)`);
+    }
+    geo.dispose();
+  }
+  // The head leading, antlers and skull turn as one stiff piece about the neck's base (animals/turn-bend.js).
+  for (const [key, stage] of only ? [] : [['elk', {}], ['elk', { antlerGrow: 1, velvet: true }], ['deer', {}]]) {
+    const hard = maleLook(games.pnw.catalog.animal[key]), def = { ...hard, key: hard.key + (stage.velvet ? ':v3' : ''), sprite: { ...hard.sprite, ...stage } };
+    const { geo, motion: mo } = buildSpecies(def), { aPart, aPivot, position, aSkin } = geo.attributes, LEAD = 0.55, samples = [];
+    for (let i = 0; i < position.count; i++) if (position.getY(i) > mo.eye[1]) for (const lead of [0, LEAD])
+      samples.push([aPart.getX(i), aPivot.getX(i), aPivot.getY(i), aPivot.getZ(i), position.getX(i), position.getY(i), position.getZ(i), 0, 0, 0, 0, 0, 0, 0, ...aSkin.array.subarray(i * 4, i * 4 + 4), 0, 0, 0, packTurn(0, lead)]);
+    const at = await read({ ...vertexProbe(faunaMaterial(mo), 'xz'), mat: 0, frames: Array.from(mo.elk.texture.image.data) }, samples), nx = mo.turnRig.neck[0], c = Math.cos(LEAD), s = Math.sin(LEAD);
+    let off = 0;
+    for (let i = 0; i < at.length; i += 4) { const x = at[i] - nx, z = at[i + 1]; off = Math.max(off, Math.hypot(nx + c * x + s * z - at[i + 2], c * z - s * x - at[i + 3]) / mo.len); }
+    if (print) console.log(def.key, 'antlers bent by', (100 * off).toFixed(1) + '% of its length');
+    assert.ok(samples.length > 400 && off < 0.02, `${def.key}: its antlers turn stiffly with its skull (bent ${(100 * off).toFixed(1)}% of its length)`);
     geo.dispose();
   }
 } finally { await browser.close(); }

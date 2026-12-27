@@ -92,6 +92,13 @@ export async function handDriven() {
   let jump = 0, was = 0;
   run('deer', 80, (f, a, st) => { a.heading = 1.6; if (f === 25) game.speed = 0; if (f > 25 && st.gait > 0.02) jump = Math.max(jump, Math.abs(st.turnQ - was)); was = st.turnQ; });
   assert.ok(Math.abs(was) > 0.5 && jump < 0.05, `paused mid-turn, a deer's feet stay where they were (turnQ jumped ${jump.toFixed(2)})`);
+  // The head goes first, the way the body is turning, and is straight again once it has turned (animals/turn-bend.js).
+  const leads = [];
+  run('elk', 180, (f, a, st) => { a.heading = -1.6; leads.push([st.lead || 0, st.yaw]); });
+  assert.ok(leads[8][0] > 0.15 && leads[8][1] < 0.1, `an elk's head leads its turn (${leads[8].map(v => v.toFixed(2))})`);
+  assert.ok(Math.max(...leads.map(l => l[0])) < 0.6 && Math.abs(leads.at(-1)[0]) < 0.02, 'its head comes straight as its body arrives');
+  const { packTurn } = await import('../js/render3d/animals/turn-bend.js');
+  for (const lead of [-0.55, 0, 0.3]) for (const q of [-0.999, 0, 0.7]) { const w = Math.fround(packTurn(q, lead)), four = Math.floor(w / 4 + 0.5); assert.ok(Math.abs(w - 4 * four - q) < 1e-3 && Math.abs(four / 200 - lead) < 0.003, 'the lead and the turn share one number'); }
   const dozing = run('deer', 120, (f, a, st) => { a.heading = 1.6; if (f > 20) st.cock = 1; });
   assert.ok(dozing.gait < 0.05, `dozing off mid-turn, a deer puts its feet down (gait ${dozing.gait.toFixed(2)})`);
 }

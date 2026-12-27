@@ -212,6 +212,11 @@ export const ELK_SKIN = `
     if (aSkin.w>0.) m+=elkJoint(aSkin.w,frame,t);
     return m;
   }
+  // How much of a vertex hangs on the skull (its bone, and the antlers' own).
+  float elkSkull() {
+    vec4 ids=floor(aSkin/256.), w=mod(aSkin,256.)/255.;
+    return dot(w,vec4(equal(ids,vec4(2.))))+dot(w,vec4(equal(ids,vec4(15.))));
+  }
   void elkMove(inout vec3 p, inout vec3 n) {
     earTurn(p,n);
     vec3 rest=p, normalRest=n;
@@ -247,7 +252,7 @@ export const ELK_SKIN = `
     vec4 ids=floor(aSkin/256.);
     vec4 w=mod(aSkin,256.)/255.;
     float neck=dot(w,vec4(equal(ids,vec4(1.))));
-    float skull=dot(w,vec4(equal(ids,vec4(2.))))+dot(w,vec4(equal(ids,vec4(15.))));
+    float skull=elkSkull();
     if(btParams.x>0. && dipR()>0.){
       bool crop=g>1.5; if(crop)g-=2.;
       float u=btParams.x, t=min(1.,g), f=t*6.;

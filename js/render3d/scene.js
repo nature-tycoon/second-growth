@@ -2025,7 +2025,9 @@ Renderer.prototype.drawNight = function (ctx, game, dt, bx0, bx1, bz0, bz1) {
       const [ex0, ey0, ez] = st.eye, [px, py] = st.eyePivot, dip = -st.graze * 0.9;
       const ca = Math.cos(dip), sa = Math.sin(dip), qx = ex0 - px, qy = ey0 - py, bent = st.dipR > 0 ? dipPoint(st.dip, ex0, ey0, st.dipR, [0, 0], false, true) : null; // (a grazer's neck dip, the eye on its skull: neck-dip.js)
       const ex = bent ? bent[0] : px + qx * ca - qy * sa, ey = (bent ? bent[1] : py + qx * sa + qy * ca) + st.bob;
-      const c = Math.cos(st.yaw), sn = Math.sin(st.yaw), s = st.sc;
+      // (its head leading a turn, turn-bend.js: the eyes come round about the neck's base)
+      const c = Math.cos(st.yaw + (st.lead || 0)), sn = Math.sin(st.yaw + (st.lead || 0)), s = st.sc, nx = st.lead ? (st.neckX ?? 0) * s : 0;
+      const ox = st.x + nx * (Math.cos(st.yaw) - c), oz = st.z - nx * (Math.sin(st.yaw) - sn);
       // only animals facing the camera shine, and only from the eye on the near side of the head
       const cx = this.camera.position.x - st.x, cz = this.camera.position.z - st.z, cl = Math.hypot(cx, cz) || 1;
       const face = (c * cx - sn * cz) / cl, across = (sn * cx + c * cz) / cl;
@@ -2035,7 +2037,7 @@ Renderer.prototype.drawNight = function (ctx, game, dt, bx0, bx1, bz0, bz1) {
       for (const side of [-1, 1]) {
         if (side * across < -0.55) continue;
         const lx = ex * s, lz = side * ez * s;
-        const p = this.project(st.x + c * lx + sn * lz, st.y + ey * s, st.z - sn * lx + c * lz);
+        const p = this.project(ox + c * lx + sn * lz, st.y + ey * s, oz - sn * lx + c * lz);
         ctx.beginPath(); ctx.arc(p.x, p.y, Math.min(1.9, 0.7 + this.zoom * 0.3), 0, 7); ctx.fill();
       }
     }

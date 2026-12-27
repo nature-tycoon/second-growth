@@ -77,8 +77,9 @@ export function turnSteps(st, yaw, walked, gait, size, frameDt, k) {
 export const turnShare = (st, yaw) => st.turnQ * yaw > 0 ? Math.min(1, Math.abs(st.turnQ) * turnStep(st.stepGait) * stepsOut(st.stepGait) * st.stepped / Math.abs(yaw)) : 0;
 
 export const turnGLSL = `
-  // (stride.js, "Turning with the feet". A missing aEar reads as 0, or 1 where nothing sets a default)
-  float turnQ() { return abs(aEar.w) < 0.9999 ? aEar.w : 0.0; }
+  // (stride.js, "Turning with the feet". A missing aEar reads as 0, or 1 where nothing sets a default.
+  // aEar.w also carries the head's lead, in fours: animals/turn-bend.js packTurn)
+  float turnQ() { float q = aEar.w - 4.0 * floor(aEar.w * 0.25 + 0.5); return abs(q) < 0.9999 ? q : 0.0; }
   float walkShare() { float q = turnQ(); return q == 0.0 ? 1.0 : sqrt(1.0 - q * q); }
   // How far round a step d carries a foot.
   float stepTurn(float d) {
@@ -86,6 +87,6 @@ export const turnGLSL = `
     return turnQ() * d * mix(${TURN_STEP}, ${TURN_RUN}, clamp((g - 1.0) / ${(RUN_GAIT - 1).toFixed(2)}, 0.0, 1.0)) * min(1.0, g / ${TURN_GAIT});
   }
   void stepRound(inout vec3 p, inout vec3 n, float d) {
-    if (aEar.w == 0.0) return;
+    if (turnQ() == 0.0) return;
     float a = stepTurn(d); p = rotY(p, vec3(0.0), a); n = rotY(n, vec3(0.0), a);
   }`;

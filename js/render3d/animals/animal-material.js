@@ -24,6 +24,7 @@ import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
 import { ELK_SKIN, elkUniforms } from './elk.js';
 import { EAR_FLAG } from './model-core.js';
 import { turnGLSL } from '../stride.js';
+import { bendGLSL } from './turn-bend.js';
 import { EAR_BACK, EAR_FWD } from './ear-mood.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
@@ -540,6 +541,7 @@ export function faunaMaterial(motion, geo) {
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
     uStride: { value: motion.stride ?? 0 }, uLeg: { value: motion.leg }, uBob: { value: motion.bob }, uTail: { value: motion.tail }, uTailFlag: { value: motion.tailFlag ?? 0 }, uFlap: { value: motion.flap },
     uHead: { value: motion.head ?? 0.9 },
+    uTurnTrunk: { value: new THREE.Vector4(...(motion.turnRig?.trunk || [0, 0, 0, 0])) }, uTurnNeck: { value: new THREE.Vector4(...(motion.turnRig?.neck || [0, 0, 0, 0])) },
     uDipA: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.base, ...motion.dip.poll] : [0, 0, 0, 0])) },
     uDipB: { value: new THREE.Vector4(...(motion.dip ? [motion.dip.turn, motion.dip.tuck, motion.dip.stretch, motion.dip.band] : [0, 0, 0, 0])) },
     uDipC: { value: new THREE.Vector4(...(motion.dip ? [...motion.dip.split, motion.dip.top, motion.dip.pitch] : [0, 0, 0, 0])) },
@@ -595,7 +597,7 @@ export function faunaMaterial(motion, geo) {
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
       vec3 rotZ(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z); }
-      ${motion.canopyFeet ? '' : turnGLSL}
+      ${motion.canopyFeet ? '' : turnGLSL + bendGLSL(motion.elk)}
       ${SIAMANG_SWING_GLSL}
       ${motion.canopyWalkerMotion ? HOWLER_JOINT_GLSL : ''}
       // Serpentine crawl: the model's resting S travels tailward as fast as the snake moves forward
@@ -1075,6 +1077,7 @@ export function faunaMaterial(motion, geo) {
         ${motion.coyoteSkin ? COYOTE_BODY : ''}
         ${motion.felineWalk ? 'felineWalk(faunaPosition, objectNormal);' : ''}
         ${motion.bearReady || motion.prowlWalk ? 'rollingWalk(faunaPosition, objectNormal);' : ''}
+        ${motion.canopyFeet ? '' : 'turnBend(faunaPosition, objectNormal);'}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)

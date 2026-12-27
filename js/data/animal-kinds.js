@@ -155,6 +155,9 @@
 //   drinkPose     how a hunter lowers its muzzle to the water to drink, drawing only (actors-ground.js
 //                 headPose, decision 0043): 'crouch' all four legs folded and the head down (cats), 'bend'
 //                 the forelegs bent and the front end lowered (dogs, bears); it gets a neck dip used only then
+//   turnNeck     how far its neck comes round to lead a turn (render3d/animals/turn-bend.js; default 1): half for one
+//                with hardly any neck, 0 for one that turns in one piece
+//   turnSpine    how far its trunk bows into a turn: 0 in a shell (default 1)
 //   earMood       how far its ears move by mood, laid back, pricked or flat (render3d/animals/ear-mood.js;
 //                 default 1, every pinna ear): small round ears move less, a horse's long ones more
 //   loner         lives alone: its young leave a full patch for empty ground (wildlife-shared.js
@@ -176,14 +179,14 @@ export const KIND_TRAITS = {
   gazelle: { ...graze, ...cud, jinks: true }, impala: { ...graze, ...cud, jinks: true }, antelope: { ...graze, ...cud }, buffalo: { ...graze, ...cud }, warthog: { ...graze, rests: 'flat', kneelsToGraze: true }, // (antelope: topi, hartebeest)
   capybara: { ...graze, floats: true }, tapir: { ...graze, floats: true },
   zebra: { ...graze, floats: true, rests: 'stand', earMood: 1.4 }, wildebeest: { ...graze, ...cud, floats: true }, // (the migrating herds swim the river)
-  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true },
-  turtle: { ...nibble, ...firm, floats: true }, beaver: { ...nibble, floats: true }, ostrich: nibble,
-  otter: { floats: true }, frog: { ...firm, floats: true }, newt: { ...firm, floats: true },
+  rhino: { ...graze, ...firm }, elephant: { ...graze, ...firm, neckDip: false }, hippo: { ...graze, ...firm, floats: true, turnNeck: 0.5 },
+  turtle: { ...nibble, ...firm, floats: true, turnSpine: 0 }, beaver: { ...nibble, floats: true }, ostrich: nibble,
+  otter: { floats: true }, frog: { ...firm, floats: true, turnNeck: 0 }, newt: { ...firm, floats: true },
   caiman: { ...firm, floats: true }, snake: { ...firm, floats: true, scaresSmallBirds: true, swallowsWhole: true },
   monitor: { ...firm, scaresSmallBirds: true },
   feline: { drinkPose: 'crouch' }, canine: { drinkPose: 'bend' }, hyena: { drinkPose: 'bend' }, bear: { drinkPose: 'bend', earMood: 0.4 }, // (cats crouch to lap; dogs and bears bend at the elbows, front end down)
   fish: firm, butterflyfish: firm, idol: firm, shark: firm, dolphin: firm, dugong: firm,
-  seacucumber: firm, urchin: firm, beetle: firm, pangolin: firm, armadillo: firm, person: firm,
+  seacucumber: firm, urchin: firm, beetle: { ...firm, turnNeck: 0 }, pangolin: firm, armadillo: { ...firm, turnSpine: 0 }, person: firm,
   ray: { ...firm, alwaysFlying: true }, bat: { alwaysFlying: true },
   butterfly: { flitsLow: true }, bee: { ...firm, flitsLow: true },
   marten: { crownLeap: 4, leaps: true, crossesGround: true, groundForage: 0.3, berryMeal: 3, midHunter: true, walksToWater: true, raidsNests: 0.6 }, // (a pine marten leaps 2-4 m crown to crown and hunts on the ground as much as in the trees)

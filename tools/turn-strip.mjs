@@ -12,11 +12,12 @@ const FPS = 60, FRAMES = 8, EVERY = 9, rows = [];
 for (const [label, root] of [...(before ? [['Before', resolve(before)]] : []), [before ? 'After' : key, process.cwd()]]) {
   const from = path => import(pathToFileURL(resolve(root, 'js', path)).href);
   const [{ Game }, { buildSpecies }, { gait }, { turnBody }, { adultAnimalScale }] = await Promise.all(['game.js', 'render3d/fauna.js', 'render3d/actors-ground.js', 'render3d/actors-common.js', 'render3d/animal-scale.js'].map(from));
+  const pack = await from('render3d/animals/turn-bend.js').then(m => m.packTurn, () => q => q); // (a checkout from before the head led)
   const game = new Game(); game.newGame(1987, 'free', 'standard', map); game.speed = 1;
   const def = game.catalog.animal[key], mo = buildSpecies(def).motion, a = { id: 1, state: 'idle', move: 'ground', run: 0, phase: 0, x: 0, y: 0, heading: Math.PI / 2 }, st = { yaw: 0, gait: 0, fly: 0, px: 0, py: 0 };
   const c = { game, a, def, st, mo, sc: adultAnimalScale(def.sprite), k: 6 / FPS, frameDt: 1 / FPS, time: 0, flying: false, swimming: false, afloat: false, cling: null, perchSite: null, snagTop: null, moving: false }, poses = [];
   for (let f = 0; f <= (FRAMES - 1) * EVERY; f++) {
-    if (f % EVERY === 0) poses.push(`&yaw=${st.yaw}&gait=${st.gait}&phase=${st.legPhase ?? 0}&turn=${st.turnQ || 0}`);
+    if (f % EVERY === 0) poses.push(`&yaw=${st.yaw}&gait=${st.gait}&phase=${st.legPhase ?? 0}&turn=${pack(st.turnQ || 0, st.lead || 0)}`);
     a.phase += 0.72 / FPS * 6 * (def.sprite.beat ?? 1); turnBody(c); gait(c);
   }
   const browser = await openBrowser({ label: 'turn-strip', root, software: false, width: 800, height: 600 }), images = [];

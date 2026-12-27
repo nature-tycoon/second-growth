@@ -224,7 +224,7 @@ export class Fauna {
   // model whatever its size (the selected or followed animal). remains, for a kill:
   // { strip, wither, dry } (see carcassDecay in render3d/carcass-decay.js): its flesh drawn back onto
   // its bones, and its coat dulled as it dries.
-  // ear: [back, turn, swivel] (ear-mood.js), or null for ears at rest. turn: st.turnQ (stride.js).
+  // ear: [back, turn, swivel] (ear-mood.js), or null for ears at rest. turn: its step's turn and its head's lead in one number (turn-bend.js packTurn).
   add(def, x, y, z, yaw, scale, phase, gait, fly, graze, pitch = 0, roll = 0, grips = null, detail = false, remains = null, ear = null, turn = 0) {
     const near = this.pool(def);
     const e = this.eye, ppu = e ? e.scale / Math.max(0.05, Math.hypot(x - e.x, y - e.y, z - e.z)) : this.pixelsPerUnit;

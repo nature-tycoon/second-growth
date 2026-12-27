@@ -20,6 +20,7 @@ import { carrying } from '../sim/acorn-caching.js';
 import { insideNest, nestLoad } from '../sim/bird-nests.js';
 import { wingsOpen } from './actors-fly.js';
 import { turnRate } from '../sim/steering.js';
+import { packTurn } from './animals/turn-bend.js';
 import { turnPace, TURN_GAIT } from './stride.js';
 import { gulpU, GULP_GRIP, GULP_TOSS, SWALLOW } from './eating-pose.js';
 
@@ -65,6 +66,21 @@ function steppedTurn(c, target) {
   const off = Math.abs(wrap(target - st.yaw)), pace = turnPace(mo.len * sc) * (a.drinkT > 0 || a.state === 'feed' || a.feedT > 0 || a.acorn || a.alertT > 0 ? 2 : 1);
   const rate = moving ? Math.max(pace, 1.15 * turnRate(def) * ANIMAL_SPEEDS[game.speed] / playPace(game), Math.min(5, 3 * off)) : pace * (0.3 + 0.7 * Math.min(1, st.gait / TURN_GAIT));
   return rate * playPace(game) * c.frameDt;
+}
+// The head and neck lead the turn and the spine curves into it (animals/turn-bend.js): toward where it is about to
+// face, and round the bend it is walking. st.lead eases, so the head goes first and comes straight as the body arrives.
+const LEAD = 0.55, LEAD_RUN = 0.3; // (radians at most, standing or walking and at a run)
+function leadTurn(c, body) {
+  const { game, a, st, mo, frameDt } = c;
+  if (!mo.turnRig || !(game.speed > 0)) return;
+  let want = 0;
+  if (c.steps && body && !heldDown(st) && a.state !== 'spar' && !a.acorn) { // (an acorn in the teeth is drawn at the straight head)
+    const off = wrap(body.target - st.yaw), most = (a.run > 1 ? LEAD_RUN : LEAD) * mo.turnRig.neckTurn;
+    // (in an about-face either way round is as near: it looks the way the body is going, turnToward)
+    want = clamp(st.about ? st.about * most : off * 0.8, -most, most);
+  }
+  st.lead = (st.lead || 0) + (want - (st.lead || 0)) * Math.min(1, 6 * frameDt * playPace(game));
+  if (Math.abs(st.lead) < 0.002 && !want) st.lead = 0;
 }
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
 
@@ -299,7 +315,7 @@ export function beginAnimal(A, fr, a) {
     // Resume from the current simulation state, not the position/turn/depth last drawn
     // minutes ago. The edge margin gives normal animation blending room to resume.
     st.yaw = -(a.heading ?? 0);
-    st.px = a.x; st.py = a.y; st.depth = null; st.bend = 0; st.t = time;
+    st.px = a.x; st.py = a.y; st.depth = null; st.bend = 0; st.lead = 0; st.t = time;
     st.gait = game.speed > 0 && a.state !== 'idle' ? 1 : 0;
     st.fly = flying ? 1 : 0; st.graze = 0;
     st.rippled = a.drinkT > 0; st.leaping = salmonLeap(a, time) >= 0;
@@ -369,6 +385,7 @@ export function turnBody(c) {
   // (stepping round from about 7 degrees off, until it is nearly there)
   const off = c.steps && body ? Math.abs(wrap(body.target - st.yaw)) : 0;
   c.turning = st.turning = c.steps && game.speed > 0 && !heldDown(st) && (off > (st.turning ? 0.03 : 0.12));
+  leadTurn(c, body);
   c.dx = dx; c.dz = dz; c.yaw0 = yaw0; c.gait0 = gait0; c.moving = moving; c.heading = heading; c.body = body;
 }
 
@@ -395,9 +412,9 @@ export function finishAnimal(A, c) {
     c.headSlot = -2 - (1 - a.bugleT / st.callLength);
   } else if (st.callLength) st.callLength = 0;
   const clip = mo.cougarSkin && cougarPose(c);
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear, st.turnQ || 0);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear, packTurn(st.turnQ || 0, st.lead || 0));
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
-  st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
+  st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.neckX = mo.turnRig?.neck[0]; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
   st.base = flying && !def.reef ? Math.max(ground, surf ?? ground) : def.move === 'swim' && surf != null ? surf : y;
   st.foot = (def.sprite.len || def.sprite.size || 10) * sc;

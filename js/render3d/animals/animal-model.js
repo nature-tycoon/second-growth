@@ -14,6 +14,7 @@ import { bat, bee, beetle, butterfly } from './winged-animals.js';
 import { person } from './people.js';
 import { bakeSurface } from './animal-surface.js';
 import { ripple } from './ripple.js';
+import { turnRig } from './turn-bend.js';
 import { raccoonSkin } from './raccoon-sculpt.js';
 import { townsend } from './townsend.js';
 import { brushRabbit } from './brush-rabbit.js';
@@ -60,7 +61,7 @@ const steps = (def, mo) => mo.leg > 0 && !mo.swims && !mo.slither && !mo.canopyF
 export function buildSpecies(def, { close = false, far = false } = {}) {
   const s = { ...def.sprite, far, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
   const mo = { leg: 0.55, bob: 0, tail: 0.25, flap: 1.6, wave: 0, waveK: 0, waveHead: 0, waveLen: 1, sink: 0, len: s.len || s.size };
-  if (s.elkSculpt || s.blacktail) { mo.steps = true; return elkModel(def, close, mo); }
+  if (s.elkSculpt || s.blacktail) { mo.steps = true; const built = elkModel(def, close, mo); mo.turnRig = turnRig(def, built.geo, mo); return built; }
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
     case 'squirrel':
@@ -213,7 +214,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     mo.canopyBody = [...cells.values()];
     mo.canopyBounds = new THREE.Box3().setFromPoints(mo.canopyBody);
   }
-  mo.steps = steps(def, mo);
+  mo.steps = steps(def, mo); mo.turnRig = turnRig(def, geo, mo);
   return { geo, motion: mo };
 }
 
