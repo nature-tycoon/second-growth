@@ -32,7 +32,8 @@ export const BEAR_WALK = rollingWalk({
     float land = fore ? (side < 0.0 ? mix(0.20, 0.50, run) : mix(0.70, 0.62, run)) : (side < 0.0 ? 0.0 : mix(0.50, 0.12, run));
     float c = fract(beat - land), support = mix(0.64, 0.42, run);
     float b = smoothstep(support, 1.0, c), f = 4.0 * b * (1.0 - b), peel = f * (1.0 - b) * 0.75 * g;
-    vec2 d = vec2((0.5 * support - c + b) * uStride * gait * cut / S, f * g * mix(17.0, 30.0, run));
+    float stepD = 0.5 * support - c + b;
+    vec2 d = vec2(stepD * uStride * gait * cut / S * walkShare(), f * g * mix(17.0, 30.0, run));
     d.x += fore ? -3.0 * g : 17.0 * g; // (the sculpt stands with its hind paws set back; walking they reach under the belly)
     d *= top;
     // The elbow folds back and the stifle forward with the hock behind, then the paw peels off its toes.
@@ -44,7 +45,8 @@ export const BEAR_WALK = rollingWalk({
     d += paw * (vec2(arm.x * ca + arm.y * sa, arm.y * ca - arm.x * sa) - arm);
     d.y += 47.0 * sa * (1.0 - smoothstep(0.10, 0.75, h));
     // A narrow track, the returning paw swung a little round.
-    return vec3(d, side * top * g * (5.0 * f - 6.0));
+    vec3 to = u + vec3(d - vec2(255.0, 0.0), side * top * g * (5.0 * f - 6.0)); // (turning, the whole leg steps round the body: stride.js)
+    return rotY(to, vec3(0.0), stepTurn(stepD * cut) * top) - u + vec3(255.0, 0.0, 0.0);
   }
 `,
   pose: `float h = u.y / 173.0, top = clamp((1.0 - h) / 0.80, 0.0, 1.0);

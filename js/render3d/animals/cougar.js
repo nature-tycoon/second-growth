@@ -111,7 +111,7 @@ export function cougarPose(c) {
   const {a,st,time,phase}=c;
   const creep=a.state==='hunt' && a.hunt?.phase==='creep';
   const feed=a.state==='feed'||a.feedT>0;
-  const meal=!c.swimming && !c.moving && (feed?'Eat':a.drinkT>0?'Drink':null);
+  const meal=!c.swimming && !c.moving && !(c.turning && Math.cos(st.yaw+a.heading)<.95) && (feed?'Eat':a.drinkT>0?'Drink':null);
   let lift=0;
   if(!meal && (st.graze<.01 || creep || c.moving || c.swimming)) st.mealClip=null;
   let name, t, weight=1;

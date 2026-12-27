@@ -33,7 +33,7 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
     // Flank skin ahead of the thigh is towed by its edge. Turned about the hip itself, so far out, it swung and folded.
     vec2 w = fore ? u.xy : vec2(mix(u.x, min(u.x, ${edge.toFixed(1)}), smoothstep(j2.y + 10.0, j1.y, u.y)), min(u.y, j0.y));
     // Paws step about a point set from the hip, so a sculpt posed mid-stance walks evenly.
-    float reach = (0.5 * SUPPORT - c + b) * uStride * strideScale(gait) * gait * cut / S;
+    float stepD = 0.5 * SUPPORT - c + b, reach = stepD * uStride * strideScale(gait) * gait * cut / S * walkShare();
     vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? 0.45 : 1.0) + ${toe.toFixed(1)} * sin(peel));
     // The heel comes up over a paw left behind, and the foot folds under as it swings.
     float lean = fore ? 0.22 * reach / 70.0 - 0.45 * f * (1.0 - 0.5 * b) * g : 0.30 * reach / 70.0 - 0.30 * f * (1.0 - b) * g;
@@ -49,7 +49,9 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
     at = mix(p2 + turnBy(foot, w - j2), at, smoothstep(j2.y - 16.0, j2.y + 16.0, u.y));
     at = mix(p3 + turnBy(vec2(cos(peel), -sin(peel)), w - j3), at, smoothstep(10.0, 28.0, u.y));
     // A narrow track, the returning paw swung a little round.
-    return vec3(at - w, side * clamp((173.0 - u.y) / 138.0, 0.0, 1.0) * g * (5.0 * f - ${narrow.toFixed(1)}));
+    float down = clamp((173.0 - u.y) / 138.0, 0.0, 1.0), z = side * down * g * (5.0 * f - ${narrow.toFixed(1)});
+    vec3 to = vec3(at + u.xy - w, u.z + z); // (turning, the whole leg steps round the body: stride.js)
+    return rotY(to, vec3(0.0), stepTurn(stepD * cut) * down) - u;
   }
 `;
 

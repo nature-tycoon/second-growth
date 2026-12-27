@@ -10,6 +10,7 @@
 //   spin      the drawn heading turning more than a full circle within a second
 //   glide     a ground walker's body moving at over half its walking pace with its legs still
 //   treadmill a ground walker striding (gait up) while its body covers under a tenth of its pace
+//             (only the walking share of its step: stepping round in a turn covers no ground, stride.js turnQ)
 //   trunk     a ground walker's body inside wood (ground-obstacles.js inWood, the 0025 capsule); a
 //             primate or other climber crossing the ground (0041, a.gapTo) counts as a walker
 //   struct    a ground walker's body inside a structure's footprint or a viewing blind (inStructure:
@@ -206,7 +207,7 @@ export function sweep(map, { seed = SEEDS[0], days = DAYS, fps = FPS, onHit } = 
         // (held for SUSTAIN frames: the gait blends over a few frames as it sets off or stops. A
         // pounce, hunt.leap, is drawn in the air with its legs stretched out, not sliding)
         now.glide = ground > 0.5 && st.gait < 0.15 && !a.hunt?.leap ? (p.glide || 0) + 1 : 0;
-        now.tread = ground < 0.1 && st.gait > 0.6 && a.phase > p.phase ? (p.tread || 0) + 1 : 0;
+        now.tread = ground < 0.1 && st.gait * Math.sqrt(1 - (st.turnQ || 0) ** 2) > 0.6 && a.phase > p.phase ? (p.tread || 0) + 1 : 0;
         if (now.glide > SUSTAIN) hit(r, 'glide', a, ` gait ${st.gait.toFixed(2)}`);
         if (now.tread > SUSTAIN) hit(r, 'treadmill', a);
         if (inStructure(w, a, def, a.x, a.y, a.heading)) hit(r, 'struct', a, ` ${a.state}`);

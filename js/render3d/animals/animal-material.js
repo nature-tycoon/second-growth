@@ -23,6 +23,7 @@ import { cougarMaterial, COUGAR_SKIN } from './cougar.js';
 import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
 import { ELK_SKIN, elkUniforms } from './elk.js';
 import { EAR_FLAG } from './model-core.js';
+import { turnGLSL } from '../stride.js';
 import { EAR_BACK, EAR_FWD } from './ear-mood.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
@@ -533,7 +534,7 @@ export function faunaMaterial(motion, geo) {
   if (geo?.userData.beaverLevel) applyBeaverCoat(mat, geo);
   if (geo?.userData.bearLevel) applyBearCoat(mat, geo);
   if (geo?.userData.bobcatLevel) applyBobcatCoat(mat, geo);
-  mat.defaultAttributeValues = { aSwing: [0, 0, 0], aSwingN: [0, 1, 0], aEar: [0, 0, 0] }; // (aEar: a pool without ears, or a portrait, holds them still)
+  mat.defaultAttributeValues = { aSwing: [0, 0, 0], aSwingN: [0, 1, 0], aEar: [0, 0, 0, 0] }; // (aEar: a pool without ears, or a portrait, holds them still)
   const u = {
     uPrimate: { value: motion.primate ?? 0 }, uLength: { value: motion.len || 1 },
     uBird: { value: motion.bird ?? 0 }, uWingSpan: { value: motion.wingSpan ?? 1 }, uWingRoot: { value: motion.wingRoot ?? 0 },
@@ -586,7 +587,7 @@ export function faunaMaterial(motion, geo) {
       uniform vec2 uTorso; uniform vec3 uNeck, uSnout, uHips[4], uFeet[4];
       ${motion.primate === 3 ? 'attribute vec3 aSwing; attribute vec3 aSwingN;' : ''}
       ${motion.canopyFeet ? 'attribute vec4 aGripA; attribute vec4 aGripB; attribute vec4 aGripC;' : ''}
-      ${motion.canopyFeet ? '' : 'attribute vec3 aEar;'}
+      ${motion.canopyFeet ? '' : 'attribute vec4 aEar;'}
       ${motion.canopyWalkerMotion ? 'uniform vec3 uHowlerRoots[4], uHowlerBends[4], uHowlerTips[4];' : ''}
       uniform vec4 uDipA, uDipB, uDipC, uDipD; // (a grazer's neck dip: base and poll; turn, tuck, stretch, band; the head's side of the poll, the withers' height, the forehand's pitch; the hind hips, the forelegs' splay. neck-dip.js)
       uniform vec4 uTongueNod;
@@ -594,6 +595,7 @@ export function faunaMaterial(motion, geo) {
       vec3 rotX(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
       vec3 rotY(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); }
       vec3 rotZ(vec3 p, vec3 o, float a) { vec3 q = p - o; float c = cos(a), s = sin(a); return o + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z); }
+      ${motion.canopyFeet ? '' : turnGLSL}
       ${SIAMANG_SWING_GLSL}
       ${motion.canopyWalkerMotion ? HOWLER_JOINT_GLSL : ''}
       // Serpentine crawl: the model's resting S travels tailward as fast as the snake moves forward
@@ -765,7 +767,7 @@ export function faunaMaterial(motion, geo) {
       // swivels one ear back on its own (+ the right ear, z > 0; - the left).
       vec3 earSpin(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
       void earTurn(inout vec3 p, inout vec3 n) {
-        if (dot(aExtN, aExtN) < ${(EAR_FLAG * EAR_FLAG / 2).toFixed(1)} || dot(aEar, aEar) < 1e-6) return;
+        if (dot(aExtN, aExtN) < ${(EAR_FLAG * EAR_FLAG / 2).toFixed(1)} || dot(aEar.xyz, aEar.xyz) < 1e-6) return;
         vec3 R = ${motion.otterReady ? 'vec3(366.0, 515.0, sign(position.z) * 88.0) * (uLength / 960.0)' : motion.raccoonSkin ? RACCOON.earRoot : 'aExt'}, Y = normalize(aExtN); float side = R.z < 0.0 ? -1.0 : 1.0;
         float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (aEar.y - sw) * side;
         p = R + earSpin(p - R, Y, t); n = earSpin(n, Y, t);
@@ -922,11 +924,12 @@ export function faunaMaterial(motion, geo) {
           // (a positive fly: actors-ground.js sprawlSwim) the legs lie back along the flanks.
           float side = aPivot.z < 0.0 ? -1.0 : 1.0, swimT = clamp(fly, 0.0, 1.0);
           float stroke = ph + off, walkG = gait * (1.0 - swimT);
-          float yaw = side * (sin(stroke) * uLeg * walkG - swimT * 1.2);
+          float yaw = side * (sin(stroke) * uLeg * walkG * walkShare() - swimT * 1.2);
           float lift = max(0.0, cos(stroke)) * 0.18 * walkG + swimT * 0.35;
           ${motion.paddles ? POND_TURTLE_PADDLE : ''}
           p = rotX(p, aPivot, -side * lift); n = rotX(n, zero, -side * lift);
           p = rotY(p, aPivot, yaw); n = rotY(n, zero, yaw);
+          stepRound(p, n, 0.1592 * asin(0.97 * sin(stroke)) * (1.0 - swimT) * clamp(1.0 - position.y / (1.6 * aPivot.y), 0.0, 1.0));
           ` : `
           // (a negative fly is a leaping cat or fox, stretched out: forelegs reach forward, hind legs trail)
           // (head down grazing on the move, short steps: a full stride swung the forelegs up into the dipped face)
@@ -940,18 +943,23 @@ export function faunaMaterial(motion, geo) {
             float cycle = fract((ph + off) * 0.159154943 + lag);
             float stance = 0.56 - 0.14 * trot;
             float back = smoothstep(stance, 1.0, cycle);
-            float stepX = (0.5 * stance - cycle + back) * uStride * gait * (1.0 - uDipD.w * min(1.0, dipR()));
+            float stepD = 0.5 * stance - cycle + back, reachX = uStride * gait * (1.0 - uDipD.w * min(1.0, dipR()));
+            float stepX = stepD * reachX;
             float stepY = 4.0 * back * (1.0 - back) * aPivot.y * 0.2 * gait - abs(sin(ph)) * uBob * gait;
             ${motion.coyoteSkin ? COYOTE_STEP : motion.raccoonSkin ? RACCOON.step : motion.bearReady ? 'stepX = stepY = 0.0; // (rollingWalk moves the whole bear at once)' : ''}
             ${motion.prowlWalk ? `${motion.coyoteSkin ? '' : 'stepX *= strideScale(gait); '}stepX *= 1.0 - prowlShare(gait); stepY *= 1.0 - prowlShare(gait); // (walking, rollingWalk moves the legs: prowl.js)` : ''}
+            ${motion.coyoteSkin ? 'reachX = uStride * gait * strideScale(gait); stepD = stepX / reachX;' : ''}
+            ${motion.coyoteSkin ? '' : motion.prowlWalk ? 'stepD *= 1.0 - prowlShare(gait); reachX *= strideScale(gait);' : motion.bearReady ? 'stepD = 0.0;' : ''}
+            stepX -= (1.0 - walkShare()) * stepD * reachX; // (turning, the feet step round instead: stride.js)
             // Keep the shoulder in the trunk and the whole paw together below the ankle.
             float span = 0.82 * aPivot.y;
             float weight = clamp((aPivot.y - position.y) / span, 0.0, 1.0);
             p.xy += weight * vec2(stepX, stepY);
             // Inverse transpose of the shear between hip and ankle.
             if (weight > 0.0 && weight < 1.0) n.y += dot(n.xy, vec2(stepX, stepY)) / (span - stepY);
+            ${motion.canopyFeet ? '' : 'stepRound(p, n, stepD * weight);'}
           } else {
-            float swing = sin(ph + off) * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
+            float swing = sin(ph + off) * ${motion.canopyFeet ? '1.0' : 'walkShare()'} * uLeg * gait * (1.0 - uDipD.w * min(1.0, dipR())) * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 + lp * (aPart < 2.5 ? 1.1 : -0.95) - tuck * 1.1;
             ${motion.douglasSkin ? `
             // Folded hocks extend behind the hip. Fade the walking swing out in flight.
             float launch = clamp(lp,0.0,1.0);
@@ -959,6 +967,11 @@ export function faunaMaterial(motion, geo) {
             swing += launch*(aPart<2.5 ? .54 : -.54);` : ''}
             ${motion.birdSkin ? birdLeg(motion.birdSkin.rig, motion.hops) : ''}
             p = rotZ(p, aPivot, swing); n = rotZ(n, zero, swing);
+            ${motion.canopyFeet ? '' : `// (a leg that only swings steps round too, picked up on its way: stride.js)
+            float grounded = (1.0 - fl) * step(lp, 0.0) * (1.0 - tuck), low = clamp(1.0 - position.y / aPivot.y, 0.0, 1.0);
+            ${motion.hops ? 'float stepD = -0.125 * sin(2.0 * ph);' : motion.birdSkin?.rig.step ? 'float stepD = 0.1592 * asin(0.97 * sin(ph + off));' : `float stepD = 0.1592 * asin(0.97 * sin(ph + off));
+            p.y += low * aPivot.y * 0.16 * max(0.0, cos(ph + off)) * min(gait, 1.0) * (1.0 - walkShare()) * grounded;`}
+            stepRound(p, n, stepD * low * grounded);`}
           }
           `}
           if (dr > 0.0) { float sp = -sign(aPivot.z) * uDipD.z * dr; p = rotX(p, aPivot, sp); n = rotX(n, zero, sp); p.xy += hipTo;

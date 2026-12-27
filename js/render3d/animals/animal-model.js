@@ -52,10 +52,15 @@ const PRIMATE = { walk: 1, clamber: 2, swing: 3 };
 // Returns static geometry and movement metadata. The caller owns the returned geometry.
 // close: the close-up model, the same shapes in finer segments (drawn for animals large on screen;
 // its motion is not used, the detailed model's is).
+// It steps round as it turns (stride.js): everything that walks on two or four feet, except climbers that carry
+// their grips in the instance (canopyFeet), whose programs have no attribute to spare, and primates, whose body
+// the climbing pose turns (actors-climb.js branchPose).
+const steps = (def, mo) => mo.leg > 0 && !mo.swims && !mo.slither && !mo.canopyFeet && !mo.primate && (def.move === 'ground' || def.move === 'semi' || def.move === 'tree' || !!mo.bird);
+
 export function buildSpecies(def, { close = false, far = false } = {}) {
   const s = { ...def.sprite, far, canopyWalkerMotion: isCanopyWalker(def) && def.sprite.canopyWalkerMotion !== false }, m = new Model(close);
   const mo = { leg: 0.55, bob: 0, tail: 0.25, flap: 1.6, wave: 0, waveK: 0, waveHead: 0, waveLen: 1, sink: 0, len: s.len || s.size };
-  if (s.elkSculpt || s.blacktail) return elkModel(def, close, mo);
+  if (s.elkSculpt || s.blacktail) { mo.steps = true; return elkModel(def, close, mo); }
   // (the one place that names body kinds: each has its own builder and motion; what an animal does is a trait)
   switch (s.kind) {
     case 'squirrel':
@@ -208,6 +213,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     mo.canopyBody = [...cells.values()];
     mo.canopyBounds = new THREE.Box3().setFromPoints(mo.canopyBody);
   }
+  mo.steps = steps(def, mo);
   return { geo, motion: mo };
 }
 

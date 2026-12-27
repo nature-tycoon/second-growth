@@ -70,7 +70,7 @@ for(const [map,keys]of byMap){
   const {geo,motion}=buildSpecies(def,{close,far});if(close)motion.dip=buildSpecies(def).motion.dip; // (the game draws the close-up with the usual model's motion)
   const anim=new THREE.InstancedBufferAttribute(new Float32Array(4),4);geo.setAttribute('aAnim',anim);geo.computeBoundingBox();
   // (?ears=alert|run|flat|graze|fight|hunt|rest|calm: the ears in that mood, render3d/animals/ear-mood.js; &swivel= one ear turned back, + the right)
-  const ep=EAR_POSES[query.get('ears')],amp=trait(def,'earMood')??1;if(motion.ears&&(ep||query.get('swivel')))geo.setAttribute('aEar',new THREE.InstancedBufferAttribute(new Float32Array([(ep?.[0]??0)*amp,(ep?.[1]??0)*amp,+(query.get('swivel')??0)*amp]),3));
+  const ep=EAR_POSES[query.get('ears')],amp=trait(def,'earMood')??1;if((motion.ears||motion.steps)&&(ep||query.get('swivel')||query.get('turn')))geo.setAttribute('aEar',new THREE.InstancedBufferAttribute(new Float32Array([(ep?.[0]??0)*amp,(ep?.[1]??0)*amp,+(query.get('swivel')??0)*amp,+(query.get('turn')??0)]),4)); // (?turn=: how much of its step is a turn, -1..1: stride.js turnQ)
   const mesh=new THREE.InstancedMesh(geo,faunaMaterial(motion,geo),1);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
   const article=document.createElement('article'),h=document.createElement('h2'),canvas=document.createElement('canvas');canvas.width=W*DPR;canvas.height=H*DPR;
   h.textContent=`${def.name}${sex?` (${sex})`:''}${query.get('day')!=null?` · day ${query.get('day')}`:''} · ${(geo.index.count/3/1000).toFixed(1)}k triangles`;article.append(h,canvas);document.querySelector('main').append(article);
@@ -105,16 +105,17 @@ function draw(){
     if(R){const b=e.geo.boundingBox,girth=(b.max.z-b.min.z)*.4,hc=e.motion.center.y;lieRoll=1.4*R;lieY=(hc-D0)+(girth-(hc-D0))*R-hc*Math.cos(lieRoll);lieZ=-hc*Math.sin(lieRoll);}}
   if(pose==='doze')lieFly=LP.cockSlot(1,1);
   const grip=e.motion.birdSkin?.rig.cling,bark=+(query.get('cling')??0),hangs=e.motion.birdSkin?.rig.hover&&+(query.get('hover')??0); // (?cling=: a sculpted climber on a trunk that many model units thick, ?blow= its head, 0 looking about to 1 at the strike; ?hover=1: a sculpted hummingbird hanging at a flower)
-  e.anim.setXYZW(0,phase,grip&&bark?-(2*Math.round(bark*4)+.999):hangs?-hangs:u!=null?.1:pose==='run'?+(query.get('gait')??1.35):pose==='creep'?.82:pose==='walk'||pose==='grazewalk'?1:0,lieFly!=null?lieFly:drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):flyQ!=null?+flyQ:pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:e.motion.dip&&head>0&&pose!=='stalk'&&pose!=='creep'?DIP_SLOT+reachFor(e.motion.dip,-lieY+(pose==='drink'?drop:0),liePitch,pose==='kneelgraze')*dipRamp(head):pose==='lie'||pose==='kneel'||pose==='rise'?-.32:pose==='doze'?DIP_SLOT+reachFor(e.motion.dip,0,0)*dipRamp(.3):pose==='roar'?-2:grip&&bark?+(query.get('blow')??0):head);e.anim.needsUpdate=true; // (roar: a howler at the height of its dawn roar, head back and mouth open: howler-roar.js)
+  e.anim.setXYZW(0,phase,grip&&bark?-(2*Math.round(bark*4)+.999):hangs?-hangs:u!=null?.1:pose==='run'?+(query.get('gait')??1.35):pose==='creep'?.82:pose==='walk'?+(query.get('gait')??1):pose==='grazewalk'?1:0,lieFly!=null?lieFly:drop?-(2+drop):u!=null?-(.55+.45*Math.sin(Math.PI*u)):flyQ!=null?+flyQ:pose==='fly'||pose==='hand'?1:0,e.motion.slither?gulp:e.motion.dip&&head>0&&pose!=='stalk'&&pose!=='creep'?DIP_SLOT+reachFor(e.motion.dip,-lieY+(pose==='drink'?drop:0),liePitch,pose==='kneelgraze')*dipRamp(head):pose==='lie'||pose==='kneel'||pose==='rise'?-.32:pose==='doze'?DIP_SLOT+reachFor(e.motion.dip,0,0)*dipRamp(.3):pose==='roar'?-2:grip&&bark?+(query.get('blow')??0):head);e.anim.needsUpdate=true; // (roar: a howler at the height of its dawn roar, head back and mouth open: howler-roar.js)
   if(e.motion.cougarSkin){
-    const stalk=pose==='stalk'||pose==='creep', gait=['walk','run','creep'].includes(pose)?1:0;
+    const stalk=pose==='stalk'||pose==='creep', gait=pose==='walk'?+(query.get('gait')??1):pose==='run'||pose==='creep'?1:0;
     const a={state:stalk?'hunt':pose==='crop'?'feed':'idle',hunt:{phase:stalk?'creep':''},run:pose==='run'?2:0,drinkT:pose==='drink'?1:0};
     const st={gait,low:stalk?1:-1,leapU:({spring:0,air:.5,land:1})[pose]??-1,graze:head,mealStart:0,mealClip:pose==='drink'?'Drink':pose==='crop'?'Eat':null};
     const clip=cougarPose({a,st,time:1.8*Number(reachControl.value),phase:pose==='stalk'?0:phase});
     if(clip)e.anim.setXYZW(0,phase,clip.weight,clip.row,0);
   }
   if(pose==='drink'&&d&&e.anim.getW(0)>DIP_SLOT)e.anim.setW(0,DIP_SLOT+(e.anim.getW(0)-DIP_SLOT)*Number(reachControl.value));
-  e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationX(lieRoll).premultiply(new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:(grip&&bark?grip.pitch:hangs?e.motion.birdSkin.rig.hover.pitch*hangs:pitchQ)+liePitch)).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,(lieY-drop+(hangs?5*hangs:0))*e.scale,lieZ*e.scale)));e.mesh.instanceMatrix.needsUpdate=true;
+  e.mesh.setMatrixAt(0,new THREE.Matrix4().makeRotationX(lieRoll).premultiply(new THREE.Matrix4().makeRotationZ(u!=null?(.5-u)*.51:pose==='snap'?-.45:(grip&&bark?grip.pitch:hangs?e.motion.birdSkin.rig.hover.pitch*hangs:pitchQ)+liePitch)).premultiply(new THREE.Matrix4().makeScale(e.scale,e.scale,e.scale)).premultiply(new THREE.Matrix4().makeTranslation(0,(lieY-drop+(hangs?5*hangs:0))*e.scale,lieZ*e.scale)));const yaw=query.get('yaw');if(yaw!=null){const m=new THREE.Matrix4();e.mesh.getMatrixAt(0,m);e.mesh.setMatrixAt(0,m.premultiply(new THREE.Matrix4().makeRotationY(+yaw)));} // (?yaw=: turned that far, radians, in a frame that holds it whichever way it faces)
+  e.mesh.instanceMatrix.needsUpdate=true;
   let box=(controls.framing.value==='head'&&e.headBox||pose==='fly'&&e.flyBox||e.geo.boundingBox).clone();
   if(controls.framing.value==='head'&&e.headBox){
     // Follow the drawn jaw and the instance's drop and pitch. A standing
@@ -134,6 +135,7 @@ function draw(){
   }else if(grip&&bark){const m=new THREE.Matrix4();e.mesh.getMatrixAt(0,m);box.applyMatrix4(m);
   }else if(hangs){const m=new THREE.Matrix4();e.mesh.getMatrixAt(0,m);box.applyMatrix4(m);box.expandByVector(new THREE.Vector3(0,1.4,1.8).multiplyScalar(e.scale));
   }else{box.min.multiplyScalar(e.scale);box.max.multiplyScalar(e.scale);}
+  if(yaw!=null){const reach=Math.max(-box.min.x,box.max.x,box.max.z)*.9;box.min.x=box.min.z=-reach;box.max.x=box.max.z=reach;}
   const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
   const az={side:0,front:Math.PI/2,quarter:AZ,rear:-0.8}[controls.view.value]??AZ,el=controls.view.value==='game'?EL:controls.view.value==='below'?THREE.MathUtils.degToRad(-55):controls.view.value==='above'?THREE.MathUtils.degToRad(62):THREE.MathUtils.degToRad(8);
   const dir=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));

@@ -10,7 +10,7 @@ export function readFeet({ source, uniforms, samples, frames }) {
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
     gl.attachShader(program, shader);
   }
-  attach(gl.VERTEX_SHADER, '#define attribute in\n#define varying out\n#define texture2D texture\nin vec3 position, normal; in vec2 uv; out vec2 foot;\n' + source);
+  attach(gl.VERTEX_SHADER, '#define attribute in\n#define instanceMatrix mat4(1.0)\n#define varying out\n#define texture2D texture\nin vec3 position, normal; in vec2 uv; out vec2 foot;\n' + source);
   attach(gl.FRAGMENT_SHADER, 'out vec4 color; void main(){color=vec4(0.0);}');
   gl.transformFeedbackVaryings(program, ['foot'], gl.INTERLEAVED_ATTRIBS);
   gl.linkProgram(program);
@@ -36,6 +36,12 @@ export function readFeet({ source, uniforms, samples, frames }) {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i, size, gl.FLOAT, false, samples[0].length * 4, offset * 4);
   }
+  const normal = gl.getAttribLocation(program, 'normal'); // (none is read, but a frog's skin breathes along it: not a zero one)
+  if (normal >= 0) gl.vertexAttrib3f(normal, 0, 1, 0);
+  // (ears at rest and, last, how much of its step is a turn: stride.js turnQ; 0 unless the samples carry it)
+  const ear = gl.getAttribLocation(program, 'aEar');
+  if (ear >= 0 && samples[0].length === 22) { gl.enableVertexAttribArray(ear); gl.vertexAttribPointer(ear, 4, gl.FLOAT, false, 88, 72); }
+  else if (ear >= 0) gl.vertexAttrib4f(ear, 0, 0, 0, 0);
   const dst = gl.createBuffer(), result = new Float32Array(samples.length * 2);
   gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, dst);
   gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, result.byteLength, gl.STREAM_READ);
@@ -48,9 +54,10 @@ export function readFeet({ source, uniforms, samples, frames }) {
 }
 
 // the material's own vertex shader, with the uniforms it needs, writing out the moved vertex
-export function vertexProbe(mat) {
+// (axes: which two of its coordinates; a turning foot moves across the body too)
+export function vertexProbe(mat, axes = 'xy') {
   const shader = { uniforms: {}, fragmentShader: '', vertexShader:
-    'void main(){\n#include <beginnormal_vertex>\n#include <begin_vertex>\nfoot=transformed.xy; gl_Position=vec4(transformed,1.0);}' };
+    `void main(){\n#include <beginnormal_vertex>\n#include <begin_vertex>\nfoot=transformed.${axes}; gl_Position=vec4(transformed,1.0);}` };
   mat.onBeforeCompile(shader);
   const uniforms = Object.fromEntries(Object.entries(shader.uniforms).filter(([, u]) => typeof u.value === 'number' || u.value?.isVector4).map(([k, u]) => [k, u.value.isVector4 ? u.value.toArray() : u.value]));
   return { mat, source: shader.vertexShader, uniforms };

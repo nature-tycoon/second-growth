@@ -171,7 +171,7 @@ export function elkUniforms(rig, geo) {
   }
   const unit=geo?.userData.foldUnit;
   const fold=unit?folded(elkStage,level,unit):null;
-  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,rig.canter?.row||0)}, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
+  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,rig.canter?.row||0)}, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkHoof:{value:new THREE.Vector4(rig.bind[5][0],rig.bind[11][0],.96*rig.unit,(rig.canter?.stride??rig.runStride)*rig.unit)}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
 }
 
 export function loadedCoats() {
@@ -195,6 +195,13 @@ export const ELK_SKIN = `
     int joint = int(code) / 256;
     return mix(texelFetch(elkFrames, ivec2(joint,frame),0),
                texelFetch(elkFrames, ivec2(joint,frame+1),0),blend) * (mod(code,256.)/255.);
+  }
+  // Where a hoof stands along its stride, as a share of it (stride.js): read from its own bone, as the legs are baked.
+  uniform vec4 elkHoof; // (hind and fore hoof at rest; metres in a walk's and a run's stride, in model units)
+  float hoofStep(float row, float at, float stride) {
+    int joint=aPart<1.5?11:aPart<2.5?14:aPart<3.5?5:8, frame=int(row);
+    vec4 m=mix(texelFetch(elkFrames,ivec2(joint,frame),0),texelFetch(elkFrames,ivec2(joint,frame+1),0),fract(row));
+    return ((m.x-1.)*at+m.z)/stride;
   }
   vec4 elkPose(float row) {
     int frame=int(row);
@@ -226,6 +233,13 @@ export const ELK_SKIN = `
     n.xy=turn*n.xy;
     n=normalize(n);
     if (bugle) return;
+    if (turnQ()!=0. && aPart>.5 && aPart<4.5) {
+      float at=aPart<2.5?elkHoof.y:elkHoof.x, d=hoofStep(phase,at,elkHoof.z);
+      if (run>0.) d=mix(d,hoofStep(runRow,at,elkHoof.w),run);
+      float low=clamp(1.15*(1.-rest.y/aPivot.y),0.,1.);
+      p.x-=(1.-walkShare())*d*mix(elkHoof.z,elkHoof.w,run)*min(aAnim.y,1.)*low;
+      stepRound(p,n,d*low);
+    }
     // Keep the same poll and rigid skull as the CPU terrain solver. The
     // continuous mane follows the studio neck joint, blended into the chest.
     float g=aAnim.w>1.5?aAnim.w-3.:aAnim.w;

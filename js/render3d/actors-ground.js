@@ -5,7 +5,7 @@ import { LEVEL, BORDER } from '../config.js';
 // stalking, a bout, a bird's head), and a hunter's crouch, pounce, lunge and stumble.
 import { trait } from '../data/animal-kinds.js';
 import { cougarStep, bankLift, lipReach } from './animals/cougar.js';
-import { strideFollowsGround, rigStride, runGait } from './stride.js';
+import { strideFollowsGround, rigStride, runGait, turnSteps, TURN_GAIT } from './stride.js';
 import { reachTo } from './animals/sculpted-bird.js';
 import { mealHead, nibbles, fruitHead, swallowHead } from './eating-pose.js';
 import { grazeWalking } from '../sim/graze-walk.js';
@@ -36,6 +36,27 @@ function birdStep(c) {
   if (flying || st.sinking) { const off = Math.round(st.stepOff / beat) * beat - st.stepOff; st.stepOff += Math.max(-1, Math.min(1, off / Math.max(1e-6, frameDt * 2))) * frameDt * 2; return; }
   const turn = moving && !returning ? Math.min(frameDt * STEP_CADENCE, Math.hypot(dx, dz) / (mo.stepReach * sc * Math.max(0.3, st.gait))) : 0;
   st.stepOff += turn - clock;
+  c.birdWalked = turn / (Math.PI * 2);
+}
+
+// Turning, it steps round (stride.js turnSteps): the legs take the extra cycles the turn needs. Standing, only
+// those: the step clock ticks on while it stands, which showed nothing with the legs still.
+function stepRound(c, phase0) {
+  const { a, st, mo, sc, k, frameDt, moving, walker } = c;
+  const yaw = st.yaw - c.yaw0, turn = yaw - Math.round(yaw / (Math.PI * 2)) * Math.PI * 2, still = !moving && (c.turning || st.turnQ !== 0 && st.gait > 0.02);
+  if (walker) {
+    if (still) st.legPhase = phase0 ?? st.legPhase;
+    const walked = (st.legPhase - (phase0 ?? st.legPhase)) / (Math.PI * 2);
+    const cycles = turnSteps(st, turn, walked, st.gait, mo.len * sc, frameDt, k);
+    if (cycles !== walked) st.legPhase += (cycles - walked) * Math.PI * 2;
+  } else {
+    // (a bird's legs go by its wing clock, and that ticks on while it stands: birdStep holds it for the true walkers)
+    const beat = st.wing ?? a.phase * Math.PI, tick = Math.max(0, Math.min(9, beat - (st.turnClock ?? beat)));
+    const walked = mo.stepReach ? c.birdWalked ?? 0 : moving ? tick / (Math.PI * 2) : 0; // (a true walker's own steps, whatever its wings do)
+    st.turnClock = beat;
+    if (still && !mo.stepReach) st.turnOff = (st.turnOff || 0) - tick;
+    st.turnOff = (st.turnOff || 0) + (turnSteps(st, turn, walked, st.gait, mo.len * sc, frameDt, k) - walked) * Math.PI * 2;
+  }
 }
 
 // a longer stride at a sprint, a shorter one at a creep, and blend between standing, walking and flying
@@ -57,7 +78,9 @@ export function gait(c) {
   const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;
   const elk = walker && mo.elk;
   const amplitude = elk ? (a.run > 1 ? runGait(elk, def, st, a.run, game.speed, c.sc) : 1) : Math.min(1.35, 0.55 + 0.45 * (a.run || 1));
-  st.gait += ((moving ? amplitude * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
+  const walkGait = moving ? amplitude * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0;
+  st.gait += ((c.turning ? Math.max(TURN_GAIT, walkGait) : walkGait) - st.gait) * k;
+  const phase0 = st.legPhase;
   if (walker && mo.cougarSkin) cougarStep(c, returning ? 0 : travel);
   else if (elk) {
     // Match the shader's blended stride, including short steps in a crowd.
@@ -76,6 +99,8 @@ export function gait(c) {
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + advance * dipQuick;
   }
   if (mo.stepReach) birdStep(c);
+  if (!c.steps) { st.turnQ = 0; if (flying) st.turnOff = 0; }
+  else if (game.speed > 0) stepRound(c, phase0); // (paused mid-turn, the step it is taking stays a turn)
   const bathing = a.bird?.kind === 'bathe', preening = a.bird?.kind === 'preen';
   const airborne = flying || st.sinking;
   st.fly += ((airborne ? 1 : 0) - st.fly) * k * 1.5;
@@ -109,7 +134,7 @@ export function headPose(A, c) {
   const bugling = a.bugleT > 0 && !moving; // (a bull elk throws his head back to bugle)
   const birdHead = a.bird?.kind === 'fruit' ? fruitHead(def, a, time) : a.bird?.kind === 'forage' ? (Math.sin(a.phase * 1.8) > 0.25 ? 1 : -0.1)
     : bathing ? 0.5 + Math.sin(a.phase * 2.1) * 0.35 : preening ? 0.35 + Math.sin(a.phase * 0.8) * 0.3 : a.bird?.kind === 'nest' ? 0.45 : null;
-  const meal = mealHead(a, w, time); // (the eating styles: eating-pose.js)
+  const meal = c.turning && !aligned ? null : mealHead(a, w, time); // (the eating styles: eating-pose.js; it comes round to its food first)
   const plucking = meal != null && !!a.prey && a.move === 'fly';
   // (a herd grazing on a few slow steps crops as it goes, head down: sim/graze-walk.js. Any other
   // walk keeps its head up while it pauses or pivots on the spot: the head dropped to graze and

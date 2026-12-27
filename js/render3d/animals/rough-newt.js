@@ -44,7 +44,7 @@ const MOTION = `
       float u = fract(ph * 0.159154943 + ((fore == (side < 0.0)) ? 0.0 : 0.5) + (fore ? 0.0 : 0.05));
       float back = u < ${f(STANCE)} ? 1.0 - 2.0 * u / ${f(STANCE)} : -cos((u - ${f(STANCE)}) / ${f(1 - STANCE)} * 3.14159265);
       float up = u < ${f(STANCE)} ? 0.0 : sin((u - ${f(STANCE)}) / ${f(1 - STANCE)} * 3.14159265);
-      p.x += share * back * ${px(REACH)} * min(gait, 1.2) * land;
+      p.x += share * back * ${px(REACH)} * min(gait, 1.2) * land * walkShare(); stepRound(p, n, share * back * ${f(STANCE / 2)} * land);
       p.y += share * up * ${px(26)} * go * land;
     }
     // the bend: still at shoulders and hips and widest between them on land, a wave growing down to the tail in water

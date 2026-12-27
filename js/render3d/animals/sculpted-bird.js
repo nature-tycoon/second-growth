@@ -159,10 +159,10 @@ export const birdNod = rig => rig.sneck ? neckBend(rig) : `${rig.stretch ? `{ fl
 // Hopping, the feet leave and land together: they trail as it springs and reach ahead as it comes down.
 // In the air the toes close up. rig.step gives a walking bird a true step.
 export const birdLeg = (rig, hops) => `
-  ${hops ? 'swing = -sin(2.0 * ph) * uLeg * gait * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 - tuck * 1.1;' : ''}
+  ${hops ? 'swing = -sin(2.0 * ph) * uLeg * gait * walkShare() * (1.0 - fl) - fl * 1.35 * (1.0 - reach) + reach * 0.6 - tuck * 1.1;' : ''}
   ${!hops && rig.step ? `{ // (a bird that walks in long strides, rig.step: how high it lifts a foot, its leg's length and swing: the foot stays flat, the planted one on the ground)
-    float amount = gait * (1.0 - fl) * (1.0 - tuck), turn = asin(0.97 * sin(ph + off)) * ${f(2 / Math.PI)} * uLeg * amount, reachDown = aPivot.y - ${f(rig.ankle[1])};
-    swing += turn - sin(ph + off) * uLeg * amount; // (an even sweep back, so a planted foot keeps pace with the ground)
+    float amount = gait * (1.0 - fl) * (1.0 - tuck), turn = asin(0.97 * sin(ph + off)) * ${f(2 / Math.PI)} * uLeg * amount * walkShare(), reachDown = aPivot.y - ${f(rig.ankle[1])};
+    swing += turn - sin(ph + off) * uLeg * amount * walkShare(); // (an even sweep back, so a planted foot keeps pace with the ground)
     vec3 ankle = vec3(${f(rig.ankle[0])}, ${f(rig.ankle[1])}, aPivot.z);
     ${rig.step.hock ? hockFold(rig) : ''}float foot = 1.0 - smoothstep(${f(rig.ankle[1])}, ${f(rig.ankle[1] * 2.2)}, position.y), down = clamp((aPivot.y - position.y) / reachDown, 0.0, 1.0);
     p = rotZ(p, ankle, -turn * foot); n = rotZ(n, zero, -turn * foot);

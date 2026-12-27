@@ -120,9 +120,11 @@ export const RABBIT_MOTION = `
       // (heel up first as a hind foot leaves, toes down through the air)
       float roll = -(fore ? 0.4 : 0.42) * gait * air;
       foot = rotZ(foot, vec3(${at(470, 14).slice(0, 2).map(v => v.toFixed(3)).join(', ')}, 0.0) * (fore ? 0.0 : 1.0) + vec3(aPivot.x + 0.9, 0.2, 0.0) * (fore ? 1.0 : 0.0), roll);
-      foot.x += (0.5 * stance - t + back + (fore ? 0.0 : 0.09)) * uStride * gait; // (hind feet land well under the body)
+      float stepD = 0.5 * stance - t + back;
+      foot.x += (stepD * walkShare() + (fore ? 0.0 : 0.09)) * uStride * gait; // (hind feet land well under the body)
       foot.y += air * (fore ? 1.2 : 1.15) * gait + crouch;
       p = mix(p, foot, w); n = normalize(mix(n, rotZ(faunaNormal, zero, roll), w));
+      stepRound(p, n, stepD * w);
     }
   }`;
 export const RABBIT_VERTEX = `

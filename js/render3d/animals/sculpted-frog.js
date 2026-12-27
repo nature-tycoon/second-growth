@@ -65,7 +65,8 @@ export function frogMotion(rig) {
     p = rotZ(p, hip, pitch); n = rotZ(n, zero, pitch);
     float s = clamp((u - 0.36) / 0.44, 0.0, 1.0);
     p.y += hop * uBob * 4.0 * s * (1.0 - s) + swim * 0.35;
-    p.x += (smoothstep(0.30, 0.84, u) - u + 0.07) * uStride * gait * land;
+    float stepD = smoothstep(0.30, 0.84, u) - u + 0.07; // (a frog turns in hops, whole)
+    p.x += stepD * uStride * gait * land * walkShare(); stepRound(p, n, stepD * land);
   }`;
 }
 // A kill's remains and anything else keep the shared motion, which the skin takes by its share of the leg.

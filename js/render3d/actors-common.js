@@ -19,6 +19,8 @@ import { animalViewRadius } from './actor-view.js';
 import { carrying } from '../sim/acorn-caching.js';
 import { insideNest, nestLoad } from '../sim/bird-nests.js';
 import { wingsOpen } from './actors-fly.js';
+import { turnRate } from '../sim/steering.js';
+import { turnPace, TURN_GAIT } from './stride.js';
 import { gulpU, GULP_GRIP, GULP_TOSS, SWALLOW } from './eating-pose.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
@@ -42,8 +44,29 @@ export function turnToward(st, target, ease, k, max = Infinity) {
     st.about ||= st.aboutClock < 6 && st.aboutLast ? -st.aboutLast : Math.sign(d);
     if (Math.sign(d) !== st.about) d += st.about * Math.PI * 2;
   } else if (st.about && Math.abs(d) < ABOUT_FACE - 0.5) { st.aboutLast = st.about; st.about = 0; st.aboutClock = 0; }
+  // (a turn stepped round takes longer than that second: the second is counted from its end)
+  if (max !== Infinity && st.aboutLast && Math.abs(d) > 0.3 && st.aboutClock < 6) st.aboutClock = 0;
   st.yaw += clamp(d * Math.min(1, k * ease), -max, max);
 }
+
+// Turning with the feet (0025, stride.js): how far an animal on its feet may turn this frame. The simulation can
+// face it anywhere at once, and the drawn body whipped round after it in a third of a second, too quick for any
+// legs. It comes round at a pace its steps can carry instead: gently from a stand, as the first foot lifts; at
+// least as fast as its own walk turns; quicker to drink, eat or look at an alarm, or when it is already off that
+// way, or it would walk backwards. A dash or a chase wheels round
+// WHEEL times as fast (half a circle in 0.4 s for a deer); a bout keeps its own. Paused or lying, it waits.
+const WHEEL = 4.5;
+const heldDown = st => st.lieF > 0.05 || st.lieH > 0.05 || st.kneel > 0.05 || st.cock > 0.05; // (lying, kneeling or dozing on a cocked leg)
+function steppedTurn(c, target) {
+  const { game, a, def, st, mo, sc, moving } = c;
+  if (a.state === 'spar') return Infinity;
+  if (a.run > 1 || a.state === 'flee' || a.state === 'hunt' && a.hunt?.phase !== 'creep') return game.speed > 0 ? WHEEL * turnPace(mo.len * sc) * playPace(game) * c.frameDt : 0;
+  if (!(game.speed > 0) || heldDown(st)) return 0;
+  const off = Math.abs(wrap(target - st.yaw)), pace = turnPace(mo.len * sc) * (a.drinkT > 0 || a.state === 'feed' || a.feedT > 0 || a.acorn || a.alertT > 0 ? 2 : 1);
+  const rate = moving ? Math.max(pace, 1.15 * turnRate(def) * ANIMAL_SPEEDS[game.speed] / playPace(game), Math.min(5, 3 * off)) : pace * (0.3 + 0.7 * Math.min(1, st.gait / TURN_GAIT));
+  return rate * playPace(game) * c.frameDt;
+}
+const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
 
 // Where a salmon is in its leap (0..1 across the arc), or -1 when it's swimming. Each fish leaps
 // on its own clock, every three seconds or so.
@@ -325,7 +348,7 @@ export function crownTile(A, c) {
 
 // face the way it's moving: the one turn
 export function turnBody(c) {
-  const { game, def, a, st, k, flying, cling, munch, returning } = c;
+  const { game, def, a, st, mo, k, flying, cling, munch, returning } = c;
   const dx = a.x - st.px, dz = a.y - st.py, yaw0 = st.yaw, gait0 = st.gait;
   const moving = a.state !== 'idle' && (dx * dx + dz * dz > 1e-7 || flying);
   // The one turn: to the simulation's heading, which wins over small spacing corrections (they
@@ -340,7 +363,12 @@ export function turnBody(c) {
     : munch >= 0 && st.munch > 0.01 && !returning ? { target: Math.atan2(-(st.munchAt[2] - a.y), st.munchAt[0] - a.x), ease: TURN.body }
     : heading != null ? { target: -heading, ease: steered ? TURN.flight * playPace(game) : TURN.body }
     : dx * dx + dz * dz > 1e-6 ? { target: Math.atan2(-dz, dx), ease: TURN.body } : null;
-  if (body) turnToward(st, body.target, body.ease, k);
+  // (on its feet: not flying, afloat, up a tree or a trunk, or perched, where nothing carries its weight round)
+  c.steps = !!mo.steps && !flying && !st.sinking && !c.swimming && !c.afloat && !cling && !c.perchSite && c.snagTop == null && !returning && a.bird?.kind !== 'nest' && (def.move !== 'tree' || a.move === 'ground');
+  if (body) turnToward(st, body.target, body.ease, k, c.steps ? steppedTurn(c, body.target) : Infinity);
+  // (stepping round from about 7 degrees off, until it is nearly there)
+  const off = c.steps && body ? Math.abs(wrap(body.target - st.yaw)) : 0;
+  c.turning = st.turning = c.steps && game.speed > 0 && !heldDown(st) && (off > (st.turning ? 0.03 : 0.12));
   c.dx = dx; c.dz = dz; c.yaw0 = yaw0; c.gait0 = gait0; c.moving = moving; c.heading = heading; c.body = body;
 }
 
@@ -353,7 +381,7 @@ export function bodyPhase(c) {
   // A crawling snake's bends advance by the distance it covers, so they stay put on the ground
   // (one full bend per body length; see uSlither in animals/animal-material.js, which reads it from the fly slot).
   if (mo.slither) st.slither = ((st.slither ?? a.id * 2.3) + Math.min(0.5, Math.hypot(dx, dz)) / (mo.slither.len * sc) * Math.PI * 2) % (Math.PI * 2);
-  c.phase = c.trunkPhase ?? phase;
+  c.phase = c.trunkPhase ?? phase + (st.turnOff || 0); // (turnOff: a bird's, or a squirrel's on the ground, steps round as it turns: actors-ground.js gait)
 }
 
 // The instance itself, what the camera, the lens and the marker read from its pose, its catch
@@ -367,7 +395,7 @@ export function finishAnimal(A, c) {
     c.headSlot = -2 - (1 - a.bugleT / st.callLength);
   } else if (st.callLength) st.callLength = 0;
   const clip = mo.cougarSkin && cougarPose(c);
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear, st.turnQ || 0);
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
