@@ -1,5 +1,5 @@
 // node tools/bird-hover-check.mjs
-// A sculpted hummingbird at a flower (rig.hover, actors-hover.js): it hangs with its bill level and in a bloom the game drew, its
+// A hummingbird at a flower (actors-hover.js): it hangs with its bill level and in a bloom the game drew, its
 // wings beat on a clock that never stands still, runs backwards or skips a stroke at any frame rate or game speed, and no other
 // bird carries any of it.
 import assert from 'node:assert/strict';
@@ -16,8 +16,10 @@ let checks = 0; const check = (name, fn) => { fn(); checks++; console.log(`PASS 
 Math.random = mulberry32(1987);
 const right = new THREE.Vector3(1, 0, 0), KEY = 'hummingbird';
 
-function garden(plant, month) {
-  const g = new Game(); g.newGame(1987, 'free', 'standard', 'pnw'); g.speed = 1; g.day = DAYS_PER_MONTH * month + 3;
+const { classifyAndResources } = await import('../js/sim/environment.js');
+const { forceSimRandom, forcedSimRandom } = await import('../js/sim/sim-random.js');
+function garden(plant, month, map = 'pnw', key = KEY, runSeed) {
+  const g = new Game(); g.newGame(1987, 'free', 'standard', map, runSeed); g.speed = 1; g.day = DAYS_PER_MONTH * month + 3;
   const w = g.world, wl = g.wildlife;
   for (const prop of ['ground', 'shrub', 'tree', 'feature']) w[prop].fill(0);
   for (const prop of ['ground', 'shrub', 'tree']) g.border[prop].fill(0);
@@ -25,7 +27,7 @@ function garden(plant, month) {
   wl.agents = []; wl.flyovers = []; wl.passageWait = 1e6; g.visitors.agents = []; g.residents = []; wl.recount();
   const i = w.idx(40, 30); w.setPlant(i, g.catalog.plant[plant], 1);
   const flora = new Flora(new THREE.Scene()); flora.rebuild(g, true);
-  const actors = new Actors(new THREE.Scene(), flora), def = g.catalog.animal[KEY], a = wl.spawn(def, 40, 30, { silent: true, age: 3000 });
+  const actors = new Actors(new THREE.Scene(), flora), def = g.catalog.animal[key], a = wl.spawn(def, 40, 30, { silent: true, age: 3000 });
   Object.assign(a, { x: 40.5, y: 30.5, state: 'forage', flying: true, alt: 1, wait: 99, path: null, forage: { i, food: 'nectar', left: 99 } });
   let time = 0;
   const step = (dt, paused) => { if (!paused) a.phase = (a.phase || 0) + dt * 9; time += dt; actors.update(g, right, time); };
@@ -90,5 +92,65 @@ check('leaving the flower it goes back to level flight; no other sculpted bird c
   assert.ok(p.anim.getY(0) > -0.02, `level again (${p.anim.getY(0).toFixed(3)})`);
   const has = birds.catalog.animals.filter(d => d && fauna.motion(d).birdSkin?.rig.hover).map(d => d.key);
   assert.deepEqual(has, [KEY]);
+});
+for (const [map, key, plant, month] of [
+  ['pnw', KEY, 'salmonberry', 1], ['pnw', KEY, 'fireweed', 5], ['atlanta', KEY, 'coneflower', 3],
+  ['chinandega', KEY, 'salvia', 5], ['amazon', 'hermit', 'heliconia', 0],
+  ['amazon', 'hermit', 'ipe', 5],
+]) check(`${map}: seeks ${plant}, sips on the wing and stops when nectar runs out`, () => {
+  const t = garden(plant, month, map, key), { g, a, i, flora } = t, wl = g.wildlife, w = g.world;
+  classifyAndResources(w, month);
+  const blooms = flora.blooms.get(i);
+  assert.ok(blooms?.length, `${plant} has drawn flowers`);
+  Object.assign(a, { x: 35.5, state: 'idle', flying: false, alt: 0, wait: 0, forage: null });
+  wl.update(0.05);
+  assert.equal(a.forageGoal, i);
+  for (let f = 0; f < 200 && a.state === 'fly'; f++) { wl.update(0.05); t.step(0.05, true); }
+  assert.equal(a.forage?.food, 'nectar');
+  assert.ok(a.flying);
+  const m = new THREE.Matrix4(), tip = new THREE.Vector3();
+  let best = Infinity;
+  for (let f = 0; f < 25; f++) {
+    wl.update(0.05); t.step(0.05, true);
+    const p = drawnPools(t)[0]; p.mesh.getMatrixAt(0, m);
+    assert.equal(p.anim.getW(0), 0, 'no extra head nod in the shader');
+    if (p.motion.birdSkin) billAt(p.motion.birdSkin.rig, 1, tip, 0, 0, 0, 1);
+    else tip.fromArray(p.motion.hover.tip);
+    tip.z = 0; tip.applyMatrix4(m);
+    for (const b of blooms) best = Math.min(best, Math.hypot(b[0] - tip.x, b[1] - tip.y, b[2] - tip.z));
+  }
+  assert.ok(best < 0.015, `${plant} bill distance ${best}`);
+  w.nectar[i] = 0; wl.update(0.05);
+  assert.equal(a.forage, null);
+});
+check('continues to a second flower after a meal, skipping a burning tile', () => {
+  const { g, a, i } = garden('salmonberry', 1), w = g.world;
+  w.nectar.fill(0); w.nectar[i] = w.nectar[i + 1] = w.nectar[i + 2] = 1;
+  w.fire[i + 1] = 1;
+  a.forage.left = 0.01;
+  const prev = forcedSimRandom();
+  try {
+    forceSimRandom(() => 0.3);
+    g.wildlife.fireCheck = 10;
+    for (let n = 0; n < 6; n++) g.wildlife.update(0.05);
+    assert.equal(a.forageGoal, i + 2);
+  } finally { forceSimRandom(prev); }
+});
+check('a hummingbird works several plants and still perches between meals', () => {
+  const { g, a, def } = garden('salmonberry', 1, 'pnw', KEY, 7), w = g.world, wl = g.wildlife;
+  for (let x = 39; x <= 43; x += 2) for (let y = 28; y <= 32; y += 2)
+    w.setPlant(w.idx(x, y), g.catalog.plant.salmonberry, 1);
+  w.setPlant(w.idx(41, 32), g.catalog.plant.maple, 1);
+  classifyAndResources(w, 1);
+  for (let i = 0; i < w.n; i++) wl.suit[a.sp][i] = def.suit(w, i);
+  Object.assign(a, { x: 34.5, state: 'idle', flying: false, alt: 0, wait: 0, forage: null });
+  const visited = new Set();
+  let perched = false;
+  for (let f = 0; f < 2400; f++) {
+    wl.update(0.05);
+    if (a.forage?.food === 'nectar') visited.add(a.forage.i);
+    if (visited.size && a.bird?.kind === 'perch') perched = true;
+  }
+  assert.ok(visited.size >= 3 && perched, `${visited.size} flowering tiles visited, perched ${perched}`);
 });
 console.log(`${checks} checks passed`);

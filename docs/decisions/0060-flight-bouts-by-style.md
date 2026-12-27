@@ -9,6 +9,7 @@
 - A bird sent elsewhere mid-flight (a scare, a hunt: `a.tx` no longer its leg's point) has left its bout (`flyLeg` drops it).
 - `a.bout` is replaced each leg, never changed in place: undo snapshots share the agent's fields (`Wildlife.serialize`). (`a.bird` for a soar is changed in place as before, its drifting centre too: an undo puts a soar back at a later centre, harmless.)
 - A soar lasts 40–90 (animal-days; a hungry `def.soar` hunter cuts it to 8–14 once it starts hunting from it, was 4–7) and its circle drifts at `SOAR_DRIFT` of flight speed, back toward its start past `SOAR_RANGE` (12 tiles) and off the map edges (decision 0012); steering still looks `SOAR_LOOK` ahead.
+- Hover feeders (`hoverFeeds`, off for the sunbird) use ordinary forage flights. Search within seven tiles for nectar, favour another plant after sipping, and recheck food on arrival and through the meal. The renderer alone chooses individual flowers from `Flora.blooms`, including tree blossoms. `bird-hover-check` follows the flight through bill contact on all four hummingbird maps.
 - Checks: `tools/bird-behavior-check.mjs` (long flight through every leg at big steps, duck lands on water, stale bout dropped), `node tools/bird-flight-probe.mjs [maps]` (time aloft per flight by style, not pass/fail), the motion sweep (and `SPEED=4` for `tailFirst`).
 
 ## History

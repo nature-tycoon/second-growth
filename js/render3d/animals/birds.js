@@ -242,7 +242,7 @@ function bird(m, s) {
 
   // head (with a long S-neck for the heron)
   const hr = S * (o.head ?? 0.19);
-  let hp;
+  let hp, billTip;
   if (o.owl) hp = [S * 0.1, by + S * 0.33, 0];
   else if (o.tall) hp = [S * 0.45, by + S * 1.0, 0];
   else if (o.vulture) hp = [S * 0.62, by + S * 0.13, 0];
@@ -489,6 +489,7 @@ function bird(m, s) {
     }
     const b0 = [bb[0] - hr * 0.12, bb[1], 0], r0 = o.beakR != null ? S * o.beakR : Math.max(S * 0.04, hr * 0.32);
     const bm = [bb[0] + bl * 0.55, bb[1] - (o.hook ? bl * 0.08 : bl * 0.03), 0], b1 = [bb[0] + bl, bb[1] - (o.hook ? bl * 0.35 : bl * 0.1), 0];
+    billTip = b1;
     if (o.hook) {
       // a deep bill whose upper half arches over and drops into a sharp downward hook, with a bare
       // waxy cere at its base on a hawk or an eagle
@@ -587,6 +588,7 @@ function bird(m, s) {
       }
     }
   }
+  return billTip;
 }
 
 export { BIRDS, bird, birdShape };

@@ -126,7 +126,7 @@ export function buildSpecies(def, { close = false, far = false } = {}) {
     case 'fish': if (s.troutSculpt) Object.assign(mo, cutthroat(m, s)); else if (s.cohoSculpt) Object.assign(mo, coho(m, s)); else fish(m, s);
       mo.swims = 1; mo.wave = s.size * 0.07; mo.waveK = 5.5 / s.size; mo.waveHead = s.size * 0.25; mo.waveLen = s.size * 0.9; mo.waveMin = 0.08; mo.wavePow = 1.5; mo.sink = s.size * 0.2; mo.tail = 0.5; break;
     // (every other four-legged mammal and every bird: the shared builders, from each kind's options)
-    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, trait(def, 'wades'), trait(def, 'hops')); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
+    default: if (MAMMALS[s.kind]) quadrupedModel(m, s, mo, def); else if (BIRDS[s.kind]) birdModel(m, s, mo, def); else m.ell([0, 4, 0], [4, 4, 4], s.color || '#888');
   }
   mo.mouth = m.mouthAt || null; // (a held acorn: held-acorns.js)
   mo.eye = m.eyeAt || null; mo.eyePivot = m.eyePivot || [0, 0, 0]; // where the eyes are, in model units (for eye-shine)
@@ -228,7 +228,8 @@ function quadrupedModel(m, s, mo, def) {
   if (def.move === 'ground' || def.move === 'semi') mo.stride ??= mo.sink * (0.6 + 2.4 * mo.leg);
 }
 
-function birdModel(m, s, mo, wades, hops) {
+function birdModel(m, s, mo, def) {
+  const wades = trait(def, 'wades'), hops = trait(def, 'hops');
   // (a bird sculpted in Blender, birdSculpt: its wings, tail and flight slots work as every bird's do)
   if (sculptedBird(s)) {
     const rig = birdSkin(m, s);
@@ -239,8 +240,9 @@ function birdModel(m, s, mo, wades, hops) {
     if (wades) mo.wadeDepth = rig.hip[1] * 0.55;
     return;
   }
-  bird(m, s);
-  const o = birdShape(s);
+  const tip = bird(m, s), o = birdShape(s);
+  // Straight bill slopes down one tenth of its length. Pitch it level to sip.
+  if (trait(def, 'hoverFeeds') && tip) mo.hover = { tip, pitch: Math.atan(0.1), billLength: s.size * o.beak, beat: 138, most: 2.35 };
   mo.flap = o.flap ?? 2;
   mo.leg = 0.5; mo.tail = s.cocked ? 0.13 : 0.065; mo.bird = 1; mo.billSweep = !!s.spoonbill;
   mo.wingSpan = s.size * o.span * 1.7;

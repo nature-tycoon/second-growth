@@ -850,7 +850,9 @@ export class Flora {
             for (let k = 0; k < n && spots.length; k++) {
               const j = Math.floor(hash2(x + k, y, k + 133) * spots.length / 3) * 3, a = k * 2.4;
               // (a trumpet's petals start below its centre, so it stands up out of the leaves on its base)
-              flowers.add(...onTree(spots[j], spots[j + 1] + (hang ? -0.01 : blossom === 'trumpet' ? 0.045 : -0.005), spots[j + 2]), size, size, size, rot + a, [dim, dim, dim]);
+              const pos = onTree(spots[j], spots[j + 1] + (hang ? -0.01 : blossom === 'trumpet' ? 0.045 : -0.005), spots[j + 2]);
+              if (inside && p.nectar) this.keepBloom(i, ...pos, pos[0] - tx, pos[2] - tz);
+              flowers.add(...pos, size, size, size, rot + a, [dim, dim, dim]);
             }
           }
           // trees with a fruit part of their own (the oil palm's bunches) show it, in the berry colour, once old enough to bear

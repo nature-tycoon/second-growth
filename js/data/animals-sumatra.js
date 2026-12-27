@@ -272,7 +272,7 @@ export default function buildSumatraAnimals(def) {
   }
   {
     const w = habW({ YOUNG_FOREST: 1, SHRUB: 1, RIPARIAN: 0.9, MATURE_FOREST: 0.7, MEADOW: 0.5 });
-    def({ key: 'sunbird', name: 'Crimson sunbird', sci: 'Aethopyga siparaja', iucn: 'LC', group: 'Birds', move: 'fly',
+    def({ key: 'sunbird', hoverFeeds: false, name: 'Crimson sunbird', sci: 'Aethopyga siparaja', iucn: 'LC', group: 'Birds', move: 'fly',
       speed: 1.6, hr: 4, max: 24, sources: ['N', 'E', 'W'], mig: 0.5, breed: [1, 2, 7, 8], litter: [2, 2], life: 5, mature: 0.5,
       suit: (W, i) => w[W.habitat[i]] * (0.15 + 0.85 * Math.min(1, W.nectar[i] * 1.5)),
       sprite: { kind: 'hummer', size: 8, color: '#7a844a', breast: '#d4cf82', head: '#7a844a', tail: '#5a683c',

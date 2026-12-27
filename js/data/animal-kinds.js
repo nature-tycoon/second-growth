@@ -25,6 +25,7 @@
 //   firmSkin      scales, shells, skin or fins: a firmer edge to the light than fur or feathers
 //                 (animal-model.js)
 //   groundFeed    a bird that feeds on the ground (bird-behavior.js)
+//   hoverFeeds    seeks nectar on the wing and hovers with its bill at a bloom
 //   perches       false: a bird that never picks a tree to perch in (bird-behavior.js)
 //   nestHole      a bird that nests in a cavity: a tree hole or a nest box (bird-behavior.js)
 //   nestType      the nest it builds in spring (sim/bird-nests.js, drawn by render3d/bird-nests.js):
@@ -189,7 +190,7 @@ export const KIND_TRAITS = {
   squirrel: { caches: 4, eatsMast: 0.6, crownLeap: 3, leaps: true, crossesGround: true, groundForage: 0.2 }, // (red and grey squirrels leap 1-3 m between crowns: crownLeap; the flying squirrel glides its 45)
   monkey: { climb: 'walk', crownHeight: 0.9, restShare: 0.4, crossesGround: true }, orangutan: { climb: 'clamber', crownHeight: 0.9, restShare: 0.25, crossesGround: true }, sloth: { climb: 'hang' },
   songbird: { ...smallBird, groundFeed: true, flocks: true, hops: true, flightStyle: 'bound', nestType: 'cup' },
-  hummer: { ...smallBird, bathes: false, nestType: 'cup' },
+  hummer: { ...smallBird, hoverFeeds: true, bathes: false, nestType: 'cup' },
   woodpecker: { ...smallBird, nestHole: true, trunkFeed: true, flightStyle: 'bound' },
   duck: { ...nibble, floats: true, dabbles: true, perches: false, sitsInCrowns: false, flocks: true, flightBout: 'waterfowl', nestType: 'ground', leadsBrood: true },
   booby: { floats: true, perches: false, flocks: true, fishes: 'dive', flightBout: 'aerial', nestType: 'ground' },
@@ -211,4 +212,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels';
+export const TRAIT_BOOLEANS = 'hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels';
