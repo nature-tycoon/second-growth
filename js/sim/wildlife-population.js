@@ -437,10 +437,10 @@ export class WildlifePopulation {
         // female adult, or any adult at all if there are no females)
         const females = def.familyHerd ? null : adults.filter(a => !isMale(def, a));
         const mothers = def.familyHerd ? adults.filter(a => !isMaleVariant(def, a)) : females.length ? females : adults;
-        // (each mother has her litter before any has a second: drawn with replacement, a few voles bore
-        // most of the month's litters, and a dozen young lay on one spot)
-        // (and of those that live alone, one with room round her breeds before one in a crowd, as voles
-        // do: as many young, born where the ground is empty)
+        // (among those that live alone each mother has her litter before any has a second: drawn with
+        // replacement, a few voles bore most of the month's litters, and a dozen young lay on one spot.
+        // And one with room round her breeds before one in a crowd, as voles do: as many young, born
+        // where the ground is empty)
         const kin = livesAlone(def) ? mine.slice() : null;
         const roomy = kin ? (list, from) => {
           let best = 0, least = Infinity;
@@ -457,7 +457,8 @@ export class WildlifePopulation {
         for (let p = 0; p < pairs && pop < K * 1.15; p++) {
           if (rng() > 0.75 * (1 - pop / Math.max(K, 1))) continue;
           if (!due.length) due = mothers.slice();
-          const parentA = due.splice(roomy(due, Math.floor(rng() * due.length)), 1)[0];
+          const pick = Math.floor(rng() * due.length);
+          const parentA = kin || def.familyHerd ? due.splice(roomy(due, pick), 1)[0] : due[pick];
           const n = def.litter[0] + Math.floor(rng() * (def.litter[1] - def.litter[0] + 1));
           for (let k = 0; k < n && this.recruitmentRoom(def) > 0; k++) {
             const pos = this.randomPassableNear(def, parentA.x - 0.5, parentA.y - 0.5, 1) || [Math.floor(parentA.x), Math.floor(parentA.y)];

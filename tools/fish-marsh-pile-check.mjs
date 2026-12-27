@@ -5,8 +5,8 @@
 //   for days, and the rest of its kind fleeing the same way piled up behind it (Sumatra snakeheads
 //   269 per 1000 fish samples, seed 1987, 2026-11-24). Now the waypoint stays in that tile, at the
 //   point its route reached it by (swimPoint).
-// - Sumatra grown three years, seeds 1987 and 13: snakeheads don't pile (river-fish-pile-probe's
-//   measure). Seed 13 also covers the other two causes found then: a fish's roam (and disperse) route
+// - Sumatra grown three years, five farms with enough snakeheads: they don't pile (river-fish-pile-probe's
+//   measure). This also covers the other two causes found then: a fish's roam (and disperse) route
 //   now keeps to water it can swim (swimRoute), as its other routes did, and fish fleeing a hunter
 //   scatter rather than all darting into the one tile farthest from it (evadeHunt).
 import assert from 'node:assert/strict';
@@ -53,36 +53,40 @@ check('a fish sent to a marsh tile with a sliver of water reaches it, fresh Suma
   }
 });
 
-// Judged on the median of five seeds: one seed's rate is chaotic (0 to 64 per 1000 on a Mac across ten
+// Judged on the median of five farms: one seed's rate is chaotic (0 to 64 per 1000 on a Mac across ten
 // seeds on main, 102.7 for seed 13 on CI's Linux machine, 2026-12-12), the pile-up it guards against was
-// 269 and 324 on every seed.
-const PILE_SEEDS = [[1987, 269], [13, 324], [2], [3], [6]], rates = [];
-for (const [seed, was] of PILE_SEEDS) check(`Sumatra snakeheads sampled for piling in peat marsh, seed ${seed}, year 3`, () => {
+// 269 and 324 on every seed. Snakeheads are hunted, and a farm now and then is down to a few by year 3:
+// a pile is four fish, so a farm with under ten (MIN_FISH) can't show one and the next spare seed is
+// grown instead. Seed 13 had 3 to 2 fish and passed, or failed, without telling anything (2026-12-26).
+// Too few on four of the eight is not chance (1 to 6 farms in 77), and fails.
+const PILE_SEEDS = [1987, 13, 2, 3, 6, 101, 102, 103], FARMS = 5, FRAMES = 80, MIN_FISH = 10, rates = [], thin = [];
+for (const seed of PILE_SEEDS) {
+  if (rates.length === FARMS) break;
   Math.random = mulberry32(seed);
   const g = restoredGame('sumatra', seed), wl = g.wildlife, w = g.world, cat = g.catalog;
   for (let d = 0; d < 360; d++) { g.dailyTick(); for (let k = 0; k < 10; k++) wl.update(0.1); }
   let samples = 0, piled = 0;
-  for (let d = 0; d < 2; d++) {
-    g.dailyTick();
-    for (let k = 0; k < 40; k++) {
-      wl.update(0.025);
-      const fish = wl.agents.filter(a => a.key === 'snakehead' && !a.leaving && w.inb(Math.floor(a.x), Math.floor(a.y)));
-      for (const a of fish) {
-        samples++;
-        const len = animalRadius(a, cat) / 0.65 * 1.5;
-        if (fish.filter(b => b !== a && Math.hypot(a.x - b.x, a.y - b.y) < len).length >= 3) piled++;
-      }
+  for (let f = 0; f < FRAMES; f++) {
+    if (f % 40 === 0) g.dailyTick();
+    wl.update(0.025);
+    const fish = wl.agents.filter(a => a.key === 'snakehead' && !a.leaving && w.inb(Math.floor(a.x), Math.floor(a.y)));
+    for (const a of fish) {
+      samples++;
+      const len = animalRadius(a, cat) / 0.65 * 1.5;
+      if (fish.filter(b => b !== a && Math.hypot(a.x - b.x, a.y - b.y) < len).length >= 3) piled++;
     }
   }
-  assert.ok(samples > 200, `too few snakehead samples to judge (${samples})`);
-  const rate = piled / samples * 1000;
-  console.log(`  ${samples} snakehead samples, ${rate.toFixed(1)} per 1000 piled${was ? ` (${was} before 2026-11-24)` : ''}`);
-  rates.push(rate);
+  const fish = samples / FRAMES, rate = piled / Math.max(1, samples) * 1000;
+  if (fish < MIN_FISH) thin.push(seed); else rates.push(rate);
+  console.log(`  seed ${seed}, year 3: ${fish.toFixed(1)} snakeheads, ${fish < MIN_FISH ? 'too few to judge, trying a spare seed' : `${rate.toFixed(1)} per 1000 piled`}`);
+}
+check('most Sumatra farms still have enough snakeheads in year 3 to judge', () => {
+  assert.ok(rates.length === FARMS, `only ${rates.length} of ${PILE_SEEDS.length} farms had ${MIN_FISH} snakeheads (too few on seeds ${thin.join(', ')})`);
 });
-check(`Sumatra snakeheads don't pile up in peat marsh: median of ${PILE_SEEDS.length} seeds`, () => {
+check(`Sumatra snakeheads don't pile up in peat marsh: median of ${FARMS} farms`, () => {
   const median = [...rates].sort((a, b) => a - b)[rates.length >> 1];
   console.log(`  median ${median.toFixed(1)} per 1000 piled (${rates.map(r => r.toFixed(0)).join(', ')})`);
-  assert.ok(median < 40, `snakeheads piled ${median.toFixed(1)} per 1000 samples, median of ${PILE_SEEDS.length} seeds`);
+  assert.ok(median < 40, `snakeheads piled ${median.toFixed(1)} per 1000 samples, median of ${FARMS} farms`);
 });
 
 console.log(`fish-marsh-pile-check: ${checks} checks passed`);

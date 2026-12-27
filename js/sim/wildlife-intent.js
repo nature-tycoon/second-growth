@@ -296,11 +296,12 @@ export class WildlifeIntent {
     const keep = Math.max(2, territory(def) * 1.5);
     const minD = Math.round(clamp(2 + Math.sqrt(def.hr) * 1.2, 4, 12)), maxD = minD * 3;
     // (where its kind is heading, not where it stands: littermates leave the same day, and each took
-    // the same empty patch, so the whole litter moved there together)
-    const kin = [];
+    // the same empty patch, so the whole litter moved there together. Only those that live alone:
+    // Sumatra's monitors, spread out this way, ate a third more snakeheads, 2026-12-26)
+    const kin = [], alone = livesAlone(def);
     for (const o of this.agents) {
       if (o === a || o.sp !== a.sp || o.leaving) continue;
-      const x = o.trip != null ? o.trip % W + 0.5 : o.x, y = o.trip != null ? (o.trip / W | 0) + 0.5 : o.y;
+      const to = alone && o.trip != null, x = to ? o.trip % W + 0.5 : o.x, y = to ? (o.trip / W | 0) + 0.5 : o.y;
       if (Math.abs(x - a.x) < maxD + keep && Math.abs(y - a.y) < maxD + keep) kin.push({ x, y });
     }
     const corridor = j => travelCorridor(w, a, def, map, j), swim = swimRoute(this, a, def); // (as roam)
@@ -332,7 +333,7 @@ export class WildlifeIntent {
     // (nowhere near, or only spots its kind has filled: one that lives alone sets out across the farm,
     // or takes the best spot near when there is no other habitat to go to. Voles born in a strip of
     // creek bank stayed knotted there with the big meadow empty)
-    if (bs < TAKEN && livesAlone(def) && this.roam(a, def)) return true;
+    if (bs < TAKEN && alone && this.roam(a, def)) return true;
     if (pick < 0) return false;
     a.path = path; a.state = 'walk'; a.trip = pick; a.home = null;
     return true;
