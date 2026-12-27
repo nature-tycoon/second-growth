@@ -58,6 +58,8 @@ w.struct[bed] = was;
 arrive(cat1);
 const [kx, ky] = [cat1.x, cat1.y], c = { id: 987654, x: kx, y: ky, meals: 3, t: 50, sp: cat.animal.elk.index };
 wl.carcasses.push(c); rememberKill(cat1, c);
+// The wait after eating can run past the next meal, even when a bed is available.
+cat1.age = cat1.rounds.eatAt + 0.01;
 ok(roundsChoose(wl, cat1, def) && cat1.rounds.bed >= 0 && Math.hypot(at(cat1.rounds.bed)[0] - kx, at(cat1.rounds.bed)[1] - ky) < 10, 'it did not bed down near its kill');
 arrive(cat1); roundsChoose(wl, cat1, def); Object.assign(cat1, { state: 'idle', path: null, goal: null, age: cat1.rounds.eatAt + 0.01 });
 ok(roundsChoose(wl, cat1, def) && cat1.goal?.carcass === c.id, 'it did not go back to its kill');

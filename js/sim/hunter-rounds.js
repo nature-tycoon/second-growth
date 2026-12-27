@@ -26,7 +26,7 @@ const covered = (w, j) => w.tree[j] && w.treeG[j] > 0.4 || w.shrub[j] && w.shrub
 
 export const travels = (def, a) => !!trait(def, 'travels') && !a.leaving && !a.juvenile && a.mom == null && a.passUntil == null;
 // A meal at a big kill, to come back to (startFeed, feedAt): it lies up in cover near by until the next.
-export function rememberKill(a, c) { const R = rounds(a); R.kill = c.id; R.eatAt = a.age + (a.feedT || 0) + pick(MEAL); R.bed = -1; }
+export function rememberKill(a, c) { const R = rounds(a); R.kill = c.id; R.eatAt = a.age + (a.feedT || 0) + pick(MEAL); R.bed = -1; R.until = R.after = null; }
 // The bed it is using or walking to, its home (home-range.js ensureHome), or -1.
 export const bedOf = (def, a) => trait(def, 'travels') ? a.rounds?.bed ?? -1 : -1;
 
@@ -36,7 +36,8 @@ export function roundsChoose(wl, a, def) {
   const w = wl.game.world, R = rounds(a);
   const c = R.kill == null ? null : wl.carcasses.find(k => k.id === R.kill && k.meals > 1 && k.t > 1); // (the last of it is left to the scavengers)
   if (!c && R.kill != null) { R.kill = null; R.until = null; }
-  if (c && a.age >= R.eatAt && (R.bed < 0 || R.until != null)) { // (not before it has lain up)
+  // The post-feed wait can outlast the meal timer. First lie up, or try and fail to find a bed.
+  if (c && a.age >= R.eatAt && (R.until != null || R.bed < 0 && R.after != null)) {
     R.eatAt = a.age + pick(MEAL);
     if (wl.pathTo(a, (j, x, y) => Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) < 1.2, 3000)) { a.goal = { carcass: c.id }; return true; }
   }
