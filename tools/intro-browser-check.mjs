@@ -209,6 +209,9 @@ if (process.argv.includes('--assignment-only')) {
 }
 {
   const b = await open('intro-1080-missing', { width: 1600, height: 900, block: '*intro-film-1080*' });
+  // (the second film starts loading as the first frame is drawn, and software graphics are still busy with that
+  // frame about 5 s later, past the 4 s the game waits, START_GRACE_MS: a real chip starts it in 0.6 s. So here it waits longer)
+  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const wait = window.setTimeout; window.setTimeout = (f, ms, ...rest) => wait(f, ms === 4000 ? 40000 : ms, ...rest); }` });
   try {
     await b.navigate('/?ph&intro=1');
     await b.waitFor(`!!document.querySelector('#intro.playing')`, 'with the 1080p missing, the 720p plays', 60000);

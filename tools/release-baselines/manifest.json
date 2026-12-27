@@ -280,7 +280,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 33,
-        "textures": 8,
+        "textures": 11,
         "animals": 78
       }
     },
@@ -418,7 +418,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 38,
-        "textures": 8,
+        "textures": 11,
         "animals": 84
       }
     },
@@ -556,7 +556,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 44,
-        "textures": 8,
+        "textures": 11,
         "animals": 96
       }
     },
@@ -694,7 +694,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 33,
-        "textures": 8,
+        "textures": 11,
         "animals": 75
       }
     },
@@ -832,7 +832,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 32,
-        "textures": 8,
+        "textures": 11,
         "animals": 72
       }
     },
@@ -970,7 +970,7 @@
         "plant_shadow_batches": 0,
         "shadow_redraws": 2,
         "geometries": 45,
-        "textures": 8,
+        "textures": 11,
         "animals": 102
       }
     }

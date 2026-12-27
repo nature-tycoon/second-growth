@@ -1,7 +1,8 @@
 // Game state and the simulation clock.
 
 import { arrivalMoment, momentsDaily, momentsUpdate, ARRIVAL_MOMENTS } from './sim/moments.js';
-import { DAYS_PER_MONTH, DAYS_PER_YEAR, MONTH_NAMES, SPEEDS, ANIMAL_SPEEDS, WATCH_PACE, DIFFICULTY, seasonOfMonth, money, T, LAID, BORDER } from './config.js';
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, MONTH_NAMES, SPEEDS, ANIMAL_SPEEDS, WATCH_PACE, DIFFICULTY, seasonOfMonth, money, T, LAID } from './config.js';
+import { restoreNorth } from './terrain-edit.js';
 import { biome, BIOME_LIST, setBiome, mapCatalog } from './biome.js';
 import { saves, legacySaveKey, bytesFromBase64, intact } from './saves.js';
 import { World, Border } from './world.js';
@@ -604,9 +605,7 @@ export class Game {
     Object.assign(this, farmState);
     this.dayRun = null; this.lapse = null; this.saveDue = false;
     this.world = w;
-    // (the land beyond the north fence as generated, before the creek there is carved into it: a save keeps
-    // the channel carved when it was made, which stayed as a dry gully once the creek's course changed)
-    if (this.mapDefinition.northCreek) for (let vy = -BORDER; vy < 0; vy++) for (let vx = -BORDER; vx <= w.w + BORDER; vx++) w.setVert(vx, vy, fresh.vert(vx, vy));
+    if (this.mapDefinition.northCreek) restoreNorth(w, fresh);
     this.border = new Border(w, this.mapDefinition.borderCell);
     this.rng = mulberry32(1); this.rng.setState(data.rng);
     // (a farm saved before wildlife had its own stream starts one from its rng state)

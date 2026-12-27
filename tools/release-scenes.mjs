@@ -18,6 +18,9 @@ try {
   renderer.applySettings({ quality, qualityChosen: true, shadows: true, wind: false, dayCycle: false, weather: false });
   renderer.autoRes = false;
   renderer.time = 17;
+  // (the shadows' own clock too: they're redrawn every half second besides when something changes, and a measured
+  // frame that happened to redraw them counted their triangles as well, on a different scene each run)
+  renderer.diagnosticTime = performance.now();
   renderer.az = renderer.azTarget = kind === 'animals' ? 0 : Math.PI / 4;
   renderer.zoom = kind === 'animals' ? .43 : kind === 'herd' ? .65 : .7;
   renderer.centerOn(...center); renderer.updateCamera();
