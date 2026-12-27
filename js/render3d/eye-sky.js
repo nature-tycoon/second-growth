@@ -80,7 +80,7 @@ const DOME_FRAG = `
     float veil = max(smoothstep(0.42, 0.68, uCover) * 0.75, uStorm * 0.9) * above;
     col = mix(col, mix(uHorizon, dark * 1.08, up), veil * (1.0 - cl * 0.5));
     // lightning: the clouds light up from inside
-    col += vec3(0.82, 0.84, 1.0) * uFlash * (0.35 + cl * 1.1) * above;
+    col += vec3(0.62, 0.77, 1.0) * uFlash * (0.09 + cl * (0.18 + lit * 0.24)) * above;
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -184,7 +184,7 @@ export class EyeSky {
     m.uOrigin.value.copy(origin); m.uT.value = t; m.uVel.value.copy(vel);
     m.uLen.value = len; m.uSway.value = sway; m.uPx.value = px;
     m.uOpacity.value = opacity * amount;
-    m.uColor.value.copy(tint).multiplyScalar(bright * (tint === WHITE ? this.lum : 1)).addScalar(0.08 + this.flash * 0.5);
+    m.uColor.value.copy(tint).multiplyScalar(bright * (tint === WHITE ? this.lum : 1)).addScalar(0.08 + this.flash * 0.24);
   }
 
   hide() { this.dome.visible = this.rain.visible = this.snow.visible = false; this.flash = 0; }

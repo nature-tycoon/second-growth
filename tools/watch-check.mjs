@@ -225,9 +225,27 @@ check('A lightning bolt runs from the cloud to the ground where it strikes, with
     const last = segs.filter(s => s[6] === 9).at(-1), first = segs[0];
     assert.ok(Math.abs(first[1] - (5 + BOLT_TOP)) < 1e-9 && first[7] === 0, 'starts at the cloud');
     assert.deepEqual(last.slice(3, 6), [5, 5, 6], 'ends on the strike point');
-    assert.ok(segs.some(s => s[6] < 9), 'has forks');
+    assert.ok(segs.some(s => s[6] < 9 && s[10] === 0), 'fork tips fade away');
+    for (const s of segs) assert.ok(s[9] >= s[10] && s[10] >= 0 && s[9] <= 1);
     for (const s of segs) for (const x of s) assert.ok(Number.isFinite(x));
   }
+});
+
+check('Return strokes reuse one bolt and thunder cue, cloud flashes leave no bolt', () => {
+  const L = new Lightning(new THREE.Scene());
+  L.strike({ x: 2, y: 0, z: 3 });
+  L.reflash = 0.15;
+  const tick = dt => L.update(dt, false, null, 800, 600);
+  const dim = tick(0.12), glow = L.u.uGlow.value;
+  assert.ok(dim < 0.4 && L.mesh.visible);
+  const second = tick(0.04);
+  assert.ok(second > dim && second < 0.6 && L.u.uGlow.value > glow);
+  assert.deepEqual(L.strikes, [{ x: 2, z: 3 }]);
+  assert.ok(L.count * 4 <= L.attr.position.count);
+  L.strike(null);
+  assert.equal(tick(0), 1);
+  assert.ok(!L.mesh.visible && L.count === 0);
+  assert.deepEqual(L.strikes[1], {});
 });
 
 check('Lightning strikes only in a thunderstorm, every few seconds, in both views', () => {

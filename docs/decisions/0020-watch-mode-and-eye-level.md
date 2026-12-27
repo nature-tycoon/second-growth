@@ -19,6 +19,9 @@
 
 ## History
 
+The storm effect uses a tapered white channel and finer offshoots. Two depth-tested quads share the bolt mesh for cloud and contact glow. Keep the lower glow above the ground so terrain cannot cut a hard line across it. The weaker return stroke reuses the channel and never queues a second thunder sound. Check both views and cloud-only flashes with `tools/watch-check.mjs` and `tools/thunder-check.mjs`.
+
+
 2026-10-23. Cole asked for a cinematic mode just for watching, and to explore watching in first person.
 
 ### Decision
