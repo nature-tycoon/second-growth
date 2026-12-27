@@ -26,7 +26,7 @@ function endPool(p) {
   }
 }
 class SpeciesMesh {
-  constructor(scene, def, { geo, motion } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion, geo)))) {
+  constructor(scene, def, { geo, motion, carcass } = buildSpecies(def), mat = withLookShift(withClouds(faunaMaterial(motion, geo, carcass)))) {
     this.levelReady = motion.otterReady || (motion.coyoteSkin ? coyoteReady : motion.beaverSkin ? beaverReady : motion.raccoonSkin ? raccoonReady : motion.bobcatSkin ? bobcatReady : motion.bearReady);
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
     this.mat = mat; // (the field-guide portraits use faunaMaterial bare)
@@ -34,22 +34,22 @@ class SpeciesMesh {
     this.ready = true; // (false while a far or close model waits for its coat and shader: Fauna.settle)
     this.grow(16);
   }
-  // The distant model, built the first time an animal of this kind is small on screen. It has
-  // its own instance buffers but shares the material, motion and detailed source geometry.
+  // Separate coat materials must still share the usual model's carcass uniforms,
+  // whether fitCarcass runs before or after the other detail levels are built.
   distant() {
     if (this.motion.cougarSkin || this.motion.douglasSkin || this.motion.townsendSkin || this.motion.rabbitSkin || this.motion.pondSkin || this.motion.troutSkin || this.motion.frogSkin || this.motion.birdSkin || this.motion.ownLevels) return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion }, this.mat);
     if (this.levelReady) {
       if (!this.levelReady('Far')) return null;
-      return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion });
+      return this.far ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { far:true }).geo, motion:this.motion, carcass: this.mat.userData.carcass });
     }
     if (this.motion.elk && !elkReady(this.geo, 'Far')) return null;
-    if (this.motion.elk) return this.far ||= new SpeciesMesh(this.scene, null, { geo: distantElk(this.geo, this.motion.elk), motion:this.motion });
+    if (this.motion.elk) return this.far ||= new SpeciesMesh(this.scene, null, { geo: distantElk(this.geo, this.motion.elk), motion:this.motion, carcass: this.mat.userData.carcass });
     return this.far ||= new SpeciesMesh(this.scene, null, { geo: simplifyAnimal(this.geo, this.motion.len), motion: this.motion }, this.mat);
   }
   // The close-up model, built in idle time once an animal of this kind is large on screen (see
-  // Fauna.closeUp); like the distant model, it shares the material and motion.
+  // Fauna.closeUp). It shares motion and the fit even with a separate coat.
   closeUp() {
-    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion }, this.motion.elk || this.motion.cougarSkin || this.levelReady ? undefined : this.mat);
+    return this.close ||= new SpeciesMesh(this.scene, null, { geo: buildSpecies(this.def, { close: true }).geo, motion: this.motion, carcass: this.mat.userData.carcass }, this.motion.elk || this.motion.cougarSkin || this.levelReady ? undefined : this.mat);
   }
   grow(cap) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.dispose(); }

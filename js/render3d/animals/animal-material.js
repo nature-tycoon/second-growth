@@ -528,7 +528,12 @@ const COAT_FN = {
 export const skyRim = { value: 2.4 };
 
 // ---------------------------------------------------------------- material with the animation shader
-export function faunaMaterial(motion, geo) {
+export function faunaMaterial(motion, geo, sharedCarcass) {
+  // A continuous hide bridges the torso and limbs even after each has shrunk to a line.
+  // Only these rigs need a cutout. Keep discard out of the other animal programs.
+  const hide = motion.elk || motion.cougarSkin || motion.bearReady || motion.otterReady ||
+    motion.coyoteSkin || motion.beaverSkin || motion.raccoonSkin || motion.bobcatSkin;
+  const skinEdge = hide ? 'varying float vSkinLeft;\n' : '';
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   if (geo?.userData.coyoteLevel) applyCoyoteCoat(mat,geo);
   if (geo?.userData.otterLevel) rippleMap(mat, geo);
@@ -563,7 +568,7 @@ export function faunaMaterial(motion, geo) {
   // A kill's anatomy (render3d/carcass-decay.js carcassAnatomy), filled in the first time one of
   // this kind is drawn as a carcass: torso (spine height, belly height), each leg's hip and foot,
   // and the neck to the snout tip, so the flesh can be drawn pulling back onto the bones.
-  const carcass = mat.userData.carcass = {
+  const carcass = mat.userData.carcass = sharedCarcass || {
     uTorso: { value: new THREE.Vector2() }, uNeck: { value: new THREE.Vector3() }, uSnout: { value: new THREE.Vector3() },
     uHips: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) }, uFeet: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
   };
@@ -576,6 +581,7 @@ export function faunaMaterial(motion, geo) {
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = `
+      ${skinEdge}
       uniform vec3 uFloatAt; varying float vUnder;
       attribute float aPart; attribute vec3 aPivot; attribute vec3 aExt; attribute vec3 aExtN; attribute vec4 aAnim; varying float vMeat; varying float vDry; varying float vLight; varying float vShine;
       ${motion.douglasSkin ? 'varying vec4 douglasP;' : ''}
@@ -633,6 +639,23 @@ export function faunaMaterial(motion, geo) {
       vec3 carcassDecay() { float c = -aAnim.x - 100000.0; return vec3(mod(c, 64.0), mod(floor(c / 64.0), 64.0), floor(c / 4096.0)) / 63.0; }
       vec3 toSegment(vec3 p, vec3 a, vec3 b) { vec3 d = b - a; return a + d * clamp(dot(p - a, d) / max(1e-4, dot(d, d)), 0.0, 1.0); }
       void decay(inout vec3 p, float strip, float wither) {
+        ${hide ? `
+        // Work in the resting skin so the edge stays put as the camera moves. Open
+        // the belly first, then break up the last strips over the shoulders and hips.
+        float depth = max(uTorso.x - uTorso.y, 0.001);
+        vec3 q = p / depth;
+        float height = (p.y - uTorso.y) / depth;
+        float high = clamp(height, 0.0, 1.0);
+        float mottling = sin(15.0*q.x + 6.0*q.y) * sin(11.0*q.y - 8.0*q.z) + 0.5*sin(27.0*q.z + 23.0*q.x);
+        float torso = 1.0 - smoothstep(0.2, 0.6, abs(p.x / uLength));
+        float opened = strip * torso * (1.0 - high) * smoothstep(-0.4, 0.1, height);
+        vSkinLeft = 0.53 + 0.18*high + 0.16*mottling - wither - 0.48*opened;
+        // Thin the whole surface together. Pulling adjacent vertices to different
+        // bones would stretch the triangles at the leg and neck seams.
+        // Keep the rack aligned with the identical one emerging on the skull.
+        p.z *= 1.0 - 0.75 * max(wither, strip * torso) * (1.0 - smoothstep(0.85, 1.15, height));
+        vMeat = max(0.7 * wither, strip * torso);
+        ` : `
         if (aPart < 0.5) {
           float below = clamp((uTorso.x - p.y) / max(1e-3, uTorso.x - uTorso.y), 0.0, 1.0);
           float f = max(clamp(strip * 1.6 - (1.0 - below) * 0.6, 0.0, 1.0) * 0.9, wither);
@@ -645,6 +668,7 @@ export function faunaMaterial(motion, geo) {
           p = mix(p, toSegment(p, h, f), wither); vMeat = wither * 0.7;
         } else if (aPart < 5.5) p = mix(p, aPivot, wither);
         else if (aPart > 7.5 && aPart < 10.5) { p = mix(p, toSegment(p, uNeck, uSnout), wither); vMeat = wither * 0.7; }
+        `}
       }
       // A crouching walker's leg folds at the knee, halfway down from the hip (feet stand at y 0):
       // the thigh turns by t and the shin back past it to s, the paw raised by exactly drop, which the
@@ -1053,6 +1077,7 @@ export function faunaMaterial(motion, geo) {
         vec3 objectNormal = faunaNormal;
         vec3 faunaPosition = position;
         vMeat = 0.0; vDry = 0.0;
+        ${hide ? 'vSkinLeft = 1.0;' : ''}
         ${coats ? 'vCoat = aCoat; vCoatP = position; // (the resting pose, so the markings move with the skin)' : ''}
         if (aAnim.x < -99999.0) { vec3 d = carcassDecay(); vDry = d.z; decay(faunaPosition, d.x, d.y); }
         ${motion.douglasSkin ? 'douglasP = vec4(position, abs(aPart - 5.0) < 0.5 ? aExt.x : 0.0); vec3 restDouglas = faunaPosition;' : ''}
@@ -1117,10 +1142,11 @@ export function faunaMaterial(motion, geo) {
         ${coats.map((c, k) => `if (k == ${k}) return ${COAT_FN[c.kind]}(vCoat.xyz, vCoatP, base, uCoatA[${k}], uCoatB[${k}], uCoatDark[${k}], uCoatMid[${k}]);`).join('\n        ')}
         return base;
       }\n` : '';
-    shader.fragmentShader = (motion.birdSkin ? motion.birdSkin.coat(ink, birdFeathers) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutCoat || '') + (motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' + motion.frogCoat : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
+    shader.fragmentShader = skinEdge + (motion.birdSkin ? motion.birdSkin.coat(ink, birdFeathers) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutCoat || '') + (motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' + motion.frogCoat : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
       .replace('#include <map_fragment>', COAT_MAP)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      ${hide ? 'if (vSkinLeft < 0.0) discard;' : ''}
       ${motion.townsendSkin ? 'diffuseColor.rgb = townsendCoat(townsendP, diffuseColor.rgb);' : ''}
       ${motion.rabbitSkin ? 'diffuseColor.rgb = rabbitCoat(rabbitP, diffuseColor.rgb);' : ''}
       ${motion.pondSkin ? 'diffuseColor.rgb = pondTurtleCoat(diffuseColor.rgb);' : ''}
