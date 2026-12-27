@@ -14,7 +14,7 @@ import { treeTrunk, trunkRadius } from '../sim/ground-obstacles.js';
 import { canopyTile } from './canopy-support.js';
 import { treeHeight } from './tree-stature.js';
 import { TREE_SHAPES } from './geometry/tree-shapes.js';
-import { snow, withSnowTops } from './snow.js';
+import { snow, updateSnow, withSnowTops } from './snow.js';
 import { sky, haze, sea, withClouds } from './atmosphere.js';
 import { ValleyMist } from './valley-mist.js';
 import { lightingBalance } from './lighting.js';
@@ -1583,8 +1583,7 @@ export class Renderer {
     this.rockBoats();
     this.updateFocus(game, dt);
     // snow settles and melts gradually on screen rather than popping in with the daily tick
-    const su = snow.uSnow;
-    su.value += ((game.snow || 0) - su.value) * Math.min(1, dt * 1.5);
+    updateSnow(game, dt);
     this.actors.updateFire(game, this.time, wdt);
     this.seaSurface.update(this.time, this.sun, this.hemi, this.viewDir(), game, this.scene.fog, this.eyeOn);
     if (this.cinematic && !this.preparing) {

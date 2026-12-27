@@ -1,7 +1,7 @@
 // Ground texture blending, floodwater and falling water.
 import { RAIN_RIPPLES } from './rain-ripples.js';
 import * as THREE from 'three';
-import { snow, SNOW_RGB } from './snow.js';
+import { snow, SNOW_GLSL, SNOW_RGB } from './snow.js';
 import { hash2 } from '../rng.js';
 import { ATLAS_LAYOUT } from './terrain-atlas.js';
 import { TRAIL_THRESHOLD, TRAIL_FULL } from '../data/animal-trails.js';
@@ -109,7 +109,7 @@ export function groundDetail(mat, noise, tiles, layout = ATLAS_LAYOUT) {
   const { CELL, GUT, SLOT, COLS, ATLAS_W, ATLAS_H } = layout;
   mat.onBeforeCompile = shader => {
     shader.uniforms.uNoise = { value: noise };
-    shader.uniforms.uSnow = snow.uSnow;
+    Object.assign(shader.uniforms, snow);
     shader.uniforms.uTrailDensity = tiles.density;
     shader.uniforms.uTrailVisible = tiles.trailVisible;
     shader.uniforms.uTrailSoil = tiles.soil;
@@ -121,7 +121,7 @@ export function groundDetail(mat, noise, tiles, layout = ATLAS_LAYOUT) {
     shader.uniforms.uHRange = tiles.hRange;
     shader.vertexShader = 'attribute float aDugBank;\nvarying float vDugBank;\nattribute vec2 aShore;\nvarying vec2 vShore;\nattribute float aSnow;\nvarying float vSnowAff;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying float vSlopeY;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDugBank = aDugBank;\n  vShore = aShore;\n  vWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n  vWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\n  vSlopeY = objectNormal.y;\n  vSnowAff = aSnow;');
     shader.fragmentShader = `uniform sampler2D uNoise;
-uniform float uSnow;
+${SNOW_GLSL}
 uniform float uWet;
 uniform sampler2D uTiles;
 uniform sampler2D uTint;
@@ -287,11 +287,10 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
         }
       }
       #endif`).replace('#include <color_fragment>', `
-      // snow: soft noisy patches that grow with the snowpack, first on high open ground
       if (uSnow > 0.01) {
-        float sn = uSnow * vSnowAff + (texture2D(uNoise, vWorldXZ * 0.09 + 0.61).r - 0.5) * 0.45;
-        float cover = smoothstep(0.22, 0.5, sn);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_RGB} * (0.92 + 0.1 * gn2), cover * 0.95);
+        vec2 site = snowSiteAt(vWorldXZ);
+        float cover = smoothstep(0.0, 0.35, uSnow) * site.x * site.y * vSnowAff;
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_RGB}, cover * 0.96);
       }`);
   };
   mat.customProgramCacheKey = () => 'ground-splat-continuous-trails-soil';

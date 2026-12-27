@@ -11,7 +11,7 @@ import { hash2 } from '../rng.js';
 export { buildAtlas } from './terrain-atlas.js';
 import { noiseTexture, groundDetail, waves, floodLook } from './terrain-materials.js';
 import { fallRocks, fallingWater, fallQuality, fallLook, rockLook } from './waterfall.js';
-import { withSnowTops } from './snow.js';
+import { snow, snowSite, withSnowTops } from './snow.js';
 import { trailSurface } from '../sim/animal-trails.js';
 import { TRAIL_RESOLUTION } from '../data/animal-trails.js';
 import { meadowPatch, patchColor } from './patches.js';
@@ -169,7 +169,7 @@ export class Terrain {
   // (Re)build everything for a world.
   setWorld(world, border) {
     this.catalog = world.catalog;
-    this.world = world; this.border = border; this.snowT = null;
+    this.world = world; this.border = border; this.snowTexture?.dispose();
     this.X0 = -BORDER; this.Y0 = -BORDER;
     this.TW = world.w + BORDER * 2; this.TH = world.h + BORDER * 2;
     const n = this.TW * this.TH;
@@ -201,6 +201,12 @@ export class Terrain {
     const tt = new THREE.DataTexture(this.tintData, this.TW, this.TH, THREE.RGBAFormat, THREE.UnsignedByteType);
     tt.magFilter = tt.minFilter = THREE.LinearFilter; tt.generateMipmaps = false; tt.flipY = false; tt.needsUpdate = true;
     this.tiles.tint.value = tt;
+    this.snowT = new Uint8Array(n * 2);
+    this.snowTexture = new THREE.DataTexture(this.snowT, this.TW, this.TH, THREE.RGFormat);
+    this.snowTexture.magFilter = this.snowTexture.minFilter = THREE.LinearFilter;
+    snow.uSnowSite.value = this.snowTexture;
+    snow.uSnowBounds.value.set(this.X0, this.Y0, 1 / this.TW, 1 / this.TH);
+    snow.uSnowNoise.value = this.noise;
     const R = TRAIL_RESOLUTION;
     this.trailData = new Uint8Array(n * R * R);
     this.tiles.density.value?.dispose();
@@ -393,8 +399,7 @@ export class Terrain {
     const bed = relative(S.BED_BASE);
     const rubble = game.catalog.definition.look.underwater ? relative(S.GRAVEL_BASE) : null;
     const TW = this.TW, TH = this.TH, VW = TW + 1;
-    // how readily each tile holds snow: open high ground most, under trees less, water not at all
-    const snowT = this.snowT || (this.snowT = new Float32Array(this.TW * this.TH));
+    const snowT = this.snowT;
     // a patch: its tiles plus two around them (shade and canopy reach that far), and a ring
     // more for the shared corners that blend them into their neighbours
     let span = null;
@@ -533,9 +538,12 @@ export class Terrain {
         }
       }
       {
-        const canopyS = inside ? canopyA[i] : (bi >= 0 && B.tree?.[bi] ? 0.7 : 0.2);
-        const elev = (top[k] - hLo) / Math.max(0.01, hHi - hLo);
-        snowT[k] = water ? 0 : (1 - canopyS * 0.55) * (0.75 + elev * 0.55);
+        // Rows run south. A fall in height towards +z faces the winter sun.
+        const south = (w.vert(x, y) + w.vert(x + 1, y) - w.vert(x, y + 1) - w.vert(x + 1, y + 1)) * .5;
+        const canopy = inside ? canopyA[i] : (bi >= 0 && B.tree?.[bi] ? .7 : 0);
+        const elev = (top[k] - hLo) / Math.max(.01, hHi - hLo);
+        snowSite(snowT, k, canopy, inside ? w.nbCanopy[i] : canopy, elev, south);
+        if (water) snowT[k * 2] = 0;
       }
       // a map can colour the land beyond its edge itself (Chinandega's volcano: ash, not grass)
       const own = !inside && !water && look.borderTint ? look.borderTint(x, y, [cr, cg, cb]) : null;
@@ -601,7 +609,7 @@ export class Terrain {
         const k = ty * TW + tx;
         r += tint[k * 3]; gg += tint[k * 3 + 1]; bb += tint[k * 3 + 2]; n++;
         dug += dugT[k];
-        const s = snowT[k];
+        const s = snowT[2 * k] ? 1 : 0;
         sv += s; if (s === 0) dry = false;
       }
       const o = (cy * VW + cx) * 3;
@@ -629,7 +637,7 @@ export class Terrain {
           col[at] = vc[v] * 0.92 + r8; col[at + 1] = vc[v + 1] * 0.92 + g8; col[at + 2] = vc[v + 2] * 0.92 + b8;
         }
       }
-      // snow affinity, blended at corners like the colours so its edges fade too
+      // snow shoreline, blended at corners like the colours so its edges fade too
       const so = k * 6;
       sa[so] = vs[a]; sa[so + 1] = vs[c]; sa[so + 2] = vs[b]; sa[so + 3] = vs[a]; sa[so + 4] = vs[d]; sa[so + 5] = vs[c];
       const eligible = !underwater && bankAllowed(w, B, this.bankTerrainAt, tx + X0, ty + Y0);
@@ -646,6 +654,7 @@ export class Terrain {
     // existing CPU arrays, then upload all rows together, including trails and tint.
     if (area?.dailyBand && !area.lastBand && span) return;
     this.banks.refresh(game.month);
+    this.snowTexture.needsUpdate = true;
     this.tiles.density.value.needsUpdate = true;
     // (the tile textures are small, 70 KB each, so they always go up whole)
     this.tiles.tex.value.needsUpdate = true; this.tiles.tint.value.needsUpdate = true;
