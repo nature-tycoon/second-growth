@@ -5,6 +5,7 @@
 - Moon and clear-sky changes show only at eye level (`eye-sky.js`). The usual view draws no sky; don't blue the hemisphere light (it would tint every map's land).
 - The moon (`js/render3d/moon.js`) is a generated 128 px texture of the real near side, always full (the land's moonlight never changes), turned for the map's `lat` (`moonAxes`; scene north is -z).
 - Clear-day sky: `updateSky` in scene.js and the dome gradient move toward `SKY_DEEP`/`SKY_PALE` with strength `SKY_BLUE` (0.7, Cole's pick), held back per map by `look.skyHaze`. Dawn, dusk, night, cloud, rain, snow and storms keep their old colours (clear factor 0).
+- Eye clouds follow the same broad noise field and drift as the ground shadows. Keep fine outline detail moving with it, fade it toward the horizon and let the dome meet the fog color there. The clear-gap shortcut in `eye-sky.js` depends on the two fringe amplitudes and the lower opacity threshold. Recheck its bound if those change.
 - No new draw calls or per-frame allocations.
 - Check: `node tools/watch-check.mjs`.
 
