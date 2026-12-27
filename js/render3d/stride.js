@@ -3,6 +3,7 @@
 // anywhere, so an elk edging round a trunk or held up by its herd would otherwise stride on the
 // spot. Plain arithmetic with no three.js, so tools/gait-pace-probe.mjs can run it headless.
 import { travelSpeed } from '../sim/climb-pace.js';
+import { ANIMAL_SPEEDS } from '../config.js';
 
 // How far it moved (tiles) for the step clock's advance (dPhase), as a fraction of its
 // unhindered walking pace: about 1 walking freely, near 0 stalled. The clock runs at
@@ -23,4 +24,25 @@ export function strideFollowsGround(st, def, moved, dPhase, k) {
   const p = st.pace ?? 1;
   STRIDE.rate = Math.max(0.15, Math.min(1.2, p)); STRIDE.width = Math.min(1, Math.max(0, (p - 0.1) / 0.5));
   return STRIDE;
+}
+
+// The baked runs (elk, black-tailed deer: animals/elk.js). A running animal keeps a nearly steady beat and
+// changes the length of its stride, so a rig with a canter as well as a gallop picks between them by the ground
+// it covers in real seconds. The gallop alone ran in slow motion wherever the ground passed slowly: at watch
+// pace a fleeing elk took 1.3 strides a second, tiring 0.9 (0025). Gait 1 is the walk, RUN_GAIT the run (the
+// canter where there is one), and up to FULL_GAIT it opens out to the gallop.
+export const RUN_GAIT = 1.35, FULL_GAIT = 1.7;
+const share = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+
+// The gait a run eases toward: far enough to the gallop to keep rig.beat strides a second.
+export function runGait(rig, def, st, run, speed, sc) {
+  if (!rig.canter) return RUN_GAIT;
+  const metres = travelSpeed(def) * run * (st.pace ?? 1) * (ANIMAL_SPEEDS[speed] || ANIMAL_SPEEDS[1]) / (sc * rig.unit);
+  return RUN_GAIT + (FULL_GAIT - RUN_GAIT) * share(metres / rig.beat, rig.canter.stride, rig.runStride);
+}
+
+// Metres of ground in one drawn cycle at this gait, matching the blend in the shader (elkMove).
+export function rigStride(rig, gait) {
+  const walk = .96, run = rig.canter?.stride ?? rig.runStride;
+  return walk + (run - walk) * share(gait, 1, RUN_GAIT) + (rig.runStride - run) * share(gait, RUN_GAIT, FULL_GAIT);
 }

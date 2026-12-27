@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import elk from '../../../assets/elk/models.js';
 import { bakeSurface } from './animal-surface.js';
 import { neckDip } from './neck-dip.js';
+import { RUN_GAIT, FULL_GAIT } from '../stride.js';
 
 // Usual is synchronous for portraits and spawning. Other levels arrive
 // independently, and a failed request leaves the usual herd visible.
@@ -52,6 +53,8 @@ if (typeof window === 'undefined') {
 }
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// Strides a second a running elk keeps to: a 300 kg runner's, a little under a horse's at a gallop (0025).
+const ELK_BEAT = 1.8;
 const palettes = new Map();
 function palette(sex, unit) {
   if (palettes.has(sex)) return palettes.get(sex);
@@ -59,7 +62,7 @@ function palette(sex, unit) {
   const data = Float32Array.from(new Int16Array(bytes(rig.frames).buffer), (v, i) => v / 10000 * (i % 4 < 2 ? 1 : unit));
   const texture = new THREE.DataTexture(data, 16, data.length / 64, THREE.RGBAFormat, THREE.FloatType);
   texture.needsUpdate = true;
-  const value = { texture, runStride: rig.runStride ?? 2.60, bind: rig.bind.map(([x,y]) => [x*unit,y*unit]), unit };
+  const value = { texture, runStride: rig.runStride ?? 2.60, canter: rig.canter, beat: ELK_BEAT, bind: rig.bind.map(([x,y]) => [x*unit,y*unit]), unit };
   palettes.set(sex, value);
   return value;
 }
@@ -168,7 +171,7 @@ export function elkUniforms(rig, geo) {
   }
   const unit=geo?.userData.foldUnit;
   const fold=unit?folded(elkStage,level,unit):null;
-  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,0)}, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
+  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,rig.canter?.row||0)}, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
 }
 
 export function loadedCoats() {
@@ -181,7 +184,7 @@ export const ELK_SKIN = `
   attribute vec4 aSkin;
   uniform highp sampler2D elkFrames;
   uniform vec2 elkPoll;
-  uniform vec4 btParams;
+  uniform vec4 btParams; // (w: the canter's first row, 0 without one)
   uniform highp sampler2D btFold;
   vec3 foldOffset(int key){
     if(key==0)return vec3(0.);
@@ -207,12 +210,15 @@ export const ELK_SKIN = `
     vec3 rest=p, normalRest=n;
     bool bugle=aAnim.w < -1.5;
     float phase=fract(animPhase() / 6.28318530718)*80.;
-    float run=clamp((aAnim.y-1.)/.35,0.,1.);
+    float run=clamp((aAnim.y-1.)/${(RUN_GAIT-1).toFixed(2)},0.,1.);
+    float open=clamp((aAnim.y-${RUN_GAIT.toFixed(2)})/${(FULL_GAIT-RUN_GAIT).toFixed(2)},0.,1.);
+    float runRow=phase+(btParams.w>0.?btParams.w:81.);
     vec4 m;
     if (bugle) m=elkPose(162.+min(79.99,(-aAnim.w-2.)*80.));
     else {
-      m=elkPose(phase+(run>=1.?81.:0.));
-      if (run>0. && run<1.) m=mix(m,elkPose(phase+81.),run);
+      m=elkPose(run>=1.?runRow:phase);
+      if (run>0. && run<1.) m=mix(m,elkPose(runRow),run);
+      if (open>0. && btParams.w>0.) m=mix(m,elkPose(phase+81.),open);
       m=mix(vec4(1.,0.,0.,0.),m,min(aAnim.y,1.));
     }
     mat2 turn=mat2(m.x,m.y,-m.y,m.x);

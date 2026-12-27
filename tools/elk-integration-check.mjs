@@ -8,6 +8,8 @@ const { ANTLER_LOOKS } = await import('../js/data/antler-year.js');
 const { buildSpecies } = await import('../js/render3d/animals/animal-model.js');
 const { distantElk, elkUniforms } = await import('../js/render3d/animals/elk.js');
 const { default: build } = await import('../js/data/animals-pnw.js');
+const { adultAnimalScale } = await import('../js/render3d/animal-scale.js');
+const { ANIMAL_SPEEDS } = await import('../js/config.js');
 const { gait } = await import('../js/render3d/actors-ground.js');
 const animals = createAnimals(build).animals;
 // The run: the trunk rocks, the head stays steadier than the trunk, and no leg is drawn longer than its bones
@@ -24,6 +26,25 @@ function runCheck(rig) {
     assert.ok(dist(place(f, j, hip), place(f, 0, hip)) < rig.unit * .002, `leg ${j} leaves the body at ${f}`);
     assert.ok(dist(place(f, j, knee), place(f, j + 1, knee)) < rig.unit * .002, `leg ${j} parts at the knee at ${f}`);
     assert.ok(dist(place(f, j + 1, ankle), place(f, j + 2, ankle)) < rig.unit * .002, `leg ${j} parts at the ankle at ${f}`);
+  }
+}
+// The elk's run keeps its beat and changes its stride: the canter's planted hoof covers its shorter stride, and a
+// flight stays near a real 300 kg runner's rate at normal speed and at watch pace (it once fell to 1.3, tiring 0.9).
+function canterCheck(def, rig, mo) {
+  const { row, stride } = rig.canter, x = f => rig.texture.image.data[(row + f) * 64 + 5 * 4 + 2];
+  assert.equal(row, rig.texture.image.height - 81);
+  assert.ok(Math.abs((x(0) - x(10)) * 8 - rig.unit * stride) < .02 * rig.unit, 'the canter plants its hooves');
+  const sc = adultAnimalScale(def.sprite);
+  for (const speed of [1, 4]) for (const [pace, low, high] of [[1, 1.6, 2.2], [1.3 / 1.9, 1.15, 2]]) {
+    const st = { gait: 1, legPhase: 0, fly: 0, legClock: 0 }, a = { phase: 0, run: 1.9 }, dt = ANIMAL_SPEEDS[speed] / 60;
+    let from = 0;
+    for (let f = 0; f < 360; f++) {
+      if (f === 240) from = st.legPhase;
+      a.phase += dt * 6 * a.run;
+      gait({ game: { speed }, a, def, st, mo, k: .1, sc, dx: def.speed * a.run * pace * dt, dz: 0, moving: true });
+    }
+    const beat = (st.legPhase - from) / (4 * Math.PI);
+    assert.ok(beat > low && beat < high, `${def.key} at speed ${speed}, pace ${pace.toFixed(2)}: ${beat.toFixed(2)} strides a second`);
   }
 }
 function check(cow, prefix) {
@@ -50,10 +71,13 @@ function check(cow, prefix) {
         const x = frame => rig.texture.image.data[(81 + frame) * 64 + 5 * 4 + 2];
         assert.ok(Math.abs((x(0) - x(10)) * 8 * advance(2) - rig.unit * .192) < .01);
         runCheck(rig);
-      } else assert.equal(rig.runStride, 2.60);
+      } else {
+        assert.equal(rig.runStride, 2.60);
+        canterCheck(def, rig, motion);
+      }
     }
     assert.equal(rigs.get(sex), rig);
-    assert.equal(rig.texture.image.height, 81 * (deer || sex === 'female' ? 2 : 3));
+    assert.equal(rig.texture.image.height, 81 * (deer ? 2 : sex === 'female' ? 3 : 4));
     if (deer) {
       assert.equal(motion.bob, 0); // Rise is already baked into the gait.
       assert.ok(motion.dip.crop.table.at(-1)[0] < motion.dip.table.at(-1)[0]);

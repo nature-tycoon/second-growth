@@ -16,7 +16,10 @@ export function readFeet({ source, uniforms, samples, frames }) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  for (const [key, value] of Object.entries(uniforms)) gl.uniform1f(gl.getUniformLocation(program, key), value);
+  for (const [key, value] of Object.entries(uniforms)) {
+    const at = gl.getUniformLocation(program, key);
+    if (Array.isArray(value)) gl.uniform4f(at, ...value); else gl.uniform1f(at, value);
+  }
   if (frames) {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -49,7 +52,7 @@ export function vertexProbe(mat) {
   const shader = { uniforms: {}, fragmentShader: '', vertexShader:
     'void main(){\n#include <beginnormal_vertex>\n#include <begin_vertex>\nfoot=transformed.xy; gl_Position=vec4(transformed,1.0);}' };
   mat.onBeforeCompile(shader);
-  const uniforms = Object.fromEntries(Object.entries(shader.uniforms).filter(([, u]) => typeof u.value === 'number').map(([k, u]) => [k, u.value]));
+  const uniforms = Object.fromEntries(Object.entries(shader.uniforms).filter(([, u]) => typeof u.value === 'number' || u.value?.isVector4).map(([k, u]) => [k, u.value.isVector4 ? u.value.toArray() : u.value]));
   return { mat, source: shader.vertexShader, uniforms };
 }
 

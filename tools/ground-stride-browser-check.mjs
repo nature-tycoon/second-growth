@@ -13,12 +13,12 @@ const { Game } = await import('../js/game.js');
 
 const browser = await openBrowser({ label: 'ground-stride' });
 try {
-  for (const [map, key, run, fps, bull] of [['pnw', 'raccoon', 1, 60], ['pnw', 'bear', .6, 30], ['pnw', 'bear', 1, 60], ['pnw', 'bear', 1.6, 60], ['pnw', 'raccoon', 1.33, 60], ['pnw', 'raccoon', 1.6, 60], ['pnw', 'coyote', .6, 30], ['pnw', 'coyote', 1, 60], ['pnw', 'coyote', 1.33, 60], ['pnw', 'cougar', 1, 60], ['pnw', 'coyote', 1.6, 60], ['serengeti', 'lion', .6, 30], ['pnw', 'elk', 1, 60], ['pnw', 'elk', 2.7, 60],
+  for (const [map, key, run, fps, bull] of [['pnw', 'raccoon', 1, 60], ['pnw', 'bear', .6, 30], ['pnw', 'bear', 1, 60], ['pnw', 'bear', 1.6, 60], ['pnw', 'raccoon', 1.33, 60], ['pnw', 'raccoon', 1.6, 60], ['pnw', 'coyote', .6, 30], ['pnw', 'coyote', 1, 60], ['pnw', 'coyote', 1.33, 60], ['pnw', 'cougar', 1, 60], ['pnw', 'coyote', 1.6, 60], ['serengeti', 'lion', .6, 30], ['pnw', 'elk', 1, 60], ['pnw', 'elk', 1.3, 60], ['pnw', 'elk', 1.9, 60], ['pnw', 'elk', 2.7, 60],
     ['pnw', 'bobcat', .6, 30], ['pnw', 'bobcat', 1, 60], ['pnw', 'bobcat', 1.33, 60], ['pnw', 'bobcat', 1.6, 60],
-    ['pnw', 'elk', 1, 60, true], ['pnw', 'elk', 2.7, 60, true], ['serengeti', 'zebra', 2, 60], ['pnw', 'vole', 1, 60], ['pnw', 'vole', 1.6, 60], ['pnw', 'rabbit', 1, 60], ['pnw', 'rabbit', 2.2, 60]]) {
+    ['pnw', 'elk', 1, 60, true], ['pnw', 'elk', 1.3, 60, true], ['pnw', 'elk', 1.9, 60, true], ['pnw', 'elk', 2.7, 60, true], ['serengeti', 'zebra', 2, 60], ['pnw', 'vole', 1, 60], ['pnw', 'vole', 1.6, 60], ['pnw', 'rabbit', 1, 60], ['pnw', 'rabbit', 2.2, 60]]) {
     const game = new Game();
     game.newGame(1987, 'free', 'standard', map);
-    game.speed = 1;
+    game.speed = 4; // (dt below is watch pace, which sets how far an elk's run opens out)
     const baseDef = game.catalog.animal[key], def = bull ? maleLook(baseDef) : baseDef;
     const { geo, motion: mo } = buildSpecies(def);
     const { mat, source, uniforms } = vertexProbe(faunaMaterial(mo)), { feet, skin } = soles(geo);

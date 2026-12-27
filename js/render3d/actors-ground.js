@@ -5,7 +5,7 @@ import { LEVEL, BORDER } from '../config.js';
 // stalking, a bout, a bird's head), and a hunter's crouch, pounce, lunge and stumble.
 import { trait } from '../data/animal-kinds.js';
 import { cougarStep, bankLift, lipReach } from './animals/cougar.js';
-import { strideFollowsGround } from './stride.js';
+import { strideFollowsGround, rigStride, runGait } from './stride.js';
 import { reachTo } from './animals/sculpted-bird.js';
 import { mealHead, nibbles, fruitHead, swallowHead } from './eating-pose.js';
 import { grazeWalking } from '../sim/graze-walk.js';
@@ -56,13 +56,12 @@ export function gait(c) {
   // (head down grazing on the move the drawn stride is shorter, so the steps quicken to cover the same ground: last frame's dip, reachPose runs later)
   const dipQuick = st.dipR > 0 ? 1 / (1 - DIP_STRIDE * Math.min(1, st.dipR)) : 1;
   const elk = walker && mo.elk;
-  const amplitude = elk ? (a.run > 1 ? 1.35 : 1) : Math.min(1.35, 0.55 + 0.45 * (a.run || 1));
+  const amplitude = elk ? (a.run > 1 ? runGait(elk, def, st, a.run, game.speed, c.sc) : 1) : Math.min(1.35, 0.55 + 0.45 * (a.run || 1));
   st.gait += ((moving ? amplitude * (stride ? Math.max(0.3, stride.width) : 1) : shuffle ? 0.35 : 0) - st.gait) * k;
   if (walker && mo.cougarSkin) cougarStep(c, returning ? 0 : travel);
   else if (elk) {
     // Match the shader's blended stride, including short steps in a crowd.
-    const run = Math.max(0, Math.min(1, (st.gait - 1) / .35));
-    const distance = c.sc * elk.unit * (.96 + (elk.runStride - .96) * run) * Math.max(.3, Math.min(1, st.gait));
+    const distance = c.sc * elk.unit * rigStride(elk, st.gait) * Math.max(.3, Math.min(1, st.gait));
     st.legPhase = (st.legPhase ?? a.phase * Math.PI) + (returning ? 0 : travel * 2 * Math.PI / distance);
   } else if (walker) {
     const tick = Math.max(0, Math.min(3, clock)) * Math.PI;

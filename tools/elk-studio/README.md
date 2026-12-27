@@ -41,6 +41,7 @@ coat and motion stay as approved, and pack.py's tail cutoff assumes the 12%.
 After building the cow and the five stages in ../elk-bull-studio, run
 ```sh
 python3 -B tools/elk-studio/pack.py
+node tools/elk-studio/canter.mjs
 node tools/elk-integration-check.mjs
 nice -n 15 node tools/ground-stride-browser-check.mjs
 ```
@@ -58,3 +59,6 @@ joint transforms and four weights per vertex. Keep the order in pack.py
 and the shader offsets in elk.js together. The game measures stride against
 actual distance travelled and blends the fitted neck into its terrain-aware
 muzzle target. The ground stride check reads the heels back from the GPU.
+
+pack.py writes the pose data without the canter, so always run canter.mjs after
+it. It re-solves the gallop's legs for a 1.6 m stride and appends 81 frames.
