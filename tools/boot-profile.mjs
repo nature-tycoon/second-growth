@@ -7,7 +7,7 @@ import { writeFile } from 'node:fs/promises';
 
 const slowdown = Number(process.argv[2] || 4), runs = Number(process.argv[3] || 2);
 const profileOut = process.env.BOOT_PROFILE_OUT;
-const browser = await openBrowser({ label: 'boot-profile', ...(process.env.BOOT_ROOT ? { root: process.env.BOOT_ROOT } : {}), software: false, width: 1280, height: 800 });
+const browser = await openBrowser({ everyModel: false, label: 'boot-profile', ...(process.env.BOOT_ROOT ? { root: process.env.BOOT_ROOT } : {}), software: false, width: 1280, height: 800 });
 try {
   await browser.send('Network.enable');
   await browser.send('Network.setCacheDisabled', { cacheDisabled: false });

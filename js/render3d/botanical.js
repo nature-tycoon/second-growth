@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import { prep, merge } from './geometry/primitives.js';
-import { wands as BROOM_WANDS } from './geometry/broom-data.js';
+import { model } from './models.js';
 
 function stem(a, b, radius, color = 0xffffff, lo = false) {
   const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), delta = end.clone().sub(start);
@@ -111,6 +111,7 @@ function wildRose(x, y, z, color, level) {
 export const roseDot = (color, far = false) => wildRose(0, 0, 0, color, far ? 2 : 1);
 
 // Scotch broom in flower: a spray of five wands (the model's own, broom-data.js), from where its stem forks, outward along +x.
+const broomWands = () => model('scotchbroom').wands;
 const wandAt = ([a, b], t) => a.map((x, k) => x + (b[k] - x) * t);
 /** The same spray at play zoom, and zoomed right out: no more triangles than the plain dot (G.blob) other heads use. */
 export function broomDot(color, far = false) {
@@ -121,17 +122,17 @@ export function broomDot(color, far = false) {
       pos.push(...p); const n = new THREE.Vector3(p[0] - m[0] + 0.02, 0, p[2] - m[2]).normalize().multiplyScalar(0.6); n.y = p === a ? 0.45 : 0.8; n.normalize(); nor.push(n.x, n.y, n.z);
     }
   };
-  if (far) for (const [w, r] of [[1, 0.055], [2, 0.055]]) slip([0.01, 0.02, 0], BROOM_WANDS[w][1], r);
-  else for (const w of BROOM_WANDS) slip(wandAt(w, 0.1), w[1], 0.026);
+  if (far) for (const [w, r] of [[1, 0.055], [2, 0.055]]) slip([0.01, 0.02, 0], broomWands()[w][1], r);
+  else for (const w of broomWands()) slip(wandAt(w, 0.1), w[1], 0.026);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   prep(g, color); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
 }
 // Small pea flowers, four triangles each: an upright, folded banner behind a keel that points away from the wand.
 function broomFlowers(color) {
-  const pos = [], nor = [], col = [], base = new THREE.Color(color), long = w => Math.hypot(...w[1].map((x, k) => x - w[0][k])), all = BROOM_WANDS.reduce((s, w) => s + long(w), 0);
+  const pos = [], nor = [], col = [], base = new THREE.Color(color), long = w => Math.hypot(...w[1].map((x, k) => x - w[0][k])), all = broomWands().reduce((s, w) => s + long(w), 0);
   let made = 0;
-  BROOM_WANDS.forEach((wand, w) => {
-    const n = w === BROOM_WANDS.length - 1 ? 42 - made : Math.round(42 * long(wand) / all); made += n;
+  broomWands().forEach((wand, w) => {
+    const n = w === broomWands().length - 1 ? 42 - made : Math.round(42 * long(wand) / all); made += n;
     for (let j = 0; j < n; j++) {
       const t = 0.14 + 0.84 * (j + 0.5) / n, [x, y, z] = wandAt(wand, t), a = j * 2.39996 + w * 1.3, s = 0.026 * (1.12 - 0.5 * t * t), c = Math.cos(a), d = Math.sin(a);
       const put = (out, up, side) => [x + c * out * s - d * side * s, y + up * s, z + d * out * s + c * side * s];

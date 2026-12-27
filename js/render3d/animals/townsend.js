@@ -1,6 +1,6 @@
 // Townsend's vole: one continuous skin from Blender (docs/wildlife-workflow.md), its joints fitted in rest space.
 import * as THREE from 'three';
-import levels from './townsend-data.js';
+import { model } from '../models.js';
 import { P, smooth } from './model-core.js';
 
 const K = 0.0122; // game units per reference pixel; x is measured from 760
@@ -24,7 +24,7 @@ export function joint(px, py, pz) {
 }
 
 export function townsend(m, sprite) {
-  const [xyz, rgb, tris] = levels[sprite.far ? 0 : m.close ? 2 : 1];
+  const [xyz, rgb, tris] = model('townsend').default[sprite.far ? 0 : m.close ? 2 : 1];
   const pos = xyz.map(v => v / 1000), color = [], index = tris.slice(), c = new THREE.Color();
   for (let i = 0; i < rgb.length; i += 3) { c.setRGB(rgb[i] / 255, rgb[i + 1] / 255, rgb[i + 2] / 255, THREE.SRGBColorSpace); color.push(c.r, c.g, c.b); }
   const skin = pos.length / 3;

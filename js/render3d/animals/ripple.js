@@ -2,10 +2,10 @@ import { wearCoat } from './coat.js';
 // Ripple v02. Coordinates are in side-plate pixels, with Z up.
 import * as T from 'three';
 import {P,EAR_FLAG} from './model-core.js';
-import Usual from '../../../assets/otter/Usual.js';
+import { model } from '../models.js';
 
 // Only the usual skin needs to block spawning or a cold start.
-const levels={Usual},requests=new Map();
+const levels = { get Usual() { return model('otter').default; } },requests=new Map();
 export function loadOtterLevel(level){
   if(levels[level])return Promise.resolve();
   if(!requests.has(level))requests.set(level,import('../../../assets/otter/'+level+'.js')

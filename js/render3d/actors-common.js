@@ -1,6 +1,7 @@
 // What every drawn animal goes through in Actors.update (actors.js), whatever its mode: the
 // set-up (cull, pose record, scale, its record `c` that the per-mode drawers in actors-ground.js,
 // -climb, -fly, -swim and -reef read and write), the one turn (0025), and the final instance.
+import { arrived } from './models.js';
 import { billAt, gripAt } from './animals/sculpted-bird.js';
 import * as THREE from 'three';
 import { cougarPose } from './animals/cougar.js';
@@ -102,6 +103,7 @@ function drawCatch(F, game, a, def, st, sc, mo, tracked, k) {
   const pdef0 = game.catalog.animals[a.prey.sp];
   if (!pdef0) return;
   const pdef = drawDef(pdef0, a.prey, game.month, game.day);
+  if (!arrived(pdef)) return;
   const ageF = pdef.mature > 0 ? clamp(0.55 + 0.45 * (a.prey.age || 0) / (pdef.mature * 120), 0.55, 1) : 1;
   const len = s => s.sprite.len || s.sprite.size || 10;
   // (never drawn longer than the bird that holds it: the display boost that makes a vole readable
@@ -178,6 +180,7 @@ function drawSwallow(F, game, def, st, sc, mo, tracked) {
   const { prey, t } = st.swallow, { hit, held: tossing, tossed, down } = SWALLOW, pdef0 = game.catalog.animals[prey.sp];
   if (!pdef0 || t < hit || t >= down) return;
   const pdef = drawDef(pdef0, prey, game.month, game.day), long = pdef.sprite.len || pdef.sprite.size || 10, rig = mo.birdSkin.rig;
+  if (!arrived(pdef)) return;
   const size = Math.min(adultAnimalScale(pdef.sprite) * (prey.juvenile ? pdef.sprite.juv ?? 0.5 : 1), (def.sprite.size || 10) * sc * BILL_SWALLOW / long);
   const turn = Math.min(1, Math.max(0, (t - tossing) / 0.3)), g = Math.max(0, (t - tossed) / (down - tossed)), ps = size * (1 - 0.6 * g);
   billAt(rig, st.drawFly, mouthAt, st.graze).applyMatrix4(F.m);
@@ -267,6 +270,7 @@ export function beginAnimal(A, fr, a) {
     }
     def = walker;
   }
+  if (!arrived(def)) return null; // (its model is still downloading: models.js)
   seen.add(a.id);
   let st = A.pose.get(a.id);
   const xi = Math.floor(a.x), yi = Math.floor(a.y);

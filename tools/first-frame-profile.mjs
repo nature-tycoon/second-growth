@@ -66,7 +66,7 @@ const probe = `
         if (p && F.warmed && !F.warmed.has(p) && !seen.has(p)) { seen.add(p); F.missed.push([o.type, o.name || o.parent?.name || '', m.type, m.name || '', o.visible, !!m.map, o.count]); } } }); F.programNames = r.gl.info.programs.map(p => p.name + '|' + p.type); F.memory = { ...r.gl.info.memory }; });
   } });`;
 
-const browser = await openBrowser({ label: 'first-frame', software: process.env.FF_SOFTWARE === '1', width: 1280, height: 800, ...(process.env.FF_ROOT ? { root: process.env.FF_ROOT } : {}) });
+const browser = await openBrowser({ everyModel: false, label: 'first-frame', software: process.env.FF_SOFTWARE === '1', width: 1280, height: 800, ...(process.env.FF_ROOT ? { root: process.env.FF_ROOT } : {}) });
 const rows = [];
 try {
   await browser.send('Page.enable');

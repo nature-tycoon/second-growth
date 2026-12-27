@@ -4,10 +4,10 @@ import { wearCoat } from './coat.js';
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
 import {prowls} from './prowl.js';
-import Usual from '../../../assets/coyote/Usual.js';
+import { model } from '../models.js';
 
 // Only the usual skin needs to block spawning or a cold start.
-const levels={Usual},requests=new Map();
+const levels = { get Usual() { return model('coyote').default; } },requests=new Map();
 export function loadCoyoteLevel(level){
   if(levels[level])return Promise.resolve();
   if(!requests.has(level))requests.set(level,import('../../../assets/coyote/'+level+'.js')

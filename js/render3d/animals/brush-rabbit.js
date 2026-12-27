@@ -1,7 +1,7 @@
 // Brush rabbit: one continuous skin from Blender (tools/rabbit-studio), its joints fitted in rest space.
 // It hops: both hind feet push off together, the forefeet land one just after the other, every sole planted.
 import * as THREE from 'three';
-import levels from './brush-rabbit-data.js';
+import { model } from '../models.js';
 import { P, smooth } from './model-core.js';
 
 const K = 0.0157, X0 = 534; // game units per reference pixel; x is measured from the middle of the trunk
@@ -26,7 +26,7 @@ export function joint(px, py, pz) {
 }
 
 export function brushRabbit(m, sprite) {
-  const [xyz, rgb, tris] = levels[sprite.far ? 0 : m.close ? 2 : 1];
+  const [xyz, rgb, tris] = model('brush-rabbit').default[sprite.far ? 0 : m.close ? 2 : 1];
   const pos = xyz.map(v => v / 1000), color = [], index = tris.slice(), c = new THREE.Color();
   for (let i = 0; i < rgb.length; i += 3) { c.setRGB(rgb[i] / 255, rgb[i + 1] / 255, rgb[i + 2] / 255, THREE.SRGBColorSpace); color.push(c.r, c.g, c.b); }
   const skin = pos.length / 3;

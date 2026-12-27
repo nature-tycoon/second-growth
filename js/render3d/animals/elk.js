@@ -2,23 +2,20 @@ import { loadCoat } from './coat.js';
 // The approved studio coordinates are in metres. Convert once to the model
 // units used for picking, terrain, eye level, support and carcasses.
 import * as THREE from 'three';
-import elk from '../../../assets/elk/models.js';
+import { loadModels, model } from '../models.js';
 import { bakeSurface } from './animal-surface.js';
 import { neckDip } from './neck-dip.js';
 import { RUN_GAIT, FULL_GAIT } from '../stride.js';
 
 // Usual is synchronous for portraits and spawning. Other levels arrive
 // independently, and a failed request leaves the usual herd visible.
-import blacktail from '../../../assets/elk/blacktail.js';
-import doeFold from '../../../assets/elk/btcow-Usual-fold.js';
-import buckFold from '../../../assets/elk/bthard-Usual-fold.js';
-const models = { ...elk, ...blacktail };
+const stageModels = stage => model(stage.startsWith('bt') ? 'blacktail' : 'elk').default[stage];
 // Six XYZ offsets per body vertex, shared across all buck racks at a given LOD.
 // Pack six RGBA texels per vertex into rows of 128 vertices for gl_VertexID.
-const folds=new Map([['btcow-Usual',doeFold],['bthard-Usual',buckFold]]);
+const folds=new Map(), USUAL_FOLD={ 'btcow-Usual':'doe-fold', 'bthard-Usual':'buck-fold' };
 const foldKey=(stage,level)=>(stage==='btcow'?'btcow':'bthard')+'-'+level;
 function folded(stage,level,unit){
-  const key=foldKey(stage,level), raw=folds.get(key);
+  const key=foldKey(stage,level), raw=folds.get(key)??model(USUAL_FOLD[key])?.default;
   if(typeof raw!=='string')return raw;
   const values=new Int16Array(bytes(raw).buffer), count=values.length/18;
   const data=new Float32Array(Math.ceil(count/128)*128*24);
@@ -38,19 +35,20 @@ export function loadElkLevel(stage, level) {
       stage.startsWith('bt')?import('../../../assets/elk/'+foldKey(stage,level)+'-fold.js'):null])
       .then(([m,f]) => {
         if(f&&!folds.has(foldKey(stage,level)))folds.set(foldKey(stage,level),f.default);
-        models[stage][level] = m.default;
+        stageModels(stage)[level] = m.default;
       }));
   return requests.get(key);
 }
 export function elkReady(geo, level) {
   const stage = geo.userData.elkStage;
-  if (models[stage][level]) return true;
+  if (stageModels(stage)[level]) return true;
   if (!requests.has(stage + '-' + level)) loadElkLevel(stage, level).catch(console.warn);
   return false;
 }
 // Headless geometry checks have no frame loop or idle queue.
 if (typeof window === 'undefined') {
-  await Promise.all(Object.keys(models).flatMap(s => ['Far','Elk'].map(l => loadElkLevel(s,l))));
+  await loadModels(['elk', 'blacktail', 'doe-fold', 'buck-fold']);
+  await Promise.all(['elk', 'blacktail'].flatMap(k => Object.keys(model(k).default)).flatMap(s => ['Far','Elk'].map(l => loadElkLevel(s,l))));
 }
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -59,7 +57,7 @@ const ELK_BEAT = 1.8;
 const palettes = new Map();
 function palette(sex, unit) {
   if (palettes.has(sex)) return palettes.get(sex);
-  const rig = models[sex].rig;
+  const rig = stageModels(sex).rig;
   const data = Float32Array.from(new Int16Array(bytes(rig.frames).buffer), (v, i) => v / 10000 * (i % 4 < 2 ? 1 : unit));
   const texture = new THREE.DataTexture(data, 16, data.length / 64, THREE.RGBAFormat, THREE.FloatType);
   texture.needsUpdate = true;
@@ -78,7 +76,7 @@ export function elkStage(s) {
 // Each record carries position, normal, fallback pigment, UV, part, four
 // joint IDs and three weights (the fourth is implicit). See pack.py.
 function geometry(stage, level, rig) {
-  const [vertices, indices] = models[stage][level], raw = bytes(vertices), d = new DataView(raw.buffer);
+  const [vertices, indices] = stageModels(stage)[level], raw = bytes(vertices), d = new DataView(raw.buffer);
   const geo = new THREE.BufferGeometry(), count = raw.length / 22;
   const attr = (name, size) => {
     const a = new THREE.BufferAttribute(new Float32Array(count * size), size);
@@ -135,7 +133,7 @@ function geometry(stage, level, rig) {
 export function elkModel(def, close, mo) {
   const deer=def.sprite.blacktail, stage=elkStage(def.sprite), male=!stage.endsWith('cow');
   const rig=deer?palette(male?'bthard':'btcow',male?40:37):palette(male?'hard':'cow',male?42.58:36.73);
-  const geo=geometry(stage,close && models[stage].Elk?'Elk':'Usual',rig), q=rig.unit*(deer ? .0014 : .002);
+  const geo=geometry(stage,close && stageModels(stage).Elk?'Elk':'Usual',rig), q=rig.unit*(deer ? .0014 : .002);
   const eye=(deer?[474,711,male?55:51]:male?[361,641,47]:[430,750,54]).map(x=>x*q);
   const nose=(deer?[568,662,0]:male?[480,589,0]:[558,692,0]).map(x=>x*q);
   const eyePivot=[...rig.bind[1],0];

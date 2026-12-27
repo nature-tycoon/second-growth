@@ -44,6 +44,7 @@ import { SEASONS, MONTH_NAMES, clamp, SPEEDS, WATCH_PACE, DAYS_PER_MONTH } from 
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { track } from '../analytics.js';
 import { animalThumb } from './thumbnails.js';
+import { arrived } from '../render3d/models.js';
 import { mulberry32 } from '../rng.js';
 import { densest } from './opening-plan.js';
 import { insideNest, withBrood } from '../sim/bird-nests.js';
@@ -488,7 +489,7 @@ export class Watch {
       // its size (the sprite's numbers made a capybara or a squirrel look as big as a deer), but not so
       // close a big animal or a herd overflows the frame, nor so close the ground goes soft
       const def = animalDef(a, g.catalog), sc = adultAnimalScale(def.sprite) * (a.juvenile ? def.sprite.juv ?? 0.5 : 1);
-      const size = r.actors.fauna.extent(drawDef(def, a, g.month, g.day)) * sc;
+      const look = drawDef(def, a, g.month, g.day), size = (arrived(look) ? r.actors.fauna.extent(look) : def.sprite.len || def.sprite.size || 10) * sc;
       r.flyTo(a.x, a.y, clamp(FILL / size, 2.3, CLOSEST) * (0.9 + Math.random() * 0.25), keep ? 0.6 : 2.2, CLOSEST);
       ui.follow = null; g.selectedAgent = a;
       // join the animal once the glide is over (following straight away would cut the glide short)

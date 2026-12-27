@@ -1,27 +1,10 @@
 // Birds sculpted in Blender (tools/robin-studio): one continuous skin for body, head and bill, with separate
-// feathers that carry a folded and a spread pose. A species adds its levels, rig and coat to SCULPTED.
+// feathers that carry a folded and a spread pose. A species adds its module (levels, rig and coat) to models.js.
 import * as THREE from 'three';
-import { robin } from './robin.js';
-import { thrush } from './thrush.js';
-import { wren } from './wren.js';
-import { meadowlark } from './meadowlark.js';
-import { dipper } from './dipper.js';
-import { jay } from './jay.js';
-import { crow } from './crow.js';
-import { kingfisher } from './kingfisher.js';
-import { woodpecker } from './woodpecker.js';
-import { hawk } from './hawk.js';
-import { eagle } from './eagle.js';
-import { owl } from './owl.js';
-import { mallard, mallardDrake } from './mallard.js';
-import { woodduck, woodduckDrake } from './woodduck.js';
-import { heron } from './heron.js';
-import { hummingbird, hummingbirdMale } from './hummingbird.js';
-import { canada_goose } from './canada_goose.js';
-import { barn_swallow } from './barn_swallow.js';
+import { model } from '../models.js';
 
-const SCULPTED = { robin, thrush, wren, meadowlark, dipper, jay, crow, kingfisher, woodpecker, hawk, eagle, owl, mallard, mallardDrake, woodduck, woodduckDrake, heron, hummingbird, hummingbirdMale, canada_goose, barn_swallow };
-export const sculptedBird = s => SCULPTED[s.birdSculpt] || null;
+// (a drake, or a male hummingbird, is a second look in its species' module)
+export const sculptedBird = s => s.birdSculpt ? model(s.birdSculpt.replace(/(Drake|Male)$/, ''))[s.birdSculpt] : null;
 
 // Fills m.sculpt from the species' stored level (far, usual, close) and returns its rig.
 export function birdSkin(m, s) {

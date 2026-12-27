@@ -1,7 +1,7 @@
 // Coastal cutthroat trout: one continuous skin from Blender (tools/cutthroat-studio). The body wave is the shared swim
 // (uWave); this adds the paired fins' own motion and draws the spots, eye, throat slashes and fin rays per pixel.
 import * as THREE from 'three';
-import levels from './cutthroat-data.js';
+import { model } from '../models.js';
 
 const K = 0.0119, OX = 783, OH = 50.3; // game units per reference pixel, and the origin in reference pixels (form.py)
 const EYE = [1172.8, 273.6, 61.4];
@@ -10,7 +10,7 @@ const at = (x, h, z = 0) => [(x - OX) * K, (h - OH) * K, z * K];
 const fan = (x, h) => x < 330 ? Math.atan2(h - 252, 345 - x) * 1.6 : h > 340 ? Math.atan2(h - 330, 790 - x) : Math.atan2(222 - h, 500 - x);
 
 export function cutthroat(m, sprite) {
-  sculptedFish(m, sprite, levels, K, (x, y) => fan(x / K + OX, y / K + OH));
+  sculptedFish(m, sprite, model('cutthroat').default, K, (x, y) => fan(x / K + OX, y / K + OH));
   m.mouthAt = at(1268, 248);
   m.eyeSpot = at(...EYE);
   m.eyePivot = at(1020, 252);

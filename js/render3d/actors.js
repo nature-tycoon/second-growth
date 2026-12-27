@@ -1,5 +1,6 @@
 // Animals (instanced 3D models, see animals/animal-model.js), plus visitors and flames drawn as camera-facing sprites.
 
+import { animalModels, arrived, loadModels } from './models.js';
 import * as THREE from 'three';
 import { withMistFade } from './atmosphere.js';
 import { LEVEL, BORDER, isWater, F as FEAT, clamp } from '../config.js';
@@ -251,6 +252,7 @@ export class Actors {
       const cdef = game.catalog.animals[c.sp];
       if (!cdef) continue;
       const def = drawDef(cdef, c, game.month); // (no day: a kill keeps hard antlers rather than regrowing them as it rots)
+      if (!arrived(def)) continue;
       const ageF = def.mature > 0 ? clamp(0.55 + 0.45 * c.age / (def.mature * 120), 0.55, 1) : 1;
       const sc = adultAnimalScale(def.sprite) * ageF, ground = w.heightAt(clamp(c.x, -BORDER, w.w + BORDER - 0.001), clamp(c.y, -BORDER, w.h + BORDER - 0.001)) * LEVEL; // (a kill out in the border lies on the border land)
       const yaw = -c.yaw, roll = c.side * Math.PI / 2;
@@ -387,6 +389,7 @@ export class Actors {
         setTimeout(() => idle(step), 3000);
         return;
       }
+      try { await loadModels(animalModels(def)); } catch { setTimeout(() => idle(step), 5000); return; } // (offline for a moment: ask again)
       if (F.species.has(F.modelKey(def))) {
         // A streamed model can still be loading. Let the visible pool
         // finish it on demand without blocking the other seasonal looks.

@@ -2,9 +2,7 @@ import { wearCoat } from './coat.js';
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
 import {prowls} from './prowl.js';
-import Usual from '../../../assets/cougar/Usual.js';
-import Far from '../../../assets/cougar/Far.js';
-import {starts,data} from '../../../assets/cougar/clips.js';
+import { model } from '../models.js';
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 let Close, pending, bones;
@@ -20,7 +18,7 @@ if (typeof window === 'undefined') await loadCougarClose();
 const unit = 32.74 / .85;
 const point = (x,y,z) => [x*unit,y*unit,z*unit];
 export function cougarSkin(m,s) {
-  const close = m.close && cougarReady(), record = close ? Close : s.far ? Far : Usual;
+  const close = m.close && cougarReady(), record = close ? Close : model(s.far ? 'cougar-far' : 'cougar').default;
   const d = new Int16Array(bytes(record.data).buffer), stride = close ? 12 : 10;
   const g = m.sculpt = new T.BufferGeometry(), count = d.length/stride;
   function attr(name,size=3) {
@@ -81,7 +79,7 @@ export function cougarMaterial(mat,geo) {
     wearCoat(mat,new URL('../../../assets/cougar/Close.webp',import.meta.url).href);
   }
   if(!bones) {
-    const rows=new Uint16Array(bytes(data).buffer), width=29*3;
+    const rows=new Uint16Array(bytes(model('cougar-clips').data).buffer), width=29*3;
     bones=new T.DataTexture(rows,width,rows.length/(4*width),T.RGBAFormat,T.HalfFloatType);
     bones.minFilter=bones.magFilter=T.LinearFilter;
     bones.needsUpdate=true;
@@ -131,7 +129,7 @@ export function cougarPose(c) {
     const dt=Math.min(.1,Math.max(0,time-(st.lowAt??time)));
     st.lowAt=time;
     st.low=a.run>1 ? -1 : Math.max(-1,Math.min(1,(st.low??-1)+(creep?dt:-dt)*5)); // (-1 walking, 0 standing square, 1 low)
-    if(st.low>0) return {row:starts.Stalk+40*((phase/(2*Math.PI))%1),weight:st.low*st.low*(3-2*st.low)};
+    if(st.low>0) return {row:model('cougar-clips').starts.Stalk+40*((phase/(2*Math.PI))%1),weight:st.low*st.low*(3-2*st.low)};
     if(creep && a.run<=1 || st.low>-1 && a.run<=1) return {row:0,weight:Math.min(1,st.gait)*-st.low};
     if(st.gait<.01) return null;
     name=a.run>1?'Run':'Walk';
@@ -140,7 +138,7 @@ export function cougarPose(c) {
     t=(phase/(2*Math.PI))%1;
     weight=Math.min(1,st.gait);
   }
-  return {row:starts[name]+40*t,weight,lift:lift*weight};
+  return {row:model('cougar-clips').starts[name]+40*t,weight,lift:lift*weight};
 }
 
 export const COUGAR_SKIN = `

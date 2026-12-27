@@ -3,10 +3,10 @@ import { wearCoat } from './coat.js';
 // as coincident vertices, so assign identical motion from rest coordinates.
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
-import Usual from '../../../assets/beaver/Usual.js';
+import { model } from '../models.js';
 
 // Only the usual skin needs to block spawning or a cold start.
-const levels={Usual},requests=new Map();
+const levels = { get Usual() { return model('beaver').default; } },requests=new Map();
 export function loadBeaverLevel(level){
   if(levels[level])return Promise.resolve();
   if(!requests.has(level))requests.set(level,import('../../../assets/beaver/'+level+'.js')

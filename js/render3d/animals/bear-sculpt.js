@@ -4,10 +4,10 @@ import { wearCoat } from './coat.js';
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
 import {bearGirth} from './bear-gait.js';
-import Usual from '../../../assets/bear/Usual.js';
+import { model } from '../models.js';
 
 // Only the usual skin needs to block spawning or a cold start.
-const levels={Usual},requests=new Map();
+const levels = { get Usual() { return model('bear').default; } },requests=new Map();
 export function loadBearLevel(level){
   if(levels[level])return Promise.resolve();
   if(!requests.has(level))requests.set(level,import('../../../assets/bear/'+level+'.js')

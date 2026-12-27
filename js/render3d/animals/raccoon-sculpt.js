@@ -6,10 +6,10 @@ import { wearCoat } from './coat.js';
 // aExt and aExtN carry the crouched drinking pose, as on the otter; an ear's points keep EAR_FLAG there.
 import * as T from 'three';
 import { P, EAR_FLAG } from './model-core.js';
-import Usual from '../../../assets/raccoon/Usual.js';
+import { model } from '../models.js';
 
 // Only the usual skin needs to block spawning or a cold start.
-const levels = { Usual }, requests = new Map();
+const levels = { get Usual() { return model('raccoon').default; } }, requests = new Map();
 export function loadRaccoonLevel(level) {
   if (levels[level]) return Promise.resolve();
   if (!requests.has(level)) requests.set(level, import('../../../assets/raccoon/' + level + '.js').then(({ default: data }) => { levels[level] = data; }));

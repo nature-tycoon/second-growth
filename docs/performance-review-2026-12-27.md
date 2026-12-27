@@ -37,6 +37,8 @@ roughly 2–5 ms and anything under 2 ms isn't a finding.
 
 **Fix 1 is done** (same day, [0079](decisions/0079-animals-ready-before-drawn.md)): time lost 482 → about 242 ms, no animal's worst frame over 30 ms.
 
+**Fix 2 is done** (same day, [0080](decisions/0080-models-as-needed.md)): code and models before a farm opens 10.6 → 5.4 MB on the Northwest and 10.6 → 2.3 MB on the Amazon; at 20 Mbps, 7.5 → 4.9 s and 7.5 → 4.0 s. The Northwest's other models still download during play.
+
 1. **Prepare animals before they appear.** In `warmAnimals`: wait for the coat, upload it (`initTexture`), then compile
    with it on, for the distant, usual and close models, one step per idle moment. Decode with `createImageBitmap`.
    Prototype, two runs each: time lost 366–384 → 162–166 ms; elk 58 → 19 ms, bobcat 55 → 19 ms; the cougar still

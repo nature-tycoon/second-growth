@@ -81,3 +81,4 @@
 - [0077](docs/decisions/0077-rolling-walk.md) The rolling walk shared by bear, coyote, bobcat and cougar, fitted by landmarks (`rolling-walk.js`, `prowl.js`, `strideScale`)
 - [0078](docs/decisions/0078-snow-cover.md) Even snowfall and thaw by winter canopy, slope and elevation, shared by ground and plants (`snow.js`, `snow-cover-check`)
 - [0079](docs/decisions/0079-animals-ready-before-drawn.md) Animals are ready before they're drawn: coats through `coat.js` as RGBA8, new models held back until coat and shader are done (`Fauna.settle`, `animal-idle-build-check`)
+- [0080](docs/decisions/0080-models-as-needed.md) Blender models download as a farm needs them: its land and animals before it opens, the map's others during play, other maps' never (`models.js`, `arrived`, `model-loading-check`)

@@ -41,7 +41,7 @@ const probe = `
   } });
 `;
 
-const browser = await openBrowser({ label: 'first-seconds', ...(process.env.FS_ROOT ? { root: process.env.FS_ROOT } : {}), software, width: 1366, height: 768, pixelRatio: 1 });
+const browser = await openBrowser({ everyModel: false, label: 'first-seconds', ...(process.env.FS_ROOT ? { root: process.env.FS_ROOT } : {}), software, width: 1366, height: 768, pixelRatio: 1 });
 const rows = [];
 const f1 = n => n == null ? '-' : (+n).toFixed(1), f0 = n => n == null ? '-' : Math.round(n);
 function selfTimes(profile, from, to) {

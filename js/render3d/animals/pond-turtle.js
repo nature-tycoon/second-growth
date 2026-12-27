@@ -1,13 +1,13 @@
 // Western pond turtle: one continuous skin from Blender (tools/turtle-studio), a rigid shell with fitted neck, legs and tail.
 import * as THREE from 'three';
-import levels from './pond-turtle-data.js';
+import { model } from '../models.js';
 
 const K = 0.015; // game units per reference pixel; x is measured from the middle of the shell
 const at = (x, h, z = 0) => [(x - 617.5) * K, h * K, z * K];
 const EYE = [1178.6, 326.3, 53.3];
 
 export function pondTurtle(m, sprite) {
-  const [xyz, nor, rgb, parts, pivots, weights, shell, tris] = levels[sprite.far ? 0 : m.close ? 2 : 1];
+  const [xyz, nor, rgb, parts, pivots, weights, shell, tris] = model('pond-turtle').default[sprite.far ? 0 : m.close ? 2 : 1];
   const n = parts.length, geo = m.sculpt = new THREE.BufferGeometry(), c = new THREE.Color();
   const attr = (name, size, get) => {
     const a = new THREE.Float32BufferAttribute(new Float32Array(n * size), size);

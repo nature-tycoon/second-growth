@@ -45,6 +45,7 @@ import { Opening } from './opening.js';
 import { IntroFilm } from './intro.js';
 import { Timelapse } from './timelapse.js';
 import { animalThumb, plantThumb, iconThumb, thumbSrc, fillThumbs } from './thumbnails.js';
+import { arrived } from '../render3d/models.js';
 import { wildlifeDiagnostics } from '../sim/wildlife-diagnostics.js';
 import { saves } from '../saves.js';
 import { CHALLENGE_TOOL_ADVICE, pressureTileNotes } from '../sim/ecological-pressure.js';
@@ -243,6 +244,7 @@ export class UI {
       // (one is a long task on a weak chip, so never just after a click or key: one that lands on a
       // press holds its paint back, INP 0059; the guide draws any not ready after its own paint)
       if (performance.now() - (this.lastInput ?? 0) < 3000) { setTimeout(() => idle(step), 1000); return; }
+      if (!arrived(catalog.animal[queue[0]])) { setTimeout(() => idle(step), 2000); return; } // (its model is still downloading)
       animalThumb(queue.shift(), catalog);
       idle(step);
     };
