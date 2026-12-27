@@ -17,6 +17,10 @@ for name in ['Doe','Buck']:
         delta=np.array([np.einsum('ij,ijk->ik',weights,(k-keys[0])[ids]) for k in keys[1:]])
         delta[:,p[:,2]<24]=0
         from relax import relax
-        delta=relax(p,delta,np.frombuffer(base64.b64decode(json.loads(module[15:-2])[1]),"<u2").reshape(-1,3))
+        from stance import planted
+        faces=np.frombuffer(base64.b64decode(json.loads(module[15:-2])[1]),"<u2").reshape(-1,3)
+        # Start from the packed 03 motion, then protect the shoulder seam again.
+        original=np.rint(relax(p,delta,faces)*32)/32
+        delta=relax(p,planted(p,original),faces)
         data=np.rint(delta[:,:,[0,2,1]]*[1,1,-1]*32).astype('<i2')
         (dest/f'bt{stage}-{level}-fold.js').write_text('export default "'+encode(data)+'";\n')

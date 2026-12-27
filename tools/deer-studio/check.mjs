@@ -66,9 +66,10 @@ async function check(){
     for(let i=0;i<metres.array.length;i++)metres.array[i]/=unit;
     mesh.geometry={attributes:{position:metres},index:geo.index};
     const probe=neckProbe(mesh,v=>v.x>.18&&v.x<.69&&v.y>.48&&v.y<1.03);
-    const lips=[],feet=[];
+    const lips=[],feet=[],knees=[];
     for(let i=0;i<position.count;i++){
       if(metres.getX(i)>.709&&metres.getY(i)<.98)lips.push(i);
+      if(metres.getX(i)>.18&&metres.getY(i)>.26&&metres.getY(i)<.36)knees.push(i);
       if(metres.getY(i)<.002)feet.push(i);
     }
     const min=ids=>Math.min(...ids.map(i=>xyz[3*i+1]/unit));
@@ -83,6 +84,13 @@ async function check(){
       gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,xyz);
       if(gl.getError()||!xyz.every(Number.isFinite))throw Error('Invalid feedback');
       probe.sample(clip,i);
+      if(['drink','graze','interrupt','slope'].includes(clip)){
+        for(const id of feet)for(let axis=0;axis<3;axis++)
+          if(Math.abs(xyz[3*id+axis]/unit-metres.array[3*id+axis])>.001)
+            throw Error(stage+level+' hoof slip '+clip+' '+i);
+        if(!knees.length||knees.some(id=>Math.abs(xyz[3*id]/unit-metres.getX(id))>.025))
+          throw Error(stage+level+' foreleg bow '+clip+' '+i);
+      }
       if(i===40&&['drink','graze'].includes(clip)){
         const x=Math.max(...lips.map(i=>xyz[3*i]/unit));
         if(Math.abs(min(lips))>.005||Math.abs(min(feet))>.005)throw Error(stage+level+' '+clip+' contact');

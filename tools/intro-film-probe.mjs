@@ -201,9 +201,8 @@ export function makeProbe(r, g, cast, box, render = null, { key = null, keep = 1
       const o = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
       rec.animals[name] = {
         id: a.id, sp: a.sp, kind: def?.key ?? null, drawn, x, y, z, yaw, pitch, len, tall, feet,
-        // (the stalking crouch: the drawing lowers the whole body by this, actors-ground.js headPose, a
-        // declared pose like a leap: the motion check measures the hooves without it)
-        crouch: drawn && st.crouch > .01 ? +(st.crouch * (def.sprite.leg || def.sprite.h || 8) * (st.sc || 1) * .3).toFixed(4) : 0,
+        // Only compensate for a root drop. Sculpted cats crouch inside the skin with planted paws.
+        crouch: drawn ? st.fold || 0 : 0,
         groundSim: r.heightAtScene(x, z), state: a.state, hunt: a.hunt?.phase || null, leap: !!a.hunt?.leap, legs: a.phase, legPhase: drawn ? st.legPhase ?? null : null,
         head: [head.x, head.y, head.z], body: [body.x, body.y, body.z],
         headScreen: screen(head), bodyScreen: screen(body),
