@@ -100,6 +100,54 @@ vec3 bareEarth(vec3 col, vec2 p, float fp, float mud, float wet, float stony, fl
 }
 `;
 
+// What lies on a game trail up close: hoof prints pressed along it, fallen leaves and the odd root
+// under trees, and the hollow it has worn. on: how much earth shows; use: gameTrail; site: uTrailSite.
+const TRAIL_GLSL = `
+vec3 trailFloor(vec3 col, vec2 p, float fp, float on, float use, float deep, vec4 site, inout float h) {
+  // it dips toward the middle (snow lies in the hollow too, but fills the marks in it)
+  h -= 0.014 * smoothstep(0.2, 2.0, use) * on;
+  float marks = on * (1.0 - smoothstep(0.25, 0.7, uSnow));
+  // one print to a cell, jittered but never over its edge, so a pixel looks at a single cell
+  const float CELL = 0.105;
+  vec2 q = p / CELL, i = floor(q);
+  vec3 r = soilHash(i + 17.0);
+  float clear = soilDetail(fp, 0.03) * marks;
+  if (clear > 0.0 && r.z < 0.16 + 0.26 * deep) {
+    // (the way the trail runs at the cell's middle, so a print is never bent; either way along it)
+    vec2 a = textureLod(uTrailSite, ((i + 0.5) * CELL - uTileOrigin) / uTileSize, 0.0).ba - 0.5;
+    float t = 0.5 * atan(a.y, a.x) + (r.x - 0.5) * 0.8;
+    vec2 f = vec2(cos(t), sin(t)) * (r.y < 0.5 ? 1.0 : -1.0);
+    vec2 d = (q - i - 0.5 - (r.xy - 0.5) * 0.36) * CELL / (0.85 + 0.35 * fract(r.z * 17.3));
+    // two toes side by side, closing toward the tip
+    float u = dot(d, f), v = abs(dot(d, vec2(-f.y, f.x)));
+    float toe = length(vec2(u / 0.026, (v - 0.0095 + u * 0.16) / (0.0088 - u * 0.12)));
+    clear *= 0.35 + 0.65 * fract(r.z * 29.7); // (some fresh, most scuffed over)
+    float aa = clamp(fp / 0.012, 0.3, 0.7), pit = (1.0 - smoothstep(1.0 - aa, 1.0 + aa, toe)) * clear;
+    float rim = (1.0 - smoothstep(0.0, 0.5, abs(toe - 1.4))) * clear;
+    col *= 1.0 - 0.26 * pit * (1.0 + 0.3 * site.r) + 0.07 * rim;
+    h += (0.0022 * rim - 0.0055 * pit) * (0.6 + 0.4 * site.r);
+  }
+  if (site.g > 0.02) {
+    // roots: worn bare, wandering across the trail
+    vec2 w = texture2D(uNoise, p * 0.31 + 0.13).rg;
+    float root = (1.0 - smoothstep(0.004, 0.015, abs(w.g - 0.5))) * smoothstep(0.5, 0.62, w.r) * site.g * marks * smoothstep(0.9, 1.6, use) * soilDetail(fp, 0.02);
+    col = mix(col, dot(col, vec3(0.3, 0.59, 0.11)) * vec3(1.45, 1.22, 0.98), root * 0.8);
+    h += root * 0.003;
+    // leaves: fewer down the beaten middle
+    vec2 lq = p / 0.062 + 0.5, li = floor(lq);
+    vec3 lr = soilHash(li + 91.0);
+    vec2 ld = lq - li - 0.5 - (lr.xy - 0.5) * 0.4;
+    float lt = lr.z * 41.0, lc = cos(lt), ls = sin(lt);
+    ld = vec2(lc * ld.x + ls * ld.y, lc * ld.y - ls * ld.x);
+    float leaf = (1.0 - smoothstep(0.8, 1.05, length(vec2(ld.x / 0.33, ld.y / (0.15 + 0.1 * lr.x)))))
+      * step(lr.z, site.g * mix(0.75, 0.35, deep)) * marks * soilDetail(fp, 0.045);
+    col = mix(col, mix(vec3(0.26, 0.13, 0.045), vec3(0.4, 0.25, 0.09), lr.y) * (0.8 + 0.5 * ld.x), leaf * 0.8);
+    h += leaf * 0.0015;
+  }
+  return col;
+}
+`;
+
 // Break up the tile grid: modulate the ground by large, soft world-space noise.
 // The ground texture isn't chosen per tile: each pixel looks up the tile at a position pushed
 // around by noise, so the edge between grass and hardpan, or soil and mud, wanders in soft
@@ -111,6 +159,7 @@ export function groundDetail(mat, noise, tiles, layout = ATLAS_LAYOUT) {
     shader.uniforms.uNoise = { value: noise };
     Object.assign(shader.uniforms, snow);
     shader.uniforms.uTrailDensity = tiles.density;
+    shader.uniforms.uTrailSite = tiles.trailSite;
     shader.uniforms.uTrailVisible = tiles.trailVisible;
     shader.uniforms.uTrailSoil = tiles.soil;
     shader.uniforms.uTiles = tiles.tex;
@@ -126,6 +175,7 @@ uniform float uWet;
 uniform sampler2D uTiles;
 uniform sampler2D uTint;
 uniform sampler2D uTrailDensity;
+uniform sampler2D uTrailSite;
 uniform float uTrailVisible;
 uniform vec3 uTrailSoil;
 uniform vec2 uTileOrigin;
@@ -142,12 +192,20 @@ vec4 tileAt(vec2 p) {
   return texelFetch(uTiles, c, 0);
 }
 // Actual continuous foot traffic, sampled across tile boundaries. No tile-center
-// arms or reconstructed right-angle junctions are drawn.
+// arms or reconstructed right-angle junctions are drawn. 0 where a trail starts to show,
+// 1 where it is fully worn (${TRAIL_FULL}), on past 2 where years of use have cut it in.
 float gameTrail(vec2 p) {
-  // fine noise nibbles at the edges, so a worn track frays into the grass instead of having a smooth rim
-  float raw = texture2D(uTrailDensity, (p - uTileOrigin) / uTileSize).r - (texture2D(uNoise, p * 2.3 + 0.61).r - 0.5) * 0.05;
-  float use = clamp((raw - ${TRAIL_THRESHOLD}) / (${TRAIL_FULL - TRAIL_THRESHOLD}), 0.0, 1.0); // (in proportion: only the beaten middle draws)
-  return use * uTrailVisible;
+  vec2 uv = (p - uTileOrigin) / uTileSize;
+  float raw = texture2D(uTrailDensity, uv).r * uTrailVisible;
+  if (raw < 0.03) return 0.0; // (nearly all ground: one read)
+  // the line wanders a little within its own wear, which also breaks up the beads of a field kept
+  // four samples to a tile, and two sizes of noise nibble at the rim so it frays into the grass
+  vec3 n = texture2D(uNoise, p * 0.45 + 0.61).rgb - 0.5;
+  raw = texture2D(uTrailDensity, uv + n.rg * 0.12 / uTileSize).r * uTrailVisible;
+  vec2 fray = texture2D(uNoise, p * 2.3 + 0.61).rb - 0.5;
+  // (gently where wear is low, or specks would show before a trail does)
+  raw -= (n.b * 0.05 + fray.x * 0.07 + fray.y * 0.04) * smoothstep(0.04, 0.14, raw);
+  return clamp((raw - ${TRAIL_THRESHOLD}) / (${TRAIL_FULL - TRAIL_THRESHOLD}), 0.0, 2.4);
 }
 // Let the filtered tint cross even a dark forest edge. Where the footprint
 // touches a road, field or trail, retain the original contrast-sensitive edge.
@@ -165,6 +223,7 @@ float tileMud(vec4 t) { return step(32.0, mod(floor(t.g * 255.0 + 0.5), 64.0)); 
 float tileStony(vec4 t) { return 1.0 - step(25.0, abs(t.b * 255.0 - 200.0)); }
 float tileSand(vec4 t) { return 1.0 - step(25.0, abs(t.b * 255.0 - 150.0)); }
 ${SOIL_GLSL}
+${TRAIL_GLSL}
 // a tile texture's average colour: a coarse mip read at the cell's middle, clear of its neighbours
 vec3 tileMean(sampler2D atlas, vec4 t) {
   float slot = floor(t.r * 255.0 + 0.5);
@@ -232,17 +291,40 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
       float gn2 = patchNoise.y;
       diffuseColor.rgb *= mix(vec3(0.56, 0.70, 0.94), vec3(1.38, 1.21, 0.99), patchNoise.x)
         + 0.16 * (gn2 - 0.5);
+      // A game trail: grass pressed flat first, then earth showing through in patches, then a bare,
+      // slightly sunken line. Its earth is dark where the land is damp, dusty where it's dry and
+      // strewn with litter under trees. Quieter from far off, so a network never rules the map in lines.
       float traffic = gameTrail(gp) * step(0.5, own.a);
+      float trodden = 0.0, trailDeep = 0.0;
+      vec4 trailAt = vec4(0.5, 0.0, 0.5, 0.5);
       if (traffic > 0.0) {
-        float grit = texture2D(uNoise, gp * 7.0).r;
-        diffuseColor.rgb = mix(diffuseColor.rgb, uTrailSoil * (0.88 + grit * 0.24), traffic * 0.92);
+        trailAt = texture2D(uTrailSite, (gp - uTileOrigin) / uTileSize);
+        vec3 tn = texture2D(uNoise, gp * 1.3 + 0.37).rgb;
+        float quiet = mix(1.0, 0.62, smoothstep(0.015, 0.07, soilFp));
+        trailDeep = smoothstep(1.0, 2.0, traffic);
+        trodden = smoothstep(0.4, 1.0, traffic + (tn.r - 0.5) * 0.55 + (tn.b - 0.5) * 0.35);
+        vec3 grass = diffuseColor.rgb;
+        // (flattened blades lie in strands, seen once they span a pixel)
+        float strand = (texture2D(uNoise, vec2(gp.x + gp.y * 0.6, gp.y - gp.x * 0.6) * vec2(3.6, 0.8)).b - 0.5) * soilDetail(soilFp, 0.03);
+        vec3 pressed = mix(grass, dot(grass, vec3(0.3, 0.59, 0.11)) * vec3(1.42, 1.14, 0.5), 0.6) * (0.9 + 0.12 * tn.b + 0.38 * strand);
+        float damp = clamp(trailAt.r + uWet * 0.55, 0.0, 1.0), dry = 1.0 - smoothstep(0.1, 0.55, damp);
+        vec3 earth = uTrailSoil * mix(vec3(1.0), vec3(0.46, 0.43, 0.42), smoothstep(0.3, 1.0, damp));
+        earth = mix(earth, dot(earth, vec3(0.3, 0.59, 0.11)) * vec3(1.36, 1.1, 0.74), 0.22 + 0.25 * dry * (0.3 + 0.7 * trailDeep));
+        earth = mix(earth, earth * vec3(0.66, 0.58, 0.5), trailAt.g * 0.6);
+        // (packed smooth and paler down the middle, dark and crumbly at the worn rim)
+        earth *= (0.72 + 0.22 * smoothstep(0.7, 1.7, traffic)) * (0.86 + 0.28 * tn.g);
+        diffuseColor.rgb = mix(diffuseColor.rgb, pressed, smoothstep(0.0, 0.35, traffic) * 0.85 * quiet);
+        diffuseColor.rgb = mix(diffuseColor.rgb, earth, trodden * 0.94 * quiet);
       }
       // bare earth (and worn trails) up close; after rain it softens toward mud
-      float soilK = max(soilBare, traffic * 0.8) * soilNear;
+      float soilK = max(soilBare, trodden * 0.85) * soilNear;
       if (soilK > 0.004) {
-        diffuseColor.rgb = mix(diffuseColor.rgb, bareEarth(diffuseColor.rgb, gp, soilFp, soilMud, uWet * 0.4, soilStony, soilSand, soilH), soilK);
+        diffuseColor.rgb = mix(diffuseColor.rgb, bareEarth(diffuseColor.rgb, gp, soilFp, soilMud, max(uWet * 0.4, trodden * trailAt.r * 0.6), max(soilStony, trodden * 0.12), soilSand, soilH), soilK);
         soilH *= soilK;
       }
+      #ifndef GROUND_FAST
+      if (trodden * soilNear > 0.01) diffuseColor.rgb = trailFloor(diffuseColor.rgb, gp, soilFp, trodden * soilNear, traffic, trailDeep, trailAt, soilH);
+      #endif
       // A waterline fringe: dark damp silt and pale gravel pockets, then grass. It is one strip
       // along the water, wider in some stretches than others, never islands of mud standing apart
       // from it (Cole: "pieces of pond separated from the main pond"): how far up the bank it reaches
@@ -280,7 +362,7 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
         // derivatives taken outside any branch)
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
         vec2 dh = vec2(dFdx(soilH), dFdy(soilH));
-        if (soilK > 0.004) {
+        if (max(soilK, trodden * soilNear) > 0.004) {
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
@@ -293,7 +375,7 @@ vec4 tileTex(sampler2D atlas, vec4 t, vec2 p, vec2 gx, vec2 gy) {
         diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_RGB}, cover * 0.96);
       }`);
   };
-  mat.customProgramCacheKey = () => 'ground-splat-continuous-trails-soil';
+  mat.customProgramCacheKey = () => 'ground-splat-trodden-trails-soil';
   return mat;
 }
 

@@ -25,7 +25,7 @@ const check = (name, fn) => { fn(); checks++; console.log('PASS ' + name); };
 const ATTRS = ['color', 'aSnow', 'aShore', 'aDugBank', 'uv'];
 const snapshot = terrain => ({
   ...Object.fromEntries(ATTRS.map(n => [n, terrain.mesh.geometry.attributes[n].array.slice()])),
-  tileData: terrain.tileData.slice(), tintData: terrain.tintData.slice(),
+  tileData: terrain.tileData.slice(), tintData: terrain.tintData.slice(), trailSiteData: terrain.trailSiteData.slice(),
 });
 function make(map) {
   Math.random = mulberry32(1987);

@@ -116,6 +116,28 @@ export function waterSurfaceY(w, x, y) {
 
 export { flowCoords }; // (the current's coordinates: water-build.js, read by the flood too)
 
+// What the ground shader needs to know about the land under a trail (terrain-materials.js, gameTrail):
+// how damp it is, how much leaf litter falls there, and which way the trail runs, as the cosine and
+// sine of twice its angle (a trail has no front or back, and doubled angles blend across tiles).
+// Read straight from the world, never from what was painted before.
+function trailSite(out, o, w, i, density) {
+  let c = 0, s = 0;
+  if (i >= 0 && density) {
+    const R = TRAIL_RESOLUTION, W = w.w * R, H = w.h * R, x0 = (i % w.w) * R, y0 = ((i / w.w) | 0) * R;
+    let worn = false;
+    for (let y = y0; y < y0 + R && !worn; y++) for (let x = x0; x < x0 + R; x++) if (density[y * W + x] > 0.03) { worn = true; break; }
+    // (across the trail the wear climbs and falls steeply, along it barely)
+    if (worn) for (let y = Math.max(1, y0 - 2); y < Math.min(H - 1, y0 + R + 2); y++) for (let x = Math.max(1, x0 - 2); x < Math.min(W - 1, x0 + R + 2); x++) {
+      const k = y * W + x, gx = density[k + 1] - density[k - 1], gy = density[k + W] - density[k - W];
+      c -= gx * gx - gy * gy; s -= 2 * gx * gy;
+    }
+  }
+  const d = Math.hypot(c, s) || 1;
+  out[o] = i < 0 ? 128 : Math.round(clamp((w.moist[i] - 0.3) / 0.5 + (w.distWater[i] <= 1 ? 0.45 : w.distWater[i] === 2 ? 0.2 : 0), 0, 1) * 255);
+  out[o + 1] = i < 0 ? 0 : Math.round(clamp((w.canopy[i] - 0.2) / 0.5, 0, 1) * 255);
+  out[o + 2] = Math.round(127.5 + 127.5 * c / d); out[o + 3] = Math.round(127.5 + 127.5 * s / d);
+}
+
 export class Terrain {
   constructor(scene, atlas) {
     this.scene = scene;
@@ -123,7 +145,7 @@ export class Terrain {
     this.time = { value: 0 };
     // which texture each tile shows, for the ground shader: slot, rotation, crisp-edged or not
     this.noise = noiseTexture();
-    this.tiles = { density: { value: null }, trailVisible: { value: 1 }, soil: { value: new THREE.Color() }, tint: { value: null }, tex: { value: null }, origin: { value: new THREE.Vector2() }, size: { value: new THREE.Vector2(1, 1) }, wet: { value: 0 }, hRange: { value: new THREE.Vector2(0, 1) } };
+    this.tiles = { density: { value: null }, trailSite: { value: null }, trailVisible: { value: 1 }, soil: { value: new THREE.Color() }, tint: { value: null }, tex: { value: null }, origin: { value: new THREE.Vector2() }, size: { value: new THREE.Vector2(1, 1) }, wet: { value: 0 }, hRange: { value: new THREE.Vector2(0, 1) } };
     this.material = withClouds(groundDetail(new THREE.MeshLambertMaterial({ map: atlas.tex, vertexColors: true }), this.noise, this.tiles));
     this.rain = { value: 0 }; this.sky = { value: new THREE.Color(0.8, 0.86, 0.9) };
     this.waterMat = withClouds(surfaceLook(waves(new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 1, shininess: 210, specular: 0x9fb4bd, depthWrite: false }), this.time, 1), this.time, this.noise, this.rain));
@@ -213,6 +235,12 @@ export class Terrain {
     const trails = new THREE.DataTexture(this.trailData, this.TW * R, this.TH * R, THREE.RedFormat, THREE.UnsignedByteType);
     trails.magFilter = trails.minFilter = THREE.LinearFilter; trails.generateMipmaps = false; trails.flipY = false; trails.unpackAlignment = 1; trails.needsUpdate = true;
     this.tiles.density.value = trails;
+    // (a tile's damp, its leaf litter and which way its trail runs: trailSite)
+    this.trailSiteData = new Uint8Array(n * 4).fill(128);
+    this.tiles.trailSite.value?.dispose();
+    const site = new THREE.DataTexture(this.trailSiteData, this.TW, this.TH, THREE.RGBAFormat, THREE.UnsignedByteType);
+    site.magFilter = site.minFilter = THREE.LinearFilter; site.needsUpdate = true;
+    this.tiles.trailSite.value = site;
     this.tiles.soil.value.fromArray(world.catalog.definition.look.soil).convertSRGBToLinear().multiplyScalar(0.72);
     this.tiles.origin.value.set(this.X0, this.Y0); this.tiles.size.value.set(this.TW, this.TH);
     this.water = null; this.waterBed = null; this.falls = null; this.spills = null; this.fallRock = null; this.flood = null; this.overlay = null; this.preview = null;
@@ -589,6 +617,13 @@ export class Terrain {
         for (let dx = 0; dx < R; dx++) trailData[target + dx] = 0;
       }
     }
+    // (damp reaches many tiles from water, so digging a pond changes it well past the patch: an edit
+    // redoes the whole map, a day's band its own rows)
+    const S0 = area?.dailyBand && span ? T0 : { tx0: 0, ty0: 0, tx1: TW - 1, ty1: TH - 1 };
+    for (let ty = S0.ty0; ty <= S0.ty1; ty++) for (let tx = S0.tx0; tx <= S0.tx1; tx++) {
+      const x = tx + X0, y = ty + Y0;
+      trailSite(this.trailSiteData, (ty * TW + tx) * 4, w, w.inb(x, y) ? w.idx(x, y) : -1, density);
+    }
     // blend colors at shared corners so neighbouring tiles fade into each other: each corner
     // averages the (up to four) tiles that meet there, worked out once for the whole map
     const vc = this.vCol && this.vCol.length === VW * (TH + 1) * 3 ? this.vCol : (this.vCol = new Float32Array(VW * (TH + 1) * 3));
@@ -655,7 +690,7 @@ export class Terrain {
     if (area?.dailyBand && !area.lastBand && span) return;
     this.banks.refresh(game.month);
     this.snowTexture.needsUpdate = true;
-    this.tiles.density.value.needsUpdate = true;
+    this.tiles.density.value.needsUpdate = true; this.tiles.trailSite.value.needsUpdate = true;
     // (the tile textures are small, 70 KB each, so they always go up whole)
     this.tiles.tex.value.needsUpdate = true; this.tiles.tint.value.needsUpdate = true;
     // send up only the rows the patch covers (tiles are stored row by row)

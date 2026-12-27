@@ -4,7 +4,7 @@
 
 - Bare earth is painted per pixel in the ground shader (`bareEarth`, `render3d/terrain-materials.js`) only where a tile is bare and close enough that its texture is stretched (`soilNear`); elsewhere it costs nothing. Every layer fades to its average below a pixel so nothing shimmers.
 - `Terrain.updateSurface` says how bare each tile is: amount and a mud bit in the low 6 bits of the tile texture's green channel (rotation keeps the top 2); blue 0 marks crisp tiles, else the bare kind (255 earth, 200 stones, 150 sand). Keep these encodings in step.
-- Gravel reads as crusted earth on `hardpan` maps, sand on `look.sand` maps, stones elsewhere. Worn game trails get the same soil.
+- Gravel reads as crusted earth on `hardpan` maps, sand on `look.sand` maps, stones elsewhere. Worn game trails get the same soil, plus their own marks (`trailFloor`, 0010). Pass damp in as `wet`, never as `mud`: `mud` sets clod size, so a smooth change in it would stretch the pattern.
 - The clod pattern is scaled from the map's corner: never let clod size change over time (it slides the whole pattern).
 - Fast (`GROUND_FAST`) keeps only the flattened texture and grit. Budget: about +2 ms on Balanced/High at eye level over bare ground.
 - The 3D atlas uses neutral litter, stream stones and seabed rubble. Keep their base in step with turf. `Terrain.updateSurface` puts their colours into the tint relative to that base in linear RGB. The field and tool icons retain their own colours.

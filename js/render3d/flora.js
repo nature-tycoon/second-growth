@@ -651,18 +651,32 @@ export class Flora {
             px = clamp(cxp + Math.cos(a) * r, x + 0.04, x + 0.96); pz = clamp(czp + Math.sin(a) * r, y + 0.04, y + 0.96);
           }
           // Keep the plant opening aligned with the actual narrow track, not the whole tile.
-          if (inside && !p.aquatic && w.trailDensity && trailMask(w, i, px - x, pz - y, 0.06) > TRAIL_OPENING) continue;
+          // A faint trail is grass trodden flat, thinning as it wears to earth; the plants along its
+          // sides are cropped and knocked down, and grass leans away from the track.
+          let trod = 1, lean = 0, away = 0;
+          if (inside && !p.aquatic && w.trailDensity && trailMask(w, i, px - x, pz - y, 0.2) > TRAIL_OPENING) {
+            const worn = trailMask(w, i, px - x, pz - y, 0.06);
+            if (worn > TRAIL_OPENING) {
+              if (!grassy || worn > 0.6 || hash2(x, y, 130 + k) < 0.3 + worn) continue;
+              trod = 0.5;
+            } else trod = 0.68 + hash2(x, y, 130 + k) * 0.22;
+            if (grassy && !tall) {
+              const u = px - x, v = pz - y, e = 0.14;
+              const gx = trailMask(w, i, u + e, v) - trailMask(w, i, u - e, v), gz = trailMask(w, i, u, v + e) - trailMask(w, i, u, v - e);
+              away = Math.atan2(gz, -gx) + (hash2(x, y, 150 + k) - 0.5) * 1.2; lean = -(trod === 0.5 ? 0.85 : 0.45);
+            }
+          }
           if (inside && w.wallow[i]) { const [wx, wz, ws] = wallowSpot(w, x, y, i); if (Math.hypot(px - wx, pz - wz) < 0.32 * ws) continue; } // (nothing grows in a wallow's trodden mud)
-          const sc = (0.35 + 0.6 * Math.max(g, SPROUT_G)) * (0.85 + hash2(x, y, 60 + k) * 0.3) * (lush ? 1.12 : 1) * (aquaticT ? 1 : 0.88 + pt.lush * 0.26) * (edge && grassy ? 1 + edge.e * 0.35 : 1); // (grass grows taller where the woods shelter it)
+          const sc = (0.35 + 0.6 * Math.max(g, SPROUT_G)) * (0.85 + hash2(x, y, 60 + k) * 0.3) * (lush ? 1.12 : 1) * (aquaticT ? 1 : 0.88 + pt.lush * 0.26) * (edge && grassy ? 1 + edge.e * 0.35 : 1) * trod; // (grass grows taller where the woods shelter it)
           // lily pads float on the water surface instead of sitting on the pond bed
           if (bankTile && !aquaticT && !grassyWet(type) && underWater(w, px, pz)) continue; // (dry-land groundcover doesn't grow in the creek)
           const py = type === 'lily' && inside && isWater(w.terrain[i]) ? (waterSurfaceY(w, px, pz) ?? hAt(px, pz)) + 0.01 : hAt(px, pz) + (tussock && k % 3 !== 2 ? 0.035 * (0.6 + 0.4 * g) : 0);
-          const turn = hash2(x, y, 80 + k) * 6.28;
-          (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k));
-          if (stalks && (single || k % 2 === 0)) stalks.add(px, py, pz, sc, sc, sc, turn, vary(headCol.map(c => c * dim), x, y, k, 0.035));
-          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) { blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035)); if (inside) this.keepBloom(i, px, py + flowerTop * sc, pz); }
-          if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
-          if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim]);
+          const turn = lean ? away : hash2(x, y, 80 + k) * 6.28;
+          (spike && k % 2 === 0 ? spike : pool).add(px, py, pz, sc, sc * hy, sc, turn, bloomT === 'titanbloom' ? rgb(p.look.flower || '#6a1a2a').map(c => c * dim) : vary(col.map(c => c * dim), x, y, k), 0, lean);
+          if (stalks && (single || k % 2 === 0)) stalks.add(px, py, pz, sc, sc, sc, turn, vary(headCol.map(c => c * dim), x, y, k, 0.035), 0, lean);
+          if (blossoms && !stub && hash2(x, y, 110 + k) < drift) { blossoms.add(px, py, pz, sc, sc, sc, turn, vary(petals, x, y, k, 0.035), 0, lean); if (inside) this.keepBloom(i, px, py + flowerTop * sc, pz); }
+          if (!stub && seedHeads && k % 2 === 0) seedHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim], 0, lean);
+          if (!stub && grassHeads && (drawType === 'papyrus' || k % 2 === 0)) grassHeads.add(px, py, pz, sc, sc, sc, turn, [dim, dim, dim], 0, lean);
           if (acc) acc.add(px, py, pz, sc, sc, sc, turn, vary(accCol.map(c => c * dim), x, y, 70 + k));
           if (stub) continue; // (stubble: no flowers or seed heads standing above the cut)
           // flowers, seed heads and spathes
@@ -697,6 +711,7 @@ export class Flora {
           const fern = this.pool(`floorfern:${v}`, () => floorFern ? G.sculpted(floorFern, v) : G.tuft('fern', 730 + v), this.grass, { shadow: false, kind: 'grass' }, () => floorFern ? G.sculpted(floorFern, v, true) : G.tuft('fern', 730 + v, true));
           for (let k = 0, n = hash2(x, y, 706) < 0.4 ? 2 : 3; k < n; k++) {
             const fx = x + 0.15 + hash2(x, y, 707 + k) * 0.7, fz = y + 0.15 + hash2(x, y, 709 + k) * 0.7, fs = 0.8 + hash2(x, y, 711 + k) * 0.5;
+            if (w.trailDensity && trailMask(w, i, fx - x, fz - y, 0.1) > TRAIL_OPENING) continue; // (trodden out)
             fern.add(fx, hAt(fx, fz), fz, fs, fs, fs, hash2(x, y, 713 + k) * 6.28, vary(FLOOR_FERN.map(c => c * dim), x, y, 715 + k));
           }
         }
