@@ -1,3 +1,4 @@
+import { loadCoat } from './coat.js';
 // The approved studio coordinates are in metres. Convert once to the model
 // units used for picking, terrain, eye level, support and carcasses.
 import * as THREE from 'three';
@@ -161,17 +162,16 @@ export function elkUniforms(rig, geo) {
     coats.set(key,coat);
     if (elkStage && typeof document !== 'undefined') {
       const url = new URL('../../../assets/elk/' + key + '.webp',import.meta.url);
-      coat.ready = new THREE.TextureLoader().loadAsync(url.href).then(texture => {
-        texture.flipY=false;
-        texture.colorSpace=THREE.SRGBColorSpace;
+      coat.ready = loadCoat(url.href, 1).then(texture => {
         coat.elkCoat.value=texture;
         coat.elkReady.value=true;
+        return texture;
       }).catch(() => {});
     }
   }
   const unit=geo?.userData.foldUnit;
   const fold=unit?folded(elkStage,level,unit):null;
-  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,rig.canter?.row||0)}, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkHoof:{value:new THREE.Vector4(rig.bind[5][0],rig.bind[11][0],.96*rig.unit,(rig.canter?.stride??rig.runStride)*rig.unit)}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
+  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,rig.canter?.row||0)}, coatReady:coat.ready, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkHoof:{value:new THREE.Vector4(rig.bind[5][0],rig.bind[11][0],.96*rig.unit,(rig.canter?.stride??rig.runStride)*rig.unit)}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
 }
 
 export function loadedCoats() {

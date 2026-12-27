@@ -1,3 +1,4 @@
+import { wearCoat } from './coat.js';
 import * as T from 'three';
 import {P, EAR_FLAG} from './model-core.js';
 import {prowls} from './prowl.js';
@@ -6,7 +7,7 @@ import Far from '../../../assets/cougar/Far.js';
 import {starts,data} from '../../../assets/cougar/clips.js';
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-let Close, pending, atlas, bones;
+let Close, pending, bones;
 export function cougarReady() {
   if (Close) return true;
   pending ||= import('../../../assets/cougar/Close.js').then(m => { Close = m.default; }).catch(console.warn);
@@ -77,11 +78,7 @@ export function cougarSkin(m,s) {
 
 export function cougarMaterial(mat,geo) {
   if (geo?.userData.cougarAtlas && typeof document !== 'undefined') {
-    atlas ||= new T.TextureLoader().loadAsync(new URL('../../../assets/cougar/Close.webp',import.meta.url).href);
-    mat.userData.coatReady=atlas.then(t=>{
-      t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=4;
-      mat.map=t; mat.vertexColors=false; mat.needsUpdate=true;
-    }).catch(console.warn);
+    wearCoat(mat,new URL('../../../assets/cougar/Close.webp',import.meta.url).href);
   }
   if(!bones) {
     const rows=new Uint16Array(bytes(data).buffer), width=29*3;

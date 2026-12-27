@@ -1,3 +1,4 @@
+import { wearCoat } from './coat.js';
 // The Pacific Northwest raccoon, sculpted in Blender (tools/raccoon-studio). Coordinates in the
 // asset are side-plate pixels: x forward, y to the side, h up from the soles.
 // Every point rides one joint (aPart), held by a weight that fades out into the trunk, so the one
@@ -8,7 +9,7 @@ import { P, EAR_FLAG } from './model-core.js';
 import Usual from '../../../assets/raccoon/Usual.js';
 
 // Only the usual skin needs to block spawning or a cold start.
-const levels = { Usual }, requests = new Map(), coats = new Map();
+const levels = { Usual }, requests = new Map();
 export function loadRaccoonLevel(level) {
   if (levels[level]) return Promise.resolve();
   if (!requests.has(level)) requests.set(level, import('../../../assets/raccoon/' + level + '.js').then(({ default: data }) => { levels[level] = data; }));
@@ -56,11 +57,7 @@ export function raccoonSkin(m, s) {
 export function applyRaccoonCoat(mat, g) {
   if (typeof document === 'undefined') return;
   const level = g.userData.raccoonLevel;
-  if (!coats.has(level)) coats.set(level, new T.TextureLoader().loadAsync(new URL('../../../assets/raccoon/' + level + '.png', import.meta.url).href).then(t => {
-    t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
-  }));
-  // (the baked point colours stand in until the coat arrives)
-  mat.userData.coatReady = coats.get(level).then(t => { mat.map = t; mat.vertexColors = false; mat.needsUpdate = true; }).catch(console.warn);
+  wearCoat(mat, new URL('../../../assets/raccoon/' + level + '.png', import.meta.url).href); // (the baked point colours stand in until it arrives)
 }
 
 // ---- the joints, spliced into the shared animation shader (animal-material.js)

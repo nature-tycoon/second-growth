@@ -1,3 +1,4 @@
+import { wearCoat } from './coat.js';
 // One sculpt shared by each instanced pool. The offline build stores UV seams
 // as coincident vertices, so assign identical motion from rest coordinates.
 import * as T from 'three';
@@ -20,7 +21,6 @@ export function coyoteReady(level){
 }
 if(typeof window==='undefined')await Promise.all(['Far','Close'].map(loadCoyoteLevel));
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const coats=new Map();
 
 export function coyoteSkin(m,s) {
   const wanted=s.far?'Far':m.close?'Close':'Usual';
@@ -89,16 +89,5 @@ export function coyoteSkin(m,s) {
 export function applyCoyoteCoat(mat,g) {
   if(typeof document==='undefined')return;
   const level=g.userData.coyoteLevel;
-  if(!coats.has(level))coats.set(level,new T.TextureLoader().loadAsync(
-    new URL('../../../assets/coyote/'+level+'.png',import.meta.url).href
-  ).then(t=>{
-    t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-    return t;
-  }));
-  // Keep the baked vertex colours until the atlas arrives.
-  mat.userData.coatReady=coats.get(level).then(texture=>{
-    mat.map=texture;
-    mat.vertexColors=false;
-    mat.needsUpdate=true;
-  }).catch(console.warn);
+  wearCoat(mat,new URL('../../../assets/coyote/'+level+'.png',import.meta.url).href);
 }

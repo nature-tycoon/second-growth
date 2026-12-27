@@ -365,7 +365,9 @@ export class Actors {
   // kind's first appearance stalled a frame for 10-100 ms on a fast laptop (its model, its distant
   // model and a shader compiled while drawing), and a new game has 20-30 kinds arriving in its
   // first minutes. Anything not ready when it's needed is still built on the spot.
-  warmAnimals(game, gl = null, camera = null, scene = null) {
+  // Close-up models aren't built here (their coats take 10-20 MB of graphics memory each): the usual
+  // model stands in while one is made ready (Fauna.closeUp).
+  warmAnimals(game) {
     const F = this.fauna, state = game.wildlife.state, kinds = game.catalog.animals.map((def, k) => [def, k]).filter(([def]) => def);
     kinds.sort((a, b) => (state[b[1]]?.pop > 0) - (state[a[1]]?.pop > 0));
     const waiting = kinds.flatMap(([def]) => drawLooks(def, game.day)), catalog = game.catalog;
@@ -375,7 +377,7 @@ export class Actors {
     let lookedOn = game.day;
     const idle = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(() => f({ timeRemaining: () => 6 }), 50));
     // (one model per idle moment: the finest take tens of milliseconds)
-    const step = () => {
+    const step = async () => {
       if (game.catalog !== catalog) return; // (another map was loaded)
       while (waiting.length && F.species.get(F.modelKey(waiting[0]))?.far) waiting.shift();
       const def = waiting[0];
@@ -388,11 +390,10 @@ export class Actors {
       if (F.species.has(F.modelKey(def))) {
         // A streamed model can still be loading. Let the visible pool
         // finish it on demand without blocking the other seasonal looks.
-        F.pool(def).distant();
+        await F.settle(F.pool(def).distant());
         waiting.shift();
       } else {
-        const p = F.pool(def);
-        if (gl?.compileAsync) gl.compileAsync(p.mesh, camera, scene).catch(() => {});
+        await F.settle(F.pool(def)); // (its coat too, so the shader is built once, for the coat it will wear)
       }
       idle(step);
     };

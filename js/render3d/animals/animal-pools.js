@@ -31,6 +31,7 @@ class SpeciesMesh {
     this.geo = geo; this.motion = motion; this.scene = scene; this.def = def;
     this.mat = mat; // (the field-guide portraits use faunaMaterial bare)
     this.cap = 0; this.count = 0; this.mesh = null; this.far = null; this.close = null;
+    this.ready = true; // (false while a far or close model waits for its coat and shader: Fauna.settle)
     this.grow(16);
   }
   // The distant model, built the first time an animal of this kind is small on screen. It has
@@ -94,6 +95,7 @@ export class Fauna {
     this.farModels = true; this.pixelsPerUnit = Infinity;
     // and close-up models for animals larger than CLOSE_PIXELS, built one at a time when the page is idle
     this.closeModels = true; this.closeWanted = new Set(); this.closeBuilding = false; this.frame = 0;
+    this.prepare = null; // (the renderer's: a mesh's coat sent to the graphics chip and its shader finished, off the frame)
     this.farWanted = new Set(); // (kinds small on screen whose distant model waits for idle time, see distant)
     this.tracked = [];
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
@@ -173,6 +175,17 @@ export class Fauna {
     this.tracked = []; // (where the tracked animals went this frame, for look-through.js)
     for (const p of this.species.values()) { p.count = 0; if (p.far) p.far.count = 0; if (p.close) p.close.count = 0; }
   }
+  // Has the renderer get a new model ready to draw: its coat loaded and on the graphics chip, its shader
+  // linked. Drawn before that, the frame waits for both (50-240 ms for a sculpted animal's first sight). Until
+  // then distant and closeUp keep the usual model on screen. Something stuck is drawn anyway after 5 seconds.
+  async settle(p) {
+    if (!p || !this.prepare || p.settled) return p?.settled;
+    p.ready = false;
+    let timer;
+    p.settled = Promise.race([this.prepare(p.mesh), new Promise(r => { timer = setTimeout(r, 5000); })])
+      .catch(() => {}).then(() => { clearTimeout(timer); p.ready = true; });
+    return p.settled;
+  }
   // The close-up model if it's ready; otherwise null, and it's built when the page is next idle
   // (one per idle moment: the finest take a few tens of milliseconds, several times that on a slow
   // laptop). When the wait times out instead (a busy page with no idle time between frames), only a
@@ -180,7 +193,7 @@ export class Fauna {
   // the queue, and asked for again the next time it's large on screen.
   closeUp(near) {
     near.closeFrame = this.frame;
-    if (near.close || !near.def) return near.close;
+    if (near.close || !near.def) return near.close?.ready ? near.close : null;
     if (near.motion.cougarSkin && !cougarReady()) return null;
     if (near.levelReady && !near.levelReady('Close')) return null;
     if (near.motion.elk && !elkReady(near.geo,'Elk')) return null;
@@ -193,7 +206,7 @@ export class Fauna {
   // long pause in the frame that first drew a kind (a slow laptop: tens of milliseconds more on
   // top of the usual model's own build). In node, with no idle time, it's built on the spot.
   distant(near) {
-    if (near.far) return near.far;
+    if (near.far) return near.far.ready ? near.far : near;
     if (typeof window === 'undefined') return near.distant();
     if (near.levelReady && !near.levelReady('Far')) return near;
     if (near.motion.elk && !elkReady(near.geo,'Far')) return near;
@@ -214,8 +227,8 @@ export class Fauna {
         for (const p of this.closeWanted) if (this.frame - p.closeFrame > CLOSE_STALE) this.closeWanted.delete(p);
       }
       const far = this.farWanted.values().next().value, next = far ? null : this.closeWanted.values().next().value;
-      if (far) { this.farWanted.delete(far); far.distant(); }
-      else if (next) { this.closeWanted.delete(next); next.closeUp(); }
+      if (far) { this.farWanted.delete(far); this.settle(far.distant()); }
+      else if (next) { this.closeWanted.delete(next); this.settle(next.closeUp()); }
       if (this.farWanted.size || this.closeWanted.size) idle(step); else this.closeBuilding = false;
     };
     idle(step);

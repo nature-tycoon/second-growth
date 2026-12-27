@@ -1,3 +1,4 @@
+import { wearCoat } from './coat.js';
 // Ripple v02. Coordinates are in side-plate pixels, with Z up.
 import * as T from 'three';
 import {P,EAR_FLAG} from './model-core.js';
@@ -60,9 +61,5 @@ export function ripple(m,s){
 }
 export function rippleMap(mat,g){
   if(typeof document==='undefined')return;
-  const url=new URL('../../../assets/otter/'+g.userData.otterLevel+'.png',import.meta.url);
-  mat.userData.coatReady=new T.TextureLoader().loadAsync(url.href).then(t=>{
-    t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-    mat.map=t;mat.vertexColors=false;mat.needsUpdate=true;
-  }).catch(console.warn);
+  wearCoat(mat,new URL('../../../assets/otter/'+g.userData.otterLevel+'.png',import.meta.url).href);
 }

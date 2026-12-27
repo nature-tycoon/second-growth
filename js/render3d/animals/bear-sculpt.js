@@ -1,3 +1,4 @@
+import { wearCoat } from './coat.js';
 // One sculpt shared by each instanced pool. The offline build stores UV seams
 // as coincident vertices, so assign identical motion from rest coordinates.
 import * as T from 'three';
@@ -20,7 +21,6 @@ export function bearReady(level){
 }
 if(typeof window==='undefined')await Promise.all(['Far','Close'].map(loadBearLevel));
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const coats=new Map();
 
 // Invert the studio's profile transform to fit the game's joint and face
 // landmarks in the same coordinates as tools/bear-studio/build.py.
@@ -83,16 +83,5 @@ export function bearSkin(m,s) {
 export function applyBearCoat(mat,g) {
   if(typeof document==='undefined')return;
   const level=g.userData.bearLevel;
-  if(!coats.has(level))coats.set(level,new T.TextureLoader().loadAsync(
-    new URL('../../../assets/bear/'+level+'.webp',import.meta.url).href
-  ).then(t=>{
-    t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-    return t;
-  }));
-  // Keep the baked vertex colours until the atlas arrives.
-  mat.userData.coatReady=coats.get(level).then(texture=>{
-    mat.map=texture;
-    mat.vertexColors=false;
-    mat.needsUpdate=true;
-  }).catch(console.warn);
+  wearCoat(mat,new URL('../../../assets/bear/'+level+'.webp',import.meta.url).href);
 }

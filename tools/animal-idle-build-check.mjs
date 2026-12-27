@@ -58,6 +58,44 @@ await check('On a busy page a kind no longer drawn small is dropped from the que
   assert.ok(fauna.pool(stale).far, 'and built');
 });
 
+await check('A new distant or close model waits, with the usual one standing in, until its coat and shader are ready', async () => {
+  waiting.splice(0);
+  const fauna = new Fauna(new THREE.Scene()), [def] = defs, asked = [];
+  fauna.prepare = mesh => new Promise(done => asked.push({ mesh, done }));
+  const near = fauna.pool(def);
+  small(fauna, def); run();
+  assert.ok(near.far, 'the distant model is built');
+  assert.equal(asked[0]?.mesh, near.far.mesh, 'and the renderer asked to prepare it');
+  assert.equal(small(fauna, def), near, 'not drawn yet: the usual model stands in');
+  asked[0].done(); await near.far.settled;
+  assert.equal(small(fauna, def), near.far, 'ready: drawn');
+  fauna.closeUp(near); run();
+  assert.ok(near.close, 'the close model is built');
+  assert.equal(fauna.closeUp(near), null, 'not drawn yet');
+  asked[1].done(); await near.close.settled;
+  assert.equal(fauna.closeUp(near), near.close, 'ready: drawn');
+  assert.equal(asked.length, 2, 'each model is prepared once');
+});
+
+await check('A model whose preparation fails or hangs is drawn anyway', async () => {
+  const later = globalThis.setTimeout;
+  for (const [name, prepare] of [['fails', async () => { throw new Error('no'); }], ['hangs', () => new Promise(() => {})]]) {
+    waiting.splice(0);
+    const fauna = new Fauna(new THREE.Scene()), near = fauna.pool(defs[0]);
+    fauna.prepare = prepare;
+    globalThis.setTimeout = f => later(f, 0); // (the 5 second limit, at once)
+    try { small(fauna, defs[0]); run(); await near.far.settled; } finally { globalThis.setTimeout = later; }
+    assert.equal(small(fauna, defs[0]), near.far, name);
+  }
+});
+
+await check('Every painted coat loads through coat.js, off the frame (0079)', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const dir = new URL('../js/render3d/animals/', import.meta.url);
+  const own = readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'coat.js' && /TextureLoader|SRGBColorSpace;?\s*t\.anisotropy/.test(readFileSync(new URL(f, dir), 'utf8')));
+  assert.deepEqual(own, [], 'animal files that load a picture themselves');
+});
+
 await check('A look\'s game model is the model buildSpecies gives, so portraits can share it', async () => {
   delete globalThis.window; // (built the way the game builds them, on the spot)
   let looks = 0;

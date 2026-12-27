@@ -1,3 +1,4 @@
+import { wearCoat } from './coat.js';
 // One sculpt shared by each instanced pool. The offline build stores UV seams
 // as coincident vertices, so assign identical motion from rest coordinates.
 import * as T from 'three';
@@ -20,7 +21,6 @@ export function bobcatReady(level){
 }
 if(typeof window==='undefined')await Promise.all(['Far','Close'].map(loadBobcatLevel));
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const coats=new Map();
 
 // Spring-v03. Model units per centimetre, +X forward and +Y up.
 // The coat, motion weights and both fold keys use identical rest coordinates
@@ -103,16 +103,5 @@ export const BOBCAT_DIP = `
 export function applyBobcatCoat(mat,g) {
   if(typeof document==='undefined')return;
   const level=g.userData.bobcatLevel;
-  if(!coats.has(level))coats.set(level,new T.TextureLoader().loadAsync(
-    new URL('../../../assets/bobcat/'+level+'.webp',import.meta.url).href
-  ).then(t=>{
-    t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-    return t;
-  }));
-  // Keep the baked vertex colours until the atlas arrives.
-  mat.userData.coatReady=coats.get(level).then(texture=>{
-    mat.map=texture;
-    mat.vertexColors=false;
-    mat.needsUpdate=true;
-  }).catch(console.warn);
+  wearCoat(mat,new URL('../../../assets/bobcat/'+level+'.webp',import.meta.url).href);
 }

@@ -270,6 +270,7 @@ export class Renderer {
     this.flora = new Flora(this.scene, { catalog: this.catalog, impostors: smallCards ? { cell: 64, size: 1024 } : {} });
     this.lightingDepth = true;
     this.actors = new Actors(this.scene, this.flora);
+    this.actors.fauna.prepare = mesh => this.prepareModel(mesh);
     sharePortraitModels(this.actors.fauna); // (field-guide portraits reuse the models built here)
     this.actors.terrain = this.terrain; // (for the drawn water surface)
     this.seaSurface = new SeaSurface(this.scene);
@@ -430,7 +431,15 @@ export class Renderer {
   // Kills' skeletons and their shader, prepared in idle moments (see Actors.warmRemains).
   warmRemains(game) { this.actors.warmRemains(game, this.gl, this.camera, this.scene, () => `${this.gl.shadowMap.enabled}:${this.sun.castShadow}`); }
   // Every animal kind's models and shader, prepared in idle moments (see Actors.warmAnimals).
-  warmAnimals(game) { this.actors.warmAnimals(game, this.gl, this.camera, this.scene); }
+  warmAnimals(game) { this.actors.warmAnimals(game); }
+  // One animal model made ready to draw (Fauna.settle): its coat sent to the graphics chip, then its shader
+  // compiled with that coat on, in the background where the browser can.
+  async prepareModel(mesh) {
+    const coat = await mesh.material.userData.coatReady;
+    if (this.contextLost) return;
+    if (coat?.isTexture) this.gl.initTexture(coat);
+    if (this.gl.compileAsync) await this.gl.compileAsync(mesh, this.camera, this.scene);
+  }
 
   // Phones and older laptops vary enormously, so the view sets its own resolution: it steps down
   // while the frame rate is low and creeps back up once there's room again, never above the

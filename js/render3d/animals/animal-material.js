@@ -1,3 +1,4 @@
+import { COAT_LIGHT, COAT_MAP } from './coat.js';
 import { douglasCoat } from './douglas-coat.js';
 import { applyCoyoteCoat } from './coyote-sculpt.js';
 import { COYOTE_STEP, COYOTE_BODY, COYOTE_TAIL } from './coyote-gait.js';
@@ -568,7 +569,7 @@ export function faunaMaterial(motion, geo) {
   };
   Object.assign(u, carcass);
   if (motion.cougarSkin) u.uCougar = cougarMaterial(mat, geo);
-  if (motion.elk) Object.assign(u, elkUniforms(motion.elk, geo));
+  if (motion.elk) { const { coatReady, ...elk } = elkUniforms(motion.elk, geo); Object.assign(u, elk); mat.userData.coatReady = coatReady; }
   if (motion.canopyWalkerMotion) Object.assign(u, {
     uHowlerRoots: { value: motion.howlerRoots }, uHowlerBends: { value: motion.howlerBends }, uHowlerTips: { value: motion.howlerTips },
   });
@@ -1118,6 +1119,7 @@ export function faunaMaterial(motion, geo) {
       }\n` : '';
     shader.fragmentShader = (motion.birdSkin ? motion.birdSkin.coat(ink, birdFeathers) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutCoat || '') + (motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' + motion.frogCoat : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
+      .replace('#include <map_fragment>', COAT_MAP)
       .replace('#include <color_fragment>', `#include <color_fragment>
       ${motion.townsendSkin ? 'diffuseColor.rgb = townsendCoat(townsendP, diffuseColor.rgb);' : ''}
       ${motion.rabbitSkin ? 'diffuseColor.rgb = rabbitCoat(rabbitP, diffuseColor.rgb);' : ''}
@@ -1125,7 +1127,7 @@ export function faunaMaterial(motion, geo) {
       ${motion.birdSkin ? 'diffuseColor.rgb = birdCoat(diffuseColor.rgb);' : ''}
       ${motion.frogSkin ? `diffuseColor.rgb = ${motion.frogSkin}Coat(diffuseColor.rgb);` : ''}
       ${motion.troutSkin ? `diffuseColor.rgb = ${motion.troutSkin}Coat(diffuseColor.rgb);` : ''}
-      ${motion.elk ? 'if (elkReady) diffuseColor.rgb = texture2D(elkCoat,elkUV).rgb;' : ''}
+      ${motion.elk ? `if (elkReady) diffuseColor.rgb = ${COAT_LIGHT}(texture2D(elkCoat,elkUV)).rgb;` : ''}
       ${coats ? 'if (vCoat.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, faunaCoat(diffuseColor.rgb), clamp((vCoat.w - floor(vCoat.w + 0.5)) * 2.2 + 1.0, 0.0, 1.0)); // (a slot a little under its number fades the markings out: Model.add, coatFade)' : ''}
       ${motion.douglasSkin ? 'diffuseColor.rgb = douglasCoat(douglasP);' : ''}
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.268, 0.218, 0.164), vDry); // (the coat dulls as it dries: 0.55, 0.5, 0.44 on screen)
