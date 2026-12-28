@@ -211,6 +211,9 @@ float gameTrail(vec2 p) {
 // touches a road, field or trail, retain the original contrast-sensitive edge.
 vec3 tintAt(vec2 p) {
   vec4 s = texture2D(uTint, (p - uTileOrigin) / uTileSize);
+  // Across a continuous natural surface (including the pond bed), the nearest
+  // tile has zero weight. Only fetch it where the filter touches a hard edge.
+  if (s.a == 1.0) return s.rgb * s.rgb * 1.5;
   vec3 n = texelFetch(uTint, ivec2(clamp(floor(p) - uTileOrigin, vec2(0.0), uTileSize - 1.0)), 0).rgb;
   float contrast = smoothstep(0.03, 0.1, length(s.rgb - n));
   vec3 c = mix(s.rgb, n, min(contrast, 4.0 * (1.0 - s.a)));

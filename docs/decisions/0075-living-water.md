@@ -61,3 +61,16 @@ Not built: bending the bed through ripples on High (phase 3).
 River edges, the same day (Cole: "Fix river edges first"): the river's tiles ran its waterline straight along a row, then a whole tile sideways. Smoothing the land itself would have changed maps and saves, so only the drawn edge moves. A slow curve (`BAR`) leaves a low muddy bar here and there; at twice the size the mud read too heavy. Sunlight on the bed now fades in brown water: it was an orange net over Atlanta's river. No extra draw call or program, and timed no dearer than before (on a throttled machine, so only as a comparison).
 
 Softer ripples, 2026-12-26 (Cole: "a little too strong and perfectly circular. They look old school and fake"): rings were exact circles, equally bright all round, dropped every 0.17 tiles. Now bent, broken and fainter, with uneven spacing, size and life. The light side of a wake's rings also ignored the way the animal was heading; fixed. One more texture read per ring pixel, not timed.
+
+2026-12-27. Close-up cost, keeping the same water. At full night only, skip the moving
+sunlight on the bed. The uniform branch leaves depth absorption and mist intact. For the
+ground beneath it, tintAt skips the nearest tile lookup when the filtered tint alpha is
+exactly one (0019). The original blend gives that tile zero weight. Keep the contrast
+test at every partial edge.
+
+Alternating the previous and current shader in the same frozen PNW scene, High,
+2880×1800 on M5, pond (93,37) at zoom 4.5, median synced draw over 32 bursts each:
+day 7.2 to 7.0 ms, night 7.0 to 6.6 ms. Creek and river were level. This isolates
+drawing and uses a different fixture from 0081. Full-frame pixel comparisons at
+the pond differed by one 8-bit step in three channels by day and two at night.
+No change to the lit surface, filtering, resolution, draw order or water simulation.
