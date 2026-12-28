@@ -137,6 +137,7 @@ export class BirdNests {
     p.n++;
   }
   // The twins holding the followed bird's nest this frame, for the lens's pass (look-through.js).
+  meshes() { return this.pools.map(p => p.mesh); } // (to compile ahead: Renderer.warmHidden)
   lookMeshes() { const out = []; for (const p of this.pools) if (p.look.n) out.push(p.look.mesh); return out; }
   // The twig or food in a parent's bill: at the mouth, pointing along its heading.
   bit(x, y, z, yaw, len, load) {

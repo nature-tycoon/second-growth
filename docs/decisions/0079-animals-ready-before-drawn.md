@@ -7,7 +7,7 @@
 - Don't shrink a coat with `createImageBitmap`'s resize: that runs on the page and costs the same 40 ms. A worker isn't an option: `index.html`'s security policy has `worker-src 'none'` on purpose.
 - A material with a coat sets `mat.userData.coatReady`, a promise of the texture.
 - A new distant or close model goes through `Fauna.settle` and isn't drawn until its `ready` is true; the usual model stands in (`Fauna.distant`, `Fauna.closeUp`). A preparation that fails, or takes over 5 seconds, is drawn anyway.
-- `Actors.warmAnimals` prepares the usual and distant models only. Close coats take 10-20 MB of graphics memory each, so they load when first wanted.
+- The usual model waits the same way (`Fauna.shown`), and what is prepared when is in 0081. `Actors.warmAnimals` prepares the usual and distant models only. Close coats take 10-20 MB of graphics memory each, so they load when first wanted.
 - Shader-log hitches (`getProgramInfoLog`) happen on localhost only.
 - Checks: `node tools/animal-idle-build-check.mjs`; a browser check that draws a sculpted animal, since a broken shader line shows only there.
 

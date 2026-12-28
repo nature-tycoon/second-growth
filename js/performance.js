@@ -272,7 +272,7 @@ export function withoutVegetation(flora, draw, keepSharedDots = false) {
     for (const [key, pool] of flora.pools) {
       if (!/^(crown:|trunk:|bare:|tuft:|flower:|seed:|heads:|grasshead:|litter:|floorfern:|twig:|shrub:|shrubflower:|treeflower:|clamshell:|contact$|dot$)/.test(key) || keepSharedDots && key === 'dot') continue;
       for (const source of pool.subs.values()) for (const mesh of [source.mesh, source.proxy, source.viewShadow]) hide(mesh);
-      hide(flora.plantView.batches.get(pool)?.mesh);
+      for (const mesh of flora.plantView.meshes(pool)) hide(mesh);
       hide(flora.plantShadows.batches.get(pool)?.mesh);
     }
     for (const pool of flora.canopyPools.values()) hide(pool.mesh);

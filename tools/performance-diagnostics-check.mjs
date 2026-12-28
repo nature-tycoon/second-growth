@@ -132,7 +132,7 @@ check('Vegetation isolation hides view and shadow batches, retains scenery, and 
   plant.subs.set(0, source); fence.subs.set(0, { mesh: feature });
   const view = mesh(true), shadow = mesh(true), canopy = mesh(true), dots = mesh(true), dotPool = { subs: new Map([[0, { mesh: dots }]]) };
   const flora = { pools: new Map([['crown:fir', plant], ['fencepost', fence], ['dot', dotPool]]),
-    plantView: { batches: new Map([[plant, { mesh: view }]]) }, plantShadows: { batches: new Map([[plant, { mesh: shadow }]]) }, canopyPools: new Map([[0, { mesh: canopy }]]) };
+    plantView: { meshes: pool => pool === plant ? [view] : [] }, plantShadows: { batches: new Map([[plant, { mesh: shadow }]]) }, canopyPools: new Map([[0, { mesh: canopy }]]) };
   assert.throws(() => withoutVegetation(flora, () => {
     for (const m of [source.mesh, source.proxy, source.viewShadow, view, shadow, canopy, dots]) assert.equal(m.visible, false);
     assert.equal(feature.visible, true); throw new Error('Draw failed');

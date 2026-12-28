@@ -66,7 +66,7 @@ const STORY_OFFERED = 'sg-story-offered'; // (offered once per device, after the
 // A first visit's opening minutes (docs/ideas/2026-11-21-first-minutes/s2.md): what the simulation
 // announces on its own is held back this long (alarms go to the journal only, good news one at a
 // time), and the Story offer waits for a pause, the menu, or this long without a click or key.
-const PORTRAIT_WARM_DELAY_MS = 30e3; // (see warmPortraits)
+const PORTRAIT_WARM_DELAY_MS = 30e3, PORTRAIT_REST_MS = 1500; // (see warmPortraits)
 // The one line over the farm when the first visit's intro film gives way to it (ui/intro.js)
 const INTRO_LINE = 'The forest stops at the fence. Bring it back.', INTRO_LINE_MS = 3200;
 const QUIET_MS = 5 * 60e3, QUIET_GAP_MS = 45e3, STORY_IDLE_MS = 25e3;
@@ -206,6 +206,7 @@ export class UI {
     this.saving.bind();
     this.warmPortraits();
     this.renderer.warmAnimals?.(game);
+    setTimeout(() => this.renderer.warmHidden?.(), 4000); // (eye level's own shaders)
     setTimeout(() => this.renderer.warmRemains?.(game), 2500); // (once the first frames have settled)
     void music.prepare();
     const wake = () => { void music.start(); };
@@ -235,7 +236,9 @@ export class UI {
   // They wait out the first half minute: each is a shader compile and a read back from the
   // graphics chip, and on a weak laptop the queue starting at 1.5 s held the opening at 3-5 frames
   // a second (s7.md). A portrait asked for sooner (the guide, an animal's panel) is drawn on the spot.
+  // Not on a phone, where each is a hitch in play: the guide draws its own when opened (0081).
   warmPortraits() {
+    if (TOUCH) return;
     // (this map's: another map chosen meanwhile has other species, and asking it for these threw)
     const catalog = this.game.catalog, queue = catalog.animals.map(a => a.key);
     const idle = window.requestIdleCallback ? f => window.requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 250);
@@ -246,7 +249,7 @@ export class UI {
       if (performance.now() - (this.lastInput ?? 0) < 3000) { setTimeout(() => idle(step), 1000); return; }
       if (!arrived(catalog.animal[queue[0]])) { setTimeout(() => idle(step), 2000); return; } // (its model is still downloading)
       animalThumb(queue.shift(), catalog);
-      idle(step);
+      setTimeout(() => idle(step), PORTRAIT_REST_MS);
     };
     // (counted from the end of loading, which can itself take half a minute there)
     const loaded = () => { const l = document.getElementById('loading-screen'); return !l || l.classList.contains('done'); };

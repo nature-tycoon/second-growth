@@ -33,6 +33,7 @@ import { sipPose } from './actors-hover.js';
 import { riverFishHeight, tailBend, snapPose, tailBeat } from './actors-swim.js';
 
 const NONE = [];
+const WARM_REST = 400, WARM_REST_AHEAD = 1500; // (ms between models built during play: warmAnimals)
 import { reefHeight, munchTarget, munchPose } from './actors-reef.js';
 
 export { salmonLeap } from './actors-common.js';
@@ -252,7 +253,7 @@ export class Actors {
       const cdef = game.catalog.animals[c.sp];
       if (!cdef) continue;
       const def = drawDef(cdef, c, game.month); // (no day: a kill keeps hard antlers rather than regrowing them as it rots)
-      if (!arrived(def)) continue;
+      if (!this.fauna.shown(def)) continue;
       const ageF = def.mature > 0 ? clamp(0.55 + 0.45 * c.age / (def.mature * 120), 0.55, 1) : 1;
       const sc = adultAnimalScale(def.sprite) * ageF, ground = w.heightAt(clamp(c.x, -BORDER, w.w + BORDER - 0.001), clamp(c.y, -BORDER, w.h + BORDER - 0.001)) * LEVEL; // (a kill out in the border lies on the border land)
       const yaw = -c.yaw, roll = c.side * Math.PI / 2;
@@ -362,43 +363,67 @@ export class Actors {
     idle(step);
   }
 
-  // Every look of every kind on this map, built one per idle moment from the start of a game
-  // (resident kinds first), with its shader compiled in the background. Built on the spot, a
-  // kind's first appearance stalled a frame for 10-100 ms on a fast laptop (its model, its distant
-  // model and a shader compiled while drawing), and a new game has 20-30 kinds arriving in its
-  // first minutes. Anything not ready when it's needed is still built on the spot.
+  // Behind the loading screen: every look an animal on the farm wears now, on screen or not, built with
+  // its coat and shader finished, so the first seconds of play don't build them (0081). Past limitMs the
+  // rest are left for play, where Fauna.shown keeps each off the screen until it's ready.
+  async readyResidents(game, onProgress = () => {}, limitMs = 8000) {
+    const F = this.fauna, t0 = performance.now(), looks = new Map(), settling = [];
+    for (const a of game.wildlife.agents) {
+      const kind = game.catalog.animals[a.sp], def = kind && drawDef(kind, a, game.month, game.day);
+      if (def) looks.set(F.modelKey(def), def);
+    }
+    let slice = t0, n = 0;
+    for (const def of looks.values()) {
+      const now = performance.now();
+      if (now - t0 > limitMs) break;
+      if (now - slice > 50) { onProgress(n / looks.size); await new Promise(r => setTimeout(r, 0)); slice = performance.now(); } // (so the bar moves)
+      if (arrived(def)) settling.push(F.settle(F.pool(def)));
+      n++;
+    }
+    let timer;
+    await Promise.race([Promise.all(settling), new Promise(r => { timer = setTimeout(r, Math.max(0, limitMs - (performance.now() - t0))); })]);
+    clearTimeout(timer);
+  }
+
+  // The other looks of the kinds living here (young, males, coming coats and antlers) and their distant
+  // models, built one per idle moment with a rest after each. Then, on a computer (ahead), the map's other
+  // kinds, further apart. A phone only downloads those: each one built is a hitch and graphics memory for an
+  // animal that may never come (0081). A kind that turns up sooner is built then (Fauna.shown).
   // Close-up models aren't built here (their coats take 10-20 MB of graphics memory each): the usual
   // model stands in while one is made ready (Fauna.closeUp).
-  warmAnimals(game) {
-    const F = this.fauna, state = game.wildlife.state, kinds = game.catalog.animals.map((def, k) => [def, k]).filter(([def]) => def);
-    kinds.sort((a, b) => (state[b[1]]?.pop > 0) - (state[a[1]]?.pop > 0));
-    const waiting = kinds.flatMap(([def]) => drawLooks(def, game.day)), catalog = game.catalog;
+  warmAnimals(game, { ahead = true } = {}) {
+    const F = this.fauna, state = game.wildlife.state, catalog = game.catalog, done = new Set();
+    const kinds = catalog.animals.map((def, k) => ({ def, k })).filter(e => e.def);
     // (antlers through their year and winter coats change look by the day: every few game days the
-    // looks of the coming days join the queue, so a first cast or moult doesn't build mid-frame)
-    const seasonal = kinds.filter(([def]) => def.sprite.male?.antlers || def.sprite.winterCoat);
-    let lookedOn = game.day;
-    const idle = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(() => f({ timeRemaining: () => 6 }), 50));
-    // (one model per idle moment: the finest take tens of milliseconds)
+    // looks of the coming days are added, so a first cast or moult doesn't build mid-play)
+    let lookedOn = null;
+    const next = () => {
+      if (lookedOn == null || Math.abs(game.day - lookedOn) >= 4) { lookedOn = game.day; for (const e of kinds) e.looks = drawLooks(e.def, game.day); }
+      let other = null;
+      for (const e of kinds) {
+        const here = state[e.k]?.pop > 0;
+        if (!here && other) continue;
+        for (const look of e.looks) {
+          const key = F.modelKey(look), id = here || ahead ? key : key + ':file';
+          if (done.has(id)) continue;
+          if (here) return { look, id, here };
+          other ||= { look, id, here };
+        }
+      }
+      return other;
+    };
+    const idle = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(f, 50));
+    const again = ms => setTimeout(() => idle(step), ms);
     const step = async () => {
       if (game.catalog !== catalog) return; // (another map was loaded)
-      while (waiting.length && F.species.get(F.modelKey(waiting[0]))?.far) waiting.shift();
-      const def = waiting[0];
-      if (!def) {
-        if (!seasonal.length) return;
-        if (game.day - lookedOn >= 4) { lookedOn = game.day; for (const [d] of seasonal) waiting.push(...drawLooks(d, game.day)); }
-        setTimeout(() => idle(step), 3000);
-        return;
-      }
-      try { await loadModels(animalModels(def)); } catch { setTimeout(() => idle(step), 5000); return; } // (offline for a moment: ask again)
-      if (F.species.has(F.modelKey(def))) {
-        // A streamed model can still be loading. Let the visible pool
-        // finish it on demand without blocking the other seasonal looks.
-        await F.settle(F.pool(def).distant());
-        waiting.shift();
-      } else {
-        await F.settle(F.pool(def)); // (its coat too, so the shader is built once, for the coat it will wear)
-      }
-      idle(step);
+      const job = next();
+      if (!job) { again(3000); return; } // (a new kind, or a new season's looks)
+      const { look, id, here } = job, build = here || ahead;
+      try { await loadModels(animalModels(look)); } catch { again(5000); return; } // (offline for a moment: ask again)
+      if (build && !F.species.has(F.modelKey(look))) { await F.settle(F.pool(look)); again(here ? WARM_REST : WARM_REST_AHEAD); return; } // (its distant model on its next turn)
+      if (build) await F.settle(F.pool(look).distant()); // (null while its file is still coming: built when first wanted)
+      done.add(id);
+      again(here ? WARM_REST : ahead ? WARM_REST_AHEAD : WARM_REST);
     };
     idle(step);
   }

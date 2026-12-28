@@ -10,6 +10,7 @@ import { bobcatReady } from './bobcat-sculpt.js';
 import { buildSpecies } from './animal-model.js';
 import { faunaMaterial } from './animal-material.js';
 import { withLookShift } from '../look-through.js';
+import { arrived, asNeeded } from '../models.js';
 import { CLOSE_PIXELS, FAR_PIXELS, simplifyAnimal } from './animal-lod.js';
 
 // ---------------------------------------------------------------- instanced pools
@@ -96,6 +97,8 @@ export class Fauna {
     // and close-up models for animals larger than CLOSE_PIXELS, built one at a time when the page is idle
     this.closeModels = true; this.closeWanted = new Set(); this.closeBuilding = false; this.frame = 0;
     this.prepare = null; // (the renderer's: a mesh's coat sent to the graphics chip and its shader finished, off the frame)
+    this.waits = asNeeded; // (only on the game's own page, as its models: checks and review pages draw a new animal at once)
+    this.opening = false; this.nearWanted = new Map(); // (looks asked for before they were built: shown)
     this.farWanted = new Set(); // (kinds small on screen whose distant model waits for idle time, see distant)
     this.tracked = [];
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
@@ -116,6 +119,18 @@ export class Fauna {
     return s;
   }
   motion(def) { return this.pool(def).motion; }
+  // May this look be drawn this frame? Not until its model is downloaded, built, and its coat and shader are
+  // ready: drawn sooner, the frame waits for all of it (up to a second on an iPhone, 0081). Asking is what
+  // starts that. Where models load up front (node, checks, review pages: waits), and while the opening view is built behind the loading screen,
+  // it's built on the spot.
+  shown(def) {
+    if (!arrived(def)) return false;
+    if (!this.waits || !this.prepare || this.opening) return true;
+    const key = this.modelKey(def), p = this.species.get(key);
+    if (!p) { this.nearWanted.set(key, def); this.buildLater(); return false; }
+    if (!p.settled) this.settle(p);
+    return p.ready;
+  }
   // The tip of its snout at rest, in model units: the middle of its foremost points (a snake grips its
   // catch there, actors-common.js preyInJaws). Measured once per model.
   snout(def) {
@@ -215,7 +230,8 @@ export class Fauna {
     this.buildLater();
     return near;
   }
-  // One waiting model per idle moment, distant models first (they're the cheaper). When the wait
+  // One waiting model per idle moment: animals not on screen at all until theirs is built, then distant
+  // models (cheaper than close ones). When the wait
   // times out (a busy page), a kind no longer drawn at that size is dropped from the queue first.
   buildLater() {
     if (this.closeBuilding || typeof window === 'undefined') return;
@@ -226,10 +242,12 @@ export class Fauna {
         for (const p of this.farWanted) if (p.far || this.frame - p.farFrame > CLOSE_STALE) this.farWanted.delete(p);
         for (const p of this.closeWanted) if (this.frame - p.closeFrame > CLOSE_STALE) this.closeWanted.delete(p);
       }
-      const far = this.farWanted.values().next().value, next = far ? null : this.closeWanted.values().next().value;
-      if (far) { this.farWanted.delete(far); this.settle(far.distant()); }
+      const look = this.nearWanted.entries().next().value;
+      const far = look ? null : this.farWanted.values().next().value, next = look || far ? null : this.closeWanted.values().next().value;
+      if (look) { this.nearWanted.delete(look[0]); this.settle(this.pool(look[1])); }
+      else if (far) { this.farWanted.delete(far); this.settle(far.distant()); }
       else if (next) { this.closeWanted.delete(next); this.settle(next.closeUp()); }
-      if (this.farWanted.size || this.closeWanted.size) idle(step); else this.closeBuilding = false;
+      if (this.nearWanted.size || this.farWanted.size || this.closeWanted.size) idle(step); else this.closeBuilding = false;
     };
     idle(step);
   }

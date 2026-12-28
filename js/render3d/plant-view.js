@@ -90,6 +90,28 @@ export function pickVisible(frustum, bounds, n, indices) {
   return moved;
 }
 
+// Eye level only: shares `indices` (the plants in view) out between `parts` by their distance from
+// the eye, the nearest in parts[0], past cuts[0] in parts[1], past cuts[1] in parts[2]. A plant
+// keeps the level it had (`levels`, one byte each) until it is LEVEL_SLACK past the cut, so one
+// standing on it doesn't flick between two models as the eye bobs. Returns a bit for each part
+// that came out different.
+const LEVEL_SLACK = 0.05;
+export function pickLevels(eye, cuts, bounds, indices, levels, parts) {
+  const out1 = (cuts[0] * (1 + LEVEL_SLACK)) ** 2, in1 = (cuts[0] * (1 - LEVEL_SLACK)) ** 2;
+  const out2 = (cuts[1] * (1 + LEVEL_SLACK)) ** 2, in2 = (cuts[1] * (1 - LEVEL_SLACK)) ** 2;
+  const n = [0, 0, 0];
+  let moved = 0;
+  for (const k of indices) {
+    const o = k * 4, x = bounds[o] - eye.x, y = bounds[o + 1] - eye.y, z = bounds[o + 2] - eye.z, d = x * x + y * y + z * z, was = levels[k];
+    const level = d > (was === 2 ? in2 : out2) ? 2 : d > (was >= 1 ? in1 : out1) ? 1 : 0;
+    levels[k] = level;
+    const part = parts[level], j = n[level]++;
+    if (part[j] !== k) { part[j] = k; moved |= 1 << level; }
+  }
+  for (let l = 0; l < 3; l++) if (parts[l].length !== n[l]) { parts[l].length = n[l]; moved |= 1 << l; }
+  return moved;
+}
+
 export class PlantBatch {
   constructor(scene, shadow = false) { this.scene = scene; this.shadow = shadow; this.mesh = null; this.capacity = 0; this.indices = []; this.count = 0; }
   // `keep`: how many leading sources the caller knows have the same instances, unchanged, as at
@@ -163,6 +185,10 @@ export class PlantBatch {
       }
       k = end;
     }
+  }
+  // Adds one source's plants, by their places in it.
+  pick(source, indices) {
+    for (const k of indices) { this.indices[this.count * 2] = source; this.indices[this.count * 2 + 1] = k; this.count++; }
   }
   // How many instances each source has in the batch, from the pairs in this.indices.
   lengths(n) {
@@ -328,12 +354,19 @@ export class PlantView {
     // with the source. Reusing it also avoids allocations on view transitions.
     if (pool.viewShadow) pool.viewShadow.visible = false;
   }
-  update(flora, camera, version, enabled = true) {
+  // Every mesh a pool's plants are drawn with: the batch, and at eye level its simpler models farther off.
+  meshes(pool) {
+    const batch = this.batches.get(pool);
+    return batch ? [batch, ...(batch.farther || [])].map(b => b.mesh).filter(Boolean) : [];
+  }
+  // eyeCuts(source): at eye level, the distances past which a plant is drawn with its in-between and
+  // its distant model (Flora.eyeCuts); null for one model at every distance, as from above.
+  update(flora, camera, version, enabled = true, eyeCuts = null) {
     enabled = !!(enabled && camera);
     if (!enabled) {
       if (this.enabled) {
         for (const pool of flora.pools.values()) for (const source of pool.subs.values()) this.restoreSource(source);
-        for (const batch of this.batches.values()) if (batch.mesh) batch.mesh.visible = false;
+        for (const pool of this.batches.keys()) for (const mesh of this.meshes(pool)) mesh.visible = false;
       }
       this.enabled = false; this.version = -1; this.cameraReady = false;
       return false;
@@ -368,8 +401,7 @@ export class PlantView {
         batch.geometry === cachedFirst?.geometry && batch.material === cachedFirst?.material &&
         batch.transparent === cachedFirst?.material.transparent && batch.materialVisible === cachedFirst?.material.visible &&
         batch.receiveShadow === cachedFirst?.receiveShadow) {
-        stats.candidates += batch.candidates; stats.visible += batch.count;
-        if (batch.count) stats.batches++;
+        stats.candidates += batch.candidates; stats.visible += batch.visible; stats.batches += batch.drawn;
         continue;
       }
       worked = true;
@@ -385,6 +417,9 @@ export class PlantView {
       // original drawing order for see-through trees and contact shadows.
       const combine = first && !first.material.transparent;
       batch.candidates = 0;
+      const cuts = combine && first.visible && eyeCuts ? eyeCuts(sources[0]) : null, farther = cuts ? batch.farther ||= [new PlantBatch(this.scene), new PlantBatch(this.scene)] : batch.farther;
+      const changedFarther = [[], []];
+      if (farther) for (const b of farther) b.count = 0;
       for (let s = 0; s < sources.length; s++) {
         const source = sources[s], mesh = source.mesh;
         if (!combine) { this.restoreSource(source); continue; }
@@ -415,11 +450,24 @@ export class PlantView {
         // A distant source can change while remaining outside the padded view. Retain the
         // model's packed buffer unless a previously or currently visible source changed, or
         // a new view picked other plants of it.
-        if ((changed || colorChanged || moved) && (wasVisible || selected.indices.length)) changedSources.push(s);
+        const fresh = changed || colorChanged;
         selected.color = color; selected.colorVersion = color?.version;
-        for (const k of selected.indices) {
-          batch.indices[batch.count * 2] = s; batch.indices[batch.count * 2 + 1] = k; batch.count++;
+        if (!cuts) {
+          if ((fresh || moved || selected.split) && (wasVisible || selected.indices.length)) changedSources.push(s);
+          selected.split = false;
+          batch.pick(s, selected.indices);
+          continue;
         }
+        selected.parts ||= [[], [], []];
+        if (!selected.levels || selected.levels.length < source.n) selected.levels = new Uint8Array(source.n);
+        else if (changed) selected.levels.fill(0); // (other plants, or the same ones in another order)
+        const had = selected.parts.map(p => p.length > 0);
+        const shared = pickLevels(camera.position, cuts, this.boundsFor(source), selected.indices, selected.levels, selected.parts);
+        selected.parts.forEach((part, l) => {
+          if ((fresh || !selected.split || shared >> l & 1) && (had[l] || part.length)) (l ? changedFarther[l - 1] : changedSources).push(s);
+          (l ? farther[l - 1] : batch).pick(s, part);
+        });
+        selected.split = true;
       }
       if (first && (needsPack || changedSources.length)) {
         if (needsPack || !batch.patch(sources, changedSources)) batch.write(sources, first.geometry, first.material, first.receiveShadow, needsPack ? 0 : changedSources[0]);
@@ -427,12 +475,23 @@ export class PlantView {
       }
       else if (!combine && batch.mesh) batch.mesh.visible = false;
       if (combine && batch.mesh) batch.sortBounds(sources);
+      batch.visible = batch.count; batch.drawn = batch.count ? 1 : 0;
+      if (farther) farther.forEach((b, l) => {
+        if (!b.count) { if (b.mesh) b.mesh.visible = false; b.runs = null; return; }
+        const geometry = sources[0].renderGeo(sources[0].geoFor(l ? 1 : 2)), whole = needsPack || !b.mesh?.visible || b.mesh.geometry !== geometry;
+        if (whole || changedFarther[l].length) {
+          if (whole || !b.patch(sources, changedFarther[l])) b.write(sources, geometry, first.material, first.receiveShadow, whole ? 0 : changedFarther[l][0]);
+          stats.packedUpdates++;
+        }
+        b.sortBounds(sources);
+        batch.visible += b.count; batch.drawn++;
+      });
       Object.assign(batch, { first: sources[0], revision, sourceCount: pool.subs.size, geometry: first?.geometry,
         material: first?.material, transparent: first?.material.transparent, materialVisible: first?.material.visible,
         receiveShadow: first?.receiveShadow });
       stats.candidates += batch.candidates;
-      stats.visible += batch.count;
-      if (batch.count) stats.batches++;
+      stats.visible += batch.visible;
+      stats.batches += batch.drawn;
     }
     if (worked) stats.updates++;
     return worked;

@@ -171,6 +171,8 @@ export class EyeSky {
     this.flash = 0;
   }
 
+  meshes() { return [this.dome, this.rain, this.snow]; } // (to compile ahead: Renderer.warmHidden)
+
   // v: { cam, forward, t, dt, horizon, zenith, clear (how clear a day, 0..1, for the sky's gradient), sunDir, sunCol, sunLight, sunUp, night, cover, storm,
   //      rain, snow (0..1), flash (lightning, 0..1), lat (the map's latitude, to turn the moon), px (drawing-buffer pixels a tile-wide thing covers 1 tile away, for snowflakes) }
   update(v) {
