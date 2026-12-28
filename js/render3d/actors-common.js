@@ -21,7 +21,7 @@ import { insideNest, nestLoad } from '../sim/bird-nests.js';
 import { wingsOpen } from './actors-fly.js';
 import { turnRate } from '../sim/steering.js';
 import { packTurn } from './animals/turn-bend.js';
-import { turnPace, TURN_GAIT } from './stride.js';
+import { turnPace, turnStep, TURN_GAIT } from './stride.js';
 import { gulpU, GULP_GRIP, GULP_TOSS, SWALLOW } from './eating-pose.js';
 
 export const PX = 1 / 50; // sprite pixels to scene units
@@ -416,7 +416,8 @@ export function finishAnimal(A, c) {
     c.headSlot = -2 - (1 - a.bugleT / st.callLength);
   } else if (st.callLength) st.callLength = 0;
   const clip = mo.cougarSkin && cougarPose(c);
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1), clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear, packTurn(st.turnQ || 0, st.lead || 0));
+  const gait = clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1);
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, gait, clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear, packTurn(st.turnQ || 0, st.lead || 0));
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.neckX = mo.turnRig?.neck[0]; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
@@ -451,7 +452,19 @@ export function finishAnimal(A, c) {
     const air = def.reef || def.move === 'fly';
     // (a snake's bends travel along it and a primate's limbs reach every way, so no one silhouette fits: they keep the disc)
     const shape = (air || !mo.slither && !mo.primate) && A.silhouettes.shape(F, def, def.reef ? 0.5 : 0);
-    if (shape && air) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), wingsOpen(poseFly ?? st.fly), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
+    if (mo.hops) {
+      // frogMove (sculpted-frog.js) moves the whole body inside the instance. Follow
+      // its forward step and stepRound on the ground plane, leaving the lift to the frog.
+      const cycle = phase * 0.159154943, u = cycle - Math.floor(cycle);
+      const t = clamp((u - 0.30) / 0.54, 0, 1);
+      const step = (t * t * (3 - 2 * t) - u + 0.07) * (1 - clamp(st.drawFly, 0, 1));
+      const q = st.turnQ || 0, yaw = st.yaw + branchYaw + q * step * turnStep(gait) * Math.min(1, gait / TURN_GAIT);
+      const distance = step * mo.stride * gait * sc * Math.sqrt(1 - q * q);
+      const slope = st.slope || 0, forward = distance * Math.cos(slope);
+      const x = ax + forward * Math.cos(yaw), z = az - forward * Math.sin(yaw), base = ground + distance * Math.sin(slope);
+      if (shape) A.silhouettes.add(shape, x, base, z, yaw, sc, 0, 0, 1, slope, st.cross || 0);
+      else shadow(x, base, z, st.foot * (0.4 / 0.62));
+    } else if (shape && air) A.silhouettes.add(shape, a.x, ground, a.y, st.yaw, sc * (1 + Math.min(1, Math.max(0, y - ground) * 0.06)), wingsOpen(poseFly ?? st.fly), Math.sin(phase * (mo.flap || 1)), clamp(1.1 - (y - ground) * 0.22, 0.4, 1));
     // (a walker's lies where it's drawn, along the slope it stands on; its fly slot holds lying and leaping, never open wings)
     else if (shape) A.silhouettes.add(shape, ax, ground, az, st.yaw + branchYaw, sc, 0, 0, clamp(1.1 - (y - ground) * 0.22, 0.4, 1), st.slope || 0, st.cross || 0);
     else shadow(a.x, ground, a.y, (def.sprite.len || def.sprite.size || 10) * sc * (0.4 / 0.62) * (flying || def.reef ? 0.7 : 1));

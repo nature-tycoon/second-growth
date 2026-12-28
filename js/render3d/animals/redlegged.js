@@ -12,7 +12,7 @@ export function redlegged(m, sprite) {
   m.mouthAt = frogAt(RIG, [1099, 408, 0]);
   m.eyeSpot = frogAt(RIG, EYE);
   m.eyePivot = frogAt(RIG, [...RIG.hip.slice(0, 2), 0]);
-  return { frogSkin: 'redlegged', frogMotion: frogMotion(RIG), frogCoat: COAT, kicks: true, leg: 0.3, bob: 4, stride: 18, sink: 3.4 };
+  return { frogSkin: 'redlegged', frogMotion: frogMotion(RIG), frogCoat: COAT, kicks: true, hops: true, leg: 0.3, bob: 4, stride: 18, sink: 3.4 };
 }
 
 const COAT = `
