@@ -34,7 +34,7 @@ try {
   await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'); if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1);
     for (let k=0;k<3;k++) { const a=g.wildlife.spawn(ANIMAL.elk,30+k*2,30,{silent:true,age:600}); a.x=30.5+k*2; a.y=30.5; a.wait=999; }
     r.target.x=32; r.target.z=30; r.zoom=1.6; ui.watch.toggle(); ui.watch.shuffle.follow=false; ui.watch.setSpecies('elk'); })()`);
-  await pause(800);
+  await b.waitFor(`getComputedStyle(document.querySelector("#watch .w-date")).opacity === "1"`, "watch date faded in", 15000);
 
   // the date, small in the top bar
   const date = await b.evaluate(`(() => { const el=document.querySelector('#watch .w-date'), r=el.getBoundingClientRect(), {game:g}=${S}; return { text:el.textContent, top:r.top, h:r.height, right:innerWidth-r.right, op:getComputedStyle(el).opacity, season:g.seasonName() }; })()`);

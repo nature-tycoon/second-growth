@@ -24,6 +24,7 @@ try {
     const result = await b.evaluate(`(()=>{
       const {renderer:r,ui,diagnostics}=window.secondGrowth;
       ui.session.active=29;ui.session.lastInput=performance.now();
+      window.perfEvents.length=0; // (a slow machine has already sent the ten-second sample while loading)
       const frames=r.cpuPerf.frames;
       for(const run of window.perfIntervals)run();
       const event=window.perfEvents.find(e=>e.event==='perf_sample');

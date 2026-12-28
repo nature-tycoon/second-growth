@@ -21,6 +21,8 @@ Cole works on the same machine while agents test, and the 3D game is heavy.
 
 - In a `tools/*-browser-check.mjs`, send `Page.enable` before `Page.addScriptToEvaluateOnNewDocument`. Without it the script never runs, so seeded settings and `second-growth-pending` are ignored and the farm selector (which can't be dismissed) stays open.
 - `browser-session.mjs` `navigate` waits until the new document has replaced the old one. `Page.navigate` alone returns as loading starts, and on CI the next `evaluate` ran in the previous page (`getElementById` null).
+- On CI every browser check draws with software graphics (`openBrowser` forces it): the runners have no graphics chip, and since Chrome 159 a check asking for one gets no WebGL. `CI=1 nice -n 15 node tools/<check>` reproduces that locally, one at a time: it fills every core.
+- A count taken while models are still built in idle time depends on the machine's speed. Wait for `Fauna`'s queues to empty first, as `release-scenes.mjs` does.
 - A first visit (no saved farm) goes straight into Free Play with no chooser (`main.js`, first-minutes-browser-check). A check that clicks `[data-m=free]` or expects `.startup-selector` must either seed a save or `second-growth-pending` first, or allow for it (`?.click()`). `ui.closeModal()` is safe with nothing open.
 - After a big merge, refresh the release check's references only after looking at `tools/release-output/*-current.png` against `tools/release-baselines/`: `node tools/release-browser-check.mjs --update-visuals`, locally, never on CI.
 - "does not provide an export named …" means the browser cached an old module. Refetch with `cache: 'reload'` or clear the site's cache.
