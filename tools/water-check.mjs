@@ -127,7 +127,7 @@ check('Floodwater clouds out over the river it rose from instead of stopping at 
     assert.ok(ms < 250, `${map}: flood mesh built in ${ms.toFixed(0)} ms`);
     const a = t.flood.geometry.attributes, s = t.shoreVertices;
     for (const key of ['position', 'color', 'aDepth', 'aFlow', 'aQual']) assert.ok(a[key].array.every(Number.isFinite), map + ' ' + key);
-    const at = new Map(); let overWater = 0;
+    const at = new Map(); let overWater = 0, floodedCreeks = 0;
     for (let v = 0; v < a.position.count; v++) {
       const x = a.position.getX(v), z = a.position.getZ(v), y = a.position.getY(v), al = a.color.getW(v), key = x + ',' + z;
       // one value per corner, so neighbouring tiles share an edge with no step in height or opacity
@@ -136,7 +136,17 @@ check('Floodwater clouds out over the river it rose from instead of stopping at 
       if (Number.isInteger(x) && Number.isInteger(z) && s[k + 1]) assert.ok(y >= s[k] - 1e-6, `${map}: floodwater at ${key} sits on, not under, the river`);
       const water = [[-1, -1], [0, -1], [-1, 0], [0, 0]].every(([dx, dy]) => isWater(t.terrainAt(x + dx, z + dy)));
       if (water && al > 0) overWater++;
+      if (v % 12 === 0) { // first centre vertex of each flood fan
+        const tx = x - .5, tz = z - .5;
+        const flooded = (dx, dz) => w.inb(tx + dx, tz + dz) && w.flood[w.idx(tx + dx, tz + dz)];
+        if (t.terrainAt(tx, tz) === T.CREEK &&
+            ((flooded(-1, 0) && flooded(1, 0)) || (flooded(0, -1) && flooded(0, 1)))) {
+          assert.ok(al > 0 && al < .8, map + ' creek keeps visible current under silt at ' + key);
+          floodedCreeks++;
+        }
+      }
     }
+    if (map === 'pnw') assert.ok(floodedCreeks > 0, 'fixture covers a creek flooded on both banks');
     assert.ok(overWater > 0, `${map}: some silt reaches out over the river`);
     // at the far edge of its reach it has thinned to nothing (tiles counted whole: a tile's centre vertex sits at .5)
     for (const [key, [, al]] of at) {
