@@ -10,7 +10,7 @@ export function treefrog(m, sprite) {
   m.mouthAt = frogAt(RIG, [1092, 405, 0]);
   m.eyeSpot = frogAt(RIG, EYE);
   m.eyePivot = frogAt(RIG, [...RIG.hip.slice(0, 2), 0]);
-  return { frogSkin: 'treefrog', frogMotion: frogMotion(RIG), frogCoat: COAT, kicks: true, leg: 0.3, bob: 3, stride: 14, sink: 2.7 };
+  return { frogSkin: 'treefrog', frogMotion: frogMotion(RIG), frogCoat: COAT, kicks: true, hops: true, leg: 0.3, bob: 3, stride: 14, sink: 2.7 };
 }
 
 const COAT = `

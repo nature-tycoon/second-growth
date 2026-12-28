@@ -403,11 +403,17 @@ export class Renderer {
   }
   async warmShaders(onProgress = () => {}, limitMs = 30000) {
     const gl = this.gl, t0 = performance.now(), parallel = !!gl.extensions.get('KHR_parallel_shader_compile');
-    const programs = [...new Set(this.compileShown().map(m => gl.properties.get(m).currentProgram).filter(Boolean))];
+    // Warm both plant programs here so the first selection or snowfall doesn't stall play.
+    const programs = new Set();
+    const remember = m => {
+      const program = gl.properties.get(m).currentProgram;
+      if (program) programs.add(program);
+    };
+    this.compileShown(remember);
     // Each program is finished here, as its first draw would (getUniforms waits for it and reads its
     // uniforms): with the extension once the browser says it's compiled, so they all compile at once;
     // without it one after another, in slices so the bar still moves.
-    let left = programs;
+    let left = [...programs];
     while (left.length && !this.contextLost && performance.now() - t0 < limitMs) {
       const slice = performance.now(), waiting = [];
       for (const p of left) {
@@ -415,17 +421,25 @@ export class Renderer {
         else p.getUniforms();
       }
       left = waiting;
-      onProgress(1 - left.length / programs.length);
+      onProgress(1 - left.length / programs.size);
       if (left.length) await new Promise(resolve => setTimeout(resolve, parallel ? 30 : 0));
     }
   }
   // Starts compiling the shaders of everything shown (programs already built are reused).
   // Only what is shown: three.js's compile walks hidden things too (eye level's sky, lightning, ...),
   // about ten more programs that would only lengthen the wait. (Its lights still come from the scene.)
-  compileShown() {
+  compileShown(remember) {
     const shown = [];
-    this.scene.traverseVisible(o => { if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) shown.push(o); });
-    return [...this.gl.compile({ traverse: f => shown.forEach(f), traverseVisible() {} }, this.camera, this.scene)];
+    this.scene.traverseVisible(o => {
+      if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) shown.push(o);
+    });
+    const compile = objects => this.gl.compile({ traverse: f => objects.forEach(f), traverseVisible() {} }, this.camera, this.scene);
+    const materials = compile(shown);
+    if (!remember) return;
+    materials.forEach(remember);
+    const plants = shown.filter(o => o.material.setPlainPlant);
+    for (const o of plants) o.material.setPlainPlant(true);
+    if (plants.length) compile(plants).forEach(remember);
   }
 
   // Kills' skeletons and their shader, prepared in idle moments (see Actors.warmRemains).

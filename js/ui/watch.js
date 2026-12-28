@@ -17,7 +17,7 @@
 //
 // At eye level, a drag or Q / E swings the view round the animal it's following (it keeps following).
 // WASD (or the arrows) lets go of the animal and walks about on foot: W / S forward
-// and back, A / D step sideways, Q / E turn (as they rotate the usual view), Shift runs, and a
+// and back, A / D step sideways, Q / E turn, + / − rise and descend, Shift speeds up, and a
 // drag looks round. Next (N) goes back to the animals. On a touch screen the thumbstick shows at eye
 // level and walks the same way (up forward, sideways turns).
 //
@@ -106,13 +106,15 @@ export class Watch {
 
   toggle() { if (this.on) this.stop(); else this.start(); }
 
-  start({ lapse = null, from = null } = {}) {
+  start({ lapse = null, from = null, agent = null } = {}) {
     if (this.on) return;
     const ui = this.ui, r = this.renderer;
     this.species = null;
     this.lapse = lapse; this.eyeBefore = null;
     if (lapse && this.eyeLevel) { this.eyeBefore = true; this.eyeLevel = false; } // (the time-lapse looks down on the land)
     if (ui.photo) ui.togglePhoto();
+    // Closing Inspect clears follow. Carry only an active follow, never a panel left open after panning.
+    if (!lapse && ui.follow && ui.state.inspect?.agent === ui.follow.id) agent ??= ui.follow;
     ui.closeInfo();
     this.on = true;
     // watch pace while watching (not in the time-lapse, which runs its own clock); stop() puts this back
@@ -127,9 +129,10 @@ export class Watch {
     this.el.querySelector('[data-a=eye]').classList.toggle('on', this.eyeLevel);
     this.showSpecies();
     this.showShuffle();
-    this.lock(null); this.dateShown = null; this.showDate(); this.paceShown = null; this.showPace();
+    this.dateShown = null; this.showDate(); this.paceShown = null; this.showPace();
     requestAnimationFrame(() => this.el.classList.add('bars'));
     this.shot = null; this.n = 0;
+    this.lock(agent && this.game.wildlife.hasAgent(agent) ? agent : null);
     this.showControls();
     track('watch_mode', { map: this.game.map, ...(from ? { from } : {}) });
   }
@@ -137,8 +140,7 @@ export class Watch {
   // The inspect panel's Watch button: watch locked onto this animal, in the view used last.
   watchAnimal(a) {
     if (this.on) this.stop();
-    this.start({ from: 'inspect' });
-    this.lock(a);
+    this.start({ from: 'inspect', agent: a });
   }
 
   // Watch one animal at eye level, locked on (the opening's "Follow a deer"). Done or Esc ends it
@@ -147,9 +149,8 @@ export class Watch {
     if (this.on) this.stop();
     const before = this.eyeLevel;
     this.eyeLevel = true;
-    this.start({ from });
+    this.start({ from, agent: a });
     this.eyeBefore = before;
-    this.lock(a);
   }
 
   stop() {
@@ -194,6 +195,10 @@ export class Watch {
     o.innerHTML = `<div class="lb lb-top"></div><div class="lb lb-bot"></div>
       <div class="w-cap"><b></b><span></span></div><div class="w-date" aria-live="off"></div><div class="w-pace" aria-live="polite"></div><div class="w-lapse"></div>
       <button class="w-lock" title="Let go (Esc, or click empty ground)"><span></span><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+      <div class="w-lift">
+        <button data-lift="1" title="Rise (+)" aria-label="Rise"><svg viewBox="0 0 20 20"><path d="M4 13l6-6 6 6"/></svg></button>
+        <button data-lift="-1" title="Descend (−)" aria-label="Descend"><svg viewBox="0 0 20 20"><path d="M4 7l6 6 6-6"/></svg></button>
+      </div>
       <div class="w-menu" role="listbox"></div>
       <div class="w-bar"><button class="w-sp" data-a="species" title="Watch one species (S)" aria-haspopup="listbox"><span></span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
         <div class="speed w-speed">${document.getElementById('speed').innerHTML}</div>
@@ -211,6 +216,17 @@ export class Watch {
     o.querySelector('.w-expand').addEventListener('click', () => this.setMinimized(false));
     o.querySelector('[data-a=species]').addEventListener('click', () => this.toggleMenu());
     o.querySelector('.w-lock').addEventListener('click', () => this.lock(null));
+    // Capture only the lifting finger so a second finger can still steer or look.
+    const releaseLift = () => { this.lift = 0; };
+    window.addEventListener('blur', releaseLift);
+    for (const button of o.querySelectorAll('[data-lift]')) {
+      button.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || this.lift || !this.walk()) return;
+        button.setPointerCapture(e.pointerId);
+        this.lift = Number(button.dataset.lift);
+      });
+      button.addEventListener('lostpointercapture', releaseLift);
+    }
     this.menu = o.querySelector('.w-menu');
     this.menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.setSpecies(b.dataset.key || null); });
     // a click anywhere else puts the list away
@@ -227,7 +243,7 @@ export class Watch {
       if (p?.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) this.tap(e.clientX, e.clientY);
     });
     o.addEventListener('pointerdown', e => {
-      if (!(this.walking || this.orbiting()) || e.target.closest('.w-bar, .w-menu, .w-expand, .w-lock')) return;
+      if (!(this.walking || this.orbiting()) || e.target.closest('.w-bar, .w-menu, .w-expand, .w-lock, .w-lift')) return;
       this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
       o.setPointerCapture?.(e.pointerId);
     });
@@ -257,7 +273,7 @@ export class Watch {
     this.el.classList.add('show');
     clearTimeout(this.hideT);
     this.hideT = setTimeout(() => {
-      if (this.menuOpen || this.el.querySelector('.w-bar').matches(':hover')) this.showControls(); else this.el.classList.remove('show');
+      if (this.menuOpen || this.lift || this.el.querySelector('.w-bar').matches(':hover')) this.showControls(); else this.el.classList.remove('show');
     }, 2600);
   }
 
@@ -561,8 +577,8 @@ export class Watch {
   caption(s, fresh = false) {
     const g = this.game, b = this.cap.querySelector('b'), sp = this.cap.querySelector('span');
     if (s.walk) {
-      b.textContent = 'On foot';
-      sp.textContent = TOUCH ? 'Stick to walk · drag to look · Next for the animals' : 'W S walk · A D step · Q E turn · Shift run · drag to look · N back to the animals';
+      b.textContent = 'Drone';
+      sp.textContent = TOUCH ? 'Stick to move · arrows for height · drag to look · Next to follow' : 'WASD move · + / − height · Q E turn · Shift faster · drag to look · N to follow';
     } else if (s.agent) {
       const a = s.agent, def = animalDef(a, g.catalog);
       b.textContent = def.name;

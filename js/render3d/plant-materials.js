@@ -1,8 +1,8 @@
 // Foliage wind and leaf lighting, plus the materials used by plant placement.
 import * as THREE from 'three';
-import { withFocusFade } from './focus.js';
+import { focus, withFocusFade } from './focus.js';
 import { withLookShift } from './look-through.js';
-import { withSnowTops } from './snow.js';
+import { snow, withSnowTops } from './snow.js';
 import { withClouds, withMistFade } from './atmosphere.js';
 
 // Foliage sways in the wind: displacement grows with height above each plant's base.
@@ -42,7 +42,33 @@ export function windy(mat, amount, wind, bothSidesLit = false, wrap = 0.3, glow 
       transformed.x += wS * wH * wH * uWind;
       transformed.z += wS * 0.5 * wH * wH * uWind;`);
   };
-  mat.customProgramCacheKey = () => 'wind' + amount + (bothSidesLit ? 'b' : '') + ':leaf' + wrap + glow;
+  // Wind strength is a uniform. Short and tall grass can share the same program.
+  mat.customProgramCacheKey = () => 'wind' + (bothSidesLit ? 'b' : '') + ':leaf' + wrap + glow;
+  return mat;
+}
+
+// A shader containing discard can force the GPU to shade even hidden leaves, including
+// when the lens is shut. Keep a second program for ordinary, snow-free play. Three reuses
+// the last compiled uniform table across programs on a material, so both need all uniforms.
+function plantCover(mat, keep, strength, options) {
+  let plain = false;
+  const base = mat.onBeforeCompile, plainKey = mat.customProgramCacheKey() + '|plain-plant';
+  withSnowTops(withFocusFade(mat, keep, options), strength, options);
+  const covered = mat.onBeforeCompile;
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (!plain) return covered.call(mat, shader, renderer);
+    base.call(mat, shader, renderer);
+    Object.assign(shader.uniforms, focus, snow);
+  };
+  withClouds(mat);
+  const coveredKey = mat.customProgramCacheKey();
+  mat.customProgramCacheKey = () => plain ? plainKey : coveredKey;
+  mat.setPlainPlant = on => {
+    if (plain === on) return;
+    plain = on;
+    mat.needsUpdate = true;
+  };
+  mat.onBeforeRender = () => mat.setPlainPlant(focus.uFocusAmt.value <= 0.001 && snow.uSnow.value <= 0.01);
   return mat;
 }
 
@@ -51,12 +77,12 @@ export function createPlantMaterials(wind) {
   const materials = {};
   // everything that can hide an animal dissolves around the selected one (see focus.js)
   // ...and everything catches snow on top in winter (see snow.js)
-  materials.foliage = withClouds(withSnowTops(withFocusFade(windy(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.012, wind)), 0.95, { crown: true }));
-  materials.shrubs = withClouds(withSnowTops(withFocusFade(windy(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.12, wind, false, 0.38, 0.6), 0.75), 0.85));
-  materials.grass = withClouds(withSnowTops(withFocusFade(windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 1.4, wind, true, 0.5, 0.7), 0.4), 1.3));
-  materials.tallGrass = withClouds(withSnowTops(withFocusFade(windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.4, wind, true, 0.5, 0.7), 0.9), 1.3));
-  materials.bark = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, { side: 0.15 }), 1));
-  materials.small = withClouds(withSnowTops(withFocusFade(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.35), 1));
+  materials.foliage = plantCover(windy(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.012, wind), 0, 0.95, { crown: true });
+  materials.shrubs = plantCover(windy(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.12, wind, false, 0.38, 0.6), 0.75, 0.85);
+  materials.grass = plantCover(windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 1.4, wind, true, 0.5, 0.7), 0.4, 1.3);
+  materials.tallGrass = plantCover(windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.4, wind, true, 0.5, 0.7), 0.9, 1.3);
+  materials.bark = plantCover(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, 1, { side: 0.15 });
+  materials.small = plantCover(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.35, 1);
   // Occupied branches stay solid when foliage is revealed. They use the real
   // tree scaffold, with no focus cutout, wind deformation or global tree fade.
   // (seen faintly through the leaves round an animal on it, with the animal: look-through.js)

@@ -80,6 +80,12 @@ assert.ok(/color\.rgb/.test(t.bedMat.vertexShader) && /vColor/.test(sh.fragmentS
 for (const u of ['uTime', 'uRipple', 'uNoiseW', 'uRain']) assert.ok(sh.uniforms[u], `surface has ${u}`);
 for (const u of ['uTime', 'uRipple', 'uNoiseW', 'uSunny', 'uMelt', 'uMistOn']) assert.ok(t.bedMat.uniforms[u], `bed layer has ${u}`);
 assert.equal(t.bedMat.uniforms.uTime, t.time); assert.equal(t.bedMat.uniforms.uSunny, t.sunny);
+// Moonlight keeps the bed's depth tint and veil. Only the sunlight web goes dark.
+const bed = t.bedMat.fragmentShader;
+const sunGate = bed.indexOf('if (uSunny > 0.0)');
+assert.ok(bed.indexOf('vec3 through = exp(') >= 0 && bed.indexOf('vec3 through = exp(') < sunGate);
+assert.ok(sunGate < bed.indexOf('g = riding(') && sunGate < bed.indexOf('float c1 = texture2D(uRipple'));
+assert.match(bed, /through \*= mix[^;]+;\s*}\s*#endif[^]*gl_FragColor =/, 'bed tint stays outside the sunlight branch');
 console.log('PASS current, silt and map colour reach both layers');
 
 const flags = () => [t.waterMat, t.bedMat].map(m => [!!m.defines?.WATER_FAST, !!m.defines?.LIGHT_DETAIL]);

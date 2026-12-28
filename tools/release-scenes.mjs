@@ -37,6 +37,15 @@ try {
   renderer.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.userData?.coatReady) waiting.add(m.userData.coatReady); });
   await Promise.all([...waiting, (await import('../js/render3d/animals/elk.js')).loadedCoats()]);
   draw();
+  // The distant models of small animals are built in idle time, a few at a time (Fauna.buildLater), so the
+  // models counted depended on how fast the machine was. Wait for all of them, then draw with them.
+  const fauna = renderer.actors.fauna, pending = () => fauna.closeBuilding || fauna.nearWanted.size || fauna.farWanted.size || fauna.closeWanted.size
+    || [...fauna.species.values()].some(p => [p, p.far, p.close].some(q => q && !q.ready));
+  for (let n = 0, calm = 0; calm < 3; n++) {
+    if (n > 2400) throw new Error('Animal models never finished building');
+    await new Promise(done => setTimeout(done, 50));
+    calm = pending() ? 0 : calm + 1; draw();
+  }
   // Production field-guide portraits make every adult appearance readable at inspection scale.
   // The actual world gallery still supplies rendering/work budgets and restore checks.
   let contact = null, portraits = [];

@@ -17,6 +17,9 @@ export const slowness = Number(process.env.CHECK_SLOWNESS) || (process.env.CI ? 
 
 export async function openBrowser({ label = 'release', root = projectRoot, software = true, width = 960, height = 600, pixelRatio = 1, everyModel = true } = {}) {
   if (typeof WebSocket !== 'function') throw new Error('Browser checks require Node 22 or newer.');
+  // (CI's runners have no graphics chip, and Chrome no longer falls back to software graphics unasked: a check
+  // that wanted the real chip got no WebGL there at all, and blocked every itch.io upload from 2026-12-18)
+  if (process.env.CI) software = true;
   const server = createServer(async (req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

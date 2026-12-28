@@ -111,6 +111,35 @@ check('Walking on foot sets off the way the view looked, turns, follows the grou
   assert.ok(s.under && s.camera.position.y < sea && s.camera.position.y > 0.6, `swims under the reef's surface: y ${s.camera.position.y.toFixed(2)}`);
 });
 
+check('Drone climbs, hovers over a dip, looks down, lands and resets on following', () => {
+  const e = new EyeCamera(), flat = () => 0, bounds = (x, z) => ({ x, z });
+  const fly = (lift, frames, ground = flat, pitch = 0, fwd = 0) => {
+    for (let i = 0; i < frames; i++)
+      e.walk({ lift, fwd, side: 0, turn: 0 }, { yaw: 0, pitch }, 1.5, 1 / 60, ground, null, bounds);
+  };
+  e.update(pose(10, 0, 10, 0), 1, 1.5, 1 / 60, flat);
+  fly(0, 120);
+  const start = e.pitch;
+  fly(1, 60);
+  assert.ok(Math.abs(e.pos.y - 3.6) < 0.01 && e.pitch < start);
+  const high = e.pos.y, x = e.pos.x;
+  fly(0, 60, () => -1, 0, 1);
+  assert.ok(e.pos.x > x + 2 && e.pos.y === high);
+  fly(1, 600);
+  assert.equal(e.pos.y, 12.6);
+  fly(-1, 300);
+  assert.ok(!e.flying && e.pos.y === 0.6 && e.pitch === start);
+  fly(1, 60);
+  fly(0, 1, flat, -2);
+  assert.ok(e.pitch < -1.5 && e.pitch > -Math.PI / 2);
+  fly(0, 1, () => 5);
+  assert.ok(e.pos.y >= 5.6);
+  fly(1, 60);
+  e.update(pose(10, 0, 10, 0), 2, 1.5, 1 / 60, flat);
+  fly(0, 120);
+  assert.ok(!e.flying && Math.abs(e.pos.y - 0.6) < 0.01);
+});
+
 check('Big animals are framed from further off: a giraffe and an elephant whole, not filling the view', () => {
   // (sizes as drawn: the sprite's own height leaves out a giraffe's neck, so pose.tall carries the model's)
   const away = (h, tall) => { const e = new EyeCamera(); e.update({ ...pose(10, 0, 10, 0, h), tall }, 1, 1.5, 1 / 60, flat); const p = e.camera.position; return Math.hypot(p.x - 10, p.z - 10); };

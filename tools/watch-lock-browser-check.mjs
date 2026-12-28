@@ -34,7 +34,7 @@ try {
   await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'); if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1);
     for (let k=0;k<3;k++) { const a=g.wildlife.spawn(ANIMAL.elk,30+k*2,30,{silent:true,age:600}); a.x=30.5+k*2; a.y=30.5; a.wait=999; }
     r.target.x=32; r.target.z=30; r.zoom=1.6; ui.watch.toggle(); ui.watch.shuffle.follow=false; ui.watch.setSpecies('elk'); })()`);
-  await pause(800);
+  await b.waitFor(`getComputedStyle(document.querySelector("#watch .w-date")).opacity === "1"`, "watch date faded in", 15000);
 
   // the date, small in the top bar
   const date = await b.evaluate(`(() => { const el=document.querySelector('#watch .w-date'), r=el.getBoundingClientRect(), {game:g}=${S}; return { text:el.textContent, top:r.top, h:r.height, right:innerWidth-r.right, op:getComputedStyle(el).opacity, season:g.seasonName() }; })()`);
@@ -81,6 +81,28 @@ try {
   assert.equal(await b.evaluate(`${S}.renderer.eyeAgent?.id`), p.id, 'the eye rides with it');
   await b.evaluate(`document.querySelector('#watch .w-lock').click()`);
   assert.equal((await b.evaluate(state)).locked, null, 'the chip\'s ✕ lets go');
+  // Hold + from the animal, hover, then descend with the landscape control.
+  const key = (type, key) => b.evaluate(`window.dispatchEvent(new KeyboardEvent('${type}',{key:'${key}',bubbles:true}))`);
+  const height = `${S}.renderer.eye.pos.y`;
+  const startY = await b.evaluate(height);
+  await key('keydown', '=');
+  await b.waitFor(`${height} > ${startY + 2}`, 'drone rises', 10000);
+  await key('keyup', '=');
+  await b.waitFor(`${S}.renderer.eyeMove.lift === 0`, 'released lift');
+  const high = await b.evaluate(height);
+  await pause(300);
+  assert.equal(await b.evaluate(height), high, 'hovers after release');
+  const point = await b.evaluate(`(() => { ${S}.ui.watch.showControls();
+    const r=document.querySelector('[data-lift="-1"]').getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+  await b.send('Emulation.setTouchEmulationEnabled', {enabled:true});
+  await b.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[point]});
+  await b.waitFor(`${height} < ${high - 0.5}`, 'touch descends', 10000);
+  await b.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+  await b.waitFor(`${S}.renderer.eyeMove.lift === 0`, 'touch lift released');
+  await b.send('Emulation.setTouchEmulationEnabled', {enabled:false});
+  await key('keydown', 'n'); await key('keyup', 'n');
+  await b.waitFor(`!!${S}.renderer.eyeAgent && !${S}.ui.watch.walking`, 'Next leaves the drone');
   await b.evaluate(`${S}.ui.watch.stop()`);
   await pause(1600);
   console.log('PASS eye level');
@@ -152,6 +174,17 @@ try {
   await b.evaluate(`${S}.ui.watch.toggle()`);
   assert.equal(await b.evaluate(`${S}.game.speed`), 3, 'and back to fastest after');
   console.log('PASS Watch from inspect, watch pace shown and put back');
+  // Enter through the camera controls or C while Inspect follows one of several elk.
+  for (const entry of ["document.querySelector('#view-ctrls [data-v=watch]').click()", "window.dispatchEvent(new KeyboardEvent('keydown',{key:'c',bubbles:true}))"]) {
+    const id = await b.evaluate(`(() => { const {game:g,ui}=${S}, a=g.wildlife.agents.find(x=>x.key==='elk');
+      ui.inspectAgent(a); ui.followAnimal(a); ${entry}; return a.id; })()`);
+    assert.deepEqual(await b.evaluate(state), { on:true, locked:id, shot:id, held:true, chip:true }, entry);
+    await b.evaluate(`${S}.ui.watch.stop()`);
+  }
+  const unlocked = await b.evaluate(`(() => { const {game:g,ui}=${S};
+    ui.inspectAgent(g.wildlife.agents.find(x=>x.key==='elk')); ui.watch.start(); return !ui.watch.locked; })()`);
+  assert.ok(unlocked, 'an open inspector without an active follow leaves Watch free to shuffle');
+  console.log('PASS Watch controls and C keep the followed animal');
   assert.deepEqual(b.errors, [], 'no page errors');
 } finally {
   await b.close();
