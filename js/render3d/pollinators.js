@@ -8,7 +8,6 @@
 // borrow one of the map's own species, or [{ sprite: {...}, w }] for an insect the map doesn't
 // simulate (w: how common). They hover over flowering tiles (World.nectar) at the height of the
 // flowers there: a blooming shrub's crown, or low over flowering ground.
-import { arrived } from './models.js';
 import { LEVEL, clamp } from '../config.js';
 import { adultAnimalScale } from './animal-scale.js';
 
@@ -78,7 +77,7 @@ export class Pollinators {
   // Into the wildlife's instanced pools this frame (between Fauna.begin and Fauna.end).
   draw(F) {
     for (const p of this.list) {
-      if (!arrived(p.kind.def)) continue;
+      if (!F.shown(p.kind.def)) continue;
       const resting = p.rest > 0 && !p.kind.bee;
       // (a resting butterfly opens its wings now and then: fly 0 holds them folded up)
       const fly = resting ? (Math.sin(p.ph * 0.7) > 0.85 ? 0.35 : 0) : 1;

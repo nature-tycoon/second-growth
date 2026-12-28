@@ -92,6 +92,10 @@ export function withFocusFade(mat, keep = 0, { supportCrown = false, side = 0 } 
         vec3 fd = vFocusW - uFocus;
         float along = dot(fd, uViewDir);                 // > 0: between the animal and the camera
         float across = length(fd - along * uViewDir);    // distance from the line of sight
+        // Most plants on screen lie beside the animal or behind it, where none of this shows: skip its
+        // noise there. (Nothing opens or darkens nearer than 0.6 uLookD in front of it, nor farther
+        // to the side than the widest the gap can be, its rim and its shaded walls.)
+        if (along - uFocusFront > 0.6 * uLookD && across / max(1.0 - along * uFocusInvD, 0.05) < 1.3 * uFocusAmt * (uFocusBodyR + 1.56 * uFocusR) + 0.8 * uFocusR + 0.001) {
         float up = along / uFocusR;
         // a funnel: narrow at the animal, wider toward the camera
         float r = uFocusR * uFocusAmt * (1.0 + 0.1 * clamp(up, 0.0, 3.0)); // (the window irises open)
@@ -139,6 +143,7 @@ export function withFocusFade(mat, keep = 0, { supportCrown = false, side = 0 } 
         float above = smoothstep(0.2, 0.75, (vFocusW.y - uFocus.y) / uFocusR) * step(-0.3 * uFocusR, along);
         float deep = 1.0 - 0.3 * smoothstep(0.5, 3.5, up);
         focusWall = keep ? 0.0 : edge * above * deep * uFocusAmt; // (none on what stays: a trunk showed a dark patch)
+        }
       }`).replace('#include <dithering_fragment>', `#include <dithering_fragment>
       gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.38, 0.36), focusWall);`);
   };

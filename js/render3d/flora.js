@@ -15,6 +15,7 @@ import { TreeImpostors } from './tree-impostors.js';
 import { waterSurfaceY } from './terrain.js';
 import { activeCatalog } from '../data/catalog.js';
 import { meadowPatch, patchColor } from './patches.js';
+import { BASE_PPU, perspectiveScale } from './actor-view.js';
 import { FloraChanges, floraChunkKey, TRAIL_OPENING, CLOSED_CANOPY, phaseOn } from './flora-changes.js';
 import { groveForm } from './groves.js';
 import { statureShape, treeHeight } from './tree-stature.js';
@@ -316,7 +317,7 @@ export class Flora {
     // far models once a tile is under about 16 pixels across, or 23 on Fast (farBelow: sooner on a
     // phone, which draws one pixel a point). The camera has no
     // perspective, so every plant on screen is drawn at the same scale and the zoom alone says
-    // how small they are. Eye level passes its own fixed zoom: always the close models.)
+    // how small they are. Eye level has perspective: there each plant's own distance says, eyeCuts.)
     const far = this.far;
     const v = this.light
       ? [far && zoom < this.farBelow ? 3 : zoom < 1.4 ? 1 : zoom < 2.2 ? 2 : 0, zoom > this.grassBelow, false, zoom < 1.8 ? 1 : 0]
@@ -398,7 +399,26 @@ export class Flora {
     for (const m of [this.foliage, this.shrubs, this.bark]) { m.transparent = on; m.opacity = on ? (m === this.bark ? .55 : .28) : 1; m.depthWrite = !on; m.needsUpdate = true; }
   }
 
-  updateView(camera) { return this.plantView.update(this, camera, floraVersion.n, this.cullInstances); }
+  updateView(camera, viewportHeight = 0) { return this.plantView.update(this, camera, floraVersion.n, this.cullInstances, this.eyeCuts(perspectiveScale(camera, viewportHeight))); }
+  // Eye level has perspective, so a plant's size on screen falls off with its distance. Each is drawn
+  // with the model the usual view would use for a plant that size (setZoom's own zooms, at BASE_PPU
+  // pixels a tile): its close model near by, the in-between one farther off, then the distant one.
+  // (Drawn with the close model out to the haze, plants were three quarters of an eye-level frame: 0081.)
+  eyeCuts(scale) {
+    if (!scale) return null;
+    const at = zoom => scale / (BASE_PPU * zoom), far = Infinity;
+    // (on Fast, eyeDetail already shows the in-between trees and the light grass)
+    const plants = this.light ? [far, at(1.4)] : [at(1.35), at(0.5)], grass = this.light ? null : [far, at(1.1)];
+    const top = this.view?.[0] ?? 0;
+    return source => {
+      if (source.kind === 'grass') return source.geoLo === source.geo || source.bloom ? null : grass;
+      // (a plant without a model of its own at a level goes on as it is, in the same batch)
+      const [mid, low] = plants, near = source.geoFor(top), between = source.geoFor(2), distant = source.geoFor(1);
+      // (blossom and fruit have only dots for both, made for the view from above: blobs from the side, so they wait)
+      const a = between === near || between === distant ? far : mid, b = distant === (a < far ? between : near) ? far : low;
+      return a < far || b < far ? [Math.min(a, b), b] : null;
+    };
+  }
   syncShadows() { this.plantShadows.sync(this, floraVersion.n); }
   updateShadows(light, camera) { this.plantShadows.update(this, light, camera, floraVersion.n); }
   setOptimizations({ indexedGeometry = this.geometryIndex.enabled, cullShadows = this.plantShadows.enabled,
@@ -625,8 +645,8 @@ export class Flora {
           ? this.pool(`tuft:wet:${p.look.flowerHead || 'spike'}:${p.look.head}:${p.look.leaf}`,
             () => G.tuft(drawType, tseed + 17, false, p.look), mat, { shadow: false, kind: 'grass' },
             () => G.tuft(drawType, tseed + 17, true, p.look)) : null;
-        const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedBloom(model, true))
-          : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass' }, () => botanical.lo.blossom) : null;
+        const blossoms = ownBloom && phase === 'bloom' ? this.pool(`flower:${model}`, () => G.sculptedBloom(model), mat, { shadow: false, kind: 'grass', bloom: true }, () => G.sculptedBloom(model, true))
+          : form && !model && phase === 'bloom' ? this.pool(`flower:${form}:${p.look.flower}:${v}`, () => botanical.blossom, this.grass, { shadow: false, kind: 'grass', bloom: true }, () => botanical.lo.blossom) : null;
         const flowerTop = !blossoms ? 0 : ownBloom ? this.bloomTop(model) : botanical.blossomTop;
         const stalksUp = p.look.evergreen ? month > 0 && month < 8 : phase !== 'spring' && !(bunch && phase === 'winter'); // (an evergreen has no spring or winter phase: its stalks stand April to October)
         const stalks = G.hasSculptedHeads(model) && stalksUp && !stub ? this.pool(`heads:${model}`, () => G.sculptedHeads(model), mat, { shadow: false, kind: 'grass' }, () => G.sculptedHeads(model, true)) : null;

@@ -22,11 +22,11 @@ export const floraVersion = { n: 0 };
 // (tree-impostors.js), drawn in place of the far model once baked; the far model still casts
 // the shadow.
 export class PlantPool {
-  constructor(scene, geo, mat, { shadow = true, receive = false, geoLo = null, geoMid = null, geoFar = null, shadowGeo = null, geoCard = null, cardMat = null, kind = 'plant', geometryIndex = null } = {}) {
+  constructor(scene, geo, mat, { shadow = true, receive = false, geoLo = null, geoMid = null, geoFar = null, shadowGeo = null, geoCard = null, cardMat = null, bloom = false, kind = 'plant', geometryIndex = null } = {}) {
     this.scene = scene; this.geo = geo; this.geoLo = geoLo || geo; this.geoMid = geoMid || geo; this.geoFar = geoFar || this.geoLo; this.shadowGeo = shadowGeo;
     this.geoCard = geoCard; this.cardMat = cardMat;
     this.mat = mat; this.shadow = shadow; this.receive = receive;
-    this.kind = kind; this.lod = 0;
+    this.kind = kind; this.bloom = bloom; this.lod = 0; // (bloom: blossom heads, whose light model reads as a blob from the side)
     this.geometryIndex = geometryIndex; this.castsShadow = shadow; this.packedShadows = false;
     this.cap = 0; this.mesh = null; this.proxy = null; this.n = 0;
     this.m = []; this.c = [];

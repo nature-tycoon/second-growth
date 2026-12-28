@@ -100,6 +100,20 @@ function ghostFor(pool) {
   return pool.lookGhost = { mesh, geometry, geo: pool.geo, anim: pool.anim };
 }
 
+// Is this material's faint (transparent) shader compiled? Asking the first time starts it.
+function faintReady(gl, scene, camera, m, mesh) {
+  if (m.userData.faint === true || !gl.extensions?.get('KHR_parallel_shader_compile')) return true;
+  if (!m.userData.faint) {
+    const was = m.transparent, shown = mesh.visible;
+    m.transparent = true; m.needsUpdate = true; mesh.visible = true;
+    gl.compile(mesh, camera, scene);
+    m.userData.faint = [...gl.properties.get(m).programs.values()];
+    m.transparent = was; m.needsUpdate = true; mesh.visible = shown;
+  }
+  if (!m.userData.faint.every(p => p.isReady())) return false;
+  return m.userData.faint = true;
+}
+
 // Draw the tracked animal through cover. amt: 0 off .. 1 full (the lens's uFocusAmt).
 // near: other meshes drawn in the same pass round it (the branch it is on: Flora.lookNear), whose
 // material has withLookShift({ near: true }).
@@ -127,9 +141,14 @@ export function drawLookThrough(gl, scene, camera, fauna, amt, near = []) {
   // shows it, and focus.js opens what lies beyond
   lookShift.value = focus.uLookD.value + Math.max(0, focus.uFocusFront.value - focus.uFocusBack.value);
   for (const m of near) m.layers.enable(LOOK_LAYER);
-  const mats = [...new Set([...ghosts, ...near.map(mesh => ({ mesh }))].map(g => g.mesh.material))];
+  const drawn = new Map([...ghosts, ...near.map(mesh => ({ mesh }))].map(g => [g.mesh.material, g.mesh])), mats = [...drawn.keys()];
   const saved = mats.map(m => ({ colorWrite: m.colorWrite, depthFunc: m.depthFunc, depthWrite: m.depthWrite, transparent: m.transparent, opacity: m.opacity }));
   try {
+    // The faint version of a coat is a shader of its own: made in the background the first time its animal is
+    // tracked, and the see-through view waits for it rather than the frame (0081).
+    let ready = true;
+    for (const [m, mesh] of drawn) if (!faintReady(gl, scene, camera, m, mesh)) ready = false;
+    if (!ready) return;
     // its own depth first, then its colour where it is nearest
     for (const m of mats) { m.colorWrite = false; m.depthWrite = true; } // (tested against the scene: nothing farther in front is drawn over)
     gl.render(scene, camera);

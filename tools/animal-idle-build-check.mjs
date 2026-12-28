@@ -89,6 +89,36 @@ await check('A model whose preparation fails or hangs is drawn anyway', async ()
   }
 });
 
+await check('An animal is not drawn until its model is built and ready; asking starts it (0081)', async () => {
+  waiting.splice(0);
+  const fauna = new Fauna(new THREE.Scene()), [def, other] = defs, asked = [];
+  assert.equal(fauna.shown(def), true, 'not the game\'s own page: built on the spot'); fauna.waits = true;
+  fauna.prepare = mesh => new Promise(done => asked.push({ mesh, done }));
+  assert.equal(fauna.shown(def), false); assert.equal(fauna.species.size, 0, 'nothing built inside the frame');
+  run(); assert.ok(fauna.species.has(fauna.modelKey(def)), 'built in idle time');
+  assert.equal(fauna.shown(def), false, 'its shader is not ready');
+  asked[0].done(); await fauna.pool(def).settled;
+  assert.equal(fauna.shown(def), true, 'ready');
+  fauna.pool(other); // (built by something else that asked for its measurements)
+  assert.equal(fauna.shown(other), false, 'still made ready before it is drawn'); assert.equal(asked.length, 2);
+  fauna.opening = true; assert.equal(fauna.shown(defs[2]), true, 'behind the loading screen: on the spot');
+});
+
+await check('During play a phone builds only the kinds living on the farm; a computer also builds the rest (0081)', async () => {
+  const { Actors } = await import('../js/render3d/actors.js'), later = globalThis.setTimeout, [home, away] = defs;
+  for (const ahead of [false, true]) {
+    waiting.splice(0);
+    const fauna = new Fauna(new THREE.Scene()), game = { day: 10, catalog: { animals: [away, home] }, wildlife: { state: [{ pop: 0 }, { pop: 3 }], agents: [] } }, order = [];
+    fauna.prepare = async () => {};
+    const pool = fauna.pool.bind(fauna); fauna.pool = def => { if (!fauna.species.has(fauna.modelKey(def))) order.push(def.key.split(':')[0]); return pool(def); };
+    globalThis.setTimeout = f => later(f, 0); // (no waits)
+    try { Actors.prototype.warmAnimals.call({ fauna }, game, { ahead }); for (let i = 0; i < 400; i++) { run(); await new Promise(r => later(r, 0)); } } finally { globalThis.setTimeout = later; game.catalog = null; }
+    assert.ok(fauna.species.has(fauna.modelKey(home)) && fauna.pool(home).far, 'the kind living here, with its distant model');
+    assert.equal(fauna.species.has(fauna.modelKey(away)), ahead, ahead ? 'the other kind too' : 'not the other kind');
+    assert.equal(fauna.modelKey(home), [...fauna.species.keys()][0], 'the kind living here first');
+  }
+});
+
 await check('Every painted coat loads through coat.js, off the frame (0079)', async () => {
   const { readdirSync, readFileSync } = await import('node:fs');
   const dir = new URL('../js/render3d/animals/', import.meta.url);
