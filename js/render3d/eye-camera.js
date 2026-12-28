@@ -11,7 +11,7 @@
 // behind again.
 //
 // It can also walk about on its own (WASD at eye level, see walk()): from wherever it was, at about
-// a person's eye height, with no animal to follow.
+// a person's eye height until the player climbs. Once aloft it holds altitude over dips.
 
 import * as THREE from 'three';
 
@@ -20,6 +20,7 @@ export const EYE_FOG_NEAR = 15;
 export const WATER_FAR = 14;    // under the sea the water closes in much sooner (see Renderer.updateEye)
 const LOWEST = 0.3; // the eye stays this far above the ground: a tortoise's own eye height is down among the grass blades
 const WALK_UP = 0.6;    // walking: the eye's height above the ground
+const FLIGHT_HEIGHT = 12; // keep the ground inside the clear part of the eye fog
 const WALK = 3, RUN = 9; // walking and running (Shift) speeds, tiles a second
 const TURN = 1.7;        // radians a second with Q / E
 
@@ -85,20 +86,21 @@ export class EyeCamera {
     return true;
   }
 
-  // Walking about on foot, from wherever the eye is now. move: { fwd, side, turn } each -1..1 and
+  // Walking about on foot, from wherever the eye is now. move: { fwd, side, turn, lift } each -1..1 and
   // run, from the keys; look: { yaw, pitch } radians dragged since last frame. bounds(x, z) keeps
   // it on the map.
   walk(move, look, aspect, dt, groundAt, seaY, bounds) {
     if (this.agentId !== 'walk') {
       // set off the way the view was already looking, so nothing jumps
       this.agentId = 'walk';
+      this.flying = false;
       this.yaw = Math.atan2(this.forward.z, this.forward.x);
       const dx = this.look.x - this.pos.x, dz = this.look.z - this.pos.z;
       this.pitch = Math.max(-0.5, Math.min(0.3, Math.atan2(this.look.y - this.pos.y, Math.hypot(dx, dz))));
       this.size = 0.3;
     }
     this.yaw += (move.turn * TURN * dt) + look.yaw;
-    this.pitch = Math.max(-1.1, Math.min(1.1, this.pitch + look.pitch));
+
     const f = this.forward.set(Math.cos(this.yaw), 0, Math.sin(this.yaw));
     const sp = (move.run ? RUN : WALK) * dt;
     // (right of the way it faces is (-f.z, f.x))
@@ -109,7 +111,23 @@ export class EyeCamera {
     const g = groundAt(this.pos.x, this.pos.z);
     const under = this.under = seaY != null && this.pos.y < seaY;
     const y = under ? Math.max(g + 0.15, Math.min(g + WALK_UP, seaY - 0.1)) : Math.max(g + WALK_UP, seaY != null ? seaY + WALK_UP : -Infinity);
-    this.pos.y += (y - this.pos.y) * (1 - Math.exp(-dt * 6));
+    // Integrate height directly so releasing lift stops the climb immediately. Descending
+    // to walking height restores terrain following. Swimming stays below the surface.
+    const lift = move.lift || 0;
+    if (lift || this.flying) {
+      const top = under ? Math.max(y, seaY - 0.1) : y + FLIGHT_HEIGHT;
+      const before = Math.max(y, this.pos.y);
+      if (!this.flying) this.launchPitch = this.pitch;
+      this.pos.y = Math.max(y, Math.min(top, before + lift * sp));
+      this.flying = this.pos.y > y;
+      // Tilt down on takeoff and unwind on landing. A vertical drag takes over until touchdown.
+      if (look.pitch) this.launchPitch = null;
+      if (!under && this.launchPitch != null && lift)
+        this.pitch = Math.min(this.launchPitch, Math.max(-0.85, this.launchPitch - (this.pos.y - y) * 0.08));
+    } else {
+      this.pos.y += (y - this.pos.y) * (1 - Math.exp(-dt * 6));
+    }
+    this.pitch = Math.max(-1.55, Math.min(1.1, this.pitch + look.pitch));
     this.pos.y = Math.max(this.pos.y, g + LOWEST * 0.6);
     const cp = Math.cos(this.pitch);
     this.look.set(this.pos.x + f.x * cp, this.pos.y + Math.sin(this.pitch), this.pos.z + f.z * cp);

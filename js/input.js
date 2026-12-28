@@ -15,7 +15,7 @@ const GAME_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowlef
 const TWIST_START = 0.2; // radians (about 11°) two fingers turn before a pinch counts as a twist
 const PAN_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 const TAP_PAN_SECONDS = 0.12; // a tap on a pan key moves the map for at least this long
-const WALK_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+const WALK_KEYS = new Set(['=', '+', '-', '_', 'w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
 export class Input {
   constructor(game, renderer, ui) {
@@ -146,7 +146,7 @@ export class Input {
         const K = this.keys, on = (...ks) => ks.some(x => K.has(x)) ? 1 : 0, sv = this.stickV, one = v => clamp(v, -1, 1);
         this.r.eyeMove = {
           fwd: one(on('w', 'arrowup') - on('s', 'arrowdown') - (sv ? sv.y : 0)), turn: one(on('e', 'arrowright') - on('q', 'arrowleft') + (sv ? sv.x : 0)),
-          side: on('d') - on('a'), run: K.has('shift'),
+          side: on('d') - on('a'), lift: one(on('=', '+') - on('-', '_') + (this.ui.watch.lift || 0)), run: K.has('shift'),
         };
       } else this.r.eyeOrbit = (this.keys.has('e') ? 1 : 0) - (this.keys.has('q') ? 1 : 0);
       return;
