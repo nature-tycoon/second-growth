@@ -96,5 +96,30 @@ assert.equal(snow.uThaw.value, 0);
 game.weather = 'snow'; game.snow = .22;
 updateSnow(game, 1 / 60);
 assert.equal(snow.uThaw.value, 0, 'a new storm starts evenly');
+// Both cached programs share Three's last uniform table. Cross both thresholds and
+// check that switching back after a thaw still leaves the lens and snow wired up.
+const { createPlantMaterials } = await import('../js/render3d/plant-materials.js');
+const { focus } = await import('../js/render3d/focus.js');
+const plants = createPlantMaterials({ value: 0 });
+assert.notEqual(plants.grass.customProgramCacheKey(), plants.tallGrass.customProgramCacheKey());
+for (const key of ['foliage', 'shrubs', 'grass', 'tallGrass', 'small', 'bark']) {
+  const mat = plants[key];
+  for (const [pack, lens, plain] of [[0, 0, true], [.011, 0, false], [.01, 0, true], [0, .002, false], [0, 0, true]]) {
+    snow.uSnow.value = pack;
+    focus.uFocusAmt.value = lens;
+    mat.onBeforeRender();
+    const version = mat.version;
+    mat.onBeforeRender();
+    assert.equal(mat.version, version, key + ' invalidated every draw');
+    const shader = { ...THREE.ShaderLib.lambert, uniforms: {} };
+    mat.onBeforeCompile(shader);
+    assert.equal(shader.fragmentShader.includes('focusWall'), !plain, key);
+    assert.equal(shader.fragmentShader.includes('snowSiteAt'), !plain, key);
+    assert.equal(shader.uniforms.uFocusAmt, focus.uFocusAmt);
+    assert.equal(shader.uniforms.uSnow, snow.uSnow);
+  }
+}
+assert.equal(plants.grass.customProgramCacheKey(), plants.tallGrass.customProgramCacheKey());
+assert.equal(plants.bark.customProgramCacheKey(), plants.small.customProgramCacheKey());
 console.log('PASS snow cover, edits, save and refall. Melt midpoints (forest, south, open, gap, north):',
   [forest, south, open, gap, north].map(s => (s[1] / 255).toFixed(2)).join(', '));

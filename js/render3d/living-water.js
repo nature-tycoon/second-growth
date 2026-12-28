@@ -110,18 +110,21 @@ export function bedMaterial(time, noise, sun) {
         float veil = landMelt(vWXZ);
         if (uMistOn > 0.0) veil = max(veil, valleyMist(vAt));
         #ifndef LIGHT_DETAIL
-          // two webs sliding across each other, brightest where they cross: lines that knot and part
-          float t = uTime * 0.011;
-          vec2 g = vec2(0.0);
-          #ifndef WATER_FAST
-            g = riding(vWXZ, drift(d), 0.13, 0.3, 0.0).xy * 0.16;
-          #endif
-          float c1 = texture2D(uRipple, (vWXZ + g) * 0.27 + vec2(t, t * 0.6)).b, c2 = texture2D(uRipple, (vWXZ.yx - g) * 0.225 + vec2(-t * 0.8, t) + 0.37).b, c = (c1 + c2) * 0.4 + c1 * c2 * 1.6;
-          // (fading as the lines shrink toward a pixel)
-          float seen = smoothstep(0.02, 0.12, d) * exp(-d * 1.3) * (1.0 - murk * 0.85) * (1.0 - vMarsh) * uSunny * (1.0 - smoothstep(0.03, 0.09, fwidth(vWXZ.x) + fwidth(vWXZ.y)));
-          seen *= 1.0 - 0.85 * smoothstep(0.9, 1.8, vTint.r / max(vTint.b, 0.001)); // (nor does much sun reach the bottom of brown water)
-          seen *= pow(1.0 - min(veil, 1.0), 3.0); // (mist scatters the beams that make the lines)
-          through *= mix(vec3(1.0), vec3(0.72, 0.75, 0.77) + c * vec3(2.3, 2.4, 2.3) * (0.3 + texture2D(uNoiseW, vWXZ * 0.09 + t).r), seen);
+          // At full night the sun contributes exactly zero. Keep the depth tint, skip the web.
+          if (uSunny > 0.0) {
+            // two webs sliding across each other, brightest where they cross: lines that knot and part
+            float t = uTime * 0.011;
+            vec2 g = vec2(0.0);
+            #ifndef WATER_FAST
+              g = riding(vWXZ, drift(d), 0.13, 0.3, 0.0).xy * 0.16;
+            #endif
+            float c1 = texture2D(uRipple, (vWXZ + g) * 0.27 + vec2(t, t * 0.6)).b, c2 = texture2D(uRipple, (vWXZ.yx - g) * 0.225 + vec2(-t * 0.8, t) + 0.37).b, c = (c1 + c2) * 0.4 + c1 * c2 * 1.6;
+            // (fading as the lines shrink toward a pixel)
+            float seen = smoothstep(0.02, 0.12, d) * exp(-d * 1.3) * (1.0 - murk * 0.85) * (1.0 - vMarsh) * uSunny * (1.0 - smoothstep(0.03, 0.09, fwidth(vWXZ.x) + fwidth(vWXZ.y)));
+            seen *= 1.0 - 0.85 * smoothstep(0.9, 1.8, vTint.r / max(vTint.b, 0.001)); // (nor does much sun reach the bottom of brown water)
+            seen *= pow(1.0 - min(veil, 1.0), 3.0); // (mist scatters the beams that make the lines)
+            through *= mix(vec3(1.0), vec3(0.72, 0.75, 0.77) + c * vec3(2.3, 2.4, 2.3) * (0.3 + texture2D(uNoiseW, vWXZ * 0.09 + t).r), seen);
+          }
         #endif
         // (this multiplies the picture as shown, after its display curve, so it takes the curve too)
         gl_FragColor = vec4(0.5 * pow(max(mix(through, vec3(1.0), veil), 0.0), vec3(0.6)), 1.0);

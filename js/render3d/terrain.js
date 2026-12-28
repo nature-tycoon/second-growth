@@ -882,39 +882,45 @@ export class Terrain {
         if (flooded(x, y)) best = Math.min(best, Math.hypot(x + 0.5 - vx, y + 0.5 - vy));
       return best;
     };
+    const DRY = -0.08, FULL = 0.2; // (in height levels: under the ground at the edge, over a whole stretch)
+    const depthAt = sh => { const f = clamp((sh - 0.45) / 0.45, 0, 1); return DRY + (FULL - DRY) * f * f * (3 - 2 * f); };
+    const vert = (x, y) => w.vert(clamp(x, 0, w.w), clamp(y, 0, w.h));
+    const muddy = this.catalog.definition.look.flood || [0.46, 0.41, 0.28, 0.96]; // (turbid: the grass hardly shows through)
+    const fade = (vx, vy) => { const t = clamp((reach(vx, vy) - 0.75) / (R - 0.25), 0, 1); return t * t * (3 - 2 * t); };
     // how much of the land around a corner is under water (flooded, or the river it rose from):
     // the four tiles touching it, and a smooth share of those within FR tiles (nearer ones weigh more)
-    const wetK = new Map(); // (worked out once a tile: share and cover ask each many times)
-    const wetTile = (x, y) => { const k = (y + 8192) * 16384 + x + 8192; let e = wetK.get(k); if (e === undefined) wetK.set(k, e = flooded(x, y) || water(x, y)); return e; };
-    const cover = (vx, vy) => Number(wetTile(vx - 1, vy - 1)) + Number(wetTile(vx, vy - 1)) + Number(wetTile(vx - 1, vy)) + Number(wetTile(vx, vy));
-    const FR = 2.3, share = (vx, vy) => {
-      let s = 0, n = 0;
+    const wc = this.catalog.definition.look.water, COL = { [T.POND]: wc.pond, [T.CREEK]: wc.creek, [T.RIVER]: wc.river, [T.MARSH]: wc.marsh };
+    const wetK = new Map();
+    const wetTile = (x, y) => {
+      const k = (y + 8192) * 16384 + x + 8192;
+      if (!wetK.has(k)) wetK.set(k, COL[this.terrainAt(x, y)] || (flooded(x, y) ? muddy : null));
+      return wetK.get(k);
+    };
+    const surrounded = (x, y) => wetTile(x - 1, y - 1) && wetTile(x, y - 1) && wetTile(x - 1, y) && wetTile(x, y);
+    // Use the same soft footprint for colour and depth. Distance from flooded land alone
+    // leaves a narrow creek opaque even in midstream when both banks are flooded.
+    const FR = 2.3, sample = (vx, vy) => {
+      let s = 0, n = 0, channel = 0, r = 0, g = 0, b = 0;
       for (let y = Math.floor(vy) - 3; y <= vy + 2; y++) for (let x = Math.floor(vx) - 3; x <= vx + 2; x++) {
         const q = ((x + 0.5 - vx) ** 2 + (y + 0.5 - vy) ** 2) / (FR * FR);
         if (q >= 1) continue;
-        const k = (1 - q) * (1 - q); s += k * Number(wetTile(x, y)); n += k;
+        const k = (1 - q) * (1 - q), c = wetTile(x, y);
+        n += k;
+        if (!c) continue;
+        s += k;
+        if (c === muddy) continue;
+        channel += k; r += k * c[0]; g += k * c[1]; b += k * c[2];
       }
-      return s / n;
-    };
-    // the colour of the water it shades into
-    const wc = this.catalog.definition.look.water, COL = { [T.POND]: wc.pond, [T.CREEK]: wc.creek, [T.RIVER]: wc.river, [T.MARSH]: wc.marsh };
-    const beside = (vx, vy) => {
-      let n = 0; const c = [0, 0, 0];
-      for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
-        const t = this.terrainAt(vx + dx, vy + dy);
-        if (!isWater(t)) continue;
-        c[0] += COL[t][0]; c[1] += COL[t][1]; c[2] += COL[t][2]; n++;
-      }
-      return n ? c.map(e => e / n) : null;
+      const m = fade(vx, vy), mix = Math.min(1, 1.25 * channel / n);
+      // Carry the channel colour farther onto the bank than the transparency.
+      const tint = Math.sqrt(mix);
+      const rgb = channel ? [r, g, b].map((v, i) => muddy[i] + (v / channel - muddy[i]) * tint) : muddy;
+      return { depth: depthAt(s / n), rgb, a: muddy[3] * (1 - m) * (1 - 0.8 * mix), q: 0.12 + 0.5 * m };
     };
     const shore = (vx, vy) => { // (the river's drawn surface at a corner, in height levels, or NaN)
       const tx = vx - X0, ty = vy - Y0, k = (ty * (TW + 1) + tx) * 2, s = this.shoreVertices;
       return s && tx >= 0 && ty >= 0 && tx <= TW && ty <= TH && s[k + 1] ? s[k] / LEVEL : NaN;
     };
-    const DRY = -0.08, FULL = 0.2; // (in height levels: under the ground at the edge, over a whole stretch)
-    const depthAt = sh => { const f = clamp((sh - 0.45) / 0.45, 0, 1); return DRY + (FULL - DRY) * f * f * (3 - 2 * f); };
-    const vert = (x, y) => w.vert(clamp(x, 0, w.w), clamp(y, 0, w.h));
-    const muddy = this.catalog.definition.look.flood || [0.46, 0.41, 0.28, 0.96]; // (turbid: the grass hardly shows through)
     // Each tile is a fan of four triangles round a centre vertex, which keeps them in the ground's own
     // two triangles (split A-C), so the depth stays exact; the centre lets a strip of flood one tile
     // wide, whose every corner touches dry ground, still hold water in its middle (CENTRE_MIN).
@@ -923,14 +929,14 @@ export class Terrain {
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4);
     const dep = new Float32Array(n), flow = new Float32Array(n * 2), bend = new Float32Array(n), qual = new Float32Array(n);
     const corner = new Map();
-    const fade = (vx, vy) => { const t = clamp((reach(vx, vy) - 0.75) / (R - 0.25), 0, 1); return t * t * (3 - 2 * t); };
     const cornerAt = (vx, vy) => {
       const ck = vy * 4096 + vx;
       let c = corner.get(ck);
       if (c) return c;
-      const cv = cover(vx, vy), g = w.vert(vx, vy), S = shore(vx, vy);
-      let d = depthAt(share(vx, vy));
-      if (cv < 4) d = Math.min(d, -0.01); // (a corner touching dry ground: the waterline lies inside the flood)
+      const g = w.vert(vx, vy), S = shore(vx, vy);
+      const tint = sample(vx, vy);
+      let d = tint.depth;
+      if (!surrounded(vx, vy)) d = Math.min(d, -0.01); // (a corner touching dry ground: the waterline lies inside the flood)
       let h = g + d, river = false;
       // (on the river: at its surface; this wins over the dry-ground clamp, as before, so no seam at the bank)
       if (S === S && S + 0.01 > h) { h = S + 0.01; d = Math.min(h - g, 0.42); river = true; }
@@ -938,11 +944,7 @@ export class Terrain {
       let fx = vert(vx - 1, vy) - vert(vx + 1, vy), fy = vert(vx, vy - 1) - vert(vx, vy + 1);
       const l = Math.hypot(fx, fy);
       if (l > 1e-4) { const sp = clamp(l * 2.5, 0.2, 0.8) / l; fx *= sp; fy *= sp; } else fx = fy = 0;
-      // silty and opaque over the flooded ground, thinning into the river's own colour beyond it
-      const m = fade(vx, vy);
-      const near = beside(vx, vy), rgb = near ? muddy.map((e, k) => e + (near[k] - e) * m) : muddy;
-      // (aDepth shades it and fades its edge: over the river it is no deeper to the eye than over the land)
-      c = { x: vx, y: vy, g, h, d: Math.min(d, FULL), fx, fy, rgb, q: 0.12 + 0.5 * m, a: muddy[3] * (1 - m), river };
+      c = { x: vx, y: vy, g, h, d: Math.min(d, FULL), fx, fy, rgb: tint.rgb, q: tint.q, a: tint.a, river };
       corner.set(ck, c);
       return c;
     };
@@ -962,11 +964,10 @@ export class Terrain {
       const [x, y] = tiles[i], avg = f => (f(q[0]) + f(q[1]) + f(q[2]) + f(q[3])) / 4;
       // the centre: on the ground's A-C diagonal; over the river (or beside it) the corners' mean
       let h, d;
-      const g = (q[0].g + q[2].g) / 2;
+      const g = (q[0].g + q[2].g) / 2, tint = sample(x + 0.5, y + 0.5);
       if (q.some(c => c.river) || !flooded(x, y)) { h = avg(c => c.h); d = h - g; }
-      else { d = Math.max(depthAt(share(x + 0.5, y + 0.5)), CENTRE_MIN); h = g + d; }
-      const m = { x: x + 0.5, y: y + 0.5, h, d: Math.min(d, FULL), fx: avg(c => c.fx), fy: avg(c => c.fy), q: avg(c => c.q), a: muddy[3] * (1 - fade(x + 0.5, y + 0.5)), // (its own fade: out at the reach's end, as the corners)
-        rgb: [0, 1, 2].map(k => avg(c => c.rgb[k])) };
+      else { d = Math.max(tint.depth, CENTRE_MIN); h = g + d; }
+      const m = { x: x + 0.5, y: y + 0.5, h, d: Math.min(d, FULL), fx: avg(c => c.fx), fy: avg(c => c.fy), q: tint.q, a: tint.a, rgb: tint.rgb };
       // (the current's coordinates: the mean of its flowing corners; still ones have none)
       let mc0 = 0, mc1 = 0, mn = 0;
       for (let k = 0; k < 4; k++) if (Math.hypot(q[k].fx, q[k].fy) >= 0.01) { mc0 += cc[(i * 4 + k) * 2]; mc1 += cc[(i * 4 + k) * 2 + 1]; mn++; }

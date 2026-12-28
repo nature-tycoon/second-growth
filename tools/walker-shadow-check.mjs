@@ -7,10 +7,39 @@ register('./three-loader.mjs', import.meta.url);
 import { restoredGame } from './map-audit-fixtures.mjs';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
+const { finishAnimal } = await import('../js/render3d/actors-common.js');
 const { LEVEL } = await import('../js/config.js');
 
 for (const map of ['pnw', 'serengeti', 'sumatra']) {
   const g = restoredGame(map, 11), w = g.world, wl = g.wildlife, actors = new Actors(new THREE.Scene()), sil = actors.silhouettes;
+  // One stride of steady simulation travel must become a plant, a leap and another plant.
+  if (map === 'pnw') for (const key of ['treefrog', 'redlegged']) {
+    const def = Object.values(g.catalog.animals).find(d => d.key === key), mo = actors.fauna.motion(def);
+    const sc = 0.01, stride = mo.stride * sc, yaw = Math.PI / 2, slope = 0.2;
+    const F = { m: new THREE.Matrix4(), add() {}, height: () => 1 };
+    let drawn;
+    const capture = (...args) => { drawn = args; };
+    const st = { yaw, slope, gait: 1, fly: 0 };
+    function sample(u, shaped = true) {
+      drawn = null;
+      sil.shape = () => shaped ? {} : null;
+      sil.add = (_, ...args) => capture(...args);
+      finishAnimal(actors, { game: g, F, def, mo, st, sc, a: { x: 2, y: 3 }, k: 1, ax: 2, az: 3 - u * stride * Math.cos(slope),
+        ground: u * stride * Math.sin(slope), y: 0, phase: u * 2 * Math.PI, branchYaw: 0, shadow: capture });
+      return drawn;
+    }
+    for (const [u, travel] of [[0, .07], [.29, .07], [.57, .57], [.85, 1.07], [1, 1.07]]) {
+      for (const shaped of [true, false]) {
+        const [x, y, z] = sample(u, shaped);
+        assert.ok(Math.abs(x - 2) < 1e-7 && Math.abs(y - travel * stride * Math.sin(slope)) < 1e-7 &&
+          Math.abs(z - 3 + travel * stride * Math.cos(slope)) < 1e-7, key + ' shadow slipped at ' + u);
+      }
+    }
+    st.turnQ = 0.8;
+    assert.ok(sample(.29)[3] < yaw && sample(.85)[3] > yaw, key + ' shadow should turn with the leap');
+    st.gait = 0;
+    assert.deepEqual(sample(0).slice(0, 4), [2, 0, 3, yaw]);
+  }
   const asked = new Set(), quads = [], cell = { rest: null, wings: false }, at = (x, y) => w.heightAt(x, y) * LEVEL;
   sil.shape = (F, def) => { asked.add(def.key); return cell; };
   sil.add = (c, x, y, z, yaw, sc, fly, beat, shade, slope = 0, cross = 0) => { if (!fly) quads.push([x, y, z, yaw, slope, cross]); };

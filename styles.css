@@ -1127,6 +1127,15 @@ body.watch-mode.moment-on #watch .w-pace { opacity: 0 !important; }
 #watch .w-lock span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #watch .w-lock svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; opacity: 0.8; }
 #watch .w-lock:hover { background: rgba(14,18,12,0.75); }
+#watch .w-lift { display: none; position: absolute; right: calc(max(16px, 3vw) + env(safe-area-inset-right)); top: 50%;
+  transform: translateY(-50%); border-radius: 24px; background: rgba(28,38,26,0.72); overflow: hidden; }
+body.watch-eye:not(.moment-on) #watch.show:not(.menu, .min, .lapse) .w-lift { display: grid; }
+@media (pointer: coarse) {
+  body.watch-eye:not(.moment-on) #watch:not(.menu, .min, .lapse) .w-lift { display: grid; }
+}
+#watch .w-lift button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: none; background: none; cursor: pointer; touch-action: none; }
+#watch .w-lift button:active { background: rgba(255,255,255,0.25); }
+#watch .w-lift svg { width: 20px; fill: none; stroke: #f3ecd6; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 #watch .w-cap b { display: block; font: 700 24px var(--display); }
 #watch .w-cap span { font-size: 14px; font-weight: 700; color: #dfe8c6; }
 #watch .w-bar { position: absolute; right: max(16px, 3vw); bottom: calc(6vh + 16px); display: flex; align-items: center; gap: 8px;
