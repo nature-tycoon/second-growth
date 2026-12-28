@@ -56,3 +56,8 @@ Accept: first-sight time lost under 200 ms for the nine species, JavaScript off 
 Real players' machines, phones, other maps' frame cost, Safari, long sessions. `play-profile` was too noisy for this
 (the same build read 13.7 then 10.7 ms); alternating both builds on one farm with a control was needed.
 On battery with frame rate on Auto the game holds itself to 30 fps, which also feels like a slowdown.
+
+## Later the same day: lighter eye level, spaced warm-up
+
+Cole still found it slow on his phone and computer. Eye level now draws distant plants with lighter models, and the
+other animals are no longer built in the first seconds of play. Numbers, rules and what is left: [0081](decisions/0081-eye-level-detail-and-warm-up.md).

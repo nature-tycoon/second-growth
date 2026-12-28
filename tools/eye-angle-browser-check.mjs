@@ -125,7 +125,7 @@ async function setup(map, quality) {
       for (const [key, p] of r.flora.pools) if (key !== 'contact') {
         for (const sub of p.subs.values()) if (sub.mesh) plants.add(sub.mesh);
       }
-      for (const batch of r.flora.plantView.batches.values()) if (batch.mesh && batch.mesh.material !== r.flora.contact) plants.add(batch.mesh);
+      for (const pool of r.flora.plantView.batches.keys()) for (const mesh of r.flora.plantView.meshes(pool)) if (mesh.material !== r.flora.contact) plants.add(mesh);
       const background = r.scene.background, far = cam.far;
       r.scene.background = null;
       for (const subject of ['elk', 'plants']) {

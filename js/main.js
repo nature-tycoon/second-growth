@@ -261,7 +261,8 @@ async function boot() {
     if (intro) intro.onHandOver = (scale, holdMs) => renderer.openFromFilm(scale, holdMs); // (the film's framing, then the start zoom)
     stage('Catching the light', 90);
     await nextPaint();
-    await renderer.warmShaders(f => setProgress(90 + 9 * f));
+    await renderer.readyResidents(game, f => setProgress(90 + 4 * f));
+    await renderer.warmShaders(f => setProgress(94 + 5 * f));
     requestAnimationFrame(now => {
       try {
         // Startup failures still show the loading error instead of opening a blank farm.

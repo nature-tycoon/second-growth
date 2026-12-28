@@ -17,6 +17,7 @@ export function animalViewRadius(def) {
   return r;
 }
 
+export const BASE_PPU = 46; // screen pixels per scene unit in the usual view at zoom 1
 // Screen pixels per scene unit, for choosing distant models; Infinity without a usable camera.
 export function pixelsPerUnit(camera, viewportHeight) {
   return camera?.isOrthographicCamera && viewportHeight > 0 ? camera.zoom * viewportHeight / (camera.top - camera.bottom) : Infinity;

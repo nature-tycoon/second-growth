@@ -6,7 +6,7 @@ import { drawGuide } from './guide.js';
 import { EyeCamera, EYE_FAR, EYE_FOG_NEAR, WATER_FAR } from './eye-camera.js';
 import { EyeSky } from './eye-sky.js';
 import { Lightning } from './lightning.js';
-import { perspectiveScale } from './actor-view.js';
+import { BASE_PPU, perspectiveScale } from './actor-view.js';
 import * as THREE from 'three';
 import { focus, withFocusFade } from './focus.js';
 import { drawLookThrough } from './look-through.js';
@@ -98,7 +98,6 @@ function timeOfDay(u) {
   todCol[2].setHex(a[4]).lerp(todCol[3].setHex(b[4]), s);
   return { sun: L(1), sunCol: todCol[0], sunAmt: L(3), skyCol: todCol[2], skyAmt: L(5), el: L(6), sweep: L(7) };
 }
-const BASE_PPU = 46; // screen pixels per scene unit at zoom 1
 const LAND_MELT = 7; // tiles over which the land's far edge melts into the haze (atmosphere.js uMelt)
 // the animals' sky rim at play zoom (animal-material.js skyRim): a faint outline on the side turned
 // from the sun, so an animal reads against the grass; 0 turns it off
@@ -397,8 +396,9 @@ export class Renderer {
   // one after another, seconds on Windows and Chromebook graphics (docs/posthog-review-2026-11.md).
   // The sun's shadow programs still compile in the first draw (three.js can't warm those).
   prepareFirstFrame(game, ui) {
-    this.preparing = true;
-    try { this.draw(game, ui, 0); } finally { this.preparing = false; }
+    const F = this.actors.fauna;
+    this.preparing = F.opening = true;
+    try { this.draw(game, ui, 0); } finally { this.preparing = F.opening = false; }
     this.perf = null; // (the real first frame starts the frame timing)
   }
   async warmShaders(onProgress = () => {}, limitMs = 30000) {
@@ -430,8 +430,24 @@ export class Renderer {
 
   // Kills' skeletons and their shader, prepared in idle moments (see Actors.warmRemains).
   warmRemains(game) { this.actors.warmRemains(game, this.gl, this.camera, this.scene, () => `${this.gl.shadowMap.enabled}:${this.sun.castShadow}`); }
+  // The animals on the farm, finished behind the loading screen (see Actors.readyResidents).
+  readyResidents(game, onProgress) { return this.actors.readyResidents(game, onProgress); }
   // Every animal kind's models and shader, prepared in idle moments (see Actors.warmAnimals).
-  warmAnimals(game) { this.actors.warmAnimals(game); }
+  warmAnimals(game) { this.actors.warmAnimals(game, { ahead: !TOUCH }); }
+  // What only eye level draws (its sky, rain and snow, nests), and lightning: hidden until then, so the loading
+  // screen leaves their shaders out. Compiled here in the background, one at a time, before anyone looks.
+  warmHidden() {
+    if (!this.gl.compileAsync) return;
+    const waiting = [...this.eyeSky.meshes(), ...this.actors.nests.meshes()], seen = new Set();
+    const step = async () => {
+      let mesh; do mesh = waiting.shift(); while (mesh && seen.has(mesh.material));
+      if (!mesh) return;
+      seen.add(mesh.material);
+      if (!this.contextLost) await this.gl.compileAsync(mesh, this.camera, this.scene).catch(() => {});
+      setTimeout(step, 400);
+    };
+    void step();
+  }
   // One animal model made ready to draw (Fauna.settle): its coat sent to the graphics chip, then its shader
   // compiled with that coat on, in the background where the browser can.
   async prepareModel(mesh) {
@@ -1600,7 +1616,7 @@ export class Renderer {
     }
     this.lap('other');
     this.flora.syncShadows();
-    this.flora.updateView(cam);
+    this.flora.updateView(cam, this.vh);
     this.lap('plant_view');
     if (this.preparing) return; // (see prepareFirstFrame; updateView builds the batches the plants are drawn from)
     const redrawShadows = this.shadowsStale();

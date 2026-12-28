@@ -4,6 +4,7 @@ import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
 const THREE = await import('three');
 const { Flora } = await import('../js/render3d/flora.js');
+const { pickLevels } = await import('../js/render3d/plant-view.js');
 const { floraChunkKey } = await import('../js/render3d/flora-changes.js');
 import { Game } from '../js/game.js';
 import { ANIMAL } from '../js/data/animals.js';
@@ -184,5 +185,25 @@ check('The persistent animal ID index stays correct across movement, spawn, remo
   const keep = wl.agents; wl.agents = []; assert.equal(ids.size, 0);
   wl.agents = keep; assert.equal(ids.get(b.id), keep[0]);
   wl.agents = wl.agents.filter(a => a.id < b.id); wl.recount(); assert.equal(ids.size, 0);
+});
+check('At eye level each plant is drawn once, with the model for its distance, and the usual view goes back to one batch (0081)', () => {
+  const own = new Flora(new THREE.Scene(), { incremental: false }), W = [12, 8, 4].map(n => () => new THREE.SphereGeometry(.5, n, n));
+  const p = own.pool('eye fixture', W[0], material, {}, W[2], W[1]);
+  p.begin(); for (let x = 1; x <= 30; x++) p.add(x, 0, 4, 1, 1, 1, 0, [.5, .5, .5]); p.end();
+  const eye = new THREE.PerspectiveCamera(50, 2, .05, 60); eye.position.set(0, .5, 4); eye.lookAt(30, .5, 4); eye.updateMatrixWorld();
+  own.updateView(eye, 400);
+  const v = own.plantView, meshes = () => v.meshes(p).filter(m => m.visible && m.count);
+  assert.equal(meshes().reduce((n, m) => n + m.count, 0), 30, 'every plant, once');
+  assert.ok(meshes().length > 1, 'more than one detail in use');
+  const nearest = m => { let d = 1e9; for (let k = 0; k < m.count; k++) d = Math.min(d, m.instanceMatrix.array[k * 16 + 12]); return d; };
+  const close = v.batches.get(p).mesh;
+  assert.ok(meshes().every(m => m === close || nearest(m) > nearest(close)), 'the close model is the nearest');
+  own.updateView(camera, 400);
+  assert.ok(meshes().every(m => m === close), 'the overhead view hides the farther batches');
+});
+check('A plant sitting on the line between two details does not flicker between them', () => {
+  const at = d => ({ x: d, y: 0, z: 0 }), bounds = new Float32Array([0, 0, 0, 0]), levels = new Uint8Array(1), parts = [[], [], []];
+  const seen = [9.7, 10.05, 9.95, 10.05, 9.95].map(d => { for (const q of parts) q.length = 0; pickLevels(at(d), [10, 20], bounds, [0], levels, parts); return levels[0]; });
+  assert.equal(new Set(seen.slice(1)).size, 1, seen.join());
 });
 console.log(`${checks} plant visibility and lookup-cache checks passed.`);
