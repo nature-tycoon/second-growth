@@ -2,6 +2,7 @@
 
 ## Rules
 
+- A seated wait (`hunt.sit`) uses the rear fold channel of `lieSlot`. On a rig with `sits`, `prowl.js` lowers the hips and solves the rear legs even at zero gait. Do not apply the grazing rest fold a second time. Check the seated profile as well as the moving stride.
 - **One walk, fitted by landmarks.** The movement is `rollingWalk(rig)` in `js/render3d/animals/rolling-walk.js`. The bear's rig is in `bear-gait.js`, the coyote's, bobcat's and cougar's in `prowl.js`. A change to the movement reaches all four: the bear's was approved by Cole (2026-12-26), so film it too.
 - Rig numbers are in units where the hip is 173 high, measured from the sculpt. Resculpting an animal means measuring its rig again: paws, joints, belly, flank, neck.
 - The body's roll and nod are shared. How a leg steps is each rig's own: the bear's in `bear-gait.js`, the other three on bones in `prowl.js` (`legStep`).

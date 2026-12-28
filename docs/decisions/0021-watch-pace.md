@@ -2,6 +2,7 @@
 
 ## Rules
 
+- For `mousePrey`, compare the whole food web at both speeds. A `mouser` can hear a rodent without a paced start, then gates its single spring by `lifePace`. Hunters on the wing can pass up the approach to a rodent before diving (0026). Repeat `hunt-pace-probe.mjs` at both speeds and compare calendar kills and kills per adult-day.
 - Watch pace is `WATCH_PACE`, speed index 4 (after fastest, so saved speeds 1–3 keep their meaning; key `0`): the calendar runs at 0.065 days a second (a month in about 2½ minutes, a year in about 31) while animals and visitors run at `ANIMAL_SPEEDS[4]` 0.45, so animals live about 7 days to one of the calendar. Sky (its own clock, about 18 minutes a day): `DAY_PACE`, `NIGHT_PACE`.
 - Compare speeds by value, never by index: `SPEEDS` for anything that follows the days (ground repaint, plant rebuild throttles in `scene.js`), `ANIMAL_SPEEDS` for anything that follows the animals (`canopy-motion.js`, `canopy-grips.js`). The save contract allows `0` to `SPEEDS.length - 1`.
 - Life stages (grown, old, independent, size) read `lifeAge(a)` (`a.age - a.lag`), never `a.age`; `a.age` stays the animals' clock for behaviour timers.
