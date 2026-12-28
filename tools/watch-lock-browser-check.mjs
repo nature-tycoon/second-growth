@@ -34,7 +34,7 @@ try {
   await b.evaluate(`(async () => { const {game:g,ui,renderer:r}=${S}, {ANIMAL}=await import('/js/data/animals.js'); if(ui.modalOpen) ui.closeModal(); ui.setSpeed(1);
     for (let k=0;k<3;k++) { const a=g.wildlife.spawn(ANIMAL.elk,30+k*2,30,{silent:true,age:600}); a.x=30.5+k*2; a.y=30.5; a.wait=999; }
     r.target.x=32; r.target.z=30; r.zoom=1.6; ui.watch.toggle(); ui.watch.shuffle.follow=false; ui.watch.setSpecies('elk'); })()`);
-  await pause(800);
+  await b.waitFor(`getComputedStyle(document.querySelector("#watch .w-date")).opacity === "1"`, "watch date faded in", 15000);
 
   // the date, small in the top bar
   const date = await b.evaluate(`(() => { const el=document.querySelector('#watch .w-date'), r=el.getBoundingClientRect(), {game:g}=${S}; return { text:el.textContent, top:r.top, h:r.height, right:innerWidth-r.right, op:getComputedStyle(el).opacity, season:g.seasonName() }; })()`);
@@ -152,6 +152,17 @@ try {
   await b.evaluate(`${S}.ui.watch.toggle()`);
   assert.equal(await b.evaluate(`${S}.game.speed`), 3, 'and back to fastest after');
   console.log('PASS Watch from inspect, watch pace shown and put back');
+  // Enter through the camera controls or C while Inspect follows one of several elk.
+  for (const entry of ["document.querySelector('#view-ctrls [data-v=watch]').click()", "window.dispatchEvent(new KeyboardEvent('keydown',{key:'c',bubbles:true}))"]) {
+    const id = await b.evaluate(`(() => { const {game:g,ui}=${S}, a=g.wildlife.agents.find(x=>x.key==='elk');
+      ui.inspectAgent(a); ui.followAnimal(a); ${entry}; return a.id; })()`);
+    assert.deepEqual(await b.evaluate(state), { on:true, locked:id, shot:id, held:true, chip:true }, entry);
+    await b.evaluate(`${S}.ui.watch.stop()`);
+  }
+  const unlocked = await b.evaluate(`(() => { const {game:g,ui}=${S};
+    ui.inspectAgent(g.wildlife.agents.find(x=>x.key==='elk')); ui.watch.start(); return !ui.watch.locked; })()`);
+  assert.ok(unlocked, 'an open inspector without an active follow leaves Watch free to shuffle');
+  console.log('PASS Watch controls and C keep the followed animal');
   assert.deepEqual(b.errors, [], 'no page errors');
 } finally {
   await b.close();

@@ -106,13 +106,15 @@ export class Watch {
 
   toggle() { if (this.on) this.stop(); else this.start(); }
 
-  start({ lapse = null, from = null } = {}) {
+  start({ lapse = null, from = null, agent = null } = {}) {
     if (this.on) return;
     const ui = this.ui, r = this.renderer;
     this.species = null;
     this.lapse = lapse; this.eyeBefore = null;
     if (lapse && this.eyeLevel) { this.eyeBefore = true; this.eyeLevel = false; } // (the time-lapse looks down on the land)
     if (ui.photo) ui.togglePhoto();
+    // Closing Inspect clears follow. Carry only an active follow, never a panel left open after panning.
+    if (!lapse && ui.follow && ui.state.inspect?.agent === ui.follow.id) agent ??= ui.follow;
     ui.closeInfo();
     this.on = true;
     // watch pace while watching (not in the time-lapse, which runs its own clock); stop() puts this back
@@ -127,9 +129,10 @@ export class Watch {
     this.el.querySelector('[data-a=eye]').classList.toggle('on', this.eyeLevel);
     this.showSpecies();
     this.showShuffle();
-    this.lock(null); this.dateShown = null; this.showDate(); this.paceShown = null; this.showPace();
+    this.dateShown = null; this.showDate(); this.paceShown = null; this.showPace();
     requestAnimationFrame(() => this.el.classList.add('bars'));
     this.shot = null; this.n = 0;
+    this.lock(agent && this.game.wildlife.hasAgent(agent) ? agent : null);
     this.showControls();
     track('watch_mode', { map: this.game.map, ...(from ? { from } : {}) });
   }
@@ -137,8 +140,7 @@ export class Watch {
   // The inspect panel's Watch button: watch locked onto this animal, in the view used last.
   watchAnimal(a) {
     if (this.on) this.stop();
-    this.start({ from: 'inspect' });
-    this.lock(a);
+    this.start({ from: 'inspect', agent: a });
   }
 
   // Watch one animal at eye level, locked on (the opening's "Follow a deer"). Done or Esc ends it
@@ -147,9 +149,8 @@ export class Watch {
     if (this.on) this.stop();
     const before = this.eyeLevel;
     this.eyeLevel = true;
-    this.start({ from });
+    this.start({ from, agent: a });
     this.eyeBefore = before;
-    this.lock(a);
   }
 
   stop() {
