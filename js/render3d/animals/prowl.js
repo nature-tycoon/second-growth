@@ -109,9 +109,10 @@ const RIGS = {
     nod: [0.13, 0.03], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [4, 6], blade: [6, 4, 73, -84, 5] },
   bobcat: { sits: true, walkStride: 0.72, runStride: 1, length: 288,
     fore: both([[72, 176], [68, 112], [93, 34], [106, 9]]), hind: both([[-80, 178], [-66, 112], [-110, 52], [-102, 9]]),
-    under: [14, -12], lift: 19, toe: 27, glide: [0.28, 0.15], narrow: 6,
+    // Carry the reach through the shoulder, letting the chest sink between steps without extra lateral sway.
+    under: [14, -12], lift: 19, toe: 27, glide: [0.39, 0.19], narrow: 6,
     hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
-    nod: [0.14, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [4, 6], blade: [9, 5, 75, -82, 6] },
+    nod: [0.19, 0.045], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [6, 10], blade: [13, 7, 75, -82, 10] },
   cougar: { thighCore: 13, walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
     fore: [[[85, 173], [65, 111], [74, 34], [86, 9]], [[85, 173], [76, 111], [100, 34], [112, 9]]],
     hind: [[[-77, 175], [-85, 121], [-122, 63], [-113, 9]], [[-77, 175], [-72, 121], [-85, 63], [-71, 9]]],
