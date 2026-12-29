@@ -1074,6 +1074,42 @@ export class Renderer {
     this.v3.set(x, y, z).project(this.camera);
     return { x: (this.v3.x + 1) / 2 * this.vw, y: (1 - this.v3.y) / 2 * this.vh };
   }
+  // Inspect only. A tap high on a sapling often lands a tile behind its roots
+  // on the terrain. Test the actual wood and leaves up to that terrain hit.
+  // Decorative edge saplings have no CanopySite or simulated growth record.
+  pickTree(sx, sy, ground) {
+    const w = this.world, { o, d } = this.ray(sx, sy);
+    const end = new THREE.Vector3(ground.fx, this.heightAtScene(ground.fx, ground.fy), ground.fy);
+    const ray = new THREE.Raycaster(o, d, 0, o.distanceTo(end));
+    // At the map's fixed 34° angle, the last 16 tiles cover nine tiles
+    // of height. Allow three more to either side for spreading crowns.
+    const start = end.clone().addScaledVector(d, -16);
+    const minX = Math.max(0, Math.floor(Math.min(start.x, end.x)) - 3);
+    const minZ = Math.max(0, Math.floor(Math.min(start.z, end.z)) - 3);
+    const maxX = Math.min(w.w - 1, Math.floor(Math.max(start.x, end.x)) + 3);
+    const maxZ = Math.min(w.h - 1, Math.floor(Math.max(start.z, end.z)) + 3);
+    let best = null;
+    const hits = [];
+    for (let z = minZ; z <= maxZ; z++) for (let x = minX; x <= maxX; x++) {
+      const i = w.idx(x, z);
+      if (!w.tree[i]) continue;
+      const site = this.flora.treeSites.get(i);
+      if (site?.plant !== w.tree[i]) continue;
+      // Reuse one unrendered mesh. Preparing the site would also build climbing contacts.
+      const mesh = this.treeProbe ??= new THREE.Mesh(site.geo);
+      const [tx, ty, tz, ax, ay, az, turn, leanX = 0, leanZ = 0] = site.transform;
+      mesh.position.set(tx, ty, tz);
+      mesh.rotation.set(leanX, turn, leanZ);
+      mesh.scale.set(ax, ay, az);
+      mesh.updateMatrixWorld();
+      mesh.geometry = site.geo;
+      mesh.raycast(ray, hits);
+      if (site.crown) { mesh.geometry = site.crown.geo; mesh.raycast(ray, hits); }
+      for (const hit of hits) if (hit.distance < ray.far) { ray.far = hit.distance; best = i; }
+      hits.length = 0;
+    }
+    return best;
+  }
   // The animal under a click. Each one can be clicked anywhere over its body as drawn (a manta's
   // wingtips, not just its middle), and a small one anywhere within `radius` pixels of its centre;
   // of several in reach, the one whose centre is nearest the pointer wins.
