@@ -480,7 +480,7 @@ export class Flora {
     // still sees every change since. A brush edit always compares at once.
     const queued = this.incremental && !force && maxRegions < Infinity && this.waitingRegions?.size > 0 && !this.editRegions.size
       && saved?.world === w && saved.border === B && saved.light === !!this.light && saved.month === month;
-    let dirty = queued ? Object.assign(new Set(this.waitingRegions), { tiles: this.noTiles?.length === N ? this.noTiles : (this.noTiles = new Uint8Array(N)) })
+    let dirty = queued ? this.waitingRegions
       : this.incremental && !force ? this.changes.find(game, this.light) : null;
     if (!dirty && this.incremental && !force && maxRegions < Infinity && saved?.world === w && saved.border === B && saved.light === !!this.light) {
       // A height edit on the same farm: keep the conservative invalidation, without turning
@@ -490,13 +490,20 @@ export class Flora {
         dirty.add(floraChunkKey(x, y, this.chunkSize));
       }
     }
-    if (dirty) for (const k of this.waitingRegions || []) dirty.add(k);
+    // When a new month dirties the whole map mid-pass, serve the oldest
+    // regions first. Restarting in the north every time can leave winter trees
+    // at the south edge for an entire spring. Brush focus still goes first below.
+    if (dirty && !queued && this.waitingRegions?.size)
+      dirty = Object.assign(new Set([...this.waitingRegions, ...dirty]), { tiles: dirty.tiles });
     this.waitingRegions = null;
     if (this.tileCache?.length !== N) { this.tileCache = new Array(N); this.stale = new Uint8Array(N); }
     const cache = this.tileCache, stale = this.stale;
     // (without the changed tiles, a new season or a different world: every tile afresh)
-    if (!dirty?.tiles) stale.fill(1);
-    else for (let k = 0; k < N; k++) stale[k] |= dirty.tiles[k];
+    // The first region already marked every stale tile for the pass.
+    if (!queued) {
+      if (!dirty?.tiles) stale.fill(1);
+      else for (let k = 0; k < N; k++) stale[k] |= dirty.tiles[k];
+    }
     if (dirty && this.editRegions.size) {
       const ordered = new Set();
       if (this.editRegions.has(this.editFocus) && dirty.has(this.editFocus)) ordered.add(this.editFocus);

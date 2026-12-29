@@ -1322,8 +1322,10 @@ export class Renderer {
     this.frameN = (this.frameN || 0) + 1;
     const pace = SPEEDS[game.speed] || 0, top = pace >= SPEEDS[3] && !swapped;
     // (at top speed the day's water and flood wait TOP_WATER_MS since the last; the last day always lands)
-    if (game.day !== this.lastDay) { this.lastDay = game.day; this.dayDirty = this.frameN; flora = true; this.waterDay = true; }
-    else if (game.dayRun && this.dayDirty) this.dayDirty = this.frameN; // (and wait while the day is still being worked through: Game.update)
+    if (game.day !== this.lastDay) { this.lastDay = game.day; this.dayDirty ||= this.frameN; flora = true; this.waterDay = true; }
+    // At 3× a new day can start before the last one finishes. Keep the first
+    // pending frame and let the land catch up even if there is no idle day.
+    const dayReady = !this.dayDirty || (this.frameN > this.dayDirty && (!game.dayRun || this.frameN - this.dayDirty >= 4));
     if (this.waterDay && (!top || now - (this.waterAt || 0) >= TOP_WATER_MS)) { this.waterDay = false; this.waterAt = now; rebuildWater(); this.terrain.refreshFlood(); }
     // A new day repaints the ground and rebuilds the plants. They wait a frame or two so they don't
     // land in the same frame as the day's simulation and each other (a visible hitch), and at fast
@@ -1344,7 +1346,7 @@ export class Renderer {
       surface = true;
     }
     let patch = null, band = false, newDay = false;
-    if (!this.groundBands?.length && this.dayDirty && (swapped || (this.frameN > this.dayDirty && now - (this.lastSurface || 0) > (light ? (pace >= SPEEDS[2] ? 1200 : 600) : pace >= SPEEDS[2] ? 250 : 0)))) {
+    if (!this.groundBands?.length && this.dayDirty && (swapped || (dayReady && now - (this.lastSurface || 0) > (light ? (pace >= SPEEDS[2] ? 1200 : 600) : pace >= SPEEDS[2] ? 250 : 0)))) {
       surface = newDay = true; this.dayDirty = 0;
       this.groundBands = swapped ? null : this.terrain.dayBands(game);
       this.groundMonth = game.month;
@@ -1369,9 +1371,14 @@ export class Renderer {
     // stroke repaints ground every frame and used to prevent any plants from catching up.
     // Once a budgeted rebuild starts, finish its remaining regions on consecutive frames.
     const continuing = this.flora.waitingRegions?.size > 0;
-    const growthReady = !surface && this.frameN > (this.dayDirty || 0) && now - this.lastFlora > (light ? (pace >= SPEEDS[2] ? 1200 : 400) : top ? 400 : 150);
-    if (this.floraPending && (swapped || this.floraEditPending || continuing || growthReady)) {
-      const at = performance.now();
+    const growthReady = !surface && dayReady && now - this.lastFlora > (light ? (pace >= SPEEDS[2] ? 1200 : 400) : top ? 400 : 150);
+    // At top speed charge terrain work against the same frame budget. Never
+    // defer twice in succession, even when every frame is expensive.
+    const background = top && !this.floraEditPending;
+    const defer = background && !this.floraDeferred && performance.now() - t0 >= FLORA_FRAME_MS;
+    this.floraDeferred = defer && this.floraPending && (continuing || growthReady);
+    if (this.floraPending && !defer && (swapped || this.floraEditPending || continuing || growthReady)) {
+      const at = background ? t0 : performance.now();
       let more = this.flora.rebuild(game, false, swapped ? Infinity : FLORA_REGIONS_PER_FRAME);
       while (more && !swapped && this.flora.waitingRegions?.size && performance.now() - at < FLORA_FRAME_MS) more = this.flora.rebuild(game, false, FLORA_REGIONS_PER_FRAME);
       if (!more) { this.lastFlora = now; this.floraPending = false; this.floraEditPending = false; }

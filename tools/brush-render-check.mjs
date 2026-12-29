@@ -188,4 +188,37 @@ check('At top speed plant passes wait their gap after a pass ends, so the plants
   assert.ok(starts >= 2, `the plants still catch up (${starts})`);
 });
 
+check('A month change preserves queue order instead of restarting at the first region', () => {
+  const { game, flora } = fixture(true, 3);
+  game.day += 10;
+  flora.rebuild(game, false, 1);
+  const next = flora.waitingRegions.values().next().value;
+  game.day += 10;
+  flora.rebuild(game, false, 1);
+  assert.ok(!flora.waitingRegions.has(next), 'oldest region was served');
+});
+
+check('Busy top-speed days cannot leave spring trees bare or starve the last regions', () => {
+  const { game, renderer: r, flora, paints } = fixture(false, 3);
+  game.day = 0;
+  flora.rebuild(game, true);
+  const first = flora.lastRebuild;
+  // At 16 fps a new day starts every other frame, before the previous day's work
+  // can finish. Keep the same plants so this isolates drawing from ecology.
+  game.dayRun = {};
+  for (let f = 0; f < 90; f++) {
+    game.day = 1 + Math.floor(f / 2);
+    r.refreshWorld(game, false, 1000 + f * 62.5);
+  }
+  assert.ok(paints.length, 'ground still refreshes during busy days');
+  assert.notEqual(flora.lastRebuild, first, 'seasonal plant work starts');
+  assert.ok(flora.changes.saved.month >= 3, 'redraw reaches spring before pausing');
+  game.dayRun = null; game.speed = 0;
+  for (let f = 0; f < 180 && r.floraPending; f++) r.refreshWorld(game, false, 7000 + f * 33);
+  assert.ok(!r.floraPending);
+  const fresh = new Flora(new THREE.Scene(), { catalog: game.catalog });
+  fresh.setLight(false); fresh.rebuild(game, true);
+  samePlants(flora, fresh);
+});
+
 console.log(`${checks} brush rendering checks passed.`);
