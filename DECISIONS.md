@@ -83,3 +83,4 @@
 - [0079](docs/decisions/0079-animals-ready-before-drawn.md) Animals are ready before they're drawn: coats through `coat.js` as RGBA8, new models held back until coat and shader are done (`Fauna.settle`, `animal-idle-build-check`)
 - [0080](docs/decisions/0080-models-as-needed.md) Blender models download as a farm needs them: its land and animals before it opens, the map's others during play, other maps' never (`models.js`, `arrived`, `model-loading-check`)
 - [0081](docs/decisions/0081-eye-level-detail-and-warm-up.md) Eye level draws distant plants with lighter models (`Flora.eyeCuts`); the farm's animals are finished behind the loading screen, newcomers wait until ready (`Fauna.shown`), phones build no others (`warmAnimals`, `warmHidden`)
+- [0082](docs/decisions/0082-bear-back-rub.md) Grown black bears walk to a tree, stand and rub their backs on it (trait `backRub`, `tree-rub.js`, pose in `bear-rub.js`, `tree-rub-check`)

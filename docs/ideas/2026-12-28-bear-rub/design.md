@@ -140,4 +140,4 @@ the PNW map within their usual ranges.
 - `st.h` and `st.center` rise with it, for the name label, camera and picking.
 - `tools/tree-rub-check.mjs` (6 s): how often and when, the stance as drawn, interruptions, a save made mid rub.
 - Balance, `calibrate pnw 15 8` before and after: score 76 and 75, nothing newly out of range.
-- Left for step 3: the decision record and the full suite. A second trunk close in front can brush its arm.
+- The rules to keep are in [decision 0082](../../decisions/0082-bear-back-rub.md). A second trunk close in front can brush its arm.
