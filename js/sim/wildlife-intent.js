@@ -178,6 +178,12 @@ export class WildlifeIntent {
       if (this.game.diff.ecology && a.move === 'fly') a.flying = false;
       return;
     }
+    // The stalk has failed. Watch the first strides or wingbeats without
+    // reopening the chase, even if the prey is already out of reach.
+    if (a.hunt?.escape > 0) {
+      if ((a.hunt.escape -= dt) <= 0) letGo(this, a, def, b, sp);
+      return;
+    }
     if (!canHuntPrey(this, a, def, b)) { if (off()) return; a.state = 'idle'; a.wait = 1; endHunt(a); return; }
     if (a.move === 'fly' && !huntStyle(def).grounded && a.alt < 1) a.alt = Math.min(1, a.alt + dt * 2); // (a soaring hawk starts from higher up)
     // (a climbing hunter on the ground goes up the trunk after prey in the trees, as a pine marten

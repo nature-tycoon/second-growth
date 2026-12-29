@@ -222,7 +222,10 @@ export function huntStep(wl, a, def, b, sp) {
     // still near enough to run it down, or a stalk running long: now or never
     else if (S.patient && H.phase === 'creep' ? wantsRush(a, b, S, H, d) : d < S.rush * (H.phase === 'creep' && !(b.alertT > 0) ? 1 - (H.cover || 0) * (S.closeIn || 0) : 1) || fled && d < S.rush * 1.8 && !S.patient ||
       (H.phase === 'creep' && a.huntTime < 0.3 && !S.patient)) startRush(wl, a, def, b, S, d);
-    else if (fled) return letGo(wl, a, def, b, sp); // (the stalk is blown, too far off to catch)
+    else if (fled) {
+      if (H.patient && H.phase === 'creep' && b.threat === a.id) return watchEscape(a, H);
+      return letGo(wl, a, def, b, sp);
+    }
     else if (S.near && d < S.near && H.phase !== 'creep') {
       // a stalk takes the time it takes: the hunter doesn't give up halfway through one
       H.phase = 'creep'; H.stalk = 0; H.d0 = d;
@@ -379,12 +382,19 @@ function coverFor(w, a, pdef, x, y) {
 
 // The long stalk of a `patient` hunter (trait stalker), one step of the creep. The prey lifts its head
 // now and then to look about, and the cat freezes until it goes back to feeding. At each look it may be
-// made out, the likelier the closer and the more in the open: then the prey stares, and moves off.
+// made out, the likelier the closer and the more in the open: then the prey stares and bolts.
 // Returns whether it is frozen, or null to give the stalk up.
 // `go`: how often a stalk ends in a rush at all (the rest it watches from close by, finds no opening
 // and leaves). That share, not the number of stalks, is what holds its kills per year (0026); at watch
 // pace only the calendar's share of stalks may (lifePace, 0021), so the player sees more tries, not more kills.
 const STALK = { low: 0.25, look: [0.8, 2.2], up: [0.4, 0.9], spot: 0.11, go: 1.5, watch: 1.5, days: 16, rest: [6, 12] };
+// The catch is off. Stay low while the prey accelerates or takes wing.
+function watchEscape(a, H) {
+  a.run = H.v = 0;
+  H.escape = 0.55;
+  a.huntTime = Math.max(a.huntTime, 1);
+  return false;
+}
 function patience(wl, a, def, b, S, H, d, t) {
   const small = S.near < PATIENT.near;
   H.go ??= simRandom() < (small ? 1.1 : STALK.go) * Math.min(1, wl.lifePace ?? 1);
@@ -392,11 +402,19 @@ function patience(wl, a, def, b, S, H, d, t) {
     const w = wl.game.world, i = w.idx(Math.floor(a.x), Math.floor(a.y));
     if (w.distWoody[i] <= 1 && simRandom() < 0.35) H.sit = 1.2 + simRandom() * 1.8;
   }
-  if (b.state === 'flee' || H.stalk > STALK.days || d > H.d0 + 4) return null;
-  H.stalk = (H.stalk || 0) + t;
+  if (b.state === 'flee' || b.fromFire) return null;
   a.huntTime = Math.max(a.huntTime, 1); // (it ends by itself, not on the hunt's own clock)
+  if (H.made) {
+    // A second alarm must not keep the cat frozen indefinitely.
+    if (b.alertT > 0 && (H.stare = (H.stare || 0) + t) < 2) return true;
+    if (b.state === 'hunt') return null;
+    bolt(wl, b, a, wl.game.catalog.animals[b.sp].speed * 1.9, 1.2);
+    watchEscape(a, H);
+    return true;
+  }
+  if (H.stalk > STALK.days || d > H.d0 + 4) return null;
+  H.stalk = (H.stalk || 0) + t;
   if (H.sit > 0) { H.sit -= t; return true; }
-  if (H.made) { if (!(b.alertT > 0)) { if (b.state !== 'hunt') bolt(wl, b, a, wl.game.catalog.animals[b.sp].speed * 1.4, 1.2); return null; } return true; }
   if (!(b.alertT > 0) && (H.look = (H.look ?? 1) - t) <= 0 && (b.state === 'idle' || b.state === 'forage') && !b.restPose) {
     H.look = STALK.look[0] + simRandom() * (STALK.look[1] - STALK.look[0]);
     b.alertT = STALK.up[0] + simRandom() * (STALK.up[1] - STALK.up[0]);
@@ -898,6 +916,17 @@ export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
     return true;
   }
   if (urgentOnly) return false;
+  // Once the stalk has failed, finish the alert with a bolt, never a walk.
+  // During a viable stalk, patience still decides if the prey picks out the cat.
+  if (p.target === a.id && p.hunt?.patient && p.hunt.phase === 'creep' && (p.hunt.made || p.hunt.go === false)) {
+    if (!p.hunt.made) {
+      p.hunt.made = true;
+      a.alertT = 0.6;
+      facePoint(a, p.x, p.y);
+    }
+    a.wait = Math.max(0.2, a.alertT || 0);
+    return true;
+  }
   if (trait(def, 'freezes') && freeze(wl, a, p, d)) return true;
   if (!(a.alertUntil > a.age)) {
     a.alertT = 1.2 + simRandom() * 1.5; a.wait = a.alertT; facePoint(a, p.x, p.y);

@@ -7,7 +7,7 @@ Run sequentially on claude/ideas-pond-and-wildlife from d760e250. Resume at firs
 - [x] 1 · UI, small · Great heron says “flying” while wading. Follow actual flight transitions and preserve fishing. 0030, 0060.
 - [x] 2 · Fish, small · Measure coho leaps and modestly space routine jumps while keeping upstream obstacles meaningful. 0030, 0034.
 - [x] 3 · Night wildlife, medium · Bats travel to suitable cover at dawn, rest by day and emerge at dusk. Handle missing cover without teleporting. 0030, 0060.
-- [ ] 4 · Hunting, medium · On detection give prey an alert beat and species-appropriate escape before the hunter relaxes. A hunter can still abandon an unnoticed stalk. 0006, 0026.
+- [x] 4 · Hunting, medium · On detection give prey an alert beat and species-appropriate escape before the hunter relaxes. A hunter can still abandon an unnoticed stalk. 0006, 0026.
 - [ ] 5 · Avoidance, medium · Small animals give nearby dangerous predators space even outside diet size limits. Avoid constant panic or changing diets. 0006, 0015.
 - [ ] 6 · Water, large · Compare pond.png at far zoom. Isolate lost plant detail from uneven highlights and bed shading. Keep natural directional reflections without a muddy central patch. 0075, 0034.
 - [ ] 7 · Lighting, medium · Cole sees stark grey trees at eye level at night. Compare near/far and dusk/day. 0058, 0081.
