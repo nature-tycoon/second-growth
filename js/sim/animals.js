@@ -16,7 +16,7 @@ import { primateUpdate } from './primate-behavior.js';
 import { forageArrive, forageUpdate } from './animal-foraging.js';
 import { paceNow } from './climb-pace.js';
 import { hoverStep } from './animal-territory.js';
-import { updateDormancy } from './animal-dormancy.js';
+import { dayRoostStep, updateDormancy } from './animal-dormancy.js';
 import { settle, aimDrink } from './steering.js';
 import { recordTrailStep, rangePaces, waitForFamily } from './animal-trails.js';
 import { updatePassage } from './bird-passage.js';
@@ -129,6 +129,7 @@ export class Wildlife {
       if (this.lifePace < 1) a.lag = (a.lag || 0) + dt * (1 - this.lifePace); // (see lifeAge)
       if (a.gate && gateStep(this, a, def, dt)) continue; // (waiting at a boundary fence, or stepping in past it: fence-gate.js)
       if (updateDormancy(this, a, def)) continue;
+      if (def.behavior?.dayRoost && dayRoostStep(this, a, def)) continue;
       // (a fish beats its tail faster the faster it swims, and only sculls gently while it hovers)
       a.phase += dt * (def.reef ? 2.5 + 5 * Math.min(1.6, (a.spd || 0) / def.speed) : 6 * clamp(a.run || 1, 0.45, 2.6)) * (def.sprite.beat ?? 1); // (beat: a big, slow swimmer's tail; a.run: legs going faster at a sprint, slower at a creep)
       if (this.drinks(def) || trait(def, 'walksToWater')) a.thirst = (a.thirst || 0) + dt; // (walksToWater: a pine marten, which climberDrink takes down to drink)
@@ -187,6 +188,7 @@ export class Wildlife {
           if (this.stepToward(a, a.tx, a.ty, sp)) {
             if (flyLeg(a, true)) break; // (a waypoint reached in one step isn't the landing)
             a.state = 'idle'; a.flying = false; a.bout = null;
+            if (a.dayRoost) { a.wait = 0; a.alt = 1; break; } // sheltered above ground, outside ground spacing
             const i = w.inb(Math.floor(a.x), Math.floor(a.y)) ? w.idx(Math.floor(a.x), Math.floor(a.y)) : -1;
             if (i >= 0 && !canLand(w, i, def)) { a.flying = true; a.wait = 0; break; }
             // a wader settles in (one come to fish starts soon: fishing.js)

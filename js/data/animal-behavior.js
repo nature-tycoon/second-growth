@@ -47,7 +47,12 @@ export function behaviorFor(def) {
   if (trait(def, 'berryMeal')) forage = ['fruit']; // (a hunter that tops up on berries in season)
   if (k === 'sloth' || ['howler', 'congo', 'langur'].includes(def.key)) forage = ['leaves'];
   if (k === 'monkey' || k === 'orangutan') forage = forage.length ? forage : ['fruit'];
-  if (k === 'bat') forage = s.batType === 'fruit' || s.batType === 'fox' ? ['fruit'] : ['insects'];
+  let dayRoost = null;
+  if (k === 'bat') {
+    const fruit = s.batType === 'fruit' || s.batType === 'fox';
+    forage = fruit ? ['fruit'] : ['insects'];
+    dayRoost = fruit ? 'canopy' : 'cavity';
+  }
   if (['bee', 'butterfly', 'hummer'].includes(k) || def.key === 'sunbird') forage = ['nectar'];
   if (s.lizard === 'iguana') forage = ['browse'];
   if (s.lizard === 'ctenosaur') forage = ['browse', 'insects'];
@@ -70,5 +75,5 @@ export function behaviorFor(def) {
   // Coyotes pursuing the small prey represented here hunt alone or with one companion.
   const partners = def.key === 'coyote' ? 1 : ['lion', 'hyena', 'giantotter'].includes(def.key) ? 3 : 0;
   const combat = def.domestic ? null : HORNS.has(k) ? 'horns' : k === 'giraffe' ? 'necking' : null;
-  return { forage, herbivore: herbivoreFor(def, forage), hunt, partners, combat, plays: playsFor(def), nocturnal: nocturnalFor(def), fishing: fishingProfileFor(def), climb: climbFor(def), territory: territoryProfileFor(def), dormancy: dormancyProfileFor(def), water: waterProfileFor(def), activity: activityProfileFor(def) };
+  return { dayRoost, forage, herbivore: herbivoreFor(def, forage), hunt, partners, combat, plays: playsFor(def), nocturnal: nocturnalFor(def), fishing: fishingProfileFor(def), climb: climbFor(def), territory: territoryProfileFor(def), dormancy: dormancyProfileFor(def), water: waterProfileFor(def), activity: activityProfileFor(def) };
 }

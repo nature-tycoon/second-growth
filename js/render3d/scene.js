@@ -1485,7 +1485,7 @@ export class Renderer {
     const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     this.night = ss(0.872, 0.893, todU) * (1 - ss(0.93, 0.95, todU)); // full night (see NIGHT_PACE for how long it lasts)
     // night animals (bats) are out from sunset to just before dawn; with the day cycle off, always
-    this.nightOut = this.dayCycleOn === false ? 1 : ss(0.845, 0.875, todU) * (1 - ss(0.955, 0.975, todU));
+    game.nightOut = this.nightOut = this.dayCycleOn === false ? 1 : ss(0.845, 0.875, todU) * (1 - ss(0.955, 0.975, todU));
     this.dawn = todU > 0.97 || todU < 0.1 ? 1 - Math.min(1, Math.abs(((todU + 0.03) % 1) - 0.03) / 0.07) : 0;
     T.sun.lerp(tod.sunCol, tod.sunAmt); T.sky.lerp(tod.skyCol, tod.skyAmt);
     // (how high the sun stands, not how strong it shines: the golden-hour sun is strong but low)
