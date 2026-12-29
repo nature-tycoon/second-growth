@@ -1,6 +1,6 @@
 # Black bear rubbing its back on a tree: design
 
-Status: proposed 2026-12-28, nothing built. PNW black bear only. When built, it gets the next decision number.
+Status: 2026-12-28, step 1 (the pose) built and awaiting Cole's look; no bear does it in the game yet. PNW black bear only. When built, it gets the next decision number.
 
 ## What the player sees
 
@@ -38,7 +38,7 @@ more, growth 0.6 or more). Finding a tree is not a problem. Low branches may be:
 its hind feet, so its back meets the bark. The body on the ground never enters the trunk, and the
 collision code needs no exception. The stand-off comes from the sculpt's measured back.
 
-**3. Pose: `bear-gait.js`, applied after the walk.** The trunk of the body turns up about the hips, the hind
+**3. Pose: `bear-rub.js`, applied after the walk.** The trunk of the body turns up about the hips, the hind
 legs straighten over planted paws, the forelegs hang, the head tips back.
 
 - The amount (0 to 1) travels in the existing fly slot, in a new band below the lying ones (`lie-pose.js`). The
@@ -108,3 +108,16 @@ the PNW map within their usual ranges.
 - **Fir branches** may cover the bear's head. Step 1 films a fir and a maple; if the fir looks wrong, skip
   firs where a broadleaf is in reach.
 - The rub rate is a guess at what feels special rather than routine. It is one number.
+
+## Step 1 as built
+
+- `js/render3d/animals/bear-rub.js`: `rearSlot(up)` for the fly slot, `RUB_BACK` for the stand-off (trunk radius
+  plus this share of the drawn length, from the middle of the body), and the shader pose.
+- Watch it at `/tools/bear-studio/rub.html` on the dev server. Stills: `tools/bear-rub-shots.mjs`.
+- `tools/bear-rub-browser-check.mjs`, all three skins: back within 0.006 tiles of the bark, head and ears at most
+  0.017 past the trunk's base radius (the trunk is thinner that high), hind paws move 0.001.
+- The hips did not crease, so no Blender clip. The fault was the belly between the forelegs: turning with them it
+  went into the body and left a pit. It is held still there (`arm *=`). Keep that hold behind the legs only:
+  reaching the front of the chest it cut a hard edge.
+- Fir branches clear the head of a grown fir, so firs need no lower score.
+- Step 2 still has to raise the drawn centre (camera, picking) and check the contact on sloping ground.
