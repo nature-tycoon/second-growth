@@ -116,9 +116,11 @@ the PNW map within their usual ranges.
 - Watch it at `/tools/bear-studio/rub.html` on the dev server. Stills: `tools/bear-rub-shots.mjs`.
 - `tools/bear-rub-browser-check.mjs`, all three skins: back within 0.006 tiles of the bark, head and ears at most
   0.017 past the trunk's base radius (the trunk is thinner that high), hind paws move 0.001.
-- The hips did not crease, so no Blender clip. The fault was the belly between the forelegs: turning with them it
-  went into the body and left a pit. It is held still there (`arm *=`). Keep that hold behind the legs only:
-  reaching the front of the chest it cut a hard edge.
+- The hips did not crease, so no Blender clip. The chest did cave in (Cole, 2026-12-28): the hold on the breast faded
+  into the forelegs too quickly, which stretched the skin into folds with a groove down the breastbone. The hold now
+  fades out slowly (`arm *=`), the forelegs swing back less (-0.70, was -0.92), and the breastbone is drawn out to a
+  rounded breast (`deep`). Judge the shape with the page's Chest views, and `&flat=1` for the surface without its
+  shading: on a black coat the usual views hide it.
 - Fir branches clear the head of a grown fir, so firs need no lower score.
 - Step 2 still has to raise the drawn centre (camera, picking) and check the contact on sloping ground.
 

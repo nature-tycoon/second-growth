@@ -5,7 +5,7 @@
 <style>body{margin:0;padding:16px;background:#15231f;color:#edf2df;font:15px/1.5 system-ui}h1{font:400 24px Georgia;margin:0 0 8px}canvas{display:block;width:100%;max-width:1100px;border-radius:6px}label{margin-right:16px}select,button{font:inherit;padding:4px 8px}input{width:min(520px,60vw);vertical-align:middle}.bar{margin:10px 0}</style>
 <h1>Black bear back rub</h1>
 <div class="bar"><label>Tree <select id="tree"><option value="maple">Bigleaf maple</option><option value="fir">Douglas-fir</option><option value="alder">Red alder</option><option value="cottonwood">Black cottonwood</option></select></label>
-<label>View <select id="view"><option value="side">Side</option><option value="quarter">Three-quarter</option><option value="front">Front</option><option value="back">From behind</option><option value="game">Play zoom</option></select></label>
+<label>View <select id="view"><option value="side">Side</option><option value="quarter">Three-quarter</option><option value="front">Front</option><option value="back">From behind</option><option value="chest">Chest, front</option><option value="chestq">Chest, three-quarter</option><option value="chests">Chest, side</option><option value="game">Play zoom</option></select></label>
 <label>Model <select id="model"><option value="close">Close-up</option><option value="detail">Usual</option></select></label></div>
 <canvas id="c" width="1100" height="720"></canvas>
 <div class="bar"><button id="play">Pause</button> <input id="time" type="range" min="0" max="18" step="0.01" value="0" aria-label="Time"> <span id="clock"></span></div>
@@ -26,7 +26,7 @@ const W = 1100, H = 720, gl = new THREE.WebGLRenderer({ canvas: $('c'), antialia
 gl.setSize(W, H, false); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb9c6b4);
 const sun = new THREE.DirectionalLight(0xfff3dc, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
-scene.add(new THREE.HemisphereLight(0xe4eeff, 0x5f6e3c, 1.25), sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xe4eeff, 0x5f6e3c, 1.25); scene.add(hemi, sun, sun.target);
 const g = new Game(); g.newGame(1987, undefined, undefined, 'pnw'); g.day = 35; const w = g.world;
 w.tree.fill(0); w.shrub.fill(0); if (w.feature) w.feature.fill(0); if (w.struct) w.struct.fill(-1);
 // the flattest dry tile well inside the farm
@@ -38,7 +38,7 @@ const [bx, bz, br] = treeTrunk(w, tx, ty), y0 = w.heightAt(bx, bz) * LEVEL;
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7c8f4e })); floor.position.set(bx, y0, bz); floor.receiveShadow = true; scene.add(floor);
 const def = g.catalog.animal.bear, close = $('model').value === 'close'; if (close) await loadBearLevel('Close');
 const { geo, motion } = buildSpecies(def, { close }), anim = new THREE.InstancedBufferAttribute(new Float32Array(4), 4); geo.setAttribute('aAnim', anim);
-const bear = new THREE.InstancedMesh(geo, faunaMaterial(motion, geo), 1); bear.castShadow = bear.receiveShadow = true; bear.frustumCulled = false; scene.add(bear);
+const skin = faunaMaterial(motion, geo), bear = new THREE.InstancedMesh(geo, skin, 1); if (q.has('flat')) { skin.flatShading = true; skin.needsUpdate = true; } /* (&flat: the surface itself, whatever the normals say) */ bear.castShadow = bear.receiveShadow = true; bear.frustumCulled = false; scene.add(bear);
 const sc = adultAnimalScale(def.sprite), off = br + RUB_BACK * def.sprite.len * sc; // (its back to the trunk, facing +x)
 bear.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(bx + off, y0, bz), new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc)));
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 300);
@@ -46,8 +46,9 @@ const RISE = [1, 2.7], DROP = [15, 16.3], ease = (a, b, t) => { const u = Math.m
 function draw() {
   const t = +$('time').value, up = ease(...RISE, t) - ease(...DROP, t);
   anim.setXYZW(0, ((t - RISE[0]) * 3.6 + 100 * Math.PI) % (2 * Math.PI), 0, rearSlot(up), 0); anim.needsUpdate = true;
-  const view = $('view').value, [az, el] = { side: [90, 6], quarter: [40, 16], front: [0, 8], back: [140, 16], game: [45, 34] }[view].map(d => d * Math.PI / 180), half = view === 'game' ? H / 2 / (46 * 4.5) : 0.62;
-  const at = new THREE.Vector3(bx + off * 0.62, y0 + (view === 'game' ? 0.9 : 0.46), bz), dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+  const view = $('view').value, [az, el] = { side: [90, 6], quarter: [40, 16], front: [0, 8], back: [140, 16], game: [45, 34], chest: [0, 4], chestq: [40, 10], chests: [90, 4] }[view].map(d => d * Math.PI / 180), half = view === 'game' ? H / 2 / (46 * 4.5) : view.startsWith('chest') ? 0.2 : 0.62;
+  hemi.intensity = view.startsWith('chest') ? 2 : 1.25; gl.toneMappingExposure = view.startsWith('chest') ? 9 : 1; scene.background.setHex(view.startsWith('chest') ? 0x101512 : 0xb9c6b4); // (bright enough to read the shape of a black coat)
+  const at = new THREE.Vector3(bx + off * 0.62, y0 + (view === 'game' ? 0.9 : view.startsWith('chest') ? 0.6 : 0.46), bz), dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
   camera.left = -half * W / H; camera.right = half * W / H; camera.top = half; camera.bottom = -half; camera.position.copy(at).addScaledVector(dir, 100); camera.lookAt(at); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   sun.position.set(at.x + 30, at.y + 48, at.z + 34); sun.target.position.copy(at); const s = 4; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
   flora.syncShadows(); flora.updateView(camera); flora.updateShadows(sun, camera);
