@@ -133,6 +133,7 @@ const SKY_TOP = new THREE.Color(0.15, 0.34, 0.76), SKY_LOW = new THREE.Color(0.6
 const SKY_DEEP = new THREE.Color(0.025, 0.12, 0.56), SKY_PALE = new THREE.Color(0.66, 0.75, 0.86), SKY_MILK = new THREE.Color(0.74, 0.78, 0.82);
 const SKY_BLUE = 0.7;
 const GREY = new THREE.Color(0.5, 0.53, 0.56), STORM = new THREE.Color(0.25, 0.27, 0.3);
+const nightFogRGB = [0, 0, 0];
 const skyTint = new THREE.Color(), skyGrey = new THREE.Color(), skyTop = new THREE.Color(), skyLow = new THREE.Color();
 const NO_MOVE = { fwd: 0, side: 0, turn: 0, run: false };
 // Plant regions rebuilt per frame after a day's growth or a new season (see Flora.rebuild): at least
@@ -1009,6 +1010,13 @@ export class Renderer {
       rain: this.terrain.rain.value, snow: W.snow, flash: this.lightning.flash, lat: game.catalog.definition.lat,
       px: perspectiveScale(cam, this.vh) * this.dpr,
     });
+    // At night the sky darkens considerably in tone mapping. Three adds fog afterwards.
+    // Match the graded sky or far trees stand out as pale grey cutouts against it.
+    if (night > 0) {
+      const rgb = screenColor(horizon, this.grade, this.gl.toneMappingExposure, nightFogRGB);
+      skyLow.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+      fog.color.lerp(skyLow, night);
+    }
   }
 
   // Lightning (lightning.js): some rain days are thunderstorms (the same ones all day). A bolt lands
