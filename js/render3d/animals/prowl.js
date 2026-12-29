@@ -17,7 +17,7 @@ export function strideScale({ walkStride = 1, runStride = 1 }, gait) {
 // The paw is set down first, by the shared walk's timing (hindLag), so the hand-over to a run never moves a planted
 // paw to another beat. The foot stands on it, and the two upper bones are solved to meet between hip and foot.
 const vec = ([x, y]) => `vec2(${x.toFixed(1)}, ${y.toFixed(1)})`;
-const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, edge, sits }) => `
+const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, edge, sits, thighCore }) => `
   vec2 turnBy(vec2 q, vec2 v) { return vec2(q.x * v.x - q.y * v.y, q.x * v.y + q.y * v.x); }
   vec2 turnOf(vec2 from, vec2 to) { return vec2(dot(from, to), from.x * to.y - from.y * to.x) / dot(from, from); }
   // How far the walk moves a leg's vertex at rest at u. ride: how far its hip has gone with the body.
@@ -33,6 +33,13 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
     }
     // Flank skin ahead of the thigh is towed by its edge. Turned about the hip itself, so far out, it swung and folded.
     vec2 w = fore ? u.xy : vec2(mix(u.x, min(u.x, ${edge.toFixed(1)}), smoothstep(j2.y + 10.0, j1.y, u.y)), min(u.y, j0.y));
+    ${thighCore ? `// On the wide, forward-swinging haunch the muscle turns with the femur. The skin farther
+    // from its axis slides over it instead of winding up and over the flank at each recovery.
+    if (!fore) {
+      float axis = mix(j1.x, j0.x, clamp((u.y - j1.y) / (j0.y - j1.y), 0.0, 1.0));
+      float offset = u.x - axis;
+      w.x = mix(w.x, axis + offset * inversesqrt(1.0 + offset * offset / ${(thighCore * thighCore).toFixed(1)}), smoothstep(j2.y + 10.0, j1.y, u.y));
+    }` : ''}
     // Paws step about a point set from the hip, so a sculpt posed mid-stance walks evenly.
     float stepD = 0.5 * SUPPORT - c + b, reach = stepD * uStride * strideScale(gait) * gait * cut / S * walkShare();
     vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? 0.45 : 1.0) + ${toe.toFixed(1)} * sin(peel));
@@ -75,7 +82,7 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
     float front = hold * smoothstep(${f0}.0, ${f1}.0, u.x) * (1.0 - smoothstep(${c0}.0, ${c1}.0, u.x) * smoothstep(${rig.belly + 5}.0, ${rig.belly + 45}.0, u.y));
     // The thigh turns as one piece: its hold fades about the hip, where little moves, and out across the flank, but not
     // through the thigh itself, or the knee is drawn out of it like a beak. (behind, it lets go of the tail's root)
-    float thigh = aPart > 4.5 && aPart < 5.5 ? 0.0 : smoothstep(0.0, 1.0, (abs(u.z) - 12.0) / 22.0 + max(0.0, ${rig.belly}.0 - u.y) / 25.0 - max(0.0, u.y - ${rig.belly}.0) / 45.0 * (1.0 - smoothstep(-130.0, -100.0, u.x)));
+    float thigh = aPart > 4.5 && aPart < 5.5 ? 0.0 : smoothstep(0.0, 1.0, ${rig.thighCore ? '(abs(u.z) - 5.0) / 29.0' : '(abs(u.z) - 12.0) / 22.0'} + max(0.0, ${rig.belly}.0 - u.y) / 25.0 - max(0.0, u.y - ${rig.belly}.0) / 45.0 * (1.0 - smoothstep(-130.0, -100.0, u.x)));
     float hind = thigh * (1.0 - smoothstep(${h0}.0, ${h1 + 25}.0, u.x)) * (1.0 - smoothstep(140.0, 205.0, u.y));`,
   // (the trunk sinks as the legs spread and rises over a straight one: rise. The hips go with it)
   pose: `float own = 1.0 - smoothstep(${rig.belly - 5}.0, 185.0, u.y);
@@ -105,7 +112,7 @@ const RIGS = {
     under: [14, -12], lift: 19, toe: 27, glide: [0.28, 0.15], narrow: 6,
     hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
     nod: [0.14, 0.03], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [4, 6], blade: [9, 5, 75, -82, 6] },
-  cougar: { walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
+  cougar: { thighCore: 13, walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
     fore: [[[85, 173], [65, 111], [74, 34], [86, 9]], [[85, 173], [76, 111], [100, 34], [112, 9]]],
     hind: [[[-77, 175], [-85, 121], [-122, 63], [-113, 9]], [[-77, 175], [-72, 121], [-85, 63], [-71, 9]]],
     under: [10, -14], lift: 18, toe: 31, glide: [0.28, 0.15], narrow: 6,
