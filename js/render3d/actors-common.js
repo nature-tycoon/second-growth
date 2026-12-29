@@ -85,9 +85,9 @@ function leadTurn(c, body) {
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;
 
 // Where a salmon is in its leap (0..1 across the arc), or -1 when it's swimming. Each fish leaps
-// on its own clock, every three seconds or so.
+// on its own clock, every 3.2 to 5.9 seconds while moving.
 export function salmonLeap(a, time) {
-  const period = 2.4 + (a.id % 7) * 0.35, dur = 0.95;
+  const period = 3.2 + (a.id % 7) * 0.45, dur = 0.95;
   const t = (time + a.id * 1.37) % period;
   return t < dur ? t / dur : -1;
 }
