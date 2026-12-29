@@ -118,9 +118,12 @@ the PNW map within their usual ranges.
   0.017 past the trunk's base radius (the trunk is thinner that high), hind paws move 0.001.
 - The hips did not crease, so no Blender clip. The chest did cave in (Cole, 2026-12-28): the hold on the breast faded
   into the forelegs too quickly, which stretched the skin into folds with a groove down the breastbone. The hold now
-  fades out slowly (`arm *=`), the forelegs swing back less (-0.70, was -0.92), and the breastbone is drawn out to a
-  rounded breast (`deep`). Judge the shape with the page's Chest views, and `&flat=1` for the surface without its
-  shading: on a black coat the usual views hide it.
+  fades out slowly (`arm *=`) and the breastbone is drawn out to a rounded breast (`deep`).
+- The arms hang at its sides (Cole, 2026-12-28), as in photos of black bears rubbing: upper arms down along the ribs,
+  elbows a little bent, paws limp by the belly, never reaching forward. `v.z +=` keeps them clear of the ribs.
+- Judge the shape with the page's Chest views, and `&flat=1` for the surface without its shading: on a black coat the
+  usual views hide it. Dark patches on the belly are normals facing inward where the skin folds by the armpit; they
+  take the trunk's own facing (`rubMap` with `limbs` 0).
 - Fir branches clear the head of a grown fir, so firs need no lower score.
 - Step 2 still has to raise the drawn centre (camera, picking) and check the contact on sloping ground.
 

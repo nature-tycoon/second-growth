@@ -13,11 +13,12 @@ const HIP = [102, 173], TOP = 250; // (the back bends from the hip to here, then
 
 export const BEAR_RUB = `
   float rearUp() { return aAnim.z < -${REAR}.0 ? min(1.0, -aAnim.z - ${REAR}.0) : 0.0; }
-  vec3 rubMap(vec3 q, vec3 rest, float up) {
+  vec3 rubMap(vec3 q, vec3 rest, float up, float limbs) { // (limbs 0: the trunk alone, its forelegs left as they stood)
     float S = uLength / 300.0, ph = animPhase();
     vec3 u = rest / S, v = q / S; u.x += 255.0; v.x += 255.0;
     float side = u.z < 0.0 ? -1.0 : 1.0, w = abs(u.z) / 0.74, down = 289.0 - u.y;
-    // The forelegs come off the ground and hang in front of the chest, a little apart (wrist, elbow, then shoulder).
+    // The forelegs come off the ground and hang at its sides, elbows a little bent, paws limp by the belly, as in photos
+    // of bears rubbing (wrist, elbow, then shoulder).
     // The skin round each shoulder gathers a little at a time. The breast between the forelegs stays where it is, and
     // the hold fades out slowly down the leg and out across it: a quick fade stretched the skin into folds.
     vec2 off = u.xy - vec2(292.0, 173.0);
@@ -27,16 +28,19 @@ export const BEAR_RUB = `
       * (swing < 0.0 ? 1.0 - smoothstep(0.45, 2.0, -swing) : 1.0 - smoothstep(0.3, 1.9, swing))
       * (1.0 - smoothstep(272.0, 367.0, u.x) * smoothstep(0.0, 1.0, (191.0 - down) / 72.0))
       * (1.0 - smoothstep(85.0, 160.0, length(off)) * smoothstep(75.0, 100.0, u.y)) * smoothstep(150.0, 205.0, u.x);
-    arm *= 1.0 - smoothstep(30.0, 110.0, u.y) * (1.0 - smoothstep(20.0, 80.0, w));
+    arm *= 1.0 - smoothstep(35.0, 130.0, u.y) * (1.0 - smoothstep(10.0, 85.0, w));
+    arm *= limbs;
     float fore = arm * (1.0 - smoothstep(61.0, 122.0, u.y)), paw = arm * (1.0 - smoothstep(25.0, 53.0, u.y));
     v = rotZ(v, vec3(274.0, 14.0, 0.0), -0.55 * up * paw);
-    v = rotZ(v, vec3(264.0, 87.0, 0.0), -0.30 * up * fore);
-    v = rotX(v, vec3(0.0, 173.0, side * 24.0), -side * 0.26 * up * arm);
-    v = rotZ(v, vec3(292.0, 173.0, 0.0), (-0.70 + 0.05 * sin(2.0 * ph + 0.8)) * up * arm);
+    v = rotZ(v, vec3(264.0, 87.0, 0.0), 0.30 * up * fore);
+    v = rotX(v, vec3(0.0, 87.0, side * 30.0), side * 0.30 * up * fore);
+    v = rotX(v, vec3(0.0, 173.0, side * 24.0), -side * 0.25 * up * arm);
+    v = rotZ(v, vec3(292.0, 173.0, 0.0), (-1.35 + 0.05 * sin(2.0 * ph + 0.8)) * up * arm);
+    v.z += side * 14.0 * up * arm * (1.0 - 0.5 * smoothstep(110.0, 190.0, u.y)); // (clear of the ribs)
     // The breastbone is left in a groove between the shoulders: skin lying behind a smooth rounded breast is drawn out
     // toward it, less the deeper it lies.
     float rise = max(0.0, v.x - 262.0), deep = max(0.0, v.y - 92.0 - 0.007 * rise * rise - v.z * v.z / 110.0);
-    v.y -= up * 60.0 * deep / (deep + 60.0) * (1.0 - smoothstep(25.0, 130.0, deep))
+    v.y -= limbs * up * 60.0 * deep / (deep + 60.0) * (1.0 - smoothstep(25.0, 130.0, deep))
       * smoothstep(215.0, 285.0, v.x) * (1.0 - smoothstep(325.0, 385.0, v.x)) * (1.0 - smoothstep(20.0, 60.0, abs(v.z)));
     // The head tips back against the neck, not as far as the chest does.
     float neck = smoothstep(272.0, 367.0, u.x) * smoothstep(98.0, 170.0, u.y), skull = smoothstep(329.0, 369.0, u.x);
@@ -69,11 +73,14 @@ export const BEAR_RUB = `
     if (up <= 0.0) return;
     float e = uLength * 0.002;
     vec3 t = normalize(abs(n.y) < 0.8 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0))), k = cross(n, t);
-    vec3 a = rubMap(p, position, up);
-    vec3 bent = cross(rubMap(p + t * e, position + t * e, up) - a, rubMap(p + k * e, position + k * e, up) - a) / (e * e);
-    // (only where the skin folds over on itself has it no true normal: keep its turned one there. Used more widely it glints)
-    vec3 kept = normalize(rubMap(p + n * e, position + n * e, up) - a);
-    n = normalize(mix(kept, bent / max(length(bent), 1e-4), smoothstep(-0.2, 0.05, dot(bent, kept))));
+    vec3 a = rubMap(p, position, up, 1.0);
+    vec3 bent = cross(rubMap(p + t * e, position + t * e, up, 1.0) - a, rubMap(p + k * e, position + k * e, up, 1.0) - a) / (e * e);
+    bent /= max(length(bent), 1e-4);
+    // (where the skin folds over on itself by the armpit it faces inward: it takes the trunk's own facing there, or it
+    // shows as dark patches on the belly)
+    vec3 out_ = normalize(rubMap(p + n * e, position + n * e, up, 1.0) - a);
+    vec3 trunk = normalize(rubMap(p + n * e, position + n * e, up, 0.0) - rubMap(p, position, up, 0.0));
+    n = normalize(mix(trunk, bent, smoothstep(-0.35, -0.12, dot(bent, out_))));
     p = a;
   }
 `;
