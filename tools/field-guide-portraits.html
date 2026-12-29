@@ -7,6 +7,15 @@
 // tools/capture-field-guide.mjs calls window.fieldGuidePortraits(list, scale).
 import { setBiome, mapCatalog } from '../js/biome.js';
 import { renderPortrait, renderPlants, setPortraitScale } from '../js/render3d/portraits.js';
+import { buildSpecies, faunaMaterial } from '../js/render3d/fauna.js';
+import { loadCougarClose } from '../js/render3d/animals/cougar.js';
+import { loadBobcatLevel } from '../js/render3d/animals/bobcat-sculpt.js';
+import { loadBearLevel } from '../js/render3d/animals/bear-sculpt.js';
+import { loadCoyoteLevel } from '../js/render3d/animals/coyote-sculpt.js';
+import { loadBeaverLevel } from '../js/render3d/animals/beaver-sculpt.js';
+import { loadRaccoonLevel } from '../js/render3d/animals/raccoon-sculpt.js';
+import { loadOtterLevel } from '../js/render3d/animals/ripple.js';
+import { loadElkLevel, elkStage } from '../js/render3d/animals/elk.js';
 import { setWingDetail } from '../js/render3d/animals/winged-animals.js';
 // Butterfly wings on a finer grid than the game's, so their edges and spots stay smooth this large.
 setWingDetail(14);
@@ -28,17 +37,34 @@ function crop(src, sizes) {
     return out;
   });
 }
-window.fieldGuidePortraits = (list, scale) => {
+// Offline only. Wait for both the close mesh and the painted hide. A synchronous
+// snapshot otherwise permanently records the fallback vertex colours.
+const levels = { cougarSculpt: loadCougarClose, bobcatSculpt: loadBobcatLevel, bearSculpt: loadBearLevel,
+  prairieSculpt: loadCoyoteLevel, riverSculpt: loadBeaverLevel, raccoonSculpt: loadRaccoonLevel, ripple: loadOtterLevel };
+async function animalPortrait(def) {
+  const s = def.sprite;
+  for (const [flag, load] of Object.entries(levels)) if (s[flag]) await load('Close');
+  if (s.elkSculpt || s.blacktail) await loadElkLevel(elkStage(s), 'Elk');
+  const { geo, motion } = buildSpecies(def, { close: true });
+  const mat = faunaMaterial(motion, geo);
+  const coat = mat.userData.coatReady;
+  if (coat && !await coat) throw Error('Missing portrait coat for ' + def.key);
+  if (s.cougarSculpt && !coat) throw Error('Cougar close model did not load');
+  return renderPortrait(def, { prepared: { geo, motion, mat } });
+}
+window.fieldGuidePortraits = async (list, scale) => {
   setPortraitScale(scale);
-  return list.map(({ slug, kind, key, firstMap }) => {
+  const results = [];
+  for (const { slug, kind, key, firstMap } of list) {
     setBiome(firstMap);
     const c = mapCatalog(firstMap), def = kind === 'animal' ? c.animal[key] : c.plant[key];
     // (where a species has a male look, the bull or the cock: antlers, manes and plumage read best)
     const shown = kind === 'animal' && def.sprite.male ? { ...def, sprite: { ...def.sprite, ...def.sprite.male } } : def;
     // A large portrait for the species page and a small one for cards.
-    const [large, card] = crop(kind === 'animal' ? renderPortrait(shown) : renderPlants([def]), [[1200, 900], [480, 360]]);
-    return [slug, large.toDataURL('image/webp', 0.86), card.toDataURL('image/webp', 0.86), large.width, large.height, shown !== def];
-  });
+    const [large, card] = crop(kind === 'animal' ? await animalPortrait(shown) : renderPlants([def]), [[1200, 900], [480, 360]]);
+    results.push([slug, large.toDataURL('image/webp', 0.86), card.toDataURL('image/webp', 0.86), large.width, large.height, shown !== def]);
+  }
+  return results;
 };
 document.body.dataset.ready = '1';
 </script>
