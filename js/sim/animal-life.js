@@ -131,11 +131,20 @@ function predatorsOf(wl, sp) {
     for (const d of wl.game.catalog.animals) for (const k of preyFor(d, wl.game) || []) if (wl.game.catalog.animal[k]) (sets[wl.game.catalog.animal[k].index] ||= new Set()).add(d.index);
     // (and each as a flag per species, for watch's scan of every animal: a typed lookup, not a set's)
     const masks = sets.map(set => { if (!set) return null; const m = new Uint8Array(sets.length); for (const k of set) m[k] = 1; return m; });
+    // Flag 2 is caution only. Keep it out of the real predator sets used by hunts and escapes.
+    const animals = wl.game.catalog.animals;
+    const large = animals.filter(d => d.move === 'ground' && !d.reef && preyFor(d, wl.game)?.length);
+    for (const d of animals) {
+      if (d.reef || d.move !== 'ground' && d.move !== 'tree' || d.group !== 'Mammals' || !(d.sprite.len <= 22)) continue;
+      for (const hunter of large) if (hunter.sprite.len >= 1.5 * d.sprite.len && !sets[d.index]?.has(hunter.index)) {
+        (masks[d.index] ||= new Uint8Array(sets.length))[hunter.index] = 2;
+      }
+    }
     wl.preds = { eco, n: wl.game.catalog.animals.length, sets, masks };
   }
   return wl.preds.sets[sp];
 }
-// predatorsOf as flags by species index (null where nothing hunts it)
+// Watch flags by species index (null where there's nothing to watch).
 function predatorMask(wl, sp) { predatorsOf(wl, sp); return wl.preds.masks[sp]; }
 
 // ---------------------------------------------------------------- hunting
@@ -872,6 +881,21 @@ export function updateVigilance(wl, dt) {
 
 // How well a hunter is hidden from prey: a stalker in cover or frozen (huntStep), a snake lying still.
 const hiddenBy = (wl, o) => o.hunt ? o.hunt.hide || 0 : o.state === 'idle' ? huntStyle(wl.game.catalog.animals[o.sp]).hidden || 0 : 0;
+// A passing hunter that doesn't hunt this species warrants one ordinary step, never a group
+// alarm or a risk mark. Keep a walk already leading away and let special errands finish.
+function giveWay(wl, a, hunter, d2) {
+  if (a.move !== 'ground' || a.giveWayUntil > a.age || a.state !== 'idle' && a.state !== 'walk' ||
+    a.gate || a.dormancy || a.climb || a.gapTo != null || a.follow || a.run || a.drinkT > 0 ||
+    a.socialWith != null || a.greet != null || a.goal || a.forageGoal != null || a.acorn || a.bankGoal || a.waterTrip) return false;
+  const w = wl.game.world, next = a.path?.at(-1);
+  const distance = (x, y) => (x + 0.5 - hunter.x) ** 2 + (y + 0.5 - hunter.y) ** 2;
+  if (a.state === 'walk' && next != null && distance(next % w.w, next / w.w | 0) > d2) return false;
+  a.giveWayUntil = a.age + 4;
+  const x0 = Math.floor(a.x), y0 = Math.floor(a.y), far = (Math.sqrt(d2) + 0.45) ** 2;
+  return wl.pathTo(a, (j, x, y) => distance(x, y) > far, 6, null,
+    j => !w.fire[j] && Math.abs(j % w.w - x0) + Math.abs((j / w.w | 0) - y0) === 1);
+}
+
 // An active pursuer matters more than a nearer resting hunter. Young, flying and
 // aquatic prey use the same diet rules, then escape with their own movement policy.
 export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
@@ -879,11 +903,18 @@ export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
   const preds = predatorMask(wl, a.sp);
   if (!preds) return false;
   let p = null, best = Infinity, bd = 0;
+  let passing = null, near = 4;
   // (the cheap tests first, distance before the cover and footing checks: every animal runs this
   // against every hunter several times a day)
   for (const o of candidates) {
-    if (preds[o.sp] !== 1 || o.leaving || o.state === 'feed') continue;
+    const threat = preds[o.sp];
+    if (!threat || o.leaving || o.state === 'feed') continue;
     const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
+    if (threat === 2) {
+      if (d2 < near && o.state !== 'dormant' && !o.fromFire && byId(wl, o.id) === o &&
+          d2 < 4 * (1 - hiddenBy(wl, o)) ** 2) { passing = o; near = d2; }
+      continue;
+    }
     // (hide is never below 0 or above 0.7, so one 8.4 tiles off or more is out of sight whatever its
     // cover: skipped before working the cover out. The same answer, for most of the map's hunters)
     if (d2 >= 70.6) continue;
@@ -897,7 +928,7 @@ export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
     if (!canHuntPrey(wl, o, wl.game.catalog.animals[o.sp], a)) continue;
     best = score; bd = d2; p = o;
   }
-  if (!p) return false;
+  if (!p) return !!passing && giveWay(wl, a, passing, near);
   // A stalk or an approach is a hunter in view, not yet an attack: prey bolts once it is close
   // or the rush (or a raptor's circling) begins, and before that watches it and moves off.
   const d = Math.sqrt(bd), urgent = d < 3 * (1 - hiddenBy(wl, p)) || p.state === 'hunt' && (p.hunt?.phase === 'rush' || p.hunt?.phase === 'circle' || p.hunt?.phase === 'climb');
