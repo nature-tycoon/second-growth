@@ -13,8 +13,14 @@ try {
     const { geo, motion } = buildSpecies(def, { close }), mat = faunaMaterial(motion);
     const { position, aPart, aPivot, aExt } = geo.attributes;
     const points = Array.from({length: position.count}, (_, i) => [position.getX(i), position.getY(i), position.getZ(i)].map(v => v * 343 / motion.len));
-    for (const side of [1, -1]) {
-      const ids = points.flatMap(([x, y, z], i) => x > -112 && x < -22 && y > 115 && y < 190 && z * side > 28 ? [i] : []);
+    for (const side of [1, -1]) for (const rear of [false, true]) {
+      // Include the inner patch where the hind leg meets the tail. Sampling just the
+      // outside of the thigh missed a web of stretched skin during recovery.
+      const ids = points.flatMap(([x, y, z], i) => {
+        const inside = rear ? x > -137 && x < -93 && y > 93 && y < 155 && z * side > 3
+          : x > -112 && x < -22 && y > 115 && y < 190 && z * side > 28;
+        return inside ? [i] : [];
+      });
       const local = new Map(ids.map((id, k) => [id, k])), edges = [];
       for (let i = 0; i < geo.index.count; i++) {
         const a = geo.index.getX(i), b = geo.index.getX(i % 3 === 2 ? i - 2 : i + 1);
@@ -37,9 +43,9 @@ try {
       const quantile = (fn, q) => edges.map((_, i) => fn(...spans.map(s => s[i])))
         .sort((a, b) => a - b)[Math.floor(q * edges.length)];
       const low = quantile(Math.min, 0.05), high = quantile(Math.max, 0.95);
-      const label = [close ? 'close' : 'detail', side > 0 ? 'left' : 'right'].join(' ');
+      const label = [close ? 'close' : 'detail', side > 0 ? 'left' : 'right', rear ? 'tail root' : 'outer thigh'].join(' ');
       console.log(label, edges.length, 'edges', low.toFixed(3), high.toFixed(3));
-      assert.ok(low > 0.48 && high < 1.56, label + ' thigh skin folds or stretches excessively');
+      assert.ok(rear ? low > 0.35 && high < 2 : low > 0.48 && high < 1.56, label + ' thigh skin folds or stretches excessively');
     }
     geo.dispose();
     mat.dispose();

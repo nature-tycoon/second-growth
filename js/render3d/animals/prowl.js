@@ -83,7 +83,10 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
     // The thigh turns as one piece: its hold fades about the hip, where little moves, and out across the flank, but not
     // through the thigh itself, or the knee is drawn out of it like a beak. (behind, it lets go of the tail's root)
     float thigh = aPart > 4.5 && aPart < 5.5 ? 0.0 : smoothstep(0.0, 1.0, ${rig.thighCore ? '(abs(u.z) - 5.0) / 29.0' : '(abs(u.z) - 12.0) / 22.0'} + max(0.0, ${rig.belly}.0 - u.y) / 25.0 - max(0.0, u.y - ${rig.belly}.0) / 45.0 * (1.0 - smoothstep(-130.0, -100.0, u.x)));
-    float hind = thigh * (1.0 - smoothstep(${h0}.0, ${h1 + 25}.0, u.x)) * (1.0 - smoothstep(140.0, 205.0, u.y));`,
+    float hind = thigh * (1.0 - smoothstep(${h0}.0, ${h1 + 25}.0, u.x)) * (1.0 - smoothstep(140.0, 205.0, u.y));${rig.hindSkin ? `
+    // At the fused tail root, follow the rig's continuous leg weights through the pelvis.
+    // Fade back to the walk's own fit toward the front of the thigh and below the hock.
+    hind = mix(hind, aExt.x, (1.0 - smoothstep(-106.0, -54.0, u.x)) * smoothstep(63.0, 98.0, u.y));` : ''}`,
   // (the trunk sinks as the legs spread and rises over a straight one: rise. The hips go with it)
   pose: `float own = 1.0 - smoothstep(${rig.belly - 5}.0, 185.0, u.y);
     ${rig.sits ? `float lower = 113.0 * seat() * (1.0 - smoothstep(-67.0, 75.0, u.x));
@@ -114,7 +117,7 @@ const RIGS = {
     under: [14, -12], lift: 19, toe: 27, glide: [0.39, 0.19], narrow: 6,
     hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
     nod: [0.19, 0.045], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [6, 10], blade: [13, 7, 75, -82, 10] },
-  cougar: { thighCore: 13, walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
+  cougar: { thighCore: 13, hindSkin: true, walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
     fore: [[[85, 173], [65, 111], [74, 34], [86, 9]], [[85, 173], [76, 111], [100, 34], [112, 9]]],
     hind: [[[-77, 175], [-85, 121], [-122, 63], [-113, 9]], [[-77, 175], [-72, 121], [-85, 63], [-71, 9]]],
     under: [10, -14], lift: 18, toe: 31, glide: [0.28, 0.15], narrow: 6,
