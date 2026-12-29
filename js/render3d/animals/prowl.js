@@ -91,6 +91,12 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
   pose: `float own = 1.0 - smoothstep(${rig.belly - 5}.0, 185.0, u.y);
     ${rig.sits ? `float lower = 113.0 * seat() * (1.0 - smoothstep(-67.0, 75.0, u.x));
     b.y -= lower;` : ''}
+    ${rig.foreSkin ? `// Transition from the planted lower leg to the sculpt's shoulder weights.
+    // Exclude the ear pivots, which share aExt on this rig.
+    if (u.x > 0.0 && aExt.y <= 1.0) {
+      front = mix(front * own, aExt.y, smoothstep(55.0, 87.0, u.y));
+      own = 1.0;
+    }` : ''}
     vec3 at = mix(b, v, max(own * front, hind));
     if (front * own > 0.0) at += front * own * legStep(u, true, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.52)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));
     if (hind > 0.0) at += hind * legStep(u, false, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.32)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));`,
@@ -117,7 +123,7 @@ const RIGS = {
     under: [14, -12], lift: 19, toe: 27, glide: [0.39, 0.19], narrow: 6,
     hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
     nod: [0.19, 0.045], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [6, 10], blade: [13, 7, 75, -82, 10] },
-  cougar: { thighCore: 13, hindSkin: true, walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
+  cougar: { thighCore: 13, hindSkin: true, foreSkin: true, walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
     fore: [[[85, 173], [65, 111], [74, 34], [86, 9]], [[85, 173], [76, 111], [100, 34], [112, 9]]],
     hind: [[[-77, 175], [-85, 121], [-122, 63], [-113, 9]], [[-77, 175], [-72, 121], [-85, 63], [-71, 9]]],
     under: [10, -14], lift: 18, toe: 31, glide: [0.28, 0.15], narrow: 6,

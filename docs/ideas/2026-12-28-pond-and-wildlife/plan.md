@@ -17,3 +17,8 @@ Run sequentially on claude/ideas-pond-and-wildlife from d760e250. Resume at firs
 - [x] 11 · Coyote · “still stiff”. Relaxed canine walk without a catlike roll.
 
 9–11 are separate large Codex wildlife animation reviews under 0069 and 0077. One change each, show side and three-quarter views through stride against before and approved for all affected species, stop for Cole before another pass. No sculpt rebuild planned. No baseline changes before approval.
+
+## Follow-up from the stride review
+
+- [x] 9b · Cole spotted a web of skin pulling the moving thigh back to the tail. He requested a cougar-only attachment test and full stride. He preferred the new hindquarters. Leave deer alone.
+- [x] 9c · Cole requested a foreleg pass while keeping 9b's hindquarters.

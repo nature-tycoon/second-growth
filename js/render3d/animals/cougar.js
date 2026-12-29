@@ -38,16 +38,21 @@ export function cougarSkin(m,s) {
     tint.setRGB(rgb[i*3]/255,rgb[i*3+1]/255,rgb[i*3+2]/255,T.SRGBColorSpace);
     colour.setXYZ(i,tint.r,tint.g,tint.b);
     skin.setXYZW(i,d[k+6],d[k+7],d[k+8],d[k+9]);
-    let joint=0, weight=-1, hind=0, total=0;
+    let joint=0, weight=-1, hind=0, fore=0, total=0;
     for(let j=k+6;j<k+10;j++) {
       const bone=d[j]>>10, w=d[j]%1024;
       if(w>weight) { weight=w; joint=bone; }
       if((bone>=9 && bone<=12) || (bone>=17 && bone<=20)) hind+=w;
+      if(bone>=5 && bone<=8) fore+=w;
+      if(bone>=13 && bone<=16) fore-=w;
       total+=w;
     }
     // The clip rig separates the tail from the leg by mesh connectivity (animate.py).
     // Cache the leg's share for the walk. Only the ears use aExt elsewhere on this sculpt.
     if(x<0) ext.setX(i,hind/Math.max(1,total));
+    // Where the front legs meet, their shared pull stays with the chest. Only the
+    // excess on this side travels with the arm. The ear pivots below take precedence.
+    else ext.setY(i,Math.max(0,side*fore)/Math.max(1,total));
     if (joint>=21) {
       part.setX(i,P.TAIL); pivot.setXYZ(i,...point(-.36,.59,0));
     } else if (joint>=5) {
