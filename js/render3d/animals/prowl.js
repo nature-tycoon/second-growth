@@ -104,9 +104,10 @@ const both = leg => [leg, leg];
 const RIGS = {
   coyote: { walkStride: 0.74, runStride: 1.32, length: 262, // (its gallop: coyote-gait.js)
     fore: both([[78, 178], [72, 115], [76, 38], [88, 8]]), hind: both([[-80, 178], [-82, 118], [-133, 58], [-122, 9]]),
-    under: [2, -22], lift: 20, toe: 27, glide: [0.28, 0.15], narrow: 5,
+    // Let the shoulder travel with the long foreleg. Keep the track narrow and the back quiet.
+    under: [2, -22], lift: 20, toe: 27, glide: [0.40, 0.17], narrow: 5,
     hip: -79, shoulder: 73, belly: 124, flank: [-63, -10, -10, 37], chest: [94, 131], neck: [94, 173], throat: [150, 196], poll: [89, 189],
-    nod: [0.13, 0.03], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [4, 6], blade: [6, 4, 73, -84, 5] },
+    nod: [0.22, 0.026], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [5, 8], blade: [10, 5, 73, -84, 10] },
   bobcat: { sits: true, walkStride: 0.72, runStride: 1, length: 288,
     fore: both([[72, 176], [68, 112], [93, 34], [106, 9]]), hind: both([[-80, 178], [-66, 112], [-110, 52], [-102, 9]]),
     // Carry the reach through the shoulder, letting the chest sink between steps without extra lateral sway.

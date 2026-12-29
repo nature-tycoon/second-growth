@@ -14,6 +14,6 @@ Run sequentially on claude/ideas-pond-and-wildlife from d760e250. Resume at firs
 - [x] 8 · Fire, large · Upgrade visual treatment within performance budget, preserve spread and readability. Cole wants the current game style, leaning realistic. Measure matched active burns before and after, avoid performance loss. 0017, 0035.
 - [x] 9 · Cougar · “skin stretches in an odd way around the upper thigh”. Preserve stride without rubbery hip.
 - [x] 10 · Bobcat · “still stiff”. Supple compact cat walk without exaggerated sway.
-- [ ] 11 · Coyote · “still stiff”. Relaxed canine walk without a catlike roll.
+- [x] 11 · Coyote · “still stiff”. Relaxed canine walk without a catlike roll.
 
 9–11 are separate large Codex wildlife animation reviews under 0069 and 0077. One change each, show side and three-quarter views through stride against before and approved for all affected species, stop for Cole before another pass. No sculpt rebuild planned. No baseline changes before approval.
