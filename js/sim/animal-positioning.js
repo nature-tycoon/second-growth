@@ -56,7 +56,7 @@ function layer(w, a, x = a.x, y = a.y, grounded = false) {
 export const STEER_VEER = 1.0;
 // Standing still on the ground: idle, feeding, foraging, picking up or burying an acorn (stash), or a family lead stopped mid-walk to wait
 // for its family (a.waitFam: animal-trails.js waitForFamily), which others pass round like any other.
-export const standsStill = a => a.state === 'idle' || a.state === 'feed' || a.state === 'forage' || a.state === 'stash' || a.waitFam?.on != null;
+export const standsStill = a => a.state === 'idle' || a.state === 'feed' || a.state === 'forage' || a.state === 'stash' || a.state === 'rub' || a.waitFam?.on != null;
 const standing = standsStill;
 const HERD_ROOM = 0.85; // (of the two bodies' lengths, centre to centre: about a body length of ground between)
 // steer's look ahead, turned by t off its line (dx, dy): can it stand there? The point is left in
@@ -272,6 +272,7 @@ export class AnimalSpacing {
       const back = e.band !== 'reef' && (a.pushX || 0) * dx + (a.pushY || 0) * dy < -0.2; // (fish just veer round each other)
       const d = Math.min(amount * (back ? 0.2 : 1), budget - e.moved);
       if (d <= 0) return false;
+      if (a.state === 'rub' && a.rub?.phase !== 'turn') return false; // (up against its tree: others step round it)
       if (a.state === 'spar') return false; // (rivals in a bout hold their ground; others step round them)
       // Drinking animals yield along the bank, not backwards away from the water.
       if (a.drinkT > 0 && a.drinkAt) {

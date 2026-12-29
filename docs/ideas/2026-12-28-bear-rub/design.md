@@ -121,3 +121,18 @@ the PNW map within their usual ranges.
   reaching the front of the chest it cut a hard edge.
 - Fir branches clear the head of a grown fir, so firs need no lower score.
 - Step 2 still has to raise the drawn centre (camera, picking) and check the contact on sloping ground.
+
+## Step 2 as built
+
+- `js/sim/tree-rub.js` (trait `backRub`): `rubChoose` in `chooseTarget` just before `forageChoose`, since it is only
+  due now and then; `rubArrive` with the other arrive hooks; the state `rub` with `a.rub.phase` go, turn, rub, down.
+  Rising is drawing only (`rubPose` in `actors-ground.js`), so there is no `up` phase.
+- Rarer and shorter than designed: a month is only 10 days, so one rub a month at 8-14 days each would have been
+  most of a bear's summer. It waits about 18 days between rubs in May-July and 45 otherwise, and stands 5-8 days
+  (7-11 s at normal speed). Measured: about two a grown bear a year, a fifth of its time counting the walk there.
+- Standing, it gives up the slope's pitch and rests on its hind paws. Slopes over 0.22 rad along its body are refused.
+- A fire, scare or alarm brings it down four times faster (0.43 s) and it can't turn or run until it is nearly down.
+- `st.h` and `st.center` rise with it, for the name label, camera and picking.
+- `tools/tree-rub-check.mjs` (6 s): how often and when, the stance as drawn, interruptions, a save made mid rub.
+- Balance, `calibrate pnw 15 8` before and after: score 76 and 75, nothing newly out of range.
+- Left for step 3: the decision record and the full suite. A second trunk close in front can brush its arm.

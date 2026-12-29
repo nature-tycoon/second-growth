@@ -57,10 +57,11 @@ export function turnToward(st, target, ease, k, max = Infinity) {
 // way, or it would walk backwards. A dash or a chase wheels round
 // WHEEL times as fast (half a circle in 0.4 s for a deer); a bout keeps its own. Paused or lying, it waits.
 const WHEEL = 4.5;
-const heldDown = st => st.lieF > 0.05 || st.lieH > 0.05 || st.kneel > 0.05 || st.cock > 0.05; // (lying, kneeling or dozing on a cocked leg)
+const heldDown = st => st.lieF > 0.05 || st.lieH > 0.05 || st.kneel > 0.05 || st.cock > 0.05 || st.rear > 0.02; // (lying, kneeling, dozing on a cocked leg or up on its hind legs)
 function steppedTurn(c, target) {
   const { game, a, def, st, mo, sc, moving } = c;
   if (a.state === 'spar') return Infinity;
+  if (st.rear > 0.3) return 0; // (up against a tree: down first, whatever startled it)
   if (a.run > 1 || a.state === 'flee' || a.state === 'hunt' && a.hunt?.phase !== 'creep') return game.speed > 0 ? WHEEL * turnPace(mo.len * sc) * playPace(game) * c.frameDt : 0;
   if (!(game.speed > 0) || heldDown(st)) return 0;
   const off = Math.abs(wrap(target - st.yaw)), pace = turnPace(mo.len * sc) * (a.drinkT > 0 || a.state === 'feed' || a.feedT > 0 || a.acorn || a.alertT > 0 ? 2 : 1);
@@ -427,6 +428,7 @@ export function finishAnimal(A, c) {
   st.tall = F.height(def) * sc; // (the model's real height, for eye level)
   st.center ||= new THREE.Vector3();
   st.center.copy(mo.center); st.center.y += st.bob;
+  if (st.rear) { st.center.x -= 0.3 * mo.len * st.rear; st.center.y += 0.35 * mo.len * st.rear; st.h += (1.73 * mo.len * sc - st.h) * st.rear; } // (up on its hind legs, its middle is over them and its head far higher: rubPose)
   if (mo.primate === 3) {
     const swing = siamangSwing(phase, st.gait, eatPose);
     st.center.sub(A.swingGrip.set(...swing.grip).multiplyScalar(mo.len)).applyAxisAngle(A.swingAxis, swing.sway).add(A.swingBase.set(.14, 1.38, .02).multiplyScalar(mo.len));

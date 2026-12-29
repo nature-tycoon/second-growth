@@ -13,6 +13,7 @@ import { waterSurfaceY } from './terrain.js';
 import { DIP_SLOT, DIP_ONE, DIP_STRIDE, dipRamp, reachFor } from './animals/neck-dip.js';
 import { lieSlot, cockSlot, lieDrop } from './animals/lie-pose.js';
 import { resting } from '../sim/lying-rest.js';
+import { rearSlot } from './animals/bear-rub.js';
 
 // A land animal wades while its head is clear of the water. Where the water is deeper than
 // that it swims, body under and head out, instead of walking along the bottom. (The drawn
@@ -177,6 +178,7 @@ export function headPose(A, c) {
   }
   const reach = mo.birdSkin?.rig.sneck ? neckReach(c) : 0; // (a long neck stops where its bill's tip meets the water or the ground)
   const gulping = reach ? swallowHead(st, a, c.frameDt, !moving && !a.flying && !swimming, reach) : null;
+  if (a.state === 'rub' || st.rear > 0) aim = 0; // (its head is the pose's own: rubPose)
   if (reach) aim = plucking ? 0 : a.bird?.kind === 'nest' ? 0.06 : aim > 0 ? aim * reach : aim; // (it swallows its catch whole and never plucks it; on its nest it sits with its neck drawn in)
   if (gulping != null) st.graze = gulping;
   else st.graze += (aim - st.graze) * k * (aim < 0 ? 1.2 : fight || plucking ? 3 : 0.5); // (a raptor's pluck is a sharp tug: eating-pose.js pluckHead)
@@ -348,4 +350,28 @@ export function slopePose(c) {
     const s = Math.sin(st.slope) * L, lift = Math.max(at(a.x + fx, a.y + fy) - (c.y + s), at(a.x - fx, a.y - fy) - (c.y - s));
     if (lift > 0) c.y += Math.min(lift, 0.1 * (st.h || mo.len * sc));
   }
+}
+
+// A bear rubbing its back on a tree (sim/tree-rub.js) stands up against it: how far up (st.rear) goes to the shader
+// in the fly slot (animals/bear-rub.js), eased on the animals' clock like lying down, so it keeps pace with the
+// simulation at every speed. It rises only once it is drawn facing right away from the trunk, and comes down four
+// times faster when startled, before it runs. The trunk is upright whatever the ground does, so standing it gives up
+// the slope's pitch and rests on its hind paws. The scratching runs on the leg clock, at a pace of its own.
+const REAR_UP = 1.2, REAR_DOWN = 0.9, SCRATCH = 5, HIND = 0.51; // (days up, days down, radians a day, hind paws behind the middle in body lengths)
+export function rubPose(c) {
+  const { a, st, w, mo, sc } = c, dA = Math.max(0, Math.min(1, a.age - (st.rearAge ?? a.age))); st.rearAge = a.age;
+  const want = a.state === 'rub' && a.rub?.phase === 'rub';
+  if (!want && !st.rear) return;
+  if (want && c.returning) { st.yaw = -a.heading; st.rear = 1; } // (come back into view already standing)
+  const square = Math.cos(st.yaw + (a.heading ?? 0)) > 0.9998;
+  if (want) { if (square || st.rear > 0.02) st.rear = Math.min(1, (st.rear || 0) + dA / REAR_UP); }
+  else st.rear = Math.max(0, st.rear - dA * (a.state === 'flee' || a.alertT > 0 ? 4 : 1) / REAR_DOWN);
+  if (!st.rear) { st.rubPhase = null; return; }
+  const up = st.rear * st.rear * (3 - 2 * st.rear), d = HIND * mo.len * sc;
+  c.poseFly = rearSlot(up); c.poseRoll = 0;
+  c.posePitch -= (st.slope || 0) * up;
+  const x = Math.min(w.w + BORDER - 0.001, Math.max(-BORDER, a.x - Math.cos(st.yaw) * d)), y = Math.min(w.h + BORDER - 0.001, Math.max(-BORDER, a.y + Math.sin(st.yaw) * d));
+  c.y += (w.heightAt(x, y) * LEVEL - c.y) * up;
+  st.legPhase = (st.rubPhase ?? st.legPhase ?? 0) + Math.min(dA * SCRATCH, c.frameDt * 9); // (never too quick to follow at fast speeds)
+  st.rubPhase = st.legPhase;
 }
