@@ -67,7 +67,18 @@ varying float vDepth; varying vec2 vFlow; varying vec2 vCurrent; varying float v
 varying float vRound; varying float vRibbon; varying float vWhite; varying float vMarsh; varying vec2 vWXZ;
 // Depth measured from the waterline as drawn: rounded where the tiles would step (at most 0.07 of depth, past which
 // the ground hides it), and a one-tile creek's own ribbon edge (creek-ribbon.js, 0055).
-float shoreDepth() { return min(max(min(vDepth, vRound), vDepth - 0.07), vRibbon); }
+float shoreDepth() {
+  float d = min(max(min(vDepth, vRound), vDepth - 0.07), vRibbon);
+  // Break up straight facets with the same small coves and fine indentations
+  // on the bed and the reflection. Fixed to the bank, never carried by flow.
+  // Keep a continuous wet fringe even at a narrow mouth or shallow crossing.
+  if (d > 0.0 && d < 0.16) {
+    vec3 bank = texture2D(uNoiseW, vWXZ * 0.105).rgb;
+    float inset = 0.065 * smoothstep(0.16, 0.84, bank.r * 0.74 + bank.b * 0.26);
+    d -= min(d * 0.86, inset) * (1.0 - smoothstep(0.055, 0.16, d));
+  }
+  return d;
+}
 float murkOf() { return 1.0 - smoothstep(0.2, 0.56, vQual); } // (the simulation's waterQ: 0.6 and up runs clear)
 // How far the water carries a ripple in a cycle, in tiles: a creek's middle runs, its edges drag.
 vec2 drift(float d) { return vFlow * (0.35 + 1.15 * smoothstep(0.02, 0.35, d)) + vec2(0.05, 0.03); }
@@ -228,7 +239,7 @@ export function surfaceLook(mat, time, noise, rain) {
         col = mix(col / max(alpha, 0.05), (skyLit + sunLit) * 0.72, broken);
         alpha = max(alpha, broken);
         outgoingLight = col;
-        diffuseColor.a = alpha * smoothstep(0.0, 0.03, shoreD);
+        diffuseColor.a = alpha * smoothstep(0.0, 0.05, shoreD);
       }
       #include <opaque_fragment>`);
   };

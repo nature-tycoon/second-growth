@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Second Growth · Shorelines</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f2e9;color:#203d35;font:16px/1.45 system-ui;margin:0 auto;max-width:1280px;padding:2vw}h1{font:500 clamp(32px,4vw,55px) Georgia;margin:0}h2{font:500 26px Georgia;margin:1.2em 0 .35em}p{margin:.45em 0 1.2em}figure{margin:0}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}img{display:block;width:100%;border-radius:5px}figcaption{font-weight:600;padding-bottom:.4em}button{border:1px solid #506c54;border-radius:18px;background:none;padding:8px 17px;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#203d35;color:white}nav{position:sticky;top:0;background:#f3f2e9;padding:9px 0}a{color:inherit}small{font-weight:650;letter-spacing:.14em}
+</style>
+<small>SECOND GROWTH &nbsp; / &nbsp; HOLLIS FARM</small>
+<h1>Where land meets water</h1>
+<p>Compare the same banks under the same light. Open a picture for the full-size view.</p>
+<nav><button aria-pressed="true">Three-quarter view</button> <button aria-pressed="false">Side view</button></nav>
+<main></main>
+<script>
+const buttons=document.querySelectorAll('button');
+function show(angle){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===angle));
+  document.querySelector('main').innerHTML=Object.entries({river:'Main river',pond:'Stock pond',dam:'Beaver pond'}).map(([key,label])=>
+    '<h2>'+label+'</h2><section>'+['original','current'].map((version,i)=>{
+      const file=version+key+angle+'.jpg',caption=i?'After':'Before';
+      return '<figure><figcaption>'+caption+'</figcaption><a href="'+file+'"><img alt="'+label+' '+caption.toLowerCase()+'" src="'+file+'"></a></figure>';
+    }).join('')+'</section>').join('');
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0);
+</script></html>
