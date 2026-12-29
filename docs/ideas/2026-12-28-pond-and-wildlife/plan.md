@@ -4,7 +4,7 @@ Run sequentially on claude/ideas-pond-and-wildlife from d760e250. Resume at firs
 
 ## Sessions and assumptions
 
-- [ ] 1 · UI, small · Great heron says “flying” while wading. Follow actual flight transitions and preserve fishing. 0030, 0060.
+- [x] 1 · UI, small · Great heron says “flying” while wading. Follow actual flight transitions and preserve fishing. 0030, 0060.
 - [ ] 2 · Fish, small · Measure coho leaps and modestly space routine jumps while keeping upstream obstacles meaningful. 0030, 0034.
 - [ ] 3 · Night wildlife, medium · Bats travel to suitable cover at dawn, rest by day and emerge at dusk. Handle missing cover without teleporting. 0030, 0060.
 - [ ] 4 · Hunting, medium · On detection give prey an alert beat and species-appropriate escape before the hunter relaxes. A hunter can still abandon an unnoticed stalk. 0006, 0026.
