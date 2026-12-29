@@ -2,7 +2,7 @@
 // tile is open ground; this keeps walkers off the trunk itself, using the spot and size the trunk
 // is drawn at. Only ground: crowns and branches never block, so birds fly and perch through the
 // leaves, and climbers (monkeys, apes, sloths, squirrels in the canopy) are left alone.
-// Elephants walk through saplings and knock them back; only small animals go round logs.
+// Elephants walk through saplings and knock them back; all ground walkers go round dry logs.
 import { T, F, LEVEL, PLACED, isWater, clamp } from '../config.js';
 import { hash2, valueNoise } from '../rng.js';
 import { groveForm } from '../render3d/groves.js';
@@ -21,7 +21,6 @@ const CORAL = new Set(['staghorn', 'tablecoral', 'boulder', 'brain', 'plating'])
 // 0.55 apart, so two of these always leave a way between them, however dense the stand.
 const KEEP_MAX = 0.26;
 const SAPLING = 0.4; // an elephant walks through trees younger than this
-const LOG_SMALL = 0.2; // animals smaller than this (animalRadius) go round a log; bigger ones step over
 export const SNAG_R = 0.09, LOG_R = 0.11, LOG_HALF = 0.42;
 const BLOCKED = 0.5; // tiles of walking lost against wood before an animal squeezes through
 const SQUEEZE = 1; // ...and then how far it walks before wood blocks it again
@@ -194,7 +193,7 @@ let count = 0;
 function gather(w, a, def, x, y, body, wood = true) {
   count = 0;
   if (w.catalog.definition.look.underwater) return 0;
-  const big = def.tramples, small = body < LOG_SMALL * 0.38;
+  const big = def.tramples;
   // (a climber crossing the ground, 0041, walks from the trunk it came down to the one it climbs:
   // neither is in its way, or it slid off the first with a jump and was turned off the second)
   const x0 = Math.floor(x), y0 = Math.floor(y), gap = a.gapTo ?? -1, down = gap >= 0 ? a.downAt ?? -1 : -1;
@@ -221,7 +220,7 @@ function gather(w, a, def, x, y, body, wood = true) {
       if (r > 0) push(c[i * 3], c[i * 3 + 1], 0, 0, r, Math.min(r + body, Math.max(KEEP_MAX, r + body * 0.55)), i);
     }
     if (f === F.SNAG && !tid) { const c = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)).xyr; push(c[i * 3], c[i * 3 + 1], 0, 0, SNAG_R, Math.min(SNAG_R + body, KEEP_MAX), i); }
-    else if (f === F.LOG && small) {
+    else if (f === F.LOG) {
       const d = cachedDeadwood(w, xx, yy, i, dead ||= deadwoodCache(w)), c = d.xyr; // (along the log as drawn: its local x turned by its yaw about the vertical, kept with the spot)
       push(c[i * 3], c[i * 3 + 1], d.axis[i * 2], d.axis[i * 2 + 1], LOG_R, LOG_R + body, i);
     }
@@ -276,17 +275,25 @@ function shape(w, a, def, heading = a.heading ?? 0) {
   return body;
 }
 // How far the body standing at (x, y) is inside obstacle o, and which way to move it out: a
-// trunk is tested against the body's line and its rack, a log (small animals) against its centre.
+// trunk is tested against the body's line and its rack, a log against the body line only.
 const out = { depth: 0, nx: 0, ny: 0 };
 function intrusion(o, x, y, b) {
   out.depth = 0;
   if (o.kind === 2) return boxIntrusion(o, x, y, b);
-  if (o.kind === 1) { // (a log)
-    closest(o, x, y);
-    const px = CP[0], py = CP[1];
-    if (past(x - px, y - py, o.keep)) return out;
-    const d = Math.hypot(x - px, y - py);
-    if (d < o.keep) set(o.keep - d, x - px, y - py, d);
+  if (o.kind === 1) {
+    // Nearest pair on two segments. Start at their lines' intersection, clamped
+    // to the log, then project onto the body and back onto the log. For parallel
+    // lines the log midpoint works as the starting point.
+    if (past(x - o.cx, y - o.cy, LOG_HALF + b.reach + o.keep)) return out;
+    const cross = o.hx * b.uy - o.hy * b.ux;
+    const t = Math.abs(cross) < 1e-9 ? 0 : clamp(((x - o.cx) * b.uy - (y - o.cy) * b.ux) / cross, -1, 1);
+    const u = clamp((o.cx + o.hx * t - x) * b.ux + (o.cy + o.hy * t - y) * b.uy, -b.reach, b.reach);
+    const bx = x + b.ux * u, by = y + b.uy * u;
+    closest(o, bx, by);
+    const dx = bx - CP[0], dy = by - CP[1];
+    if (past(dx, dy, o.keep)) return out;
+    const d = Math.hypot(dx, dy);
+    if (d < o.keep) set(o.keep - d, dx, dy, d);
     return out;
   }
   const t = clamp((o.cx - x) * b.ux + (o.cy - y) * b.uy, -b.reach, b.reach);
@@ -367,7 +374,7 @@ export function clearSpot(w, a, def, x, y) {
   return [x, y];
 }
 
-const keep0 = (o, reach) => o.kind === 1 ? o.keep : o.kind === 2 ? Math.max(o.keep, Math.min(o.keep + reach, 0.45)) : Math.max(o.keep, Math.min(o.keep + reach, 0.27));
+const keep0 = (o, reach) => o.kind === 1 ? o.keep + reach : o.kind === 2 ? Math.max(o.keep, Math.min(o.keep + reach, 0.45)) : Math.max(o.keep, Math.min(o.keep + reach, 0.27));
 
 // Turn a heading aside of any wood ahead within reach: if it points into the cone a trunk (with
 // the walker's half-width) fills, swing it to that cone's edge, and on round the next one if that
