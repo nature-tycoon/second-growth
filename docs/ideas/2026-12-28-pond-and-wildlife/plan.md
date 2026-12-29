@@ -22,3 +22,5 @@ Run sequentially on claude/ideas-pond-and-wildlife from d760e250. Resume at firs
 
 - [x] 9b · Cole spotted a web of skin pulling the moving thigh back to the tail. He requested a cougar-only attachment test and full stride. He preferred the new hindquarters. Leave deer alone.
 - [x] 9c · Cole requested a foreleg pass while keeping 9b's hindquarters.
+- [x] 9d · Cole liked the forelegs and spotted the left leg breaking the tail and the right leg intersecting it. Check directly behind through both half-strides.
+- [x] 9e · Cole pointed out a kink midway along the tail. Spread the bend along the free length, keeping the leg clearance and the tip curl.

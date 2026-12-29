@@ -74,7 +74,7 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
   float strideScale(float gait) { return mix(${rig.walkStride.toFixed(4)}, ${rig.runStride.toFixed(4)}, ${RUN_BLEND}); }
 ` + rollingWalk({
   origin: 0, beat: 0.7, // (the body's beat: 0.70 on from the leg clock, whose left fore lands at 0)
-  width: '', throat: `smoothstep(${t0}.0, ${t1}.0, u.y)`,
+  width: rig.tailWalk || '', throat: `smoothstep(${t0}.0, ${t1}.0, u.y)`,
   leg: LEG({ ...rig, edge: h0 }).replaceAll('LENGTH', rig.length.toFixed(1)).replaceAll('SUPPORT', '0.62'),
   legs: `float side = u.z < 0.0 ? -1.0 : 1.0;
     // (above the belly line the flank and shoulder skin goes with the thigh and upper arm, or they meet in a shelf)
@@ -124,6 +124,23 @@ const RIGS = {
     hip: -81, shoulder: 75, belly: 118, flank: [-40, -6, -6, 35], chest: [98, 138], neck: [104, 167], throat: [150, 196], poll: [98, 184],
     nod: [0.19, 0.045], look: 0.06, roll: [0.05, 0.045], sway: [6, 5], rise: [6, 10], blade: [13, 7, 75, -82, 10] },
   cougar: { thighCore: 13, hindSkin: true, foreSkin: true, walkStride: 1, runStride: 1, length: 343, // (posed mid-stance: its right legs stand forward of the left. Joints: tools/cougar-studio)
+    // The low tail rests beside the hocks. Carry it back from the pelvis while
+    // walking. Keep the sculpted curve, with a slow swing through the free end.
+    tailWalk: `if (u.x < -103.0 && u.y < 162.0) {
+      // Fade out the generic part rotation, which starts abruptly at the first tail ring.
+      if (aPart > 4.5 && aPart < 5.5) v = mix(v, u, g);
+      float along = dot(vec2(-0.47, -0.88), u.xy - vec2(-118.0, 150.0));
+      // Exclude the outer haunch near the pelvis. Beyond it the tip curves out to the side.
+      float haunch = smoothstep(21.0, 35.0, abs(u.z)) * (1.0 - smoothstep(128.0, 155.0, -u.x));
+      float root = smoothstep(-4.0, 51.0, along) * smoothstep(103.0, 126.0, -u.x) * (1.0 - aExt.x) * (1.0 - haunch);
+      // Blend the bend over the full length. A short hinge across the middle
+      // makes a second elbow as the tip changes direction.
+      float lift = g * root;
+      v = rotZ(v, vec3(-135.0, 151.0, 0.0), -lift * 0.58);
+      float trail = smoothstep(141.0, 265.0, -v.x);
+      v = rotZ(v, vec3(-161.0, 119.0, 0.0), lift * trail * 0.18);
+      v = rotY(v, vec3(-145.0, 0.0, 0.0), lift * trail * (0.20 * sin(0.5 * animPhase() + 1.3) - 0.12));
+    }`,
     fore: [[[85, 173], [65, 111], [74, 34], [86, 9]], [[85, 173], [76, 111], [100, 34], [112, 9]]],
     hind: [[[-77, 175], [-85, 121], [-122, 63], [-113, 9]], [[-77, 175], [-72, 121], [-85, 63], [-71, 9]]],
     under: [10, -14], lift: 18, toe: 31, glide: [0.28, 0.15], narrow: 6,
