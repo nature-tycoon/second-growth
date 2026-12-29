@@ -17,6 +17,12 @@ try {
     const {game:g,ui}=window.secondGrowth, t=ui.timelapse;
     ${code}
   })()`);
+  // The game moves its clock at most 0.1 s a drawn frame, and with software graphics the first few frames
+  // take seconds each. So the clock is read to a fraction of a day (one frame moves it), and the offer,
+  // which leaves after 15 real seconds, is made only once frames are being drawn.
+  const clock = 'window.secondGrowth.game.day + window.secondGrowth.game.acc';
+  const drawn = await b.evaluate(clock);
+  await b.waitFor(`${clock} > ${drawn}`, 'the farm is being drawn');
   // Advance just the opening and the three-second delay. Use real notifications and touch input.
   const day = await run(`
     ui.opening.prompt?.remove();
@@ -29,9 +35,9 @@ try {
     t.held=false; t.frame();
     ui.toast({ kind:'info', text:'Routine update' });
     if (t.invite !== document.querySelector('#toasts .toast')) throw Error('Routine news hid the choice');
-    return g.day;
+    return g.day + g.acc;
   `);
-  await b.waitFor(`window.secondGrowth.game.day > ${day}`, 'normal clock advances', 12000);
+  await b.waitFor(`${clock} > ${day}`, 'normal clock advances', 12000);
   async function tap(label) {
     const point = await run(`
       const el=[...t.invite.querySelectorAll('button')].find(x=>x.textContent===${JSON.stringify(label)});

@@ -15,11 +15,13 @@ export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 // stretched by this much. CHECK_SLOWNESS overrides it. check-release.mjs's per-script caps are not.
 export const slowness = Number(process.env.CHECK_SLOWNESS) || (process.env.CI ? 3 : 1);
 
-export async function openBrowser({ label = 'release', root = projectRoot, software = true, width = 960, height = 600, pixelRatio = 1, everyModel = true } = {}) {
+export async function openBrowser({ label = 'release', root = projectRoot, software = true, width = 960, height = 600, pixelRatio = 1, everyModel = true, speakers = true } = {}) {
   if (typeof WebSocket !== 'function') throw new Error('Browser checks require Node 22 or newer.');
   // (CI's runners have no graphics chip, and Chrome no longer falls back to software graphics unasked: a check
   // that wanted the real chip got no WebGL there at all, and blocked every itch.io upload from 2026-12-18)
   if (process.env.CI) software = true;
+  // (speakers: false plays into Chrome's own stand-in sound device. With the Mac's lid shut its sound hardware is
+  // off, so the audio clock most likely stands still: field-audio timed out on its bugle every time that night)
   const server = createServer(async (req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -60,7 +62,7 @@ export async function openBrowser({ label = 'release', root = projectRoot, softw
   try {
     profile = await mkdtemp(join(tmpdir(), `second-growth-${label}-`));
     const executable = process.env.CHROME_PATH || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-    chrome = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--force-device-scale-factor=1', ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    chrome = spawn(executable, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--force-device-scale-factor=1', ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(speakers ? [] : ['--disable-audio-output']), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
     const debug = await new Promise((resolve, reject) => {
       let log = '';
       const timeout = setTimeout(() => reject(new Error(`Chrome did not start within ${15 * slowness} seconds. Set CHROME_PATH to a Chromium executable.`)), 15000 * slowness);
