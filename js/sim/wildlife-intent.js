@@ -511,15 +511,20 @@ export class WildlifeIntent {
     const diag = swimmer(a, this.game.catalog);
     const swim = swimRoute(this, a, def); // (a river fish only goes where it can swim there: swim-routes.js)
     const ahead = i => (((i % W) - x0) * a.patrolDir[0] + (((i / W) | 0) - y0) * a.patrolDir[1]) / R;
-    let poke = -1, pokeN = 0; // a random nearby spot it could live on, for a short wander
     // (a migrating leader walks on toward green grass, north with the season: 0052)
     const row = def.crossing && !a.leaving && (!def.herd || this.herdLeader(a) === a) ? driftRow(this.game, def) : null;
+    // Discount the narrow line back toward the previous stop, including tiles
+    // just short of it. Keep a way out of dead ends and leave errands alone.
+    const last = landWalker(def, a) && row == null ? recent.at(-1) : null;
+    const bx = last == null ? 0 : last % W - x0, by = last == null ? 0 : (last / W | 0) - y0;
+    let poke = -1, pokeN = 0; // a random nearby spot it could live on, for a short wander
     while (head < tail && tail < cap) {
       const i = bfsQ[head++];
       const x = i % W, y = (i / W) | 0;
       if (Math.abs(x - x0) > R || Math.abs(y - y0) > R) continue;
       let s = map[i] * (0.45 + 0.55 * simRandom()) * (patrol || i === start ? 1 : worth(i));
-      if (landWalker(def, a) && isWater(w.terrain[i])) s = 0; // (a land walker doesn't stop in the water)
+      const wet = landWalker(def, a) && isWater(w.terrain[i]);
+      if (wet) s = 0; // (a land walker doesn't stop in the water)
       if (need && !deep(i)) s = 0;
       if (patrol) {
         const d2 = (x - x0) ** 2 + (y - y0) ** 2;
@@ -532,8 +537,14 @@ export class WildlifeIntent {
       s *= safety(this, a.sp, i);
       if (row != null) s *= stepWeight(this.game, def, i, row, y0, R);
       if (a.range) { const r = a.range, near = Math.min(Math.hypot(x-r.feed%W,y-(r.feed/W|0)),Math.hypot(x-r.rest%W,y-(r.rest/W|0))); s /= 1 + Math.max(0,near-4)*.7; }
+      const dx = x - x0, dy = y - y0;
+      const weight = bx * dx + by * dy > 2.5 * Math.abs(bx * dy - by * dx) ? 0.4 : 1;
+      s *= weight;
       if (s > bs) { bs = s; best = i; }
-      if (i !== start && map[i] > 0.01 && deep(i) && Math.abs(x - x0) + Math.abs(y - y0) <= 4 && !recent.includes(i) && simRandom() * ++pokeN < 1) poke = i;
+      if (i !== start && !wet && map[i] > 0.01 && deep(i) && Math.abs(dx) + Math.abs(dy) <= 4 && !recent.includes(i)) {
+        pokeN += weight;
+        if (simRandom() * pokeN < weight) poke = i;
+      }
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         if (!diag && dx && dy) continue;
