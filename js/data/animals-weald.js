@@ -275,11 +275,13 @@ export default function buildWealdAnimals(def) {
     // in 2020 a pair hatched the first wild white storks in Britain for over 600 years.
     def({ key: 'stork', name: 'White stork', sci: 'Ciconia ciconia', iucn: 'LC', group: 'Birds', move: 'fly', intro: 8000, minK: 1,
       snagNest: true, // (and on the broken tops of dead oaks: sim/bird-nests.js)
-      speed: 1.2, hr: 70, max: 8, groupSize: [2, 2], sources: [], mig: 0, breed: [1, 2], litter: [2, 4], life: 25, mature: 3,
+      speed: 1.2, hr: 70, max: 8, groupSize: [2, 2], sources: ['S', 'E'], mig: 0, breed: [1, 2], litter: [2, 4], life: 25, mature: 3,
+      season: [0, 1, 2, 3, 4, 5], // (March to August, then Africa; mig 0: only released birds and their young know the way back)
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4) * (0.5 + 0.5 * Math.min(1, W.insects[i] * 1.5)),
       // they nest in the crowns of big old oaks (in Sussex they nest in dead and dying oaks)
       req: g => Math.min(1, (g.bigTrees + g.snagCount * 2) / 12),
-      prey: ['vole', 'toad'], preyPer: 8,
+      // (few voles a bird: a white stork lives mostly on worms, beetles and grasshoppers, which suit counts)
+      prey: ['vole', 'toad'], preyPer: 3,
       sprite: { scale: 0.8, kind: 'heron', stork: true, size: 27, color: '#eeeae0', breast: '#f4f0e8', head: '#f4f0e8', flight: '#1e1e1c', bill: '#c8402e', show: 0.9,
         under: { lining: '#f2eee6', flight: '#1e1e1c' } }, // (white with black flight feathers, above and below)
       desc: 'Gone from Britain since the Middle Ages. The birds released here nest on big old oaks, clattering their bills at each other, and stalk the wet grassland for worms, beetles, voles and frogs. They fly to Africa for the winter, and come back.',

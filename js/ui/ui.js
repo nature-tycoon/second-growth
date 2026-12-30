@@ -1195,7 +1195,7 @@ export class UI {
       m.querySelectorAll('.gcard').forEach(c => c.classList.toggle('on', c.dataset.key === def.key));
       const needs = [];
       if (def.season) needs.push(['info', `Migratory: here from ${seasonText(def.season)}.`]);
-      if (def.sources.length) needs.push(['info', `Arrives from ${[...new Set(def.sources.map(s => this.game.catalog.definition.text.edges[s]))].join(', ')}.`]);
+      if (def.sources.length && !(def.intro && def.mig === 0)) needs.push(['info', `Arrives from ${[...new Set(def.sources.map(s => this.game.catalog.definition.text.edges[s]))].join(', ')}.`]);
       if (def.intro) needs.push(['info', `Can be reintroduced (${money(def.intro)}) from the Wildlife tools.`]);
       detail.innerHTML = `<div class="hero-wrap"><img class="hero" ${thumbSrc('a', def.key, this.game.catalog)}${known ? '' : ' style="filter:brightness(0) opacity(.35);background:none"'}></div>
         <h3>${known ? def.name : 'Not yet seen'}</h3><div class="small"><i>${known ? def.sci : def.group}</i></div>

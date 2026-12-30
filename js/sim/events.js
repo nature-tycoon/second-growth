@@ -234,7 +234,8 @@ export class Events {
   burnFeaturesAndWildlife(i) {
     const g = this.game, w = g.world, rng = g.rng;
     const f = w.feature[i];
-    if (f === F.BRUSH || f === F.FENCE || f === F.NESTBOX || f === F.BLIND || (f === F.LOG && rng() < 0.5)) w.feature[i] = 0;
+    // (a viewing blind stands: its keepers clear the brush round it, and people paid $900 for it)
+    if (f === F.BRUSH || f === F.FENCE || f === F.NESTBOX || (f === F.LOG && rng() < 0.5)) w.feature[i] = 0;
     // a grass fire brings dead trees down; in a forest it burns through the rotten base of an old
     // snag (one past its standing age), while those it just killed stand (0028 §5)
     else if (f === F.SNAG && (this.mapDefinition.savanna || w.featureAge[i] > snagLife(w, i) * 120) && rng() < 0.5) fellSnag(w, i);

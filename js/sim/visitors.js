@@ -4,12 +4,33 @@
 
 import { T, F, H, clamp, money } from '../config.js';
 import { STRUCTURES } from '../world.js';
+import { isFall } from '../maps/landform.js';
 import { simRandom, useSimRandom } from './sim-random.js';
 
 const SEASON_DEMAND = [0.7, 0.9, 1.1, 1.3, 1.5, 1.4, 1.1, 1.0, 0.5, 0.35, 0.35, 0.5];
 // Walkers step to any of the 8 neighbours, so trails drawn on a diagonal stay connected.
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const NATIVE_HABITATS = new Set([H.MEADOW, H.SHRUB, H.YOUNG_FOREST, H.MATURE_FOREST, H.RIPARIAN, H.MARSH, H.POND, H.CREEK]);
+
+// What a walker at (x, y) sees past the few tiles round the trail: out to VIEW_FAR tiles along 16 lines,
+// each ending at the first closed canopy (the edge of an old forest is itself a sight).
+const VIEW_FAR = 12;
+export function farSights(w, x, y) {
+  const seen = { water: 0, old: 0, fall: 0 };
+  for (let k = 0; k < 16; k++) {
+    const dx = Math.cos(k * Math.PI / 8), dy = Math.sin(k * Math.PI / 8);
+    for (let r = 1; r <= VIEW_FAR; r++) {
+      const tx = Math.round(x + dx * r), ty = Math.round(y + dy * r);
+      if (!w.inb(tx, ty)) break;
+      const j = w.idx(tx, ty), h = w.habitat[j];
+      if (h === H.POND || h === H.MARSH || h === H.CREEK || h === H.RIVER) seen.water = 1;
+      if (h === H.CREEK && isFall(w, j)) seen.fall = 1;
+      if (h === H.MATURE_FOREST) seen.old = 1;
+      if (w.canopy[j] > 0.5) break;
+    }
+  }
+  return seen;
+}
 
 export class Visitors {
   constructor(game) {
@@ -171,7 +192,10 @@ export class Visitors {
         flowers = Math.max(flowers, w.nectar[j]);
         if (h === H.INVASIVE || h === H.FARM) bad++;
       }
-      sum += Math.min(1, habs.size / 5) * 0.45 + water * 0.2 + old * 0.2 + flowers * 0.15;
+      // the big sights carry further, across open ground: water, old forest, a waterfall
+      const far = farSights(w, x, y);
+      water = Math.max(water, far.water); old = Math.max(old, far.old);
+      sum += Math.min(1, Math.min(1, habs.size / 5) * 0.45 + water * 0.2 + old * 0.2 + flowers * 0.15 + far.fall * 0.15);
       inv += bad / 49;
       n++;
     }
@@ -192,7 +216,7 @@ export class Visitors {
     // what the rating is made of, so the visitor panel can show where the stars come from
     this.parts = [
       { key: 'wildlife', name: 'Wildlife seen from the trail', pts: species * 0.26, max: 2.6, tip: 'Route the trail past water, forest edges and meadows where animals feed. Viewing blinds help people spot shy ones.' },
-      { key: 'scenery', name: 'Scenery along the trail', pts: scenic * 2.0, max: 2.0, tip: 'Pass varied native habitat: water, old trees and wildflower meadows within a few tiles of the path.' },
+      { key: 'scenery', name: 'Scenery along the trail', pts: scenic * 2.0, max: 2.0, tip: 'Pass varied native habitat: water, old trees and wildflower meadows within a few tiles of the path. Water, old forest and waterfalls count from further off where no trees block the view.' },
       { key: 'length', name: 'Trail length', pts: lengthScore * 0.6, max: 0.6, tip: `Longer trails rate higher, up to about 110 tiles (now ${len}).` },
       { key: 'blinds', name: 'Viewing blinds', pts: Math.min(0.5, fac.blinds * 0.12), max: 0.5, tip: 'Add viewing blinds beside the trail (up to four count).' },
       { key: 'center', name: 'Visitor center', pts: fac.center ? 0.4 : 0, max: 0.4, tip: 'A visitor center adds exhibits and raises the rating.' },
