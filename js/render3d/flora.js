@@ -234,22 +234,22 @@ export class Flora {
 
   // How much a treeless tile sits on a wood's edge: nearby mature trees (within two tiles) on open,
   // unbuilt land, with a patchy noise so the fringe is ragged. Returns the strength and a nearby
-  // tree and shrub species to echo, or null.
+  // shrub species to echo, or null.
   forestEdge(w, x, y, i) {
     const t = w.terrain[i];
     if (isWater(t) || t === T.ROAD || t === T.TRAIL || t === T.FIELD || w.struct[i] >= 0 || w.feature[i]) return null;
-    let n = 0, tree = 0, shrub = 0;
+    let n = 0, shrub = 0;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
       if (!dx && !dy || !w.inb(x + dx, y + dy)) continue;
       const j = w.idx(x + dx, y + dy), near = Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? 1 : 0.45;
       if (w.tree[j] && w.treeG[j] > 0.45 && w.catalog.plants[w.tree[j]]?.layer === 2 && !w.catalog.plants[w.tree[j]].aquatic) {
-        n += near; if (!tree || hash2(x + dx, y + dy, 615) < 0.4) tree = w.tree[j];
+        n += near;
       }
       if (w.shrub[j] && w.shrubG[j] > 0.3 && (!shrub || hash2(x + dx, y + dy, 616) < 0.4)) shrub = w.shrub[j];
     }
     if (n < 1) return null;
     const e = Math.min(1, n / 4) * (0.45 + 0.9 * valueNoise(x, y, 3.5, 617));
-    return e > 0.15 ? { e: Math.min(1, e), tree, shrub } : null;
+    return e > 0.15 ? { e: Math.min(1, e), shrub } : null;
   }
 
   // Where the flowers on each tile were drawn, up to BLOOMS_KEPT a tile, for a hummingbird to hang at (actors-hover.js):
@@ -557,7 +557,7 @@ export class Flora {
         if (rec.wet) { this.wetTufts.delete(tk); rec.wet = false; }
       }
       const v = (inside ? w.variant[i] : (x * 7 + y * 13)) & 1;
-      let tid = inside ? w.tree[i] : B.tree[bi];
+      const tid = inside ? w.tree[i] : B.tree[bi];
       let sid = inside ? w.shrub[i] : B.shrub[bi];
       const gid = inside ? w.ground[i] : B.ground[bi];
       const dim = inside ? 1 : 0.82;
@@ -565,13 +565,13 @@ export class Flora {
       // a land tile beside water: a carved channel's water reaches part-way up it, so plants here
       // keep to the dry side of the drawn waterline (see waterline.js)
       const bankTile = inside && !aquaticTile && w.distWater[i] <= 2 && visibleLevel(w, x, y) != null;
-      // where the property's own woods meet open ground, a soft fringe: saplings, edge shrubs and
-      // taller grass, so a stand thins into meadow instead of stopping at a line (drawn only)
+      // On playable land only a living tree gets a trunk. Nearby shrubs and
+      // the taller grass below soften the edge until a seed establishes here.
       const edge = inside && !tid ? this.forestEdge(w, x, y, i) : null;
-      let fringeG = 0, fringeS = 0;
-      if (edge) {
-        if (hash2(x, y, 611) < edge.e * 0.32) { tid = edge.tree; fringeG = 0.14 + hash2(x, y, 612) * 0.2; }
-        else if (!sid && edge.shrub && hash2(x, y, 613) < edge.e * 0.4) { sid = edge.shrub; fringeS = 0.45 + hash2(x, y, 614) * 0.3; }
+      let fringeS = 0;
+      // Keep the existing gaps in the shrub fringe as grassy openings.
+      if (!sid && edge?.shrub && hash2(x, y, 613) < edge.e * 0.4 && hash2(x, y, 611) >= edge.e * 0.32) {
+        sid = edge.shrub; fringeS = 0.45 + hash2(x, y, 614) * 0.3;
       }
 
       // ---- groundcover tufts
@@ -812,14 +812,14 @@ export class Flora {
       // ---- trees
       if (tid) {
         const p = game.catalog.plants[tid];
-        const g = fringeG || (inside ? w.treeG[i] : (B.treeG[bi] || 0.9));
+        const g = inside ? w.treeG[i] : (B.treeG[bi] || 0.9);
         const baseShape = G.TREE_SHAPES[p.look.type];
         const habit = p.look.habit || (['oak', 'whiteoak', 'willowoak', 'guanacaste', 'genizaro'].includes(p.key) ? 'spread'
           : ['cottonwood', 'tulippoplar', 'sweetgum', 'blackcherry', 'magnolia'].includes(p.key) ? 'spire'
           : p.key === 'dogwood' && p.layer === 2 ? 'layered'
           : ['redbud', 'riverbirch', 'vinemaple'].includes(p.key) ? 'vase' : baseShape.habit); // (look.habit: a species' own, spread, spire, vase, layered or round)
         const shapeDef = statureShape(p, habit === baseShape.habit ? baseShape : { ...baseShape, habit }); // (as tall as the species grows: tree-stature.js)
-        const phase = p.conifer ? 'green' : fringeG ? plantPhase(p, month) : phaseAt(p, x, y); // (likewise an edge sapling)
+        const phase = p.conifer ? 'green' : phaseAt(p, x, y);
         const [tx, tz] = trunkSpot(w, x, y, p, bankTile); // (animals walk round it there: sim/ground-obstacles.js)
         const ty = hAt(tx, tz) - 0.02;
         const sc = (0.2 + 0.8 * g) * (0.78 + hash2(x, y, 9) * 0.42) * (p.look.scale ?? 1);
@@ -853,7 +853,7 @@ export class Flora {
           const twigs = shapeDef.model ? 500 + v * 13 + p.id : 700 + v; // (a sculpted tree keeps its limbs through the year)
           const bare = this.pool(`bare:${key}`, () => G.bareTree(shapeDef, twigs), this.bark, { far: () => G.bareTree(shapeDef, twigs, 3) }, () => G.bareTree(shapeDef, twigs, 1));
           bare.add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);
-          if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(this.geos.get(`bare:${key}`), pose, bark, canopyKey, p.id, [x, y]));
+          if (!p.aquatic) this.site(canopyKey, new CanopySite(this.geos.get(`bare:${key}`), pose, bark, canopyKey, p.id, [x, y]));
         } else {
           let shape = this.geos.get(`treeparts:${key}`);
           if (!shape) {
@@ -874,7 +874,7 @@ export class Flora {
           if (phase === 'fall') leaf = mixc(leaf, rgb(p.look.leaf), hash2(x, y, 11) * 0.35);
           if (inside && w.bleach && w.bleach[i] > 0) leaf = mixc(leaf, BLEACHED, w.bleach[i]); // (a coral bleaching in a marine heatwave)
           const crownColor = crownVary(G.crownTint(shape.crown, leaf).map(c => c * dim * grove.tint), x, y, crownLook, p.conifer, p.aquatic);
-          if (!fringeG && !p.aquatic) this.site(canopyKey, new CanopySite(shape.trunk, pose, bark, canopyKey, p.id, [x, y], { geo: shape.crown, color: crownColor }));
+          if (!p.aquatic) this.site(canopyKey, new CanopySite(shape.trunk, pose, bark, canopyKey, p.id, [x, y], { geo: shape.crown, color: crownColor }));
           this.pools.get(`crown:${key}`).add(tx, ty, tz, sx, sy, sz, rot, crownColor, ex, ez);
           this.pools.get(`trunk:${key}`).add(tx, ty, tz, sx, sy, sz, rot, bark, ex, ez);
           if (!aquaticTile) this.contactShadow(hAt, tx, tz, (shapeDef.rx ?? shapeDef.radius ?? 0.35) * sx * 1.05);

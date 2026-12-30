@@ -38,7 +38,7 @@ export const TRAIL_OPENING = 0.05;
 const TRAIL_CLEAR = TRAIL_THRESHOLD + TRAIL_OPENING * (TRAIL_FULL - TRAIL_THRESHOLD) - 1e-6;
 
 // A plant's growth draws only its own tile, except that a wood's edge fringe (Flora.forestEdge)
-// echoes trees past this growth and shrubs past this one up to two tiles away.
+// reads trees and shrubs past these growth thresholds up to two tiles away.
 const NEIGHBOUR_GROWTH = { groundG: Infinity, shrubG: 0.3, treeG: 0.45 };
 export const CLOSED_CANOPY = 0.5;
 

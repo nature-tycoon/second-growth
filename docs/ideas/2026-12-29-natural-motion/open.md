@@ -12,7 +12,7 @@ All nine sessions landed locally on `claude/ideas-natural-motion`. No push. Prev
 ## Behavior decisions
 
 - Cole chose to keep the existing escape when a walker loses half a tile of progress. It prevented trapping in the obstacle test, though two vole approaches out of 72 still touched the log.
-- Cole requested a [woodland-edge exploration](woodland-edge.md). Reserve the sapling silhouette for real seedlings and soften still-empty sites with low brush. No change to spread is included.
+- Cole approved the [woodland-edge recommendation](woodland-edge.md). Only real trees appear on playable land. Shrubs and grass soften the edge. Existing seed dispersal and growth rules remain in effect.
 
 ## Verification
 

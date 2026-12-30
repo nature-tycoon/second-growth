@@ -1076,7 +1076,6 @@ export class Renderer {
   }
   // Inspect only. A tap high on a sapling often lands a tile behind its roots
   // on the terrain. Test the actual wood and leaves up to that terrain hit.
-  // Decorative edge saplings have no CanopySite or simulated growth record.
   pickTree(sx, sy, ground) {
     const w = this.world, { o, d } = this.ray(sx, sy);
     const end = new THREE.Vector3(ground.fx, this.heightAtScene(ground.fx, ground.fy), ground.fy);
