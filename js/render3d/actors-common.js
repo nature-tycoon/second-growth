@@ -57,7 +57,7 @@ export function turnToward(st, target, ease, k, max = Infinity) {
 // way, or it would walk backwards. A dash or a chase wheels round
 // WHEEL times as fast (half a circle in 0.4 s for a deer); a bout keeps its own. Paused or lying, it waits.
 const WHEEL = 4.5;
-const heldDown = st => st.lieF > 0.05 || st.lieH > 0.05 || st.kneel > 0.05 || st.cock > 0.05 || st.rear > 0.02; // (lying, kneeling, dozing on a cocked leg or up on its hind legs)
+const heldDown = st => st.lieF > 0.05 || st.lieH > 0.05 || st.kneel > 0.05 || st.cock > 0.05 || st.rear > 0.02 || st.rake > 0.02; // (lying, kneeling, dozing on a cocked leg, up on its hind legs or antlers on a stem)
 function steppedTurn(c, target) {
   const { game, a, def, st, mo, sc, moving } = c;
   if (a.state === 'spar') return Infinity;

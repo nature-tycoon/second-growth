@@ -166,6 +166,7 @@ addStrings({
   'Hurrying to the water': 'Corriendo al agua', 'Slapping its tail: danger is near': 'Golpeando el agua con la cola: hay peligro cerca', 'Diving from danger': 'Sumergiéndose para huir del peligro',
   'A beaver slapped its tail on the water: a predator is close by. The others hear it and dive for safety.': 'Un castor golpeó el agua con la cola: hay un depredador cerca. Los demás lo oyen y se sumergen para ponerse a salvo.',
   'Shaking off water': 'Sacudiéndose el agua',
+  'Thrashing a sapling with his antlers': 'Restregando la cornamenta contra un arbolito', 'Thrashing a shrub with his antlers': 'Restregando la cornamenta contra un arbusto', 'Off to rub his antlers': 'De camino a restregar la cornamenta',
   'Rubbing its back on a tree': 'Rascándose la espalda en un árbol', 'Off to a rubbing tree': 'De camino a un árbol para rascarse',
   'Sparring with a rival': 'Midiéndose con un rival', 'Clashing antlers with a rival': 'Chocando cornamentas con un rival', Bugling: 'Bramando', 'In a bull’s harem': 'En el harén de un macho', 'Guarding his harem': 'Cuidando su harén', 'Greeting a neighbour': 'Saludando a un vecino', 'On the alert': 'Alerta',
   'Show habitat': 'Ver hábitat', 'Field guide': 'Guía de campo', 'Next one': 'El siguiente', 'Find next': 'Buscar otro', Habitat: 'Hábitat', Guide: 'Guía', 'Show where its habitat is on the map': 'Mostrar su hábitat en el mapa',

@@ -26,8 +26,9 @@ import { BirdNests, nestSpot } from './bird-nests.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
 import { roarPose } from './howler-roar.js';
 import { slapPose } from './animals/tail-slap-pose.js';
-import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose, rubPose } from './actors-ground.js';
 import { shakePose } from './animals/water-shake.js';
+import { settleShaken, clearShaken } from './plant-shake.js';
+import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose, rubPose, thrashPose } from './actors-ground.js';
 import { earPose } from './animals/ear-mood.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
 import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, splashPose, perchLimb } from './actors-fly.js';
@@ -212,6 +213,7 @@ export class Actors {
       slapPose(c);
       shakePose(c);
       reachPose(this, c);
+      thrashPose(c); // (after reachPose, which sets the head slot)
       earPose(c, time);
       plungePose(c);
       anchorPose(c);
@@ -230,6 +232,7 @@ export class Actors {
       roarPose(c, game, time);
       finishAnimal(this, c);
     }
+    settleShaken(frameDt); // (a sapling a stag was thrashing: plant-shake.js)
     for (const id of this.pose.keys()) if (!seen.has(id)) this.pose.delete(id);
     // the nests (a few pixels across at least: nearby, or zoomed in)
     if (!hide) {
@@ -483,7 +486,7 @@ export class Actors {
   }
 
   clear() {
-    this.fire.clear();
+    this.fire.clear(); clearShaken();
     this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end(); this.acorns.begin(); this.acorns.end(); this.feathers.clear(); this.nests.begin(); this.nests.end();
     this.slothBridges?.clear();
   }

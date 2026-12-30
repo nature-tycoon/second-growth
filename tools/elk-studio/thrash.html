@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth — antler thrashing</title>
+<!-- A stag thrashing a young tree or a shrub, on flat ground with nothing else about: the game's own simulation (sim/antler-thrash.js), animals and plants.
+ ?animal=elk|deer &plant=fir|alder|cedar|elderberry|willow &view=side|quarter|front|back|head|game &g=growth &t=seconds (stopped there) -->
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script>
+<style>body{margin:0;padding:16px;background:#15231f;color:#edf2df;font:15px/1.5 system-ui}h1{font:400 24px Georgia;margin:0 0 8px}p{max-width:1100px;margin:0 0 8px}canvas{display:block;width:100%;max-width:1100px;border-radius:6px}label{margin-right:16px}select,button{font:inherit;padding:4px 8px}.bar{margin:10px 0}</style>
+<h1>Antler thrashing</h1>
+<p>In the rut (September to November) a bull elk or a buck walks up to a young tree or tall shrub, rakes his antlers on it, lifts his head and goes on his way. It starts again by itself.</p>
+<div class="bar"><label>Animal <select id="animal"><option value="elk">Roosevelt elk</option><option value="deer">Black-tailed deer</option></select></label>
+<label>Plant <select id="plant"><option value="fir">Young Douglas-fir</option><option value="cedar">Young redcedar</option><option value="alder">Young red alder</option><option value="elderberry">Red elderberry</option><option value="willow">Willow</option></select></label>
+<label>View <select id="view"><option value="side">Side</option><option value="quarter">Three-quarter</option><option value="front">Front</option><option value="back">From behind</option><option value="head">Head, close</option><option value="game">Play zoom</option></select></label>
+<label>Speed <select id="speed"><option value="1">Normal</option><option value="0.3">Slow</option></select></label></div>
+<canvas id="c" width="1100" height="720"></canvas>
+<div class="bar"><button id="play">Pause</button> <button id="again">Start again</button> <span id="clock"></span></div>
+<script>window.sgEveryModel = true; onerror = m => { document.body.dataset.failed = m; }; onunhandledrejection = e => { document.body.dataset.failed = e.reason?.stack || e.reason; };</script>
+<script type="module">
+import * as THREE from 'three';
+const { mulberry32 } = await import('../../js/rng.js');
+const { Game } = await import('../../js/game.js');
+const { Flora } = await import('../../js/render3d/flora.js');
+const { plantShake } = await import('../../js/render3d/plant-shake.js');
+const { Actors } = await import('../../js/render3d/actors.js');
+const { thrashStem, thrashChoose } = await import('../../js/sim/antler-thrash.js');
+const { isMaleVariant } = await import('../../js/data/animals.js');
+const { T, LEVEL, DAYS_PER_YEAR } = await import('../../js/config.js');
+const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+for (const id of ['animal', 'plant', 'view', 'speed']) { if (q.get(id)) $(id).value = q.get(id); $(id).onchange = () => { if (id === 'animal' || id === 'plant') start(); draw(0); }; }
+const W = 1100, H = 720, gl = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: true });
+gl.setSize(W, H, false); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+const X = 40, Y = 40, camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 300), right = new THREE.Vector3(1, 0, 0);
+let g, w, a, scene, sun, flora, actors, stem, clock, over, shrub;
+function start() {
+  Math.random = mulberry32(5);
+  g = new Game(); g.newGame(1987, undefined, undefined, 'pnw'); w = g.world; g.day = 64; g.speed = 1;
+  w.vh.fill(0); w.tree.fill(0); w.shrub.fill(0); w.ground.fill(0); w.feature.fill(0); w.struct.fill(-1); w.terrain.fill(T.SOIL); w.distWater.fill(99);
+  const plant = g.catalog.plant[$('plant').value], i = w.idx(X, Y); shrub = plant.layer === 1;
+  if (shrub) { w.shrub[i] = plant.id; w.shrubG[i] = +(q.get('g') || 0.85); } else { w.tree[i] = plant.id; w.treeG[i] = +(q.get('g') || 0.2); }
+  const wl = g.wildlife, d = g.catalog.animal[$('animal').value]; wl.agents = []; wl.flyovers = []; wl.passageWait = 1e6; wl.recount();
+  do { wl.agents = []; a = wl.spawn(d, X - 2, Y + 1, { silent: true, age: d.mature * DAYS_PER_YEAR * 2.2 }); } while (!isMaleVariant(d, a));
+  stem = thrashStem(w, i, shrub);
+  Object.assign(a, { x: X - 1.6, y: Y + 1.3, heading: -0.4, thrashAfter: a.age - 1, thirst: 0, alertT: 0, state: 'idle', wait: 9 });
+  if (!thrashChoose(wl, a, d)) throw new Error('he will not go to it');
+  if (q.has('near')) for (const [x, y] of [[X + 1, Y - 1], [X + 1, Y + 1]]) { const j = w.idx(x, y); if (shrub) { w.shrub[j] = plant.id; w.shrubG[j] = 0.85; } else { w.tree[j] = plant.id; w.treeG[j] = 0.2; } } // (&near: two more, to see they stay still)
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xb9c6b4);
+  sun = new THREE.DirectionalLight(0xfff3dc, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  scene.add(new THREE.HemisphereLight(0xe4eeff, 0x5f6e3c, 1.4), sun, sun.target);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7c8f4e })); floor.position.set(X, w.heightAt(X, Y) * LEVEL, Y); floor.receiveShadow = true; scene.add(floor);
+  flora = new Flora(scene); flora.setLight(false); flora.forestEdge = () => null; flora.rebuild(g);
+  const plants = []; scene.traverse(o => { if (o.isInstancedMesh) plants.push(o); });
+  actors = new Actors(scene); actors.followAgent = a; clock = 0; over = 0;
+  window.stage = { g, w, a, actors, flora, stem, plants, camera, plantShake, draw, step };
+}
+function aim() {
+  const view = $('view').value, h = a.thrash?.h ?? aim.h ?? 0; aim.h = h; // (seen from where he stands to thrash it)
+  const [az, el] = { side: [90, 6], quarter: [42, 16], front: [8, 10], back: [150, 18], head: [62, 8], game: [55, 34] }[view].map(v => v * Math.PI / 180), half = view === 'game' ? H / 2 / (46 * 4.5) : view === 'head' ? 0.24 : 0.52;
+  const back = view === 'head' ? 0.06 : view === 'game' ? 0.3 : 0.34, at = new THREE.Vector3(stem[0] - Math.cos(h) * back, w.heightAt(stem[0], stem[1]) * LEVEL + (view === 'head' ? 0.32 : 0.4), stem[1] - Math.sin(h) * back);
+  const dir = new THREE.Vector3(Math.cos(h + az) * Math.cos(el), Math.sin(el), Math.sin(h + az) * Math.cos(el));
+  Object.assign(camera, { left: -half * W / H, right: half * W / H, top: half, bottom: -half }); camera.position.copy(at).addScaledVector(dir, 100); camera.lookAt(at); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  sun.position.copy(at).add(new THREE.Vector3(30, 48, 34)); sun.target.position.copy(at); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
+}
+function step(dt) { if (dt > 0) { g.update(dt); clock += dt; if (!a.thrash && a.state !== 'thrash') over += dt; } actors.update(g, right, clock, camera, H); }
+function draw(dt) {
+  aim(); step(dt); flora.syncShadows(); flora.updateView(camera); flora.updateShadows(sun, camera); gl.render(scene, camera);
+  $('clock').textContent = clock.toFixed(1) + ' s  ' + (a.thrash ? { go: 'walking to it', turn: 'lining up', rake: 'thrashing', up: 'lifting his head' }[a.thrash.phase] : 'on his way');
+}
+// Stopped at t seconds after his antlers first go down (from the start again): for stills and checks.
+window.thrashAt = (t, view) => { playing = false; if (view) $('view').value = view; start(); aim(); let from = null; for (let k = 0; k < 2400 && (from == null || clock < from + t); k++) { if (from == null && a.thrash?.phase === 'rake') from = clock; step(1 / 60); } for (let k = 0; k < 3; k++) draw(0); return $('c').toDataURL('image/jpeg', 0.92); };
+let playing = q.get('t') == null, last = performance.now();
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; }; $('again').onclick = start;
+start(); draw(0);
+await new Promise(r => setTimeout(r, 1500)); // (his close model and coat arrive on their own)
+if (!playing) thrashAt(+q.get('t'));
+(function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, ((now ?? last) - last) / 1000); last = now ?? last; if (playing) { draw(dt * +$('speed').value); if (over > 1.5) start(); } })();
+document.body.dataset.ready = '1';
+</script></html>

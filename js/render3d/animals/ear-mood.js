@@ -32,7 +32,7 @@ const EASE = 1.5; // (of the frame's k: ears move quickly, about a tenth of a se
 export function earMood(a, def, st, moving, fight = null) {
   if (a.state === 'idle' && a.alertT > 0 && trait(def, 'freezes')) return 'flat';
   if (a.state === 'flee' || moving && (a.run || 1) > 1.3 && a.state !== 'hunt') return 'run';
-  if (a.state === 'spar' || fight) return 'fight';
+  if (a.state === 'spar' || a.state === 'thrash' || fight) return 'fight';
   if (a.state === 'hunt') return 'hunt';
   if (a.alertT > 0) return 'alert';
   if (st.graze > 0.5 || a.state === 'forage' || a.state === 'feed') return 'graze';

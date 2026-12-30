@@ -4,6 +4,7 @@ import { focus, withFocusFade } from './focus.js';
 import { withLookShift } from './look-through.js';
 import { snow, withSnowTops } from './snow.js';
 import { withClouds, withMistFade } from './atmosphere.js';
+import { withShake } from './plant-shake.js';
 
 // Foliage sways in the wind: displacement grows with height above each plant's base.
 const gust = { value: 1 }; // how hard it's blowing (storms push everything further)
@@ -52,6 +53,7 @@ export function windy(mat, amount, wind, bothSidesLit = false, wrap = 0.3, glow 
 // the last compiled uniform table across programs on a material, so both need all uniforms.
 function plantCover(mat, keep, strength, options) {
   let plain = false;
+  withShake(mat); // (a sapling a stag is thrashing)
   const base = mat.onBeforeCompile, plainKey = mat.customProgramCacheKey() + '|plain-plant';
   withSnowTops(withFocusFade(mat, keep, options), strength, options);
   const covered = mat.onBeforeCompile;

@@ -658,6 +658,7 @@ export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   a.greet = null; a.goal = null; a.sparT = 0; a.sparLight = false; a.sparWith = null; a.sparAt = null; a.greetT = 0; a.play = false; a.fromFire = false;
   a.fishing = null; a.stoop = 0; a.acorn = null; a.slap = null;
   if (a.rub) { if (a.state === 'rub' && a.rub.phase === 'rub') delay = Math.max(delay, 0.25); a.rub = null; } // (standing at a tree: down on all fours first)
+  if (a.thrash) { if (a.state === 'thrash' && a.thrash.phase === 'rake') delay = Math.max(delay, 0.15); a.thrash = null; } // (antlers on a stem: head up first)
   if (a.state === 'hunt' || a.state === 'feed' || a.state === 'carry') { endHunt(a); a.feedAt = null; a.carcass = null; a.carry = null; a.prey = null; }
   if (def.reef || def.move === 'swim') {
     a.path = null; a.state = 'idle'; a.wait = 0.2;
@@ -887,7 +888,7 @@ const hiddenBy = (wl, o) => o.hunt ? o.hunt.hide || 0 : o.state === 'idle' ? hun
 function giveWay(wl, a, hunter, d2) {
   if (a.move !== 'ground' || a.giveWayUntil > a.age || a.state !== 'idle' && a.state !== 'walk' ||
     a.gate || a.dormancy || a.climb || a.gapTo != null || a.follow || a.run || a.drinkT > 0 ||
-    a.socialWith != null || a.greet != null || a.goal || a.forageGoal != null || a.acorn || a.rub || a.bankGoal || a.waterTrip) return false;
+    a.socialWith != null || a.greet != null || a.goal || a.forageGoal != null || a.acorn || a.rub || a.thrash || a.bankGoal || a.waterTrip) return false;
   const w = wl.game.world, next = a.path?.at(-1);
   const distance = (x, y) => (x + 0.5 - hunter.x) ** 2 + (y + 0.5 - hunter.y) ** 2;
   if (a.state === 'walk' && next != null && distance(next % w.w, next / w.w | 0) > d2) return false;

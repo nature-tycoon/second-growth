@@ -32,6 +32,7 @@ export const ANIMAL_STATES = Object.freeze({
   rub: { means: 'a bear lining up at a tree, standing with its back to it and scratching, then coming down', step: 'rubUpdate (tree-rub.js)', fields: ['rub'] },
   slap: { means: 'a beaver in the water slapping its tail at a predator, or answering a slap: diving, under water, surfacing', step: 'slapUpdate (tail-slap.js)', fields: ['slap'] },
   shake: { means: 'just out of the water, standing on the bank shaking itself dry; then on along the path it had', step: 'shakeUpdate (water-shake.js)', fields: ['shake'] },
+  thrash: { means: 'a stag lining up at a sapling or shrub, raking his antlers on it, then lifting his head', step: 'thrashUpdate (antler-thrash.js)', fields: ['thrash'] },
   feed: { means: 'eating a kill, a carcass, fruit or a fish where it stands', step: 'Wildlife.update', fields: ['feedT', 'feedAt', 'carcass', 'prey'] },
   leave: { means: 'walking or flying off the map, then removed', step: 'Wildlife.update', fields: ['leaveWait', 'leaveDays', 'leaving', 'path', 'tx', 'ty'] },
   dormant: { means: 'hibernating or brumating in a winter shelter', step: 'updateDormancy (animal-dormancy.js), before the switch', fields: ['dormancy'] },

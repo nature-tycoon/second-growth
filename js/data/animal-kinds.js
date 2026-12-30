@@ -169,6 +169,8 @@
 //                 May-July (sim/tree-rub.js); it needs the standing pose (render3d/animals/bear-rub.js)
 //   shakesWater   out of the water after a swim or a deep wade it stops and shakes itself dry: the height of its belly,
 //                 in body lengths (sim/water-shake.js); it needs a fit in render3d/animals/water-shake.js
+//   antlerThrash  in the rut a male in hard antler now and then thrashes a sapling or tall shrub
+//                 (sim/antler-thrash.js); it needs the pose (render3d/animals/antler-thrash.js)
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
 //                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
 //                 England, not at home in America (sim/bark-stripping.js, decision 0067)
@@ -222,4 +224,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'backRub hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';
+export const TRAIT_BOOLEANS = 'antlerThrash backRub hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';

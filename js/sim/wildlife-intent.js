@@ -16,6 +16,7 @@ import { raidChoose } from './nest-raids.js';
 import { acornChoose } from './acorn-caching.js';
 import { rubChoose } from './tree-rub.js';
 import { slapChoose } from './tail-slap.js';
+import { thrashChoose } from './antler-thrash.js';
 import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
 import { fishChoose, fishing, fishFed } from './fishing.js';
 import { cervidLeader, keepCervidGroup, followCervid, inRut } from './cervid-groups.js';
@@ -360,6 +361,7 @@ export class WildlifeIntent {
     a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
     a.rub = null; // (or a trip to a rub tree: tree-rub.js)
     a.slap = null; // (or a run for the water: tail-slap.js)
+    a.thrash = null; // (or to a sapling to thrash: antler-thrash.js)
     if (a.climb === 'raid') { a.climb = null; a.raid = null; } // (a nest raid cut short: nest-raids.js)
     const w = this.game.world;
     const map = this.suit[a.sp];
@@ -434,6 +436,7 @@ export class WildlifeIntent {
     if (!a.leaving && scavenge(this, a, def)) return; // a fresh kill nearby
     if (!a.leaving && prowl(this, a, def)) return;    // predators: lie up after a meal, go looking when hungry
     if (!a.leaving && fishChoose(this, a, def)) return; // kingfishers, eagles and otters go fishing (fishing.js)
+    if (thrashChoose(this, a, def)) return; // a stag in the rut off to thrash a sapling, when it's due (antler-thrash.js)
     if (!a.leaving && harem(this, a, def)) return;    // elk in the rut: bulls gather and guard harems
     if (this.drinks(def) && !a.leaving && this.waterhole(a, def)) return;
     if (!a.leaving && roundsChoose(this, a, def)) return; // a hunter that travels: on to its next bed, or back to its kill
