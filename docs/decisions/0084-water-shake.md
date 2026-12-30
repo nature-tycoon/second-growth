@@ -6,6 +6,7 @@
 - **`js/sim/water-shake.js` owns it.** Water over `DEEP` of the belly for `SOAK` days makes it wet (`a.soak`, `a.wetAt`); it shakes at the first dry, gentle, clear spot within `DRIP` days, at least `EVERY` days apart. It draws no random numbers: keep it so, and no other animal or map changes.
 - **It is a pause, not an errand.** `a.path` is kept and it walks on. Only a calm walk or an idle animal starts one. `waterShake` runs before the state's own step and clears `a.shake` when anything has changed the state, so a scare needs no hook in `bolt`.
 - An idle animal at the lip, its tail still in the water, steps up first (`a.shake.to`). Without this otters never shake.
+- Its timings live in `js/data/water-shake.js`, since drawing code may not import the simulation (`render-boundaries-check`).
 - `a.shake` is never saved. A save made mid shake loads as an animal walking or standing.
 - **The twist** is one function for all four, after every other pose. A point's share depends only on where it rests, smoothly, and is nothing at the paws. Keep both or seams open and paws slide.
 - The fly slot carries it below `-SHAKE_SLOT` (9000): progress, twists and strength. The bear's rise (`-REAR`, 8000) now ends at `-(REAR + 2)`; a new pose needs a band clear of both.

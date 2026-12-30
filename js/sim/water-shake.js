@@ -4,6 +4,7 @@
 // Design: docs/ideas/2026-12-29-water-shake/design.md. Drawn by shakePose (render3d/animals/water-shake.js).
 import { LEVEL, isWater, clamp } from '../config.js';
 import { trait } from '../data/animal-kinds.js';
+import { PLANT, SHAKE, AFTER } from '../data/water-shake.js';
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { visibleLevel, groundAt, wetTest } from './waterline.js';
 import { inWood } from './ground-obstacles.js';
@@ -13,7 +14,6 @@ export const DEEP = 0.6;           // how much of its belly's height the water m
 export const SOAK = 0.2;           // days in water that deep before it is wet enough
 export const DRIP = 2;             // days after leaving it that it may still shake; then it has dried
 export const EVERY = 6;            // days between shakes, at least
-export const PLANT = 0.35, SHAKE = 1, AFTER = 0.1; // days: stopping with its paws set, the shake, a moment after
 const STEP_MOST = 2;               // days to take the last steps up out of the water
 const STEEP = 0.3;                 // radians of slope along its body
 

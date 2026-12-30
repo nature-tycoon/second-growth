@@ -5,7 +5,7 @@
 // The fly slot carries it in a band of its own, below every other pose:
 //   -(SHAKE_SLOT + 16 (twists - 1) + strength + 0.98 progress)   twists 1..12, strength 0..15, progress 0..1
 import { ANIMAL_SPEEDS } from '../../config.js';
-import { PLANT, SHAKE } from '../../sim/water-shake.js';
+import { PLANT, SHAKE } from '../../data/water-shake.js';
 
 export const SHAKE_SLOT = 9000;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
