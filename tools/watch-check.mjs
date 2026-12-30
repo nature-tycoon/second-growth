@@ -78,6 +78,47 @@ check('A drag or Q / E swings the eye round the animal, which it keeps following
   assert.ok(e.camera.position.x < 20 - 0.5 && Math.abs(e.camera.position.z - 20) < 1e-6, 'behind the new one');
 });
 
+check('Rapid turns leave the eye steady while the animal moves and manual orbit still works', () => {
+  for (const fps of [15, 30, 60]) {
+    const e = new EyeCamera();
+    e.update(pose(10, 0, 10, 0), 1, 16 / 9, 1 / fps, flat);
+    for (let k = 0; k < fps * 4; k++) {
+      const yaw = Math.floor(k * 3 / fps) % 2 ? -Math.PI / 2 : Math.PI / 2;
+      const a = pose(10, 0, 10 - Math.sin(yaw) * 0.15 * Math.sin(Math.PI * (k * 3 / fps % 1)), yaw);
+      const drag = k === fps * 2 ? { yaw: Math.PI / 2, pitch: 0 } : null;
+      e.update(a, 1, 16 / 9, 1 / fps, flat, null, drag);
+      if (k < fps * 2) assert.ok(e.forward.x > 0.99999, 'no automatic swing during darting');
+      else assert.ok(e.forward.z > 0.99999, 'manual turn takes effect even while darting');
+      const screen = a.center.clone().project(e.camera);
+      assert.ok(Math.abs(screen.x) < 0.5 && Math.abs(screen.y) < 0.75, 'subject stays in frame');
+    }
+  }
+});
+
+check('A sustained reversal eases around once, even when the heading straddles the angle wrap', () => {
+  const e = new EyeCamera();
+  e.update(pose(10, 0, 10, 0), 1, 1.5, 1 / 60, flat);
+  for (let k = 0; k < 600; k++) {
+    const prev = e.camera.quaternion.clone();
+    const yaw = k % 2 ? -Math.PI + 0.01 : Math.PI;
+    e.update(pose(10, 0, 10, yaw), 1, 1.5, 1 / 60, flat);
+    assert.ok(prev.angleTo(e.camera.quaternion) < Math.PI / 360, 'under 30 degrees per second');
+    assert.ok(e.forward.z <= 1e-6, 'consistent direction around the animal');
+  }
+  assert.ok(e.forward.x < -0.999 && e.pos.x > 11, 'behind again');
+});
+
+check('A small animal running back toward the eye stays in frame through the slow turn', () => {
+  const e = new EyeCamera();
+  for (let k = 0; k < 300; k++) {
+    const a = pose(30 - 4 * k / 60, 0, 10, k ? Math.PI : 0, 0.12);
+    e.update(a, 1, 16 / 9, 1 / 60, flat);
+    const screen = a.center.clone().project(e.camera);
+    assert.ok(Math.abs(screen.x) < 0.5 && Math.abs(screen.y) < 0.75 && screen.z < 1);
+    assert.ok(e.pos.y >= 0.3);
+  }
+});
+
 check('Under the sea the eye stays on the animal\'s side of the surface, and sees less far', () => {
   const sea = 1.8, bed = () => 0.6;
   const manta = new EyeCamera(); // (big, and swimming just under the surface)

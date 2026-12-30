@@ -1120,7 +1120,13 @@ export function play(wl, a, def) {
 function chase(wl, a, o, n) {
   a.state = 'play'; a.target = o.id; a.playT = 0.5 + simRandom() * 0.6; a.playN = n; a.run = 1.7; a.path = null;
   bolt(wl, o, a, wl.game.catalog.animals[o.sp].speed * 1.5, a.playT + 0.3, 0.05);
-  if (o.state === 'flee') o.play = true;
+  if (o.state === 'flee') {
+    o.play = true;
+    // Peel off the line of the tag, then let the usual pursuit and obstacle
+    // steering take over. Each new runner already rolled a side in bolt.
+    const angle = Math.atan2(o.fy, o.fx) + o.fleeSide * (0.55 + a.playT * 0.45);
+    o.fx = Math.cos(angle); o.fy = Math.sin(angle);
+  }
   facePoint(a, o.x, o.y);
 }
 export function playUpdate(wl, a, def, sp) {

@@ -158,14 +158,14 @@ function gameModel(def) {
 }
 
 // Returns a canvas with the species on a transparent background.
-export function renderPortrait(def, { fly: flying = false } = {}) {
+export function renderPortrait(def, { fly: flying = false, prepared } = {}) {
   if (!R) setup();
-  const { geo, motion } = gameModel(def) || buildSpecies(def);
+  const { geo, motion } = prepared || gameModel(def) || buildSpecies(def);
   const fly = trait(def, 'alwaysFlying') || flying ? 1 : 0; // bats (and mantas) are shown on the wing
   geo.setAttribute('aAnim', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, fly, 0]), 4));
   if (motion.canopyFeet) for (const name of ['aGripA', 'aGripB', 'aGripC'])
     geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
-  const mat = faunaMaterial(motion, geo);
+  const mat = prepared?.mat || faunaMaterial(motion, geo);
   const mesh = new THREE.InstancedMesh(geo, mat, 1);
   mesh.setMatrixAt(0, new THREE.Matrix4());
   scene.add(mesh);

@@ -68,6 +68,9 @@ const inc = a => ['common', ...a].map(c => `#include <${c}>`).join('\n');
 const sh = { uniforms: {}, vertexShader: inc(chunks), fragmentShader: inc(frag) };
 t.waterMat.onBeforeCompile(sh, {});
 for (const [name, src] of [['bed', t.bedMat.fragmentShader], ['surface', sh.fragmentShader]]) {
+  const bank = src.match(/float shoreDepth\(\) \{[\s\S]*?return d;\s*\}/)?.[0];
+  assert.ok(bank && bank.includes('texture2D(uNoiseW, vWXZ') && !bank.includes('uTime'), name + ': the bank stays fixed as ripples travel');
+  assert.ok(bank.includes('min(d * 0.86, inset)'), name + ': the shallow fringe stays connected');
   // a ripple read at p - move * (time in its cycle) travels along +move, downstream
   assert.ok(/\(p - move \* \(a - 0\.5\)\)/.test(src) && /\(p - move \* \(b - 0\.5\)\)/.test(src), `${name}: ripples run downstream`);
   // the current times the clock grows without end, and a current that differs from place to place then shears the
