@@ -34,6 +34,7 @@ import { Animal, standable } from './wildlife-shared.js';
 import { isAnimalState } from './animal-states.js';
 import { acornArrive, cacheUpdate } from './acorn-caching.js';
 import { rubUpdate } from './tree-rub.js';
+import { slapUpdate, slapWatch } from './tail-slap.js';
 import { restStep, wake } from './lying-rest.js';
 export { passable, canLand } from './animal-terrain.js';
 export { inRiver } from './wildlife-shared.js';
@@ -233,6 +234,9 @@ export class Wildlife {
         case 'rub':
           rubUpdate(this, a, def, sp, dt);
           break;
+        case 'slap':
+          slapUpdate(this, a, def, sp, dt);
+          break;
         case 'feed':
           a.feedT -= dt;
           if (a.move === 'fly') { a.alt = Math.max(0, a.alt - dt * 3); a.flying = false; }
@@ -261,6 +265,7 @@ export class Wildlife {
     }
     for (let k = this.carcasses.length - 1; k >= 0; k--) if ((this.carcasses[k].t -= dt) <= 0) this.carcasses.splice(k, 1);
     updateVigilance(this, dt);
+    slapWatch(this, dt); // (a beaver's warning: tail-slap.js)
     this.spacing.rebuild(w, this.agents); this.spacingDirty = false;
     this.spacing.separate(dt, standable);
     settle(this); // (what it acts on, it faces; out of the wood; off the water: steering.js)
@@ -272,7 +277,7 @@ export class Wildlife {
   // -------------------------------------------------------------- persistence
   serialize() {
     return {
-      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, giveWayUntil, rub, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
+      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, giveWayUntil, rub, slap, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
       nextId: this.nextId,
       state: this.state.map(s => ({ discovered: s.discovered, lastYear: s.lastYear, blockedNotified: s.blockedNotified, births: s.births, residents: s.residents, since: s.since, lostNoted: s.lostNoted })),
       salmon: this.salmon, dams: this.dams,

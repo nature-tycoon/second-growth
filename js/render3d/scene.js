@@ -30,6 +30,7 @@ import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
 import { footfallMesh, kickDust, splash, updateFootfalls } from './footfall.js';
 import { WaterLife } from './water-life.js';
+import { slapSplash } from './animals/tail-slap-pose.js';
 import { Actors } from './actors.js';
 import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
@@ -1932,6 +1933,7 @@ Renderer.prototype.updateTrails = function (game, dt) {
       st.plunging = plunging;
     }
     if (a.flying) continue;
+    slapSplash(a, st, impact, this.eyeOn ? 4.5 : this.zoom); // (a beaver's tail: animals/tail-slap-pose.js)
     const xi = Math.floor(a.x), yi = Math.floor(a.y);
     if (!w.inb(xi, yi)) continue;
     const i = w.idx(xi, yi), t = w.terrain[i], def = animalDef(a, game.catalog);

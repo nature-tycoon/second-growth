@@ -656,7 +656,7 @@ export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   a.fruitMeal = null; a.fruitGoal = null; a.forage = null; a.forageGoal = null;
   a.socialWith = null; a.socialUntil = 0; a.sparPath = null;
   a.greet = null; a.goal = null; a.sparT = 0; a.sparLight = false; a.sparWith = null; a.sparAt = null; a.greetT = 0; a.play = false; a.fromFire = false;
-  a.fishing = null; a.stoop = 0; a.acorn = null;
+  a.fishing = null; a.stoop = 0; a.acorn = null; a.slap = null;
   if (a.rub) { if (a.state === 'rub' && a.rub.phase === 'rub') delay = Math.max(delay, 0.25); a.rub = null; } // (standing at a tree: down on all fours first)
   if (a.state === 'hunt' || a.state === 'feed' || a.state === 'carry') { endHunt(a); a.feedAt = null; a.carcass = null; a.carry = null; a.prey = null; }
   if (def.reef || def.move === 'swim') {
