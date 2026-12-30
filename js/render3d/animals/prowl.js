@@ -17,7 +17,7 @@ export function strideScale({ walkStride = 1, runStride = 1 }, gait) {
 // The paw is set down first, by the shared walk's timing (hindLag), so the hand-over to a run never moves a planted
 // paw to another beat. The foot stands on it, and the two upper bones are solved to meet between hip and foot.
 const vec = ([x, y]) => `vec2(${x.toFixed(1)}, ${y.toFixed(1)})`;
-const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, edge, sits, thighCore }) => `
+const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, edge, sits, thighCore, compactSkin }) => `
   vec2 turnBy(vec2 q, vec2 v) { return vec2(q.x * v.x - q.y * v.y, q.x * v.y + q.y * v.x); }
   vec2 turnOf(vec2 from, vec2 to) { return vec2(dot(from, to), from.x * to.y - from.y * to.x) / dot(from, from); }
   // How far the walk moves a leg's vertex at rest at u. ride: how far its hip has gone with the body.
@@ -40,6 +40,11 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
       float offset = u.x - axis;
       w.x = mix(w.x, axis + offset * inversesqrt(1.0 + offset * offset / ${(thighCore * thighCore).toFixed(1)}), smoothstep(j2.y + 10.0, j1.y, u.y));
     }` : ''}
+    ${compactSkin ? `// The broad elbow and stifle flex under the coat. Shorten the skin's lever
+    // outside the muscle so the edge of the fold doesn't rotate into the lower leg.
+    float offset = u.x - j1.x;
+    w.x = mix(w.x, j1.x + offset * inversesqrt(1.0 + offset * offset / 225.0),
+      smoothstep(j2.y + 8.0, j1.y, u.y) * (1.0 - seat()));` : ''}
     // Paws step about a point set from the hip, so a sculpt posed mid-stance walks evenly.
     float stepD = 0.5 * SUPPORT - c + b, reach = stepD * uStride * strideScale(gait) * gait * cut / S * walkShare();
     vec2 p3 = j3 + vec2(reach + g * (j0.x + (fore ? ${under[0].toFixed(1)} : ${under[1].toFixed(1)}) - j3.x), f * g * ${lift.toFixed(1)} * (fore ? 0.45 : 1.0) + ${toe.toFixed(1)} * sin(peel));
@@ -50,7 +55,7 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
     float lean = fore ? 0.22 * reach / 70.0 - 0.45 * f * (1.0 - 0.5 * b) * g : 0.30 * reach / 70.0 - 0.30 * f * (1.0 - b) * g;
     ${sits ? 'if (!fore) lean -= 1.15 * sit;' : ''}
     vec2 foot = vec2(cos(lean), sin(lean)), p2 = p3 + turnBy(foot, j2 - j3);
-    vec2 p0 = j0 + ride + vec2(reach * (fore ? ${glide[0].toFixed(2)} : ${glide[1].toFixed(2)}), fore ? 15.0 * f * g : 0.0); // (a swinging foreleg is lifted from the shoulder, or its elbow jabs up behind)
+    vec2 p0 = j0 + ride + vec2(reach * (fore ? ${glide[0].toFixed(2)} : ${glide[1].toFixed(2)}), fore ? 15.0 * f * g : ${compactSkin ? '10.0 * f * g' : '0.0'}); // (lift the joint on recovery so the leg has room to fold)
     vec2 span = p2 - p0; float far = length(span), A = distance(j0, j1), B = distance(j1, j2);
     float give = max(1.0, far / (A + B)); A *= give; B *= give; // (a hair's stretch at the very end of a reach, never a lifted paw)
     float along = (A * A - B * B + far * far) / (2.0 * far), h2 = A * A - along * along;
@@ -97,6 +102,28 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
       front = mix(front * own, aExt.y, smoothstep(55.0, 87.0, u.y));
       own = 1.0;
     }` : ''}
+    ${rig.compactSkin ? `// Both baked channels hold drinking poses. Fit the walk from the rest
+    // surface instead. The inner legs join the brisket lower than the outer arms
+    // join the shoulder. Ease out toward the belly and the root of the short tail.
+    float outer = smoothstep(0.0, 45.0, abs(u.z));
+    float arm = 1.0 - smoothstep(77.0, 116.0 + 76.0 * outer, u.y);
+    float hip = 1.0 - smoothstep(81.0, 128.0 + 70.0 * outer, u.y);
+    float walking = (1.0 - seat()) * smoothstep(55.0, 80.0, u.y);
+    front = mix(front * own, arm * smoothstep(4.0, 61.0, u.x) * (1.0 - smoothstep(93.0, 139.0, u.x)), walking);
+    hind = mix(hind, hip * (1.0 - smoothstep(-68.0, -5.0, u.x)) * (1.0 - smoothstep(136.0, 167.0, u.y) * (1.0 - smoothstep(-130.0, -92.0, u.x))), walking);
+    own = 1.0;` : ''}
+    ${rig.longLegSkin ? `// The long forelegs stay separate almost to the brisket. Release the
+    // inner seam there, while the outer arm and haunch carry their skin higher.
+    float outside = smoothstep(0.0, 37.0, abs(u.z));
+    float arm = 1.0 - smoothstep(96.0, 124.0 + 72.0 * outside, u.y);
+    float haunch = 1.0 - smoothstep(101.0, 125.0 + 74.0 * outside, u.y);
+    float join = smoothstep(60.0, 90.0, u.y);
+    front = mix(front * own, arm * smoothstep(14.0, 56.0, u.x) * (1.0 - smoothstep(93.0, 128.0, u.x)), join);
+    // The hock reaches behind the rump. Exclude the tail by part, so the
+    // whole lower leg stays together as it swings past the tail.
+    if (aPart < 4.5 || aPart > 5.5)
+      hind = mix(hind, haunch * (1.0 - smoothstep(-62.0, -12.0, u.x)), join);
+    own = 1.0;` : ''}
     vec3 at = mix(b, v, max(own * front, hind));
     if (front * own > 0.0) at += front * own * legStep(u, true, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.52)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));
     if (hind > 0.0) at += hind * legStep(u, false, side, beat, gait, cut, vec2(0.0, g * (cos(2.0 * TAU * (beat - 0.32)) * ${rig.rise[0].toFixed(1)} - ${rig.rise[1].toFixed(1)})));`,
@@ -111,13 +138,13 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
 // right, from the hip down to the middle of the paw. under: how far ahead of the hip the paws step, fore and hind)
 const both = leg => [leg, leg];
 const RIGS = {
-  coyote: { walkStride: 0.74, runStride: 1.32, length: 262, // (its gallop: coyote-gait.js)
+  coyote: { longLegSkin: true, thighCore: 16, walkStride: 0.74, runStride: 1.32, length: 262, // (its gallop: coyote-gait.js)
     fore: both([[78, 178], [72, 115], [76, 38], [88, 8]]), hind: both([[-80, 178], [-82, 118], [-133, 58], [-122, 9]]),
     // Let the shoulder travel with the long foreleg. Keep the track narrow and the back quiet.
     under: [2, -22], lift: 20, toe: 27, glide: [0.40, 0.17], narrow: 5,
     hip: -79, shoulder: 73, belly: 124, flank: [-63, -10, -10, 37], chest: [94, 131], neck: [94, 173], throat: [150, 196], poll: [89, 189],
     nod: [0.22, 0.026], look: 0.05, roll: [0.035, 0.035], sway: [4, 4], rise: [5, 8], blade: [10, 5, 73, -84, 10] },
-  bobcat: { sits: true, walkStride: 0.72, runStride: 1, length: 288,
+  bobcat: { sits: true, compactSkin: true, walkStride: 0.72, runStride: 1, length: 288,
     fore: both([[72, 176], [68, 112], [93, 34], [106, 9]]), hind: both([[-80, 178], [-66, 112], [-110, 52], [-102, 9]]),
     // Carry the reach through the shoulder, letting the chest sink between steps without extra lateral sway.
     under: [14, -12], lift: 19, toe: 27, glide: [0.39, 0.19], narrow: 6,

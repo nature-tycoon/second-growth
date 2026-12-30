@@ -4,9 +4,9 @@
 
 ## Wildlife
 
-- **Cougar** · [Compare the tail close-ups](s9f.html). Does the curve look natural where the tail leaves the rump? The [previous swing change](s9e.html) left a fixed kink in profile. Cole preferred the [revised hindquarters](s9b.html) and [forelegs](s9c.html). Cole found the drag toward the tail in [the first pass](s9.html). The old skin stretch measurement missed the junction so the regression now checks that patch separately.
-- **Bobcat** · [Compare the shoulders](s10.html) at frame 11. Does the lower reach feel supple enough? I recommend keeping it. From behind the change is subtle.
-- **Coyote** · [Compare the stride](s11.html) at frames 1 and 11. Does the shoulder carry the step naturally? I recommend the new reach and lower head.
+- **Cougar** · Cole accepted the [tail close-up](s9f.html). Keep that walk.
+- **Bobcat** · [Compare the walks](s10b.html) around frame 11. Does the front of the thigh look natural as the paw comes forward? The chest and flank pull less. The knee still looks pointed at full bend.
+- **Coyote** · [Compare the walks](s11b.html) at frames 1 and 12. Does the shoulder carry the step more naturally? I recommend the new attachment. The lower leg stays together throughout recovery.
 - [Heron captions](s1.md), [coho jump spacing](s2.md), [day roosts](s3.md) and [stalk escapes](s4.md) passed staged checks. Watch a spotted prey animal leave before the cat stands. A hunter can still withdraw unseen.
 - [Small mammals](s5.md) now give large ground hunters room. I recommend keeping the one-step response and checking Atlanta across more seeds before balancing. The five-seed median bat count fell to zero after this change. The rule applies only on foot. A causal link is unresolved.
 
@@ -33,3 +33,5 @@ Worker readings in fresh / total tokens follow. The full wildlife workflow track
 | Coyote | 15,449 / 190,477 | 16,320 / 268,501 | 19,931 / 474,001 |
 
 The cougar worker recorded 91,276 fresh and 4,768,843 total through the tail diagnosis. This excludes the parent finishing the tail and verifying the final curve. No separate parent counter isolates this species.
+
+After the follow-up passes, the bobcat worker reported 88,178 fresh and 1,278,739 total tokens, and the coyote worker reported 52,499 fresh and 999,180 total. Both include the earlier walk reviews and repeated context on resumption. They exclude the parent’s shared verification and coyote hock correction.
