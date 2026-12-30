@@ -137,6 +137,10 @@ const RIGS = {
       // makes a second elbow as the tip changes direction.
       float lift = g * root;
       v = rotZ(v, vec3(-135.0, 151.0, 0.0), -lift * 0.58);
+      // Round the transition from the steep rump to the trailing section.
+      // Move the cross-section together so the outside of the bend stays full.
+      float arc = rollBump(along, 26.0, 27.0) - 0.36 * rollBump(along, 53.0, 22.0);
+      v.xy += vec2(-2.8, 1.85) * arc * g * smoothstep(124.0, 139.0, -u.x) * (1.0 - haunch) * (1.0 - aExt.x);
       float trail = smoothstep(141.0, 265.0, -v.x);
       v = rotZ(v, vec3(-161.0, 119.0, 0.0), lift * trail * 0.18);
       v = rotY(v, vec3(-145.0, 0.0, 0.0), lift * trail * (0.20 * sin(0.5 * animPhase() + 1.3) - 0.12));

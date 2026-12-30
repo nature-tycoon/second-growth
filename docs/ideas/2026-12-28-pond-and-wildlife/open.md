@@ -4,7 +4,7 @@
 
 ## Wildlife
 
-- **Cougar** · [Review the smoother middle of the tail](s9e.html). Does the curve now look natural? I recommend this revision over the [first clearance test](s9d.html). Cole preferred the [revised hindquarters](s9b.html) and [forelegs](s9c.html). Cole found the drag toward the tail in [the first pass](s9.html). The old skin stretch measurement missed the junction so the regression now checks that patch separately.
+- **Cougar** · [Compare the tail close-ups](s9f.html). Does the curve look natural where the tail leaves the rump? The [previous swing change](s9e.html) left a fixed kink in profile. Cole preferred the [revised hindquarters](s9b.html) and [forelegs](s9c.html). Cole found the drag toward the tail in [the first pass](s9.html). The old skin stretch measurement missed the junction so the regression now checks that patch separately.
 - **Bobcat** · [Compare the shoulders](s10.html) at frame 11. Does the lower reach feel supple enough? I recommend keeping it. From behind the change is subtle.
 - **Coyote** · [Compare the stride](s11.html) at frames 1 and 11. Does the shoulder carry the step naturally? I recommend the new reach and lower head.
 - [Heron captions](s1.md), [coho jump spacing](s2.md), [day roosts](s3.md) and [stalk escapes](s4.md) passed staged checks. Watch a spotted prey animal leave before the cat stands. A hunter can still withdraw unseen.
