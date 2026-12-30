@@ -125,7 +125,9 @@ export class FloraChanges {
       }
       // Deadwood ages a day at a time, and its age draws only its own tile (a log weathering, a
       // snag shortening, a stump rotting); a feature appearing or going is `feature`, below.
-      if (f === 'featureAge' && a && old && a.length === old.length) {
+      // Groundcover identity, like growth, affects just its own tile. A flood
+      // can remove hundreds of tufts. Only trees and shrubs seed the fringe.
+      if ((f === 'featureAge' || f === 'ground') && a && old && a.length === old.length) {
         for (let i = 0; i < a.length; i++) if (a[i] !== old[i]) {
           const x = i % w.w, y = (i / w.w) | 0;
           dirty.add(floraChunkKey(x, y, this.size)); tiles[(y + BORDER) * GW + x + BORDER] = 1;
