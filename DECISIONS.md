@@ -85,3 +85,4 @@
 - [0081](docs/decisions/0081-eye-level-detail-and-warm-up.md) Eye level draws distant plants with lighter models (`Flora.eyeCuts`); the farm's animals are finished behind the loading screen, newcomers wait until ready (`Fauna.shown`), phones build no others (`warmAnimals`, `warmHidden`)
 - [0082](docs/decisions/0082-bear-back-rub.md) Grown black bears walk to a tree, stand and rub their backs on it (trait `backRub`, `tree-rub.js`, pose in `bear-rub.js`, `tree-rub-check`)
 - [0083](docs/decisions/0083-beaver-tail-slap.md) A beaver near a predator slaps the water and dives, and its colony follows; a warning only, nothing hunts them (trait `tailSlap`, `tail-slap.js`, pose in `tail-slap-pose.js`, `tail-slap-check`)
+- [0084](docs/decisions/0084-water-shake.md) Out of deep water, PNW bears, coyotes, otters and raccoons stop on the bank and shake dry, head to tail (trait `shakesWater`, `water-shake.js` in sim and drawing, `water-shake-check`)

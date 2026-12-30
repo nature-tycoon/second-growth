@@ -25,7 +25,7 @@ export class Animal {
   familyBlockedBy; familyBlockedUntil; soaring; territory; territoryAfter; dormancy; dormancyAfter; range; rangeAfter; trailEdge; trailEdgeAge; walkOn;
   carry; prey; fishing; clingSide; fruitFed; ateFruitAt; restBal; restAt; restUntil; restPose; restWith; restLook; restAsked; restFrom; restNext; stillT; climb; gapTo; crossAfter; raid; raidAfter; cache; home; homeAfter; drinkFrom; fleeHd; jink; sparSince; settleKey; huntCool; huntCoolUntil; huntFree; stalkAfter; rounds; searchImage; gulp; headUp; headUpKey; detour; pressT; waitFam; gate; passUntil;
   wriggle; noWriggle; acorn; grazeWalk; giveWayUntil; rub; rubAfter;
-  slap; slapAfter; slapHold;
+  slap; slapAfter; slapHold; shake; shakeAfter; soak; wetAt;
 }
 
 // Animals that swim in open water move in any direction, diagonals too (river fish, and everything on the reef).

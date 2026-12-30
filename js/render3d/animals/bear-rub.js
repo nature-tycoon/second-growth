@@ -12,7 +12,7 @@ export const RUB_BACK = 0.71;
 const HIP = [102, 173], TOP = 250; // (the back bends from the hip to here, then the chest is one piece)
 
 export const BEAR_RUB = `
-  float rearUp() { return aAnim.z < -${REAR}.0 ? min(1.0, -aAnim.z - ${REAR}.0) : 0.0; }
+  float rearUp() { return aAnim.z < -${REAR}.0 && aAnim.z > -${REAR + 2}.0 ? min(1.0, -aAnim.z - ${REAR}.0) : 0.0; }
   vec3 rubMap(vec3 q, vec3 rest, float up, float limbs) { // (limbs 0: the trunk alone, its forelegs left as they stood)
     float S = uLength / 300.0, ph = animPhase();
     vec3 u = rest / S, v = q / S; u.x += 255.0; v.x += 255.0;

@@ -79,7 +79,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const wt = habW({ POND: 1, CREEK: 0.85, MARSH: 0.6, RIVER: 0.8, RIPARIAN: 0.25 });
-    def({ key: 'otter', name: 'North American river otter', sci: 'Lontra canadensis', iucn: 'LC', group: 'Mammals', move: 'semi',
+    def({ key: 'otter', shakesWater: 0.2, name: 'North American river otter', sci: 'Lontra canadensis', iucn: 'LC', group: 'Mammals', move: 'semi',
       speed: 1.6, hr: 70, max: 4, groupSize: [1, 2], sources: ['S'], mig: 0.3, breed: [1], litter: [1, 3], life: 10,
       suit: (W, i) => wt[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.5),
       req: g => g.fishIndex >= 4 ? 1 : g.fishIndex / 4,
@@ -89,7 +89,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ RIPARIAN: 1, MARSH: 0.6, YOUNG_FOREST: 0.6, MATURE_FOREST: 0.5, SHRUB: 0.5, DEVELOPED: 0.35, FARM: 0.03, INVASIVE: 0.4 });
-    def({ key: 'raccoon', name: 'Raccoon', sci: 'Procyon lotor', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'raccoon', shakesWater: 0.29, name: 'Raccoon', sci: 'Procyon lotor', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.1, hr: 35, max: 8, sources: ['W', 'E'], mig: 0.4, breed: [2], litter: [2, 4], life: 5,
       suit: (W, i) => w[W.habitat[i]] * near(W.distWater[i], 6, 0.4),
       sprite: { kind: 'raccoon', raccoonSculpt: true, beat: 1.65, len: 22, color: '#77716a', belly: '#9c958c', dark: '#2a2622' },
@@ -98,7 +98,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MEADOW: 1, FARM: 0.35, SHRUB: 0.6, YOUNG_FOREST: 0.35, INVASIVE: 0.3, RIPARIAN: 0.4 });
-    def({ key: 'coyote', name: 'Coyote', sci: 'Canis latrans', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'coyote', shakesWater: 0.48, name: 'Coyote', sci: 'Canis latrans', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 2, hr: 130, max: 5, sources: ['E', 'W'], mig: 0.3, breed: [2], litter: [2, 4], life: 8,
       prey: ['vole', 'rabbit'], preyPer: 6, mouser: true,
       ranges: true, // (its range runs over the neighbours' farms too: one passes through now and then while none live here)
@@ -120,7 +120,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.9, SHRUB: 0.7, MEADOW: 0.3, MARSH: 0.3 });
-    def({ key: 'bear', backRub: true, name: 'American black bear', sci: 'Ursus americanus', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'bear', backRub: true, shakesWater: 0.31, name: 'American black bear', sci: 'Ursus americanus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.2, hr: 400, max: 2, sources: ['N'], mig: 0.25, breed: [3], litter: [1, 2], life: 20, mature: 3,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.berryTiles / 150) * (g.forestTiles > 150 ? 1 : g.forestTiles / 150) + g.salmonBonus,
