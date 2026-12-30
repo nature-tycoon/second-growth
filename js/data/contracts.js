@@ -88,6 +88,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {string} [was] Previous species key for compatible older saves.
  * @property {string} [mapId]
  * @property {boolean} [resprout] grows back from the root after fire, or (trees) after browsing (decision 0033)
+ * @property {boolean} [rubStem] a tall unarmed shrub a stag thrashes his antlers on in the rut (decision 0085)
  * @property {boolean} [thorny] armed: browsers take less of it, and it shelters saplings growing in it (decision 0033)
  * @property {boolean} [clonal] spreads mostly by suckers, rhizomes or runners beside itself, into clonal clumps (sim/plants.js sucker)
  * @property {boolean} [cached] its seed is carried off and buried by caching animals (`caches`), else mostly drops under the parent (sim/acorns.js)
@@ -319,7 +320,7 @@ const optional = (o, names, path, check) => { for (const key of names.split(' ')
 const references = (values, lookup, path) => list(values, path, (key, p) => { text(key, p); if (!Object.hasOwn(lookup, key)) fail(p, `a species key defined in this map (got ${key})`); });
 const layer = (v, path) => choice(v, path, [0, 1, 2]);
 
-const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverFood resprout gravelOK birdSpread floating swampTree weedy crustOK sod exotic caterpillars dune fencePost mangrove fragile cay thorny pods clonal cached masting';
+const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverFood resprout gravelOK birdSpread floating swampTree weedy crustOK sod exotic caterpillars dune fencePost mangrove fragile cay thorny pods clonal cached masting rubStem';
 const PLANT_NUMBERS = 'compete soil spread radius life cost graze browse mast fuel fireSurvival matureAge soilK pioneer bleach seedSpacing smother fruitFood harvest heightM cndd windfirm decay farSeed grassFireKill floodDays leafOut weakensGrass barkStrip';
 const PLANT_FIELDS = keys(`key name sci desc layer moist light grow look mapId id host disperser seedTravel kindName tab was nectar dormant ${PLANT_BOOLEANS} ${PLANT_NUMBERS}`);
 const LOOK_HABITS = new Set(['round', 'spread', 'spire', 'vase', 'layered', 'arching', 'airy', 'sprawl', 'bigleaf']);

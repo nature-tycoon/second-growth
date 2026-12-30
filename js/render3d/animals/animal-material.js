@@ -28,6 +28,7 @@ import { EAR_FLAG } from './model-core.js';
 import { turnGLSL } from '../stride.js';
 import { bendGLSL } from './turn-bend.js';
 import { EAR_BACK, EAR_FWD } from './ear-mood.js';
+import { rakeTurns } from './antler-thrash.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
 // the light wrap a little past the edge of the lit side and catch it as a soft rim where they turn
@@ -575,7 +576,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
   };
   Object.assign(u, carcass);
   if (motion.cougarSkin) u.uCougar = cougarMaterial(mat, geo);
-  if (motion.elk) { const { coatReady, ...elk } = elkUniforms(motion.elk, geo); Object.assign(u, elk); mat.userData.coatReady = coatReady; }
+  if (motion.elk) { const { coatReady, ...elk } = elkUniforms(motion.elk, geo); Object.assign(u, elk); u.uRake = { value: new THREE.Vector4(motion.faceMarks.nose[0], motion.faceMarks.nose[1], ...rakeTurns(motion)) }; mat.userData.coatReady = coatReady; }
   if (motion.canopyWalkerMotion) Object.assign(u, {
     uHowlerRoots: { value: motion.howlerRoots }, uHowlerBends: { value: motion.howlerBends }, uHowlerTips: { value: motion.howlerTips },
   });
