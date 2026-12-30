@@ -63,6 +63,24 @@ const LEG = ({ fore: [fl, fr], hind: [hl, hr], under, lift, toe, glide, narrow, 
     vec2 way = span / far, p1 = p0 + way * along + (fore ? 1.0 : -1.0) * bend * vec2(way.y, -way.x);
     vec2 at = p0 + turnBy(turnOf(j1 - j0, p1 - p0), w - j0);
     at = mix(p1 + turnBy(turnOf(j2 - j1, p2 - p1), w - j1), at, smoothstep(j1.y - 26.0, j1.y + 26.0, u.y));
+    ${compactSkin ? `// Blend the direction of the coat through the elbow and knee, then
+    // integrate it along the limb. A straight blend between the two bone
+    // positions pulls the coat above the elbow and pinches the inner edge.
+    float halfFold = fore ? 39.0 : 36.0;
+    float height = (u.y - j1.y) / halfFold;
+    if (abs(height) < 1.0 && sit < 1.0) {
+      vec2 upper = turnOf(j1 - j0, p1 - p0), lower = turnOf(j2 - j1, p2 - p1);
+      float t = smoothstep(-1.0, 1.0, height);
+      vec2 axis = mix(lower, upper, t);
+      float roundness = 1.0 - height * height;
+      float arc = 0.1875 * halfFold * roundness * roundness;
+      vec2 coat = p1 + turnBy(axis, vec2(0.0, u.y - j1.y))
+        + turnBy(upper - lower, vec2(0.0, arc));
+      // Keep the thickness of the fold while the coat slides around it.
+      float spread = mix(length(lower), length(upper), t);
+      coat += axis * (spread / max(length(axis), 0.001)) * (w.x - j1.x);
+      at = mix(coat, at, sit);
+    }` : ''}
     at = mix(p2 + turnBy(foot, w - j2), at, smoothstep(j2.y - 16.0, j2.y + 16.0, u.y));
     at = mix(p3 + turnBy(vec2(cos(peel), -sin(peel)), w - j3), at, smoothstep(10.0, 28.0, u.y));
     // A narrow track, the returning paw swung a little round.
@@ -109,8 +127,8 @@ const prowl = ({ flank: [h0, h1, f0, f1], chest: [c0, c1], throat: [t0, t1], ...
     float arm = 1.0 - smoothstep(77.0, 116.0 + 76.0 * outer, u.y);
     float hip = 1.0 - smoothstep(81.0, 128.0 + 70.0 * outer, u.y);
     float walking = (1.0 - seat()) * smoothstep(55.0, 80.0, u.y);
-    front = mix(front * own, arm * smoothstep(4.0, 61.0, u.x) * (1.0 - smoothstep(93.0, 139.0, u.x)), walking);
-    hind = mix(hind, hip * (1.0 - smoothstep(-68.0, -5.0, u.x)) * (1.0 - smoothstep(136.0, 167.0, u.y) * (1.0 - smoothstep(-130.0, -92.0, u.x))), walking);
+    front = mix(front * own, arm * smoothstep(-3.0, 44.0, u.x) * (1.0 - smoothstep(93.0, 139.0, u.x)), walking);
+    hind = mix(hind, hip * (1.0 - smoothstep(-52.0, -2.0, u.x)) * (1.0 - smoothstep(136.0, 167.0, u.y) * (1.0 - smoothstep(-130.0, -92.0, u.x))), walking);
     own = 1.0;` : ''}
     ${rig.longLegSkin ? `// The long forelegs stay separate almost to the brisket. Release the
     // inner seam there, while the outer arm and haunch carry their skin higher.

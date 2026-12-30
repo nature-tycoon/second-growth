@@ -5,7 +5,7 @@
 ## Wildlife
 
 - **Cougar** · Cole accepted the [tail close-up](s9f.html). Keep that walk.
-- **Bobcat** · [Compare the walks](s10b.html) around frame 11. Does the front of the thigh look natural as the paw comes forward? The chest and flank pull less. The knee still looks pointed at full bend.
+- **Bobcat** · [Compare the skin folds](s10d.html) in frames 9–13. Does the elbow retain enough thickness? The joint lift trial was discarded. The knee still looks pointed at full bend.
 - **Coyote** · [Compare the walks](s11b.html) at frames 1 and 12. Does the shoulder carry the step more naturally? I recommend the new attachment. The lower leg stays together throughout recovery.
 - [Heron captions](s1.md), [coho jump spacing](s2.md), [day roosts](s3.md) and [stalk escapes](s4.md) passed staged checks. Watch a spotted prey animal leave before the cat stands. A hunter can still withdraw unseen.
 - [Small mammals](s5.md) now give large ground hunters room. I recommend keeping the one-step response and checking Atlanta across more seeds before balancing. The five-seed median bat count fell to zero after this change. The rule applies only on foot. A causal link is unresolved.

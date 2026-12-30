@@ -27,3 +27,4 @@ Run sequentially on claude/ideas-pond-and-wildlife from d760e250. Resume at firs
 - [x] 9f · Cole's crop exposed a fixed kink where the tail first levels out. Check the silhouette at matching magnification, plus the full stride.
 - [x] 10b · After accepting the cougar, Cole requested a follow-up on the bobcat. Fit the shoulder and thigh to the compact body and check the folding knee.
 - [x] 11b · Fit the coyote's longer legs separately. Check the hock through recovery and preserve paw contact.
+- [x] 10c–d · Cole flagged the upper foreleg stretching and the thigh deforming. He chose to keep the existing joint motion after the lift test. Adjust only how the coat follows the bones.
