@@ -15,6 +15,7 @@ import { climberChoose, climberDrink, fullTrees } from './climbers.js';
 import { raidChoose } from './nest-raids.js';
 import { acornChoose } from './acorn-caching.js';
 import { rubChoose } from './tree-rub.js';
+import { slapChoose } from './tail-slap.js';
 import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
 import { fishChoose, fishing, fishFed } from './fishing.js';
 import { cervidLeader, keepCervidGroup, followCervid, inRut } from './cervid-groups.js';
@@ -358,6 +359,7 @@ export class WildlifeIntent {
     a.fruitMeal = null; a.fruitGoal = null;
     a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
     a.rub = null; // (or a trip to a rub tree: tree-rub.js)
+    a.slap = null; // (or a run for the water: tail-slap.js)
     if (a.climb === 'raid') { a.climb = null; a.raid = null; } // (a nest raid cut short: nest-raids.js)
     const w = this.game.world;
     const map = this.suit[a.sp];
@@ -370,6 +372,7 @@ export class WildlifeIntent {
     }
     // a predator close by comes before anything else (on land)
     if (!a.leaving && watch(this, a, def)) return;
+    if (!a.leaving && slapChoose(this, a)) return; // (a beaver up from its dive, the predator still about: tail-slap.js)
     if (!a.leaving && socialHold(this, a, def)) return;
     if (restChoose(this, a, def)) return; // grazers lie down to chew the cud, horses doze, pigs lie flat (lying-rest.js)
     if (finishCrossing(this, a, def)) return; // (a primate on the ground part way to the next tree goes on to it: canopy-links.js)
