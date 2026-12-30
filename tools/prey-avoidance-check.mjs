@@ -4,6 +4,7 @@ import { Game } from '../js/game.js';
 import { BIOME_LIST } from '../js/biome.js';
 import { T, F } from '../js/config.js';
 import { preyFor } from '../js/data/animals.js';
+import { riskAt } from '../js/sim/predation-risk.js';
 import { passable, canLand } from '../js/sim/animal-terrain.js';
 import { watch, bolt, fleeUpdate, updateVigilance, huntStep, huntStyle } from '../js/sim/animal-life.js';
 import { mulberry32 } from '../js/rng.js';
@@ -26,6 +27,52 @@ function spawn(g, key, x = 40.5, y = 30.5, opts = {}) {
 }
 // (in its rush: a hunter still creeping in is watched, not fled from, decision 0014)
 function pursue(p, a, phase = 'rush') { p.state = 'hunt'; p.target = a.id; p.huntTime = 10; p.hunt = { phase }; }
+check('A small walker gives a large non-diet hunter space without panic or fear memory', () => {
+  const g = setup(), wl = g.wildlife, a = spawn(g, 'rabbit'), cat = spawn(g, 'cougar', 39);
+  const other = spawn(g, 'rabbit', 43);
+  assert.ok(!preyFor(g.catalog.animal.cougar, g).includes(a.key));
+  updateVigilance(wl, 0.2);
+  assert.equal(a.state, 'walk'); assert.equal(a.path.length, 1);
+  assert.equal(a.path[0], g.world.idx(41, 30));
+  assert.ok(!a.run && !a.threat); assert.equal(other.state, 'idle');
+  assert.equal(riskAt(wl, a.sp, g.world.idx(40, 30)), 0);
+  assert.ok(!('giveWayUntil' in wl.serialize().agents[0]), 'a passing scare is transient');
+  const before = a.x - cat.x;
+  for (let k = 0; k < 8; k++) wl.update(0.05);
+  assert.ok(a.x - cat.x > before);
+  a.state = 'idle'; a.path = null; cat.x = a.x - 1;
+  assert.ok(!watch(wl, a, g.catalog.animal.rabbit), 'no repeated detour');
+  const coyote = spawn(g, 'coyote', a.x + 1);
+  updateVigilance(wl, 0.2);
+  assert.equal(a.state, 'flee'); assert.equal(a.threat, coyote.id);
+});
+check('Real hunters take priority over even closer incidental danger', () => {
+  const g = setup(), a = spawn(g, 'vole');
+  spawn(g, 'cougar', 40);
+  const hunter = spawn(g, 'bobcat', 38);
+  updateVigilance(g.wildlife, 0.2);
+  assert.equal(a.state, 'flee'); assert.equal(a.threat, hunter.id);
+});
+check('A walker approaching a passing hunter turns aside but one already moving away stays on course', () => {
+  const g = setup(), wl = g.wildlife, a = spawn(g, 'rabbit'), w = g.world;
+  spawn(g, 'cougar', 39);
+  const away = [w.idx(42, 30), w.idx(41, 30)];
+  a.state = 'walk'; a.path = away;
+  updateVigilance(wl, 0.2); assert.equal(a.path, away);
+  a.path = [w.idx(38, 30), w.idx(39, 30)];
+  updateVigilance(wl, 0.2); assert.deepEqual(a.path, [w.idx(41, 30)]);
+});
+check('Incidental danger is local and never forces a blocked step or interrupts fire evacuation', () => {
+  const g = setup(), a = spawn(g, 'vole'), cat = spawn(g, 'cougar', 37);
+  const notice = () => watch(g.wildlife, a, g.catalog.animal.vole);
+  assert.ok(!notice());
+  cat.x = 39;
+  for (const state of ['feed', 'dormant']) { cat.state = state; assert.ok(!notice()); }
+  cat.state = 'idle'; a.fromFire = true; assert.ok(!notice()); a.fromFire = false;
+  g.world.terrain.fill(T.POND); g.world.terrain[g.world.idx(40, 30)] = T.SOIL;
+  g.world.terrain[g.world.idx(41, 30)] = T.SOIL; g.world.fire[g.world.idx(41, 30)] = 1;
+  assert.ok(!notice()); assert.equal(a.state, 'idle');
+});
 check('A stalked target watches the hunter, and escapes once it rushes or comes close (0014)', () => {
   const g = setup(), a = spawn(g, 'rabbit'), p = spawn(g, 'coyote', 36, 30.5);
   pursue(p, a, 'creep');

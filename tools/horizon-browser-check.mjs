@@ -59,9 +59,22 @@ try {
     r.draw(g, ui.state, 2); // settle both cameras’ weather from the misty dawn above
     const veil = haze.uHazeAmount.value, { near, far } = r.scene.fog;
     const melt = haze.uMelt.value, t = haze.uLightTint.value, tint = [t.r, t.g, t.b];
+    // Look straight ahead at the dome alone. Just below the horizon its colour
+    // is constant and the moon, clouds and stars cannot affect the sample.
+    r.setTimeOfDay(.91);
+    r.draw(g, ui.state, 2);
+    const cam = r.eye.camera.clone();
+    cam.quaternion.identity();
+    r.gl.render(r.eyeSky.dome, cam);
+    const gl = r.gl.getContext(), px = new Uint8Array(4);
+    gl.readPixels(gl.drawingBufferWidth >> 1, (gl.drawingBufferHeight >> 1) - 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const fog = r.scene.fog.color.clone().convertLinearToSRGB().toArray().map(x => Math.round(x * 255));
+    r.setTimeOfDay(.4);
     r.setEyeLevel(null); r.draw(g, ui.state, 0.05);
-    return { melt, tint, veil, near, far, overhead: haze.uHazeAmount.value, back: haze.uMelt.value };
+    return { melt, tint, veil, near, far, fog, sky: [...px], overhead: haze.uHazeAmount.value, back: haze.uMelt.value };
   })()`);
+  assert.ok(eye.sky[3] === 255 && eye.fog.every((v, i) => Math.abs(v - eye.sky[i]) <= 3),
+    `night fog ${eye.fog} meets the rendered eye-level sky ${eye.sky}`);
   assert.equal(eye.veil, 0, 'no overhead haze while following a goose');
   assert.deepEqual([eye.near, eye.far], [15, 34], 'clear air and a hidden far plane');
   assert.ok(eye.overhead > 0 && eye.overhead < .11, 'subtle overhead haze returns immediately');

@@ -88,6 +88,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {string} [was] Previous species key for compatible older saves.
  * @property {string} [mapId]
  * @property {boolean} [resprout] grows back from the root after fire, or (trees) after browsing (decision 0033)
+ * @property {boolean} [rubStem] a tall unarmed shrub a stag thrashes his antlers on in the rut (decision 0085)
  * @property {boolean} [thorny] armed: browsers take less of it, and it shelters saplings growing in it (decision 0033)
  * @property {boolean} [clonal] spreads mostly by suckers, rhizomes or runners beside itself, into clonal clumps (sim/plants.js sucker)
  * @property {boolean} [cached] its seed is carried off and buried by caching animals (`caches`), else mostly drops under the parent (sim/acorns.js)
@@ -319,7 +320,7 @@ const optional = (o, names, path, check) => { for (const key of names.split(' ')
 const references = (values, lookup, path) => list(values, path, (key, p) => { text(key, p); if (!Object.hasOwn(lookup, key)) fail(p, `a species key defined in this map (got ${key})`); });
 const layer = (v, path) => choice(v, path, [0, 1, 2]);
 
-const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverFood resprout gravelOK birdSpread floating swampTree weedy crustOK sod exotic caterpillars dune fencePost mangrove fragile cay thorny pods clonal cached masting';
+const PLANT_BOOLEANS = 'native invasive nfix aquatic wetOK nurse conifer beaverFood resprout gravelOK birdSpread floating swampTree weedy crustOK sod exotic caterpillars dune fencePost mangrove fragile cay thorny pods clonal cached masting rubStem';
 const PLANT_NUMBERS = 'compete soil spread radius life cost graze browse mast fuel fireSurvival matureAge soilK pioneer bleach seedSpacing smother fruitFood harvest heightM cndd windfirm decay farSeed grassFireKill floodDays leafOut weakensGrass barkStrip';
 const PLANT_FIELDS = keys(`key name sci desc layer moist light grow look mapId id host disperser seedTravel kindName tab was nectar dormant ${PLANT_BOOLEANS} ${PLANT_NUMBERS}`);
 const LOOK_HABITS = new Set(['round', 'spread', 'spire', 'vase', 'layered', 'arching', 'airy', 'sprawl', 'bigleaf']);
@@ -358,8 +359,8 @@ export function assertSeedMix(m, plant, path = 'mix') {
 }
 
 const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore activeForager noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
-const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth restShare caches eatsMast browseShare crownLeap groundForage stripsBark berryMeal raidsNests stalker';
-const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat drinkPose climb wallow eatsFruit fishes flightStyle flightBout nestType ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
+const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth shakesWater restShare caches eatsMast browseShare crownLeap groundForage stripsBark berryMeal raidsNests stalker';
+const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat drinkPose climb wallow eatsFruit fishes flightStyle flightBout nestType tailSlap ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const IUCN_CATEGORIES = Object.freeze(['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD']);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
 
@@ -384,6 +385,7 @@ export function assertAnimalSpec(a, path = 'animal') {
   optional(a, 'iucn', path, (v, q) => choice(v, q, IUCN_CATEGORIES));
   if (a.iucn && a.domestic) fail(`${path}.iucn`, 'no Red List status on a domestic breed');
   optional(a, 'wiki', path, text); // English Wikipedia article title, when the sci name doesn't lead to it
+  optional(a, 'tailSlap', path, (v, q) => list(v, q, text));
   optional(a, 'idleEat', path, (v, q) => choice(v, q, ['graze', 'nibble']));
   optional(a, 'drinkPose', path, (v, q) => choice(v, q, ['bend', 'crouch']));
   optional(a, 'climb', path, (v, q) => choice(v, q, ['walk', 'clamber', 'hang']));

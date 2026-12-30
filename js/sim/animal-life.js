@@ -131,11 +131,20 @@ function predatorsOf(wl, sp) {
     for (const d of wl.game.catalog.animals) for (const k of preyFor(d, wl.game) || []) if (wl.game.catalog.animal[k]) (sets[wl.game.catalog.animal[k].index] ||= new Set()).add(d.index);
     // (and each as a flag per species, for watch's scan of every animal: a typed lookup, not a set's)
     const masks = sets.map(set => { if (!set) return null; const m = new Uint8Array(sets.length); for (const k of set) m[k] = 1; return m; });
+    // Flag 2 is caution only. Keep it out of the real predator sets used by hunts and escapes.
+    const animals = wl.game.catalog.animals;
+    const large = animals.filter(d => d.move === 'ground' && !d.reef && preyFor(d, wl.game)?.length);
+    for (const d of animals) {
+      if (d.reef || d.move !== 'ground' && d.move !== 'tree' || d.group !== 'Mammals' || !(d.sprite.len <= 22)) continue;
+      for (const hunter of large) if (hunter.sprite.len >= 1.5 * d.sprite.len && !sets[d.index]?.has(hunter.index)) {
+        (masks[d.index] ||= new Uint8Array(sets.length))[hunter.index] = 2;
+      }
+    }
     wl.preds = { eco, n: wl.game.catalog.animals.length, sets, masks };
   }
   return wl.preds.sets[sp];
 }
-// predatorsOf as flags by species index (null where nothing hunts it)
+// Watch flags by species index (null where there's nothing to watch).
 function predatorMask(wl, sp) { predatorsOf(wl, sp); return wl.preds.masks[sp]; }
 
 // ---------------------------------------------------------------- hunting
@@ -222,7 +231,10 @@ export function huntStep(wl, a, def, b, sp) {
     // still near enough to run it down, or a stalk running long: now or never
     else if (S.patient && H.phase === 'creep' ? wantsRush(a, b, S, H, d) : d < S.rush * (H.phase === 'creep' && !(b.alertT > 0) ? 1 - (H.cover || 0) * (S.closeIn || 0) : 1) || fled && d < S.rush * 1.8 && !S.patient ||
       (H.phase === 'creep' && a.huntTime < 0.3 && !S.patient)) startRush(wl, a, def, b, S, d);
-    else if (fled) return letGo(wl, a, def, b, sp); // (the stalk is blown, too far off to catch)
+    else if (fled) {
+      if (H.patient && H.phase === 'creep' && b.threat === a.id) return watchEscape(a, H);
+      return letGo(wl, a, def, b, sp);
+    }
     else if (S.near && d < S.near && H.phase !== 'creep') {
       // a stalk takes the time it takes: the hunter doesn't give up halfway through one
       H.phase = 'creep'; H.stalk = 0; H.d0 = d;
@@ -379,12 +391,19 @@ function coverFor(w, a, pdef, x, y) {
 
 // The long stalk of a `patient` hunter (trait stalker), one step of the creep. The prey lifts its head
 // now and then to look about, and the cat freezes until it goes back to feeding. At each look it may be
-// made out, the likelier the closer and the more in the open: then the prey stares, and moves off.
+// made out, the likelier the closer and the more in the open: then the prey stares and bolts.
 // Returns whether it is frozen, or null to give the stalk up.
 // `go`: how often a stalk ends in a rush at all (the rest it watches from close by, finds no opening
 // and leaves). That share, not the number of stalks, is what holds its kills per year (0026); at watch
 // pace only the calendar's share of stalks may (lifePace, 0021), so the player sees more tries, not more kills.
 const STALK = { low: 0.25, look: [0.8, 2.2], up: [0.4, 0.9], spot: 0.11, go: 1.5, watch: 1.5, days: 16, rest: [6, 12] };
+// The catch is off. Stay low while the prey accelerates or takes wing.
+function watchEscape(a, H) {
+  a.run = H.v = 0;
+  H.escape = 0.55;
+  a.huntTime = Math.max(a.huntTime, 1);
+  return false;
+}
 function patience(wl, a, def, b, S, H, d, t) {
   const small = S.near < PATIENT.near;
   H.go ??= simRandom() < (small ? 1.1 : STALK.go) * Math.min(1, wl.lifePace ?? 1);
@@ -392,11 +411,19 @@ function patience(wl, a, def, b, S, H, d, t) {
     const w = wl.game.world, i = w.idx(Math.floor(a.x), Math.floor(a.y));
     if (w.distWoody[i] <= 1 && simRandom() < 0.35) H.sit = 1.2 + simRandom() * 1.8;
   }
-  if (b.state === 'flee' || H.stalk > STALK.days || d > H.d0 + 4) return null;
-  H.stalk = (H.stalk || 0) + t;
+  if (b.state === 'flee' || b.fromFire) return null;
   a.huntTime = Math.max(a.huntTime, 1); // (it ends by itself, not on the hunt's own clock)
+  if (H.made) {
+    // A second alarm must not keep the cat frozen indefinitely.
+    if (b.alertT > 0 && (H.stare = (H.stare || 0) + t) < 2) return true;
+    if (b.state === 'hunt') return null;
+    bolt(wl, b, a, wl.game.catalog.animals[b.sp].speed * 1.9, 1.2);
+    watchEscape(a, H);
+    return true;
+  }
+  if (H.stalk > STALK.days || d > H.d0 + 4) return null;
+  H.stalk = (H.stalk || 0) + t;
   if (H.sit > 0) { H.sit -= t; return true; }
-  if (H.made) { if (!(b.alertT > 0)) { if (b.state !== 'hunt') bolt(wl, b, a, wl.game.catalog.animals[b.sp].speed * 1.4, 1.2); return null; } return true; }
   if (!(b.alertT > 0) && (H.look = (H.look ?? 1) - t) <= 0 && (b.state === 'idle' || b.state === 'forage') && !b.restPose) {
     H.look = STALK.look[0] + simRandom() * (STALK.look[1] - STALK.look[0]);
     b.alertT = STALK.up[0] + simRandom() * (STALK.up[1] - STALK.up[0]);
@@ -629,7 +656,9 @@ export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   a.fruitMeal = null; a.fruitGoal = null; a.forage = null; a.forageGoal = null;
   a.socialWith = null; a.socialUntil = 0; a.sparPath = null;
   a.greet = null; a.goal = null; a.sparT = 0; a.sparLight = false; a.sparWith = null; a.sparAt = null; a.greetT = 0; a.play = false; a.fromFire = false;
-  a.fishing = null; a.stoop = 0; a.acorn = null;
+  a.fishing = null; a.stoop = 0; a.acorn = null; a.slap = null;
+  if (a.rub) { if (a.state === 'rub' && a.rub.phase === 'rub') delay = Math.max(delay, 0.25); a.rub = null; } // (standing at a tree: down on all fours first)
+  if (a.thrash) { if (a.state === 'thrash' && a.thrash.phase === 'rake') delay = Math.max(delay, 0.15); a.thrash = null; } // (antlers on a stem: head up first)
   if (a.state === 'hunt' || a.state === 'feed' || a.state === 'carry') { endHunt(a); a.feedAt = null; a.carcass = null; a.carry = null; a.prey = null; }
   if (def.reef || def.move === 'swim') {
     a.path = null; a.state = 'idle'; a.wait = 0.2;
@@ -854,6 +883,21 @@ export function updateVigilance(wl, dt) {
 
 // How well a hunter is hidden from prey: a stalker in cover or frozen (huntStep), a snake lying still.
 const hiddenBy = (wl, o) => o.hunt ? o.hunt.hide || 0 : o.state === 'idle' ? huntStyle(wl.game.catalog.animals[o.sp]).hidden || 0 : 0;
+// A passing hunter that doesn't hunt this species warrants one ordinary step, never a group
+// alarm or a risk mark. Keep a walk already leading away and let special errands finish.
+function giveWay(wl, a, hunter, d2) {
+  if (a.move !== 'ground' || a.giveWayUntil > a.age || a.state !== 'idle' && a.state !== 'walk' ||
+    a.gate || a.dormancy || a.climb || a.gapTo != null || a.follow || a.run || a.drinkT > 0 ||
+    a.socialWith != null || a.greet != null || a.goal || a.forageGoal != null || a.acorn || a.rub || a.thrash || a.bankGoal || a.waterTrip) return false;
+  const w = wl.game.world, next = a.path?.at(-1);
+  const distance = (x, y) => (x + 0.5 - hunter.x) ** 2 + (y + 0.5 - hunter.y) ** 2;
+  if (a.state === 'walk' && next != null && distance(next % w.w, next / w.w | 0) > d2) return false;
+  a.giveWayUntil = a.age + 4;
+  const x0 = Math.floor(a.x), y0 = Math.floor(a.y), far = (Math.sqrt(d2) + 0.45) ** 2;
+  return wl.pathTo(a, (j, x, y) => distance(x, y) > far, 6, null,
+    j => !w.fire[j] && Math.abs(j % w.w - x0) + Math.abs((j / w.w | 0) - y0) === 1);
+}
+
 // An active pursuer matters more than a nearer resting hunter. Young, flying and
 // aquatic prey use the same diet rules, then escape with their own movement policy.
 export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
@@ -861,11 +905,18 @@ export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
   const preds = predatorMask(wl, a.sp);
   if (!preds) return false;
   let p = null, best = Infinity, bd = 0;
+  let passing = null, near = 4;
   // (the cheap tests first, distance before the cover and footing checks: every animal runs this
   // against every hunter several times a day)
   for (const o of candidates) {
-    if (preds[o.sp] !== 1 || o.leaving || o.state === 'feed') continue;
+    const threat = preds[o.sp];
+    if (!threat || o.leaving || o.state === 'feed') continue;
     const d2 = (o.x - a.x) ** 2 + (o.y - a.y) ** 2;
+    if (threat === 2) {
+      if (d2 < near && o.state !== 'dormant' && !o.fromFire && byId(wl, o.id) === o &&
+          d2 < 4 * (1 - hiddenBy(wl, o)) ** 2) { passing = o; near = d2; }
+      continue;
+    }
     // (hide is never below 0 or above 0.7, so one 8.4 tiles off or more is out of sight whatever its
     // cover: skipped before working the cover out. The same answer, for most of the map's hunters)
     if (d2 >= 70.6) continue;
@@ -879,7 +930,7 @@ export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
     if (!canHuntPrey(wl, o, wl.game.catalog.animals[o.sp], a)) continue;
     best = score; bd = d2; p = o;
   }
-  if (!p) return false;
+  if (!p) return !!passing && giveWay(wl, a, passing, near);
   // A stalk or an approach is a hunter in view, not yet an attack: prey bolts once it is close
   // or the rush (or a raptor's circling) begins, and before that watches it and moves off.
   const d = Math.sqrt(bd), urgent = d < 3 * (1 - hiddenBy(wl, p)) || p.state === 'hunt' && (p.hunt?.phase === 'rush' || p.hunt?.phase === 'circle' || p.hunt?.phase === 'climb');
@@ -898,6 +949,17 @@ export function watch(wl, a, def, urgentOnly = false, candidates = wl.agents) {
     return true;
   }
   if (urgentOnly) return false;
+  // Once the stalk has failed, finish the alert with a bolt, never a walk.
+  // During a viable stalk, patience still decides if the prey picks out the cat.
+  if (p.target === a.id && p.hunt?.patient && p.hunt.phase === 'creep' && (p.hunt.made || p.hunt.go === false)) {
+    if (!p.hunt.made) {
+      p.hunt.made = true;
+      a.alertT = 0.6;
+      facePoint(a, p.x, p.y);
+    }
+    a.wait = Math.max(0.2, a.alertT || 0);
+    return true;
+  }
   if (trait(def, 'freezes') && freeze(wl, a, p, d)) return true;
   if (!(a.alertUntil > a.age)) {
     a.alertT = 1.2 + simRandom() * 1.5; a.wait = a.alertT; facePoint(a, p.x, p.y);
@@ -1059,7 +1121,13 @@ export function play(wl, a, def) {
 function chase(wl, a, o, n) {
   a.state = 'play'; a.target = o.id; a.playT = 0.5 + simRandom() * 0.6; a.playN = n; a.run = 1.7; a.path = null;
   bolt(wl, o, a, wl.game.catalog.animals[o.sp].speed * 1.5, a.playT + 0.3, 0.05);
-  if (o.state === 'flee') o.play = true;
+  if (o.state === 'flee') {
+    o.play = true;
+    // Peel off the line of the tag, then let the usual pursuit and obstacle
+    // steering take over. Each new runner already rolled a side in bolt.
+    const angle = Math.atan2(o.fy, o.fx) + o.fleeSide * (0.55 + a.playT * 0.45);
+    o.fx = Math.cos(angle); o.fy = Math.sin(angle);
+  }
   facePoint(a, o.x, o.y);
 }
 export function playUpdate(wl, a, def, sp) {

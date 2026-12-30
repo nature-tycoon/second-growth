@@ -1,7 +1,7 @@
 // node tools/ground-obstacles-check.mjs
 // Trunks and logs on the ground (js/sim/ground-obstacles.js, decision 0023): walkers go round trunks
 // even in a dense stand and never get stuck, elephants push through saplings and knock them back,
-// small animals go round fallen logs while big ones step over, and fliers and monkeys are untouched.
+// small and large animals go round fallen logs, and fliers and monkeys are untouched.
 import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
 import { mulberry32, hash2 } from '../js/rng.js';
@@ -178,7 +178,27 @@ check('Elephants push through saplings, knocking them back, but go round mature 
   assert.ok(inside <= t1.length * 0.02, `inside a mature trunk on ${inside} of ${t1.length} steps`);
 });
 
-check('Small animals go round fallen logs; deer step over them', () => {
+check('A deer aiming across one log clears it from chest to rump without needing to squeeze', () => {
+  const s = setup(), { w, wl } = s;
+  w.feature[w.idx(32, 35)] = F.LOG;
+  const [cx, cy, yaw] = logSpot(w, 32, 35, false), ux = Math.cos(yaw), uy = -Math.sin(yaw);
+  const a = animal(s, 'deer', cx - 2 * uy, cy + 2 * ux);
+  const r = animalRadius(a, w.catalog), half = r * 0.38, reach = r / 0.65 / 2 - half;
+  const tx = cx + 2 * uy, ty = cy - 2 * ux;
+  for (let k = 0; k < 150; k++) {
+    wl.stepToward(a, tx, ty, 0.05);
+    assert.ok(!(a.squeeze > 0), 'room on both sides');
+    for (const offset of [-reach, 0, reach]) {
+      const dx = a.x + Math.cos(a.heading) * offset - cx, dy = a.y + Math.sin(a.heading) * offset - cy;
+      const t = Math.max(-LOG_HALF, Math.min(LOG_HALF, dx * ux + dy * uy));
+      assert.ok(Math.hypot(dx - ux * t, dy - uy * t) >= LOG_R + half - 1e-5, 'body clears the wood');
+    }
+    if (Math.hypot(a.x - tx, a.y - ty) < 0.05) return;
+  }
+  assert.fail('deer did not reach the other side');
+});
+
+check('Small and large walkers get through a dense log field without walking through the logs', () => {
   const into = (w, x, y) => {
     for (let yy = Math.floor(y) - 1; yy <= Math.floor(y) + 1; yy++) for (let xx = Math.floor(x) - 1; xx <= Math.floor(x) + 1; xx++) {
       if (!w.inb(xx, yy) || w.feature[w.idx(xx, yy)] !== F.LOG) continue;
@@ -196,7 +216,9 @@ check('Small animals go round fallen logs; deer step over them', () => {
   assert.ok(over <= tv.length * 0.01, `vole on top of a log on ${over} of ${tv.length} steps`);
   const d = setup(); logs(d);
   const b = animal(d, 'deer', 20.5, 35.5), td = walk(d, b, 62, 35);
-  assert.ok(td.some(([x, y]) => into(d.w, x, y)), 'the deer steps straight over logs');
+  assert.ok(td, 'the deer gets through the log field');
+  const crossings = td.filter(([x, y, sq]) => !sq && into(d.w, x, y)).length;
+  assert.ok(crossings <= td.length * 0.01, `deer on top of a log on ${crossings} of ${td.length} steps`);
 });
 
 // (a coati rooting at a tree's foot stood facing the trunk's centre with its body line through it:

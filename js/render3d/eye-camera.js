@@ -7,7 +7,7 @@
 // there too, so plants and the ground past it are culled rather than drawn into the haze.
 //
 // While it follows, a drag or Q / E swings it round the animal (orbit): the angle is kept relative
-// to the way the animal faces, so a side-on view stays side-on as it turns. A new animal starts
+// to the way the animal faces, so a side-on view becomes side-on again after a sustained turn. A new animal starts
 // behind again.
 //
 // It can also walk about on its own (WASD at eye level, see walk()): from wherever it was, at about
@@ -22,12 +22,16 @@ const LOWEST = 0.3; // the eye stays this far above the ground: a tortoise's own
 const WALK_UP = 0.6;    // walking: the eye's height above the ground
 const FLIGHT_HEIGHT = 12; // keep the ground inside the clear part of the eye fog
 const WALK = 3, RUN = 9; // walking and running (Shift) speeds, tiles a second
+const SETTLE = 0.55; // seconds on one course before the eye starts to follow a turn
+const COURSE = Math.cos(Math.PI / 15); // tolerate 12 degrees of body sway
+const FOLLOW_TURN = 0.45; // radians a second, automatic orbit only
 const TURN = 1.7;        // radians a second with Q / E
 
 export class EyeCamera {
   constructor() {
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.03, EYE_FAR);
     this.pos = new THREE.Vector3(); this.look = new THREE.Vector3();
+    this.track = new THREE.Vector3(); // subject position with the same lag as the eye
     this.goal = new THREE.Vector3(); this.aim = new THREE.Vector3();
     this.right = new THREE.Vector3(1, 0, 0);
     this.forward = new THREE.Vector3(1, 0, 0); // the way the eye looks, level (the sky and the shadow box use it)
@@ -51,10 +55,23 @@ export class EyeCamera {
       this.rise = Math.max(-0.15, Math.min(1.1, this.rise - orbit.pitch));
     }
     const c = pose.center, size = this.size = Math.max(pose.h || 0, pose.foot || 0, 0.12);
-    // heading: smoothed separately, so a sudden turn swings the view round rather than snapping it
-    const fx = Math.cos(pose.yaw), fz = -Math.sin(pose.yaw);
-    if (fresh) this.heading.set(fx, 0, fz);
-    else this.heading.lerp(this.aim.set(fx, 0, fz), 1 - Math.exp(-dt * 1.6)).normalize();
+    // Hold the view through short turns. Measure against the start of the course,
+    // so even a smooth circle resets the timer and sway across ±π doesn't.
+    if (fresh || Math.cos(pose.yaw - this.course) < COURSE) {
+      this.course = pose.yaw;
+      this.steady = 0;
+    } else this.steady += dt;
+    if (fresh) this.heading.set(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw));
+    else if (this.steady >= SETTLE) {
+      // A capped angular step also handles exact U-turns, where interpolating
+      // opposite unit vectors would leave the camera facing the wrong way.
+      const current = Math.atan2(this.heading.z, this.heading.x);
+      const delta = -this.course - current;
+      const turn = Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 1.6));
+      const limit = FOLLOW_TURN * dt;
+      const next = current + Math.max(-limit, Math.min(limit, turn));
+      this.heading.set(Math.cos(next), 0, Math.sin(next));
+    }
     // swung round by the orbit: the direction the eye looks along, through the animal
     const h = Math.atan2(this.heading.z, this.heading.x) + this.orbit;
     const f = this.forward.set(Math.cos(h), 0, Math.sin(h));
@@ -75,12 +92,24 @@ export class EyeCamera {
     const g0 = groundAt(this.goal.x, this.goal.z);
     this.goal.y = side(Math.max(this.goal.y, g0 + LOWEST), g0);
     this.aim.set(c.x + f.x * size * 4, c.y + size * 0.25, c.z + f.z * size * 4);
-    if (fresh) { this.pos.copy(this.goal); this.look.copy(this.aim); }
+    if (fresh) { this.pos.copy(this.goal); this.look.copy(this.aim); this.track.copy(c); }
     else {
-      this.pos.lerp(this.goal, 1 - Math.exp(-dt * 3));
+      const ease = 1 - Math.exp(-dt * 3);
+      this.pos.lerp(this.goal, ease);
       this.look.lerp(this.aim, 1 - Math.exp(-dt * 4));
+      // A quick animal can run back through a slowly turning camera. Carry
+      // the whole shot with it once horizontal lag reaches a fifth of the
+      // framing distance. Limit catch-up for a discontinuity in the pose.
+      this.track.lerp(c, ease);
+      const dx = c.x - this.track.x, dz = c.z - this.track.z, lag = Math.hypot(dx, dz);
+      if (lag > back * 0.2) {
+        const catchUp = Math.min(lag - back * 0.2, RUN * dt) / lag;
+        this.track.x += dx * catchUp; this.track.z += dz * catchUp;
+        this.pos.x += dx * catchUp; this.pos.z += dz * catchUp;
+        this.look.x += dx * catchUp; this.look.z += dz * catchUp;
+      }
       const g = groundAt(this.pos.x, this.pos.z);
-      this.pos.y = side(Math.max(this.pos.y, g + LOWEST * 0.6), g);
+      this.pos.y = side(Math.max(this.pos.y, g + LOWEST), g);
     }
     this.apply(aspect);
     return true;

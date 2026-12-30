@@ -9,7 +9,7 @@ const THREE = await import('three');
 const { Flora } = await import('../js/render3d/flora.js');
 import { plantFixture, editPlants, growPlants } from './plant-performance-fixtures.mjs';
 import { mulberry32 } from '../js/rng.js';
-import { F } from '../js/config.js';
+import { BORDER, F } from '../js/config.js';
 import { TRAIL_RESOLUTION } from '../js/data/animal-trails.js';
 
 Math.random = mulberry32(1987);
@@ -44,6 +44,17 @@ for (const map of ['pnw', 'sumatra', 'chinandega']) check(`${map}: a brush strok
     assert.ok(a.lastRebuild.tiles > a.lastRebuild.worked * 20, 'the rest of the region repeated');
     same(a, b, `${map} stroke ${n}`);
   }
+});
+
+check('Losing groundcover redraws only the affected tile, including at a region edge', () => {
+  const g = plantFixture('serengeti'), w = g.world, a = make(), b = make();
+  a.rebuild(g, true);
+  const i = w.ground.findIndex((id, k) => id && (k % w.w + BORDER) % a.chunkSize === 0 && !w.feature[k]);
+  assert.ok(i >= 0);
+  w.ground[i] = 0; w.groundG[i] = 0;
+  a.rebuild(g); b.rebuild(g, true);
+  assert.equal(a.lastRebuild.worked, 1);
+  same(a, b, 'lost groundcover');
 });
 
 check('Shade changes refresh idle regions without waiting for another plant edit', () => {

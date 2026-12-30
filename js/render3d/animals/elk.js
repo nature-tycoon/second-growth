@@ -6,6 +6,7 @@ import { loadModels, model } from '../models.js';
 import { bakeSurface } from './animal-surface.js';
 import { neckDip } from './neck-dip.js';
 import { RUN_GAIT, FULL_GAIT } from '../stride.js';
+import { ELK_RAKE } from './antler-thrash.js';
 
 // Usual is synchronous for portraits and spawning. Other levels arrive
 // independently, and a failed request leaves the usual herd visible.
@@ -215,10 +216,11 @@ export const ELK_SKIN = `
     vec4 ids=floor(aSkin/256.), w=mod(aSkin,256.)/255.;
     return dot(w,vec4(equal(ids,vec4(2.))))+dot(w,vec4(equal(ids,vec4(15.))));
   }
+  ${ELK_RAKE}
   void elkMove(inout vec3 p, inout vec3 n) {
     earTurn(p,n);
     vec3 rest=p, normalRest=n;
-    bool bugle=aAnim.w < -1.5;
+    bool bugle=aAnim.w < -1.5 && !raking();
     float phase=fract(animPhase() / 6.28318530718)*80.;
     float run=clamp((aAnim.y-1.)/${(RUN_GAIT-1).toFixed(2)},0.,1.);
     float open=clamp((aAnim.y-${RUN_GAIT.toFixed(2)})/${(FULL_GAIT-RUN_GAIT).toFixed(2)},0.,1.);
@@ -251,6 +253,7 @@ export const ELK_SKIN = `
     vec4 w=mod(aSkin,256.)/255.;
     float neck=dot(w,vec4(equal(ids,vec4(1.))));
     float skull=elkSkull();
+    if(raking()){ if(neck+skull>0.) rakeHead(p,n,neck,skull); return; }
     if(btParams.x>0. && dipR()>0.){
       bool crop=g>1.5; if(crop)g-=2.;
       float u=btParams.x, t=min(1.,g), f=t*6.;

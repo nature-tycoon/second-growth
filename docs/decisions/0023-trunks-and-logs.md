@@ -10,7 +10,7 @@
 - Every walker path goes through the three hooks: `clearSpot` (targets within 1.5 tiles off trunks), `steerAround` (sweep both ways, keep the side, `a.dodge`), `resolveStep` (slide out; never into fence, building, water or fire). Spacing shoves can't push into wood.
 - Keep-out = trunk radius + half body width, capped at `KEEP_MAX` 0.26 so there is always a way between trunks (0037 widened it beside thick trunks; 0025 made the body a capsule).
 - Never stuck: after 0.5 tiles lost (`a.woodLost`) an animal squeezes through (`a.squeeze`).
-- Elephants (`tramples: true`) trample saplings under 0.4 growth through `removeTree(…, 'browse')` (0028) when they die. Logs block only animals with `animalRadius` under 0.2.
+- Elephants (`tramples: true`) trample saplings under 0.4 growth through `removeTree(…, 'browse')` (0028) when they die. Dry logs block all ground walkers. Check the whole body line against the log axis, leave head and rump room at destinations and ignore high antlers for low wood.
 - `checkMovementProgress` measures progress to the cleared target. Walks start from `a.heading`.
 - Per-animal fields `woodLost`, `squeeze`, `trampled`, `dodge`, `dodgeOff` are declared on `Animal` and not saved. Trunks are cached per tile (`cachedTrunk`).
 - Balance: use 16+ seeds of `restore` before calling a shift real (8 can't tell a 3-elk difference from noise).
@@ -18,6 +18,12 @@
 - Check: `node tools/ground-obstacles-check.mjs`; the motion sweep's `struct` count (limit 0) and `trunk` count, which includes crossing climbers.
 
 ## History
+
+2026-12-29. Larger walkers used to step straight through logs with no corresponding lift of their
+feet. All ground walkers now use the same dry log obstacle. The nearest points of the two line
+segments give the clearance, including on oblique approaches. Water, climbers and the escape from
+a jam keep their existing rules. The isolated deer crossing in `ground-obstacles-check` must clear
+the log without squeezing.
 
 2026-10-24. Cole asked: "Make it so that animals walk around trees instead of through. For large
 animals they can't get stuck. Maybe for animals like African elephants they trample small trees in

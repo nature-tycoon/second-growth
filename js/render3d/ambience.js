@@ -90,9 +90,27 @@ export class Ambience {
       if (L.life <= 0 || zoom <= 0.6) { this.leaves.splice(k, 1); continue; }
       const s = R.project(L.x, L.y, L.z), flip = Math.cos(L.ph * L.spin * 0.5);
       ctx.globalAlpha = Math.min(1, L.life) * 0.95;
-      const ps = L.petal ? 0.55 : 1; // (petals are smaller, and soft-edged)
-      ctx.fillStyle = L.col; ctx.strokeStyle = L.petal ? 'rgba(255,255,255,0.35)' : 'rgba(70,40,14,0.55)'; ctx.lineWidth = 0.8;
-      ctx.beginPath(); ctx.ellipse(s.x, s.y, (0.8 + 2.4 * Math.abs(flip)) * zoom * 1.25 * ps, 1.9 * zoom * 1.25 * ps, L.ph, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = L.col;
+      if (L.petal) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.ellipse(s.x, s.y, (0.8 + 2.4 * Math.abs(flip)) * zoom * 0.6875, 1.9 * zoom * 0.6875, L.ph, 0, 7); ctx.fill(); ctx.stroke();
+        continue;
+      }
+      // Match the pointed leaves riding the current. Fold across the rib as
+      // the blade turns edge-on, keeping the stem and tip the same distance apart.
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(L.ph);
+      ctx.scale(zoom, zoom * (0.13 + 0.87 * Math.abs(flip)));
+      ctx.beginPath(); ctx.moveTo(-3, 0);
+      ctx.bezierCurveTo(-1.6, -2.8, 1.2, -1.8, 3.8, -0.45);
+      ctx.bezierCurveTo(1, 1.9, -1.6, 2.5, -3, 0); ctx.fill();
+      ctx.fillStyle = flip < 0 ? 'rgba(255,235,172,.32)' : 'rgba(68,34,9,.23)';
+      ctx.beginPath(); ctx.moveTo(-3, 0); ctx.quadraticCurveTo(0, 0.24, 3.8, -0.45);
+      ctx.bezierCurveTo(1, 1.9, -1.6, 2.5, -3, 0); ctx.fill();
+      if (zoom > 1.4) {
+        ctx.strokeStyle = 'rgba(255,221,141,.78)'; ctx.lineWidth = 0.22;
+        ctx.beginPath(); ctx.moveTo(-4.25, -0.38); ctx.quadraticCurveTo(-2, 0.36, 2.6, -0.22); ctx.stroke();
+      }
+      ctx.restore();
     }
 
     // ---- seed fluff and pollen motes, catching the light

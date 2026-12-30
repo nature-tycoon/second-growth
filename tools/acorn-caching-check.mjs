@@ -116,7 +116,13 @@ for (const k of ['jay', 'squirrel']) {
 { // a save and an undo snapshot mid-errand hold their own copy (cacheUpdate changes it in place)
   const g = farm(2, 6), wl = g.wildlife;
   let a = null;
-  for (let f = 0; f < 4000 && !a; f++) { g.update(0.1); a = wl.agents.find(o => o.state === 'stash'); }
+  // Keep the grove in September as in run(). A change in the walkers' routes
+  // can otherwise use up the season before this save fixture gets an errand.
+  for (let f = 0; f < 4000 && !a; f++) {
+    g.update(0.1);
+    if (g.month !== 6) g.day = 6 * DAYS_PER_MONTH + 1;
+    a = wl.agents.find(o => o.state === 'stash');
+  }
   assert.ok(a, 'an animal stops at an oak or a cache');
   const snap = wl.serialize(), saved = snap.agents.find(o => o.id === a.id);
   assert.notEqual(saved.acorn, a.acorn, 'the save copies the errand');

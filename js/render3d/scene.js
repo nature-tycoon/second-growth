@@ -28,8 +28,10 @@ import { pluckTug } from './eating-pose.js';
 import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
+import { shakeSpray } from './animals/water-shake.js';
 import { footfallMesh, kickDust, splash, updateFootfalls } from './footfall.js';
 import { WaterLife } from './water-life.js';
+import { slapSplash } from './animals/tail-slap-pose.js';
 import { Actors } from './actors.js';
 import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
@@ -133,6 +135,7 @@ const SKY_TOP = new THREE.Color(0.15, 0.34, 0.76), SKY_LOW = new THREE.Color(0.6
 const SKY_DEEP = new THREE.Color(0.025, 0.12, 0.56), SKY_PALE = new THREE.Color(0.66, 0.75, 0.86), SKY_MILK = new THREE.Color(0.74, 0.78, 0.82);
 const SKY_BLUE = 0.7;
 const GREY = new THREE.Color(0.5, 0.53, 0.56), STORM = new THREE.Color(0.25, 0.27, 0.3);
+const nightFogRGB = [0, 0, 0];
 const skyTint = new THREE.Color(), skyGrey = new THREE.Color(), skyTop = new THREE.Color(), skyLow = new THREE.Color();
 const NO_MOVE = { fwd: 0, side: 0, turn: 0, run: false };
 // Plant regions rebuilt per frame after a day's growth or a new season (see Flora.rebuild): at least
@@ -1009,6 +1012,13 @@ export class Renderer {
       rain: this.terrain.rain.value, snow: W.snow, flash: this.lightning.flash, lat: game.catalog.definition.lat,
       px: perspectiveScale(cam, this.vh) * this.dpr,
     });
+    // At night the sky darkens considerably in tone mapping. Three adds fog afterwards.
+    // Match the graded sky or far trees stand out as pale grey cutouts against it.
+    if (night > 0) {
+      const rgb = screenColor(horizon, this.grade, this.gl.toneMappingExposure, nightFogRGB);
+      skyLow.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+      fog.color.lerp(skyLow, night);
+    }
   }
 
   // Lightning (lightning.js): some rain days are thunderstorms (the same ones all day). A bolt lands
@@ -1073,6 +1083,41 @@ export class Renderer {
   project(x, y, z) {
     this.v3.set(x, y, z).project(this.camera);
     return { x: (this.v3.x + 1) / 2 * this.vw, y: (1 - this.v3.y) / 2 * this.vh };
+  }
+  // Inspect only. A tap high on a sapling often lands a tile behind its roots
+  // on the terrain. Test the actual wood and leaves up to that terrain hit.
+  pickTree(sx, sy, ground) {
+    const w = this.world, { o, d } = this.ray(sx, sy);
+    const end = new THREE.Vector3(ground.fx, this.heightAtScene(ground.fx, ground.fy), ground.fy);
+    const ray = new THREE.Raycaster(o, d, 0, o.distanceTo(end));
+    // At the map's fixed 34° angle, the last 16 tiles cover nine tiles
+    // of height. Allow three more to either side for spreading crowns.
+    const start = end.clone().addScaledVector(d, -16);
+    const minX = Math.max(0, Math.floor(Math.min(start.x, end.x)) - 3);
+    const minZ = Math.max(0, Math.floor(Math.min(start.z, end.z)) - 3);
+    const maxX = Math.min(w.w - 1, Math.floor(Math.max(start.x, end.x)) + 3);
+    const maxZ = Math.min(w.h - 1, Math.floor(Math.max(start.z, end.z)) + 3);
+    let best = null;
+    const hits = [];
+    for (let z = minZ; z <= maxZ; z++) for (let x = minX; x <= maxX; x++) {
+      const i = w.idx(x, z);
+      if (!w.tree[i]) continue;
+      const site = this.flora.treeSites.get(i);
+      if (site?.plant !== w.tree[i]) continue;
+      // Reuse one unrendered mesh. Preparing the site would also build climbing contacts.
+      const mesh = this.treeProbe ??= new THREE.Mesh(site.geo);
+      const [tx, ty, tz, ax, ay, az, turn, leanX = 0, leanZ = 0] = site.transform;
+      mesh.position.set(tx, ty, tz);
+      mesh.rotation.set(leanX, turn, leanZ);
+      mesh.scale.set(ax, ay, az);
+      mesh.updateMatrixWorld();
+      mesh.geometry = site.geo;
+      mesh.raycast(ray, hits);
+      if (site.crown) { mesh.geometry = site.crown.geo; mesh.raycast(ray, hits); }
+      for (const hit of hits) if (hit.distance < ray.far) { ray.far = hit.distance; best = i; }
+      hits.length = 0;
+    }
+    return best;
   }
   // The animal under a click. Each one can be clicked anywhere over its body as drawn (a manta's
   // wingtips, not just its middle), and a small one anywhere within `radius` pixels of its centre;
@@ -1322,8 +1367,10 @@ export class Renderer {
     this.frameN = (this.frameN || 0) + 1;
     const pace = SPEEDS[game.speed] || 0, top = pace >= SPEEDS[3] && !swapped;
     // (at top speed the day's water and flood wait TOP_WATER_MS since the last; the last day always lands)
-    if (game.day !== this.lastDay) { this.lastDay = game.day; this.dayDirty = this.frameN; flora = true; this.waterDay = true; }
-    else if (game.dayRun && this.dayDirty) this.dayDirty = this.frameN; // (and wait while the day is still being worked through: Game.update)
+    if (game.day !== this.lastDay) { this.lastDay = game.day; this.dayDirty ||= this.frameN; flora = true; this.waterDay = true; }
+    // At 3× a new day can start before the last one finishes. Keep the first
+    // pending frame and let the land catch up even if there is no idle day.
+    const dayReady = !this.dayDirty || (this.frameN > this.dayDirty && (!game.dayRun || this.frameN - this.dayDirty >= 4));
     if (this.waterDay && (!top || now - (this.waterAt || 0) >= TOP_WATER_MS)) { this.waterDay = false; this.waterAt = now; rebuildWater(); this.terrain.refreshFlood(); }
     // A new day repaints the ground and rebuilds the plants. They wait a frame or two so they don't
     // land in the same frame as the day's simulation and each other (a visible hitch), and at fast
@@ -1344,7 +1391,7 @@ export class Renderer {
       surface = true;
     }
     let patch = null, band = false, newDay = false;
-    if (!this.groundBands?.length && this.dayDirty && (swapped || (this.frameN > this.dayDirty && now - (this.lastSurface || 0) > (light ? (pace >= SPEEDS[2] ? 1200 : 600) : pace >= SPEEDS[2] ? 250 : 0)))) {
+    if (!this.groundBands?.length && this.dayDirty && (swapped || (dayReady && now - (this.lastSurface || 0) > (light ? (pace >= SPEEDS[2] ? 1200 : 600) : pace >= SPEEDS[2] ? 250 : 0)))) {
       surface = newDay = true; this.dayDirty = 0;
       this.groundBands = swapped ? null : this.terrain.dayBands(game);
       this.groundMonth = game.month;
@@ -1369,9 +1416,14 @@ export class Renderer {
     // stroke repaints ground every frame and used to prevent any plants from catching up.
     // Once a budgeted rebuild starts, finish its remaining regions on consecutive frames.
     const continuing = this.flora.waitingRegions?.size > 0;
-    const growthReady = !surface && this.frameN > (this.dayDirty || 0) && now - this.lastFlora > (light ? (pace >= SPEEDS[2] ? 1200 : 400) : top ? 400 : 150);
-    if (this.floraPending && (swapped || this.floraEditPending || continuing || growthReady)) {
-      const at = performance.now();
+    const growthReady = !surface && dayReady && now - this.lastFlora > (light ? (pace >= SPEEDS[2] ? 1200 : 400) : top ? 400 : 150);
+    // At top speed charge terrain work against the same frame budget. Never
+    // defer twice in succession, even when every frame is expensive.
+    const background = top && !this.floraEditPending;
+    const defer = background && !this.floraDeferred && performance.now() - t0 >= FLORA_FRAME_MS;
+    this.floraDeferred = defer && this.floraPending && (continuing || growthReady);
+    if (this.floraPending && !defer && (swapped || this.floraEditPending || continuing || growthReady)) {
+      const at = background ? t0 : performance.now();
       let more = this.flora.rebuild(game, false, swapped ? Infinity : FLORA_REGIONS_PER_FRAME);
       while (more && !swapped && this.flora.waitingRegions?.size && performance.now() - at < FLORA_FRAME_MS) more = this.flora.rebuild(game, false, FLORA_REGIONS_PER_FRAME);
       if (!more) { this.lastFlora = now; this.floraPending = false; this.floraEditPending = false; }
@@ -1485,7 +1537,7 @@ export class Renderer {
     const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     this.night = ss(0.872, 0.893, todU) * (1 - ss(0.93, 0.95, todU)); // full night (see NIGHT_PACE for how long it lasts)
     // night animals (bats) are out from sunset to just before dawn; with the day cycle off, always
-    this.nightOut = this.dayCycleOn === false ? 1 : ss(0.845, 0.875, todU) * (1 - ss(0.955, 0.975, todU));
+    game.nightOut = this.nightOut = this.dayCycleOn === false ? 1 : ss(0.845, 0.875, todU) * (1 - ss(0.955, 0.975, todU));
     this.dawn = todU > 0.97 || todU < 0.1 ? 1 - Math.min(1, Math.abs(((todU + 0.03) % 1) - 0.03) / 0.07) : 0;
     T.sun.lerp(tod.sunCol, tod.sunAmt); T.sky.lerp(tod.skyCol, tod.skyAmt);
     // (how high the sun stands, not how strong it shines: the golden-hour sun is strong but low)
@@ -1881,7 +1933,9 @@ Renderer.prototype.updateTrails = function (game, dt) {
       else if (plunging || st.plunging === 'under') impact(a.x, a.y, 0.35, 0.8, 0);
       st.plunging = plunging;
     }
+    if (st.shake) shakeSpray(fx, random, a, st, animalDef(a, game.catalog), dt);
     if (a.flying) continue;
+    slapSplash(a, st, impact, this.eyeOn ? 4.5 : this.zoom); // (a beaver's tail: animals/tail-slap-pose.js)
     const xi = Math.floor(a.x), yi = Math.floor(a.y);
     if (!w.inb(xi, yi)) continue;
     const i = w.idx(xi, yi), t = w.terrain[i], def = animalDef(a, game.catalog);

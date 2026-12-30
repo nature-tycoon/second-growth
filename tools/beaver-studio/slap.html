@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth: beaver tail slap</title>
+<!-- The real game, staged (stage.js): a beaver pond, three beavers, a cougar on the bank. Nothing is saved. -->
+<style>html,body{height:100%;margin:0;background:#15231f;color:#edf2df;font:15px/1.5 system-ui}body{display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px}h1{font:400 20px Georgia,serif;margin:0 8px 0 0}
+button{font:inherit;padding:5px 12px;border:0;border-radius:6px;background:#dbe8c4;color:#1c2b22;cursor:pointer}button:disabled{opacity:.5}iframe{flex:1;border:0;width:100%}</style>
+<div class="bar"><h1>Beaver tail slap</h1><button id="again" disabled>Slap again</button><button id="slow" disabled>Slow motion</button>
+<button data-z="0.62" disabled>Default zoom</button><button data-z="1.6" disabled>Nearer</button><button data-z="4.5" disabled>Closest</button><button id="turn" disabled>Turn the view</button><span id="say">Loading the farm…</span></div>
+<iframe id="f" title="The game"></iframe>
+<script type="module">
+const $ = id => document.getElementById(id), f = $('f'), old = localStorage.getItem('second-growth-settings');
+sessionStorage.setItem('second-growth-pending', JSON.stringify({ map: 'pnw', mode: 'free', difficulty: 'standard' }));
+localStorage.setItem('second-growth-settings', JSON.stringify({ ...JSON.parse(old || '{}'), analytics: false, autosave: false }));
+f.src = '../../index.html';
+const wait = async () => { for (;;) { const S = f.contentWindow?.secondGrowth, l = f.contentDocument?.getElementById('loading-screen'); if (S && (!l || l.classList.contains('done'))) return S; await new Promise(r => setTimeout(r, 200)); } };
+// A script tag in the game's own page: its safety policy blocks eval, and importing here would load a second copy of the game.
+const S = await wait(), { stageSlap } = await new Promise((done, fail) => { const w = f.contentWindow, s = w.document.createElement('script'); s.type = 'module'; s.src = '/tools/beaver-studio/stage.js'; s.onload = () => done(w.beaverStage); s.onerror = fail; w.document.head.append(s); });
+if (old == null) localStorage.removeItem('second-growth-settings'); else localStorage.setItem('second-growth-settings', old);
+const P = await stageSlap(S); let zoom = 1.6, az = Math.PI / 4, slow = false, timer;
+const go = () => { clearTimeout(timer); P.lay(); P.look(zoom, az); S.game.speed = slow ? 4 : 1; $('say').textContent = 'A cougar is on the bank…'; timer = setTimeout(() => { P.alarm(); $('say').textContent = 'Click Slap again to replay it.'; }, 1500); };
+document.querySelectorAll('button').forEach(b => { b.disabled = false; if (b.dataset.z) b.onclick = () => { zoom = +b.dataset.z; P.look(zoom, az); }; });
+$('again').onclick = go; $('turn').onclick = () => { az += Math.PI / 3; P.look(zoom, az); };
+$('slow').onclick = () => { slow = !slow; $('slow').textContent = slow ? 'Normal speed' : 'Slow motion'; go(); };
+P.look(zoom, az); await new Promise(r => setTimeout(r, 6000)); // (the dam and the filled pond take a few seconds to be drawn)
+go(); document.body.dataset.ready = '1';
+</script></html>

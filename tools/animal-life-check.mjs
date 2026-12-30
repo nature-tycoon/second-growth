@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game.js';
 import { T, F } from '../js/config.js';
 import { ANIMAL, ANIMALS, isMaleVariant } from '../js/data/animals.js';
-import { greet, fleeUpdate, fleeFire, startFeed, scavenge, arrive } from '../js/sim/animal-life.js';
+import { beginHunt, watch, greet, fleeUpdate, fleeFire, startFeed, scavenge, arrive } from '../js/sim/animal-life.js';
 import { mulberry32 } from '../js/rng.js';
 Math.random = mulberry32(1987);
 import { passable } from '../js/sim/animals.js';
@@ -33,6 +33,72 @@ function males(key, n) {
 }
 // Math.random returns these values in turn (the last one repeats)
 const rigged = (fn, ...values) => { const r = forcedSimRandom(); let k = 0; forceSimRandom(() => values.length ? values[Math.min(k++, values.length - 1)] : 0); try { return fn(); } finally { forceSimRandom(r); } };
+
+function stalk(hunter, prey) {
+  reset();
+  const wl = g.wildlife, def = ANIMAL[hunter], food = ANIMAL[prey];
+  const a = wl.spawn(def, 40, 30, { silent: true }), b = wl.spawn(food, 45, 30, { silent: true });
+  Object.assign(a, { x: 40.5, y: 30.5, state: 'hunt', target: b.id, huntTime: 5, heading: 0 });
+  Object.assign(b, { x: 45.5, y: 30.5, state: 'idle', wait: 10, birdGround: true, flying: false, alt: 0 });
+  beginHunt(wl, a, def, b);
+  Object.assign(a.hunt, { phase: 'creep', go: false, d0: 5, stalk: 1, look: 0 });
+  return { wl, a, b, food, step: () => wl.huntUpdate(a, def, def.speed * 0.05, 0.05) };
+}
+
+check('A spotted stalk stays low until the deer is running, then ends without a rush', () => {
+  const { wl, a, b, food, step } = stalk('cougar', 'deer');
+  rigged(step, 0);
+  assert.ok(a.hunt.made && b.alertT > 0 && b.state === 'idle');
+  const x = a.x;
+  for (let k = 0; k < 60 && b.state !== 'flee'; k++) wl.update(0.05);
+  assert.equal(b.state, 'flee'); assert.equal(b.threat, a.id);
+  assert.ok(b.fleeSpeed >= 1.8 * food.speed);
+  for (let k = 0; k < 8; k++) wl.update(0.05);
+  assert.ok(b.x > 45.5 && b.fleeAge >= 0.35);
+  assert.equal(a.hunt.phase, 'creep'); assert.equal(a.x, x);
+  for (let k = 0; k < 6; k++) wl.update(0.05);
+  assert.equal(a.state, 'idle'); assert.ok(a.stalkAfter > a.age);
+});
+
+check('Ordinary vigilance spots the active stalk without sending the target on a walk', () => {
+  const { wl, a, b, food, step } = stalk('bobcat', 'rabbit');
+  b.alertUntil = b.age + 4;
+  assert.ok(watch(wl, b, food));
+  assert.ok(a.hunt.made && b.alertT > 0 && b.state === 'idle');
+  b.alertT = 0;
+  step();
+  assert.equal(b.state, 'flee'); assert.equal(a.hunt.phase, 'creep');
+});
+
+check('A wary look alone does not spoil a viable stalk or cancel a close rush', () => {
+  const { wl, a, b, food, step } = stalk('cougar', 'deer');
+  a.hunt.go = true;
+  assert.ok(watch(wl, b, food));
+  assert.ok(b.alertT > 0 && !a.hunt.made);
+  a.hunt.made = true;
+  b.x = a.x + 3.2;
+  step();
+  assert.equal(a.hunt.phase, 'rush');
+});
+
+check('A spotted bobcat stays down as its target takes wing', () => {
+  const { a, b, step } = stalk('bobcat', 'meadowlark');
+  rigged(step, 0);
+  assert.ok(b.alertT > 0 && !b.flying);
+  b.alertT = 0;
+  step(); step();
+  assert.ok(b.flying && a.hunt.phase === 'creep');
+  for (let k = 0; k < 12 && a.state === 'hunt'; k++) step();
+  assert.equal(a.state, 'idle');
+});
+
+check('An unseen cat can still leave without alarming its target', () => {
+  const { a, b, step } = stalk('cougar', 'deer');
+  a.hunt.stalk = 20;
+  step();
+  assert.equal(a.state, 'idle'); assert.equal(b.state, 'idle');
+  assert.ok(!b.alertT && b.threat !== a.id);
+});
 
 check('Rutting bull elk square up head to head, hold the stance, and the loser gives ground', () => {
   reset(); while (g.month !== 7) g.day++;

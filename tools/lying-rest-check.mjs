@@ -56,7 +56,9 @@ for (const map of ['weald', 'serengeti']) {
   const sh = {};
   let bobs = 0, relies = 0, quick = 0, bouts = 0, fol = 0, folOff = 0; const bob = new Map();
   let folded = 0, sunk = 0, worst = 0, flatOff = 0, flat = 0, kneelT = 0, kneelOn = 0, kneelOdd = 0;
-  for (const seed of SEEDS) {
+  // A whole migratory herd can lose its rest to the same predator. Sample
+  // more independent placements, keeping the original ones and share limits.
+  for (const seed of map === 'serengeti' ? [...SEEDS, 1, 2, 3] : SEEDS) {
     Math.random = mulberry32(seed); bob.clear(); // (ids start again each run)
     const g = restoredGame(map, seed); populate(g, mulberry32(seed + 1)); g.speed = 1;
     frameRun(g, DAYS, 30, (actors) => {

@@ -105,7 +105,7 @@ const rubs = month => {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = w.idx(50 + dx, 50 + dy); w.tree[j] = P.fir.id; w.treeG[j] = 0.3; w.terrain[j] = T.MEADOW ?? w.terrain[j]; }
     const game = { world: w, catalog: cat, month, rng: Math.random, stats: {} };
     rubSapling(game, bull, elk, 50, 50);
-    hits += game.stats.saplingsRubbed || 0;
+    hits += (game.stats.saplingsRubbed || 0) + (bull.fray ? 1 : 0); bull.fray = null; // (a stag seen thrashing goes over to the sapling first: antler-thrash-check)
   }
   return hits;
 };

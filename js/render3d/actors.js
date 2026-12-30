@@ -7,7 +7,7 @@ import { LEVEL, BORDER, isWater, F as FEAT, clamp } from '../config.js';
 import { drawDef, drawLooks, maleLook } from '../data/animals.js';
 import { trait } from '../data/animal-kinds.js';
 import { leavesCarcass } from '../sim/animal-life.js';
-import * as S from '../render/sprites.js';
+import { Fire } from './fire.js';
 import { snagSpot, snagPose } from '../sim/ground-obstacles.js';
 import { contactShadow } from './geometry/features.js';
 import { AnimalShadows } from './animal-shadows.js';
@@ -25,7 +25,10 @@ import { FeatherRings } from './feather-rings.js';
 import { BirdNests, nestSpot } from './bird-nests.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
 import { roarPose } from './howler-roar.js';
-import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose } from './actors-ground.js';
+import { slapPose } from './animals/tail-slap-pose.js';
+import { shakePose } from './animals/water-shake.js';
+import { settleShaken, clearShaken } from './plant-shake.js';
+import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose, rubPose, thrashPose } from './actors-ground.js';
 import { earPose } from './animals/ear-mood.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
 import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, splashPose, perchLimb } from './actors-fly.js';
@@ -87,7 +90,6 @@ export class Actors {
     this.flora = flora;
     this.canopyWalkerMotion = howlerPrototype ?? canopyWalkerMotion; this.walkerModels = new WeakMap();
     this.slothBridges = flora ? new SlothBridges(scene, flora) : null;
-    this.textures = new Map();
     this.fauna = new Fauna(scene);
     this.swingGrip = new THREE.Vector3(); this.swingBase = new THREE.Vector3();
     this.swingAxis = new THREE.Vector3(0, 0, 1);
@@ -98,8 +100,7 @@ export class Actors {
     this.visibleWildlife = [];
     this.cullOffscreen = true;
     this.people = new Map();    // visitor id -> smoothed heading and gait
-    this.flames = [];
-    this.smoke = [];
+    this.fire = new Fire(scene);
     this.frameNo = 0; // (frames drawn: spreads per-animal lookups over frames)
     // a soft-edged shadow under each animal (the same fading disc as under plants)
     this.shadowGeo = contactShadow(14).scale(0.5, 1, 0.5);
@@ -144,12 +145,6 @@ export class Actors {
     this.nestEye = null; this.nestPersp = 0; this.nestPpu = 0;
     this.nestSizeEye = (x, y, z) => this.nestPersp / Math.max(0.1, Math.hypot(x - this.nestEye.position.x, y - this.nestEye.position.y, z - this.nestEye.position.z));
     this.nestSizeFlat = () => this.nestPpu;
-  }
-
-  tex(canvas) {
-    let t = this.textures.get(canvas);
-    if (!t) { t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; this.textures.set(canvas, t); }
-    return t;
   }
 
   // A snag as a solid site (Flora.showCanopySites), for a tracked bird perched on it: the snag flora.js
@@ -214,7 +209,11 @@ export class Actors {
       snapPose(c);
       stumblePose(c);
       slopePose(c);
+      rubPose(c);
+      slapPose(c);
+      shakePose(c);
       reachPose(this, c);
+      thrashPose(c); // (after reachPose, which sets the head slot)
       earPose(c, time);
       plungePose(c);
       anchorPose(c);
@@ -233,6 +232,7 @@ export class Actors {
       roarPose(c, game, time);
       finishAnimal(this, c);
     }
+    settleShaken(frameDt); // (a sapling a stag was thrashing: plant-shake.js)
     for (const id of this.pose.keys()) if (!seen.has(id)) this.pose.delete(id);
     // the nests (a few pixels across at least: nearby, or zoomed in)
     if (!hide) {
@@ -482,48 +482,11 @@ export class Actors {
 
   // Flames on burning tiles, smoke drifting off them.
   updateFire(game, time, dt) {
-    const w = game.world;
-    const burning = [];
-    for (let i = 0; i < w.n; i++) if (w.fire[i]) burning.push(i);
-    while (this.flames.length < Math.min(burning.length * 2, 240)) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex(S.flameSprite(0)), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      s.center.set(0.5, 0.05); s.renderOrder = 7;
-      this.scene.add(s); this.flames.push(s);
-    }
-    this.flames.forEach((s, k) => {
-      const i = burning[k >> 1];
-      if (i == null) { s.visible = false; return; }
-      s.visible = true;
-      const x = (i % w.w) + 0.3 + (k & 1) * 0.4, z = ((i / w.w) | 0) + 0.35 + (k & 1) * 0.3;
-      const f = Math.floor(time * 8 + k) % 3;
-      const tex = this.tex(S.flameSprite(f));
-      if (s.material.map !== tex) { s.material.map = tex; s.material.needsUpdate = true; }
-      const fl = 0.5 + 0.15 * Math.sin(time * 11 + k), low = w.rx[i] === 2 ? 0.6 : 1; // a controlled burn stays low
-      s.scale.set(0.55 * (0.7 + 0.3 * low), (0.8 * fl + 0.3) * low, 1);
-      s.position.set(x, w.heightAt(x, z) * LEVEL, z);
-    });
-    // smoke puffs
-    if (burning.length && this.smoke.length < 120 && Math.random() < 0.7) {
-      const i = burning[Math.floor(Math.random() * burning.length)];
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex(S.smokeSprite()), transparent: true, depthWrite: false, opacity: 0.8 }));
-      const x = (i % w.w) + Math.random(), z = ((i / w.w) | 0) + Math.random();
-      s.position.set(x, w.heightAt(x, z) * LEVEL + 0.5, z);
-      s.userData.life = 1;
-      s.renderOrder = 8;
-      this.scene.add(s); this.smoke.push(s);
-    }
-    for (let k = this.smoke.length - 1; k >= 0; k--) {
-      const s = this.smoke[k];
-      s.userData.life -= dt * 0.25;
-      if (s.userData.life <= 0) { this.scene.remove(s); s.material.dispose(); this.smoke.splice(k, 1); continue; }
-      s.position.y += dt * 0.6; s.position.x += dt * 0.25;
-      const g = 1.6 - s.userData.life;
-      s.scale.set(g, g, 1);
-      s.material.opacity = s.userData.life * 0.7;
-    }
+    this.fire.update(game.world, time, dt);
   }
 
   clear() {
+    this.fire.clear(); clearShaken();
     this.pose.clear(); this.people.clear(); this.visibleWildlife.length = 0; this.fauna.clear(); this.remains.begin(); this.remains.end(); this.acorns.begin(); this.acorns.end(); this.feathers.clear(); this.nests.begin(); this.nests.end();
     this.slothBridges?.clear();
   }

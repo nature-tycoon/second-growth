@@ -53,3 +53,8 @@ after the hind paw on its side. It is worked out from rest position, so seam ver
 constants are in the studio's profile coordinates and its leg weights copy `rig()` in `build.py`: change both
 together. `ground-stride-browser-check` holds the feet to under 4% slip. Standing, drinking, lying and
 swimming still use the shared poses.
+
+## Rubbing its back
+
+The upright pose is `js/render3d/animals/bear-rub.js`, laid over the finished pose in the shader. Resculpting the bear
+means refitting its joints. Watch it at `/tools/bear-studio/rub.html`; `bear-rub-browser-check` measures it.

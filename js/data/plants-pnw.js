@@ -198,5 +198,6 @@ export default function buildPnwPlants(def, mix, get) {
   Object.entries({ cedar: 0.9, cottonwood: 0.8, maple: 0.7, oak: 0.6, fir: 0.6, birch: 0.5, ash: 0.4, alder: 0.3, hemlock: 0.25 })
     .forEach(([k, v]) => { get(k).browse = v; });
   for (const k of ['alder', 'birch', 'cottonwood', 'maple', 'ash', 'oak']) get(k).resprout = true; // broadleaves coppice back from a browsed stem
+  for (const k of ['willow', 'elderberry', 'oceanspray', 'vinemaple', 'dogwood']) get(k).rubStem = true; // tall enough for a stag to thrash (sim/antler-thrash.js)
   for (const k of ['rose', 'blackberry']) get(k).thorny = true; // brambles and roses shelter the saplings in them
 }

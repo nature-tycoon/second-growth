@@ -458,7 +458,9 @@ export class Input {
     const g = this.game, w = g.world;
     const best = this.r.pickAgent(g, this.mouse.x, this.mouse.y, this.touching ? 48 : 34); // fingers are less precise
     if (best) { this.ui.inspectAgent(best); this.ui.followAnimal(best); return; }
-    if (w.inb(t.x, t.y)) this.ui.inspectTile(w.idx(t.x, t.y));
+    const tree = this.r.pickTree(this.mouse.x, this.mouse.y, t);
+    if (tree != null) this.ui.inspectTile(tree);
+    else if (w.inb(t.x, t.y)) this.ui.inspectTile(w.idx(t.x, t.y));
     else this.ui.closeInfo();
   }
 

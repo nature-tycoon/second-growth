@@ -2,7 +2,7 @@
 // node tools/field-audio-browser-check.mjs
 import assert from 'node:assert/strict';
 import { openBrowser, pause } from './browser-session.mjs';
-const b = await openBrowser({ label: 'field-audio', width: 1280, height: 800 });
+const b = await openBrowser({ label: 'field-audio', width: 1280, height: 800, speakers: false });
 try {
   await b.navigate('/tools/nature-audit.html');
   await b.waitFor('window.audioReviewReady', 'Sound review loaded', 30000);
