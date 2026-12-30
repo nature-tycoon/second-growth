@@ -1235,28 +1235,3 @@ export function personSprite(look, frame, dir, res = 1) {
     return c;
   });
 }
-
-// ---------------------------------------------------------------- fire
-export function flameSprite(frame) {
-  return cached(`flame${frame}`, () => {
-    const [c, ctx] = mk(64, 96);
-    const r = mulberry32(frame * 97 + 3);
-    for (let k = 0; k < 6; k++) {
-      const x = 32 + (r() - 0.5) * 30, h = 40 + r() * 40, w = 8 + r() * 8;
-      const g = ctx.createLinearGradient(0, 92, 0, 92 - h);
-      g.addColorStop(0, 'rgba(255,230,120,0.95)'); g.addColorStop(0.4, 'rgba(255,140,40,0.9)'); g.addColorStop(1, 'rgba(200,40,20,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(x - w, 92); ctx.quadraticCurveTo(x - w * 0.8, 92 - h * 0.5, x + (r() - 0.5) * 8, 92 - h); ctx.quadraticCurveTo(x + w * 0.8, 92 - h * 0.5, x + w, 92); ctx.fill();
-    }
-    return c;
-  });
-}
-export function smokeSprite() {
-  return cached('smoke', () => {
-    const [c, ctx] = mk(64, 64);
-    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, 'rgba(90,85,80,0.55)'); g.addColorStop(1, 'rgba(90,85,80,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
-    return c;
-  });
-}

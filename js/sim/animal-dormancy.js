@@ -1,8 +1,9 @@
 // Winter shelter, reduced activity and emergence. Movement stays in the simulation.
-import { huntHunger } from '../data/animal-activity.js';
+import { huntHunger, roostTime } from '../data/animal-activity.js';
 import { T, F, isWater } from '../config.js';
 import { preyFor } from '../data/animals.js';
 import { dormancySeason } from '../data/animal-dormancy.js';
+import { nestSiteOk } from './bird-nests.js';
 import { passable } from './animal-terrain.js';
 const tileDistance = (w, a, j) => Math.hypot(a.x - (j % w.w + 0.5), a.y - ((j / w.w | 0) + 0.5));
 function burningNear(w, j) {
@@ -46,7 +47,7 @@ function clearActivities(a) {
   a.bird = null; a.birdGoal = null; a.birdGround = false; a.forage = null; a.forageGoal = null;
   a.fruitMeal = null; a.fruitGoal = null; a.greet = null; a.goal = null; a.target = null;
   a.hunt = null; a.assist = false; a.feedAt = null; a.carcass = null; a.restSpot = null;
-  a.threat = null; a.moveProgress = null; a.acorn = null;
+  a.threat = null; a.moveProgress = null; a.acorn = null; a.rub = null;
 }
 function danger(wl, a, def) {
   for (const b of wl.agents) {
@@ -65,6 +66,7 @@ function route(wl, a, def, site) {
 }
 function enter(wl, a, def, site) {
   clearActivities(a);
+  a.dayRoost = null;
   const p = def.behavior.dormancy;
   a.dormancy = { site, kind: p.kind, arouse: a.age + p.interval + (a.id % 3) * 0.5 };
   a.state = 'dormant'; a.wait = 0;
@@ -129,5 +131,54 @@ export function updateDormancy(wl, a, def) {
   if (tileDistance(w, a, site) < 0.9) { enter(wl, a, def, site); return true; }
   if (mother || a.move === 'fly') { if (!route(wl, a, def, site)) return false; }
   a.trip = null; a.restSpot = null; a.dormancy = { site, kind: p.kind };
+  return false;
+}
+
+// Day roosts use the drawn sun. Unlike winter dormancy they change neither demand nor population.
+function dayCover(w, i, kind) {
+  if (kind === 'canopy') return w.tree[i] && w.treeG[i] > 0.85;
+  return nestSiteOk(w, i, 'hole') || w.struct[i] >= 0 && w.catalog.structures[w.structures[w.struct[i]]?.type]?.roost;
+}
+
+// Search once on the way in and again only if the shelter is lost. With no cover on the
+// property the nearest safe boundary represents a roost beyond the map, as for migration.
+function findDayRoost(w, a, kind) {
+  let site = -1, edge = -1, nearest = Infinity, exit = Infinity;
+  for (let i = 0; i < w.n; i++) {
+    const x = i % w.w, y = i / w.w | 0;
+    const d = (a.x - x - 0.5) ** 2 + (a.y - y - 0.5) ** 2;
+    if (d < nearest && dayCover(w, i, kind) && !burningNear(w, i)) { site = i; nearest = d; }
+    else if (site < 0 && d < exit && (!x || !y || x === w.w - 1 || y === w.h - 1) && !burningNear(w, i)) {
+      edge = i; exit = d;
+    }
+  }
+  return site >= 0 ? { site } : edge >= 0 ? { site: edge, edge: true } : null;
+}
+
+export function dayRoostStep(wl, a, def) {
+  const { world: w, nightOut } = wl.game, kind = def.behavior.dayRoost;
+  if (!roostTime(a, nightOut) || a.dormancy || a.leaving || a.fromFire ||
+      a.state !== 'idle' && a.state !== 'fly' && a.state !== 'forage') {
+    if (a.dayRoost) {
+      if (a.state === 'idle') a.wait = 0;
+      a.dayRoost = null;
+    }
+    return false;
+  }
+  const r = a.dayRoost;
+  if (r && (r.edge || dayCover(w, r.site, kind)) && !burningNear(w, r.site)) {
+    if (a.state === 'idle' && tileDistance(w, a, r.site) < 0.1) return true;
+    if (a.state === 'fly' && a.tx === r.site % w.w + 0.5 && a.ty === (r.site / w.w | 0) + 0.5) return false;
+    // Another activity redirected the flight. Never hide at the wrong destination.
+    a.dayRoost = null;
+    return false;
+  }
+  if (a.age < a.roostRetry) return false;
+  a.dayRoost = findDayRoost(w, a, kind);
+  if (!a.dayRoost) { a.roostRetry = a.age + 2; return false; }
+  const alt = a.alt;
+  clearActivities(a);
+  a.alt = alt; a.bout = null;
+  route(wl, a, def, a.dayRoost.site);
   return false;
 }

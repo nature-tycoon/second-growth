@@ -16,7 +16,7 @@ import { primateUpdate } from './primate-behavior.js';
 import { forageArrive, forageUpdate } from './animal-foraging.js';
 import { paceNow } from './climb-pace.js';
 import { hoverStep } from './animal-territory.js';
-import { updateDormancy } from './animal-dormancy.js';
+import { dayRoostStep, updateDormancy } from './animal-dormancy.js';
 import { settle, aimDrink } from './steering.js';
 import { recordTrailStep, rangePaces, waitForFamily } from './animal-trails.js';
 import { updatePassage } from './bird-passage.js';
@@ -33,6 +33,7 @@ import { broodWalking, BROOD_PACE } from './bird-nests.js';
 import { Animal, standable } from './wildlife-shared.js';
 import { isAnimalState } from './animal-states.js';
 import { acornArrive, cacheUpdate } from './acorn-caching.js';
+import { rubUpdate } from './tree-rub.js';
 import { restStep, wake } from './lying-rest.js';
 export { passable, canLand } from './animal-terrain.js';
 export { inRiver } from './wildlife-shared.js';
@@ -129,6 +130,7 @@ export class Wildlife {
       if (this.lifePace < 1) a.lag = (a.lag || 0) + dt * (1 - this.lifePace); // (see lifeAge)
       if (a.gate && gateStep(this, a, def, dt)) continue; // (waiting at a boundary fence, or stepping in past it: fence-gate.js)
       if (updateDormancy(this, a, def)) continue;
+      if (def.behavior?.dayRoost && dayRoostStep(this, a, def)) continue;
       // (a fish beats its tail faster the faster it swims, and only sculls gently while it hovers)
       a.phase += dt * (def.reef ? 2.5 + 5 * Math.min(1.6, (a.spd || 0) / def.speed) : 6 * clamp(a.run || 1, 0.45, 2.6)) * (def.sprite.beat ?? 1); // (beat: a big, slow swimmer's tail; a.run: legs going faster at a sprint, slower at a creep)
       if (this.drinks(def) || trait(def, 'walksToWater')) a.thirst = (a.thirst || 0) + dt; // (walksToWater: a pine marten, which climberDrink takes down to drink)
@@ -187,6 +189,7 @@ export class Wildlife {
           if (this.stepToward(a, a.tx, a.ty, sp)) {
             if (flyLeg(a, true)) break; // (a waypoint reached in one step isn't the landing)
             a.state = 'idle'; a.flying = false; a.bout = null;
+            if (a.dayRoost) { a.wait = 0; a.alt = 1; break; } // sheltered above ground, outside ground spacing
             const i = w.inb(Math.floor(a.x), Math.floor(a.y)) ? w.idx(Math.floor(a.x), Math.floor(a.y)) : -1;
             if (i >= 0 && !canLand(w, i, def)) { a.flying = true; a.wait = 0; break; }
             // a wader settles in (one come to fish starts soon: fishing.js)
@@ -227,6 +230,9 @@ export class Wildlife {
         case 'stash':
           cacheUpdate(this, a, def, dt);
           break;
+        case 'rub':
+          rubUpdate(this, a, def, sp, dt);
+          break;
         case 'feed':
           a.feedT -= dt;
           if (a.move === 'fly') { a.alt = Math.max(0, a.alt - dt * 3); a.flying = false; }
@@ -266,7 +272,7 @@ export class Wildlife {
   // -------------------------------------------------------------- persistence
   serialize() {
     return {
-      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
+      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, giveWayUntil, rub, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
       nextId: this.nextId,
       state: this.state.map(s => ({ discovered: s.discovered, lastYear: s.lastYear, blockedNotified: s.blockedNotified, births: s.births, residents: s.residents, since: s.since, lostNoted: s.lostNoted })),
       salmon: this.salmon, dams: this.dams,

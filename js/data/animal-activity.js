@@ -37,6 +37,9 @@ export function activityProfileFor(def) {
 // clock of its own (a drawn day lasts months of game time), so this is the drawing's day: `out` is
 // the renderer's nightOut, 0 by day to 1 at night, and each animal comes out at its own point in
 // the dusk, so they stream out one by one rather than all at once.
-export const roostingNow = (a, def, out) => !!def?.behavior?.nocturnal && out != null && out < 0.15 + ((a.id * 0.618) % 1) * 0.7;
+export const roostTime = (a, out) => out != null && out < 0.15 + ((a.id * 0.618) % 1) * 0.7;
+// A bat stays visible on its way in. Flying squirrels still use the clock alone.
+export const roostingNow = (a, def, out) => !!def?.behavior?.nocturnal && roostTime(a, out) &&
+  (!def.behavior.dayRoost || !!a.dayRoost && a.state === 'idle' && !a.leaving);
 // Hunger at which a hunter stops resting and hunts (and leaves off patrols, soaring and the like).
 export const huntHunger = def => def.behavior?.activity?.hungry ?? DEFAULT.hungry;

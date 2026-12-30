@@ -120,7 +120,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.8, RIPARIAN: 0.9, SHRUB: 0.7, MEADOW: 0.3, MARSH: 0.3 });
-    def({ key: 'bear', name: 'American black bear', sci: 'Ursus americanus', iucn: 'LC', group: 'Mammals', move: 'ground',
+    def({ key: 'bear', backRub: true, name: 'American black bear', sci: 'Ursus americanus', iucn: 'LC', group: 'Mammals', move: 'ground',
       speed: 1.2, hr: 400, max: 2, sources: ['N'], mig: 0.25, breed: [3], litter: [1, 2], life: 20, mature: 3,
       suit: (W, i) => w[W.habitat[i]],
       req: g => Math.min(1, g.berryTiles / 150) * (g.forestTiles > 150 ? 1 : g.forestTiles / 150) + g.salmonBonus,

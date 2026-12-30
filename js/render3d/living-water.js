@@ -146,9 +146,13 @@ export function surfaceLook(mat, time, noise, rain) {
       .replace('#include <color_fragment>', `
       float shoreD = shoreDepth(), murk = murkOf(), speed = length(vFlow);
       if (shoreD <= 0.0) discard;
+      // Overhead, a partially silty pond can read as a brown patch in the middle of the sky.
+      // Keep the silt attenuation, but let more of the water colour through at intermediate quality.
+      float still = isOrthographic ? (1.0 - min(1.0, speed * 1.6)) * (1.0 - vMarsh) : 0.0;
+      float pigment = mix(murk, murk * murk, still);
       float silt = texture2D(uNoiseW, vWXZ * 0.3 + uTime * vec2(0.005, 0.003)).r;
       // the water's own colour: dark and clear, or warm with silt, so a creek visibly clears as its banks grow back
-      diffuseColor.rgb = mix(vColor.rgb * mix(vec3(0.36, 0.5, 0.5), vec3(0.75), smoothstep(0.9, 1.8, vColor.r / max(vColor.b, 0.001))), vec3(0.26, 0.185, 0.08) * (0.8 + 0.4 * silt), murk * 0.85);
+      diffuseColor.rgb = mix(vColor.rgb * mix(vec3(0.36, 0.5, 0.5), vec3(0.75), smoothstep(0.9, 1.8, vColor.r / max(vColor.b, 0.001))), vec3(0.26, 0.185, 0.08) * (0.8 + 0.4 * silt), pigment * 0.85);
       // (a marsh: tea-brown, a little thicker here than there with rotting leaves)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.031, 0.014) * (0.55 + 0.8 * silt), vMarsh * 0.92 * (1.0 - murk * 0.2));
       float body = 1.0 - exp(-shoreD * mix(0.6 + 1.9 * vColor.a * vColor.a + 4.0 * vMarsh, 13.0, murk));`)
@@ -159,6 +163,8 @@ export function surfaceLook(mat, time, noise, rain) {
         // gusts: still water is glassy here and ruffled there; running water is broken everywhere
         sheen = smoothstep(0.36, 0.64, texture2D(uNoiseW, vWXZ * 0.031 + uTime * vec2(0.006, 0.004)).r);
         float gust = mix(0.22 + 1.45 * sheen, 1.0, min(1.0, speed * 1.6)) * (1.0 - 0.5 * vMarsh);
+        // Leave small ripples between gusts, even where the sun doesn't catch them.
+        gust += 0.8 * still * (1.0 - sheen);
         vec3 big = riding(vWXZ, move * 1.6, 0.115, 0.22, silt * 0.25);
         vec2 slope = big.xy * 0.62;
         #ifndef LIGHT_DETAIL

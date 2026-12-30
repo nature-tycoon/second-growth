@@ -14,6 +14,7 @@ import { nestChoose, insideNest } from './bird-nests.js';
 import { climberChoose, climberDrink, fullTrees } from './climbers.js';
 import { raidChoose } from './nest-raids.js';
 import { acornChoose } from './acorn-caching.js';
+import { rubChoose } from './tree-rub.js';
 import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
 import { fishChoose, fishing, fishFed } from './fishing.js';
 import { cervidLeader, keepCervidGroup, followCervid, inRut } from './cervid-groups.js';
@@ -176,6 +177,12 @@ export class WildlifeIntent {
       if (off()) return;
       a.state = 'idle'; a.wait = 1; endHunt(a);
       if (this.game.diff.ecology && a.move === 'fly') a.flying = false;
+      return;
+    }
+    // The stalk has failed. Watch the first strides or wingbeats without
+    // reopening the chase, even if the prey is already out of reach.
+    if (a.hunt?.escape > 0) {
+      if ((a.hunt.escape -= dt) <= 0) letGo(this, a, def, b, sp);
       return;
     }
     if (!canHuntPrey(this, a, def, b)) { if (off()) return; a.state = 'idle'; a.wait = 1; endHunt(a); return; }
@@ -350,6 +357,7 @@ export class WildlifeIntent {
     a.bird = null; a.birdGoal = null; a.birdGround = false;
     a.fruitMeal = null; a.fruitGoal = null;
     a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
+    a.rub = null; // (or a trip to a rub tree: tree-rub.js)
     if (a.climb === 'raid') { a.climb = null; a.raid = null; } // (a nest raid cut short: nest-raids.js)
     const w = this.game.world;
     const map = this.suit[a.sp];
@@ -428,6 +436,7 @@ export class WildlifeIntent {
     if (!a.leaving && roundsChoose(this, a, def)) return; // a hunter that travels: on to its next bed, or back to its kill
     if (!a.leaving && homeChoose(this, a, def)) return; // back from the water, a hunt or a scare
     if (!a.leaving && asleep(this) && primateRest(this, a, def)) return; // (at night a primate sleeps before it eats)
+    if (rubChoose(this, a, def)) return; // a bear off to scratch its back on a tree, when it's due (tree-rub.js)
     if (!a.leaving && forageChoose(this, a, def)) return;
     if (!a.leaving && territorialChoose(this, a, def)) return;
     if (!a.leaving && birdChoose(this, a, def)) return;

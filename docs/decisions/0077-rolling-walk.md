@@ -18,6 +18,8 @@
 
 ## History
 
+2026-12-29 · Bobcat and coyote walk attachments. The inner leg should separate at the belly while the outer shoulder and haunch carry the coat higher. The bobcat keeps its seated fold and drinking channels. On the coyote the hock reaches behind the rump, so a cutoff by distance along the body can pull the lower leg into a point. Exclude the tail by part. Review [bobcat](../ideas/2026-12-28-pond-and-wildlife/s10b.html) and [coyote](../ideas/2026-12-28-pond-and-wildlife/s11b.html) at full recovery as well as checking paw contact.
+
 2026-12-26. Cole: the coyote, bobcat and cougar "walk unnaturally", make them more like the bear. The coyote and bobcat slid straight legs from a rigid trunk, with strides of 1.26 and 1.14 body lengths. The cougar's Walk clip took very short steps, 0.54 of its `len`. Now 0.94, 0.82 and 0.72.
 
 Turning the bear's walk into a shared function left its shader the same, compared as text with comments and number formatting set aside.
