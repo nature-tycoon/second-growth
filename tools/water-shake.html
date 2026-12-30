@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Second Growth: shaking off water</title>
+<!-- The four animals shaking off water (js/render3d/animals/water-shake.js), drawn with the game's own models, shader and drops.
+ ?animal=all|bear|coyote|otter|raccoon &view=side|quarter|front|back|top|game &speed=1|0.5|0.2 &t=seconds (stopped there) &model=close|usual|far &flat=1 (the bare surface) -->
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:0;padding:16px;background:#15231f;color:#edf2df;font:15px/1.5 system-ui}h1{font:400 24px Georgia;margin:0 0 4px}p{margin:0 0 8px;max-width:70ch;color:#c4cfb8}canvas{display:block;width:100%;max-width:1200px;border-radius:6px}label{margin-right:14px;white-space:nowrap}select,button{font:inherit;padding:4px 8px}input[type=range]{width:min(420px,50vw);vertical-align:middle}.bar{margin:10px 0}</style>
+<h1>Shaking off water</h1>
+<p>Each animal stops, shakes from head to tail, and stands easy again, over and over. Pick one to see it closer, slow it down, or drag the slider to stop it anywhere.</p>
+<div class="bar"><label>Animal <select id="animal"><option value="all">All four</option><option value="bear">Black bear</option><option value="coyote">Coyote</option><option value="otter">River otter</option><option value="raccoon">Raccoon</option></select></label>
+<label>View <select id="view"><option value="quarter">Three-quarter</option><option value="side">Side</option><option value="front">Front</option><option value="back">From behind</option><option value="top">From above</option><option value="game">Play zoom</option></select></label>
+<label>Speed <select id="speed"><option value="1">Normal</option><option value="0.5">Half</option><option value="0.2">Slow motion</option></select></label>
+<label>Model <select id="model"><option value="close">Close-up</option><option value="usual">Usual</option><option value="far">Distant</option></select></label>
+<label><input type="checkbox" id="flat"> Bare surface</label></div>
+<canvas id="c" width="1200" height="720"></canvas>
+<div class="bar"><button id="play">Pause</button> <input id="time" type="range" min="0" max="3" step="0.005" value="0" aria-label="Time"> <span id="clock"></span></div>
+<h2 style="font:400 20px Georgia;margin:24px 0 8px">In the game</h2>
+<p>Each animal just out of the creek: close up, then at the zoom you normally play at.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:1200px">
+<img src="../docs/ideas/2026-12-29-water-shake/bear-close1.jpg" alt="Black bear shaking off water, close up" style="width:100%;border-radius:6px" loading="lazy">
+<img src="../docs/ideas/2026-12-29-water-shake/bear-play.jpg" alt="Black bear shaking off water, play zoom" style="width:100%;border-radius:6px" loading="lazy">
+<img src="../docs/ideas/2026-12-29-water-shake/coyote-close1.jpg" alt="Coyote shaking off water, close up" style="width:100%;border-radius:6px" loading="lazy">
+<img src="../docs/ideas/2026-12-29-water-shake/coyote-play.jpg" alt="Coyote shaking off water, play zoom" style="width:100%;border-radius:6px" loading="lazy">
+<img src="../docs/ideas/2026-12-29-water-shake/otter-close1.jpg" alt="River otter shaking off water, close up" style="width:100%;border-radius:6px" loading="lazy">
+<img src="../docs/ideas/2026-12-29-water-shake/otter-play.jpg" alt="River otter shaking off water, play zoom" style="width:100%;border-radius:6px" loading="lazy">
+<img src="../docs/ideas/2026-12-29-water-shake/raccoon-close1.jpg" alt="Raccoon shaking off water, close up" style="width:100%;border-radius:6px" loading="lazy">
+<img src="../docs/ideas/2026-12-29-water-shake/raccoon-play.jpg" alt="Raccoon shaking off water, play zoom" style="width:100%;border-radius:6px" loading="lazy">
+</div>
+<script>window.sgEveryModel = true;</script>
+<script type="module">
+import * as THREE from 'three';
+const { createAnimals } = await import('../js/data/animals.js');
+const { buildSpecies, faunaMaterial } = await import('../js/render3d/fauna.js');
+const { adultAnimalScale } = await import('../js/render3d/animal-scale.js');
+const { shakeSlot, shakeFit, shakeSpray } = await import('../js/render3d/animals/water-shake.js');
+const { PLANT, SHAKE } = await import('../js/sim/water-shake.js');
+const { ANIMAL_SPEEDS } = await import('../js/config.js');
+const { footfallMesh, updateFootfalls } = await import('../js/render3d/footfall.js');
+const { mulberry32 } = await import('../js/rng.js');
+const { vertexProbe } = await import('./read-feet.mjs');
+await Promise.all([['bear-sculpt', 'loadBearLevel'], ['coyote-sculpt', 'loadCoyoteLevel'], ['ripple', 'loadOtterLevel'], ['raccoon-sculpt', 'loadRaccoonLevel']].map(async ([file, load]) => { const m = await import(`../js/render3d/animals/${file}.js`); await Promise.all(['Close', 'Far'].map(l => m[load](l))); }));
+const KEYS = ['bear', 'coyote', 'otter', 'raccoon'], q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+for (const id of ['animal', 'view', 'speed', 'model']) if (q.get(id)) $(id).value = q.get(id);
+$('flat').checked = q.has('flat');
+const defs = createAnimals((await import('../js/data/animals-pnw.js')).default, 'pnw').animals, W = 1200, H = 720;
+const gl = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: true });
+gl.setSize(W, H, false); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb9c6b4);
+const sun = new THREE.DirectionalLight(0xfff3dc, 2.5), hemi = new THREE.HemisphereLight(0xe4eeff, 0x5f6e3c, 1.5);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 160 }); sun.position.set(30, 48, 34); scene.add(sun, hemi);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7c8f4e })); floor.receiveShadow = true; scene.add(floor);
+const noise = new THREE.DataTexture(new Uint8Array(4).fill(128), 1, 1); noise.needsUpdate = true;
+const drops = { trailFx: [], footfalls: footfallMesh(noise), actors: { view: { visible: () => true } }, waterLife: { ring() {} }, seaY: null }, random = mulberry32(5); scene.add(drops.footfalls);
+const PLACE = { bear: [-0.42, -0.28], coyote: [0.42, -0.28], otter: [-0.36, 0.36], raccoon: [0.40, 0.36] }, pace = ANIMAL_SPEEDS[1];
+let shown = [];
+function build() {
+  for (const s of shown) { scene.remove(s.mesh); s.geo.dispose(); }
+  const one = $('animal').value, model = $('model').value;
+  shown = KEYS.filter(k => one === 'all' || k === one).map(key => {
+    const def = defs.find(d => d.key === key), { geo, motion } = buildSpecies(def, { close: model === 'close', far: model === 'far' }), anim = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
+    geo.setAttribute('aAnim', anim);
+    const skin = faunaMaterial(motion, geo); if ($('flat').checked) { skin.flatShading = true; skin.needsUpdate = true; }
+    const mesh = new THREE.InstancedMesh(geo, skin, 1), sc = adultAnimalScale(def.sprite), [x, z] = one === 'all' ? PLACE[key] : [0, 0]; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+    mesh.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc))); scene.add(mesh);
+    const fit = shakeFit(motion);
+    return { key, def, geo, anim, mesh, sc, x, z, fit, st: { yaw: 0, sc, y: 0, shake: { fit, s: 0, amp: 1 } }, twists: Math.round(fit.hz * SHAKE / pace) };
+  });
+  drops.trailFx.length = 0;
+}
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 300);
+function draw(dt = 0) {
+  const t = +$('time').value, s = (t * pace - PLANT) / SHAKE, going = s > 0 && s < 1;
+  for (const a of shown) {
+    a.anim.setXYZW(0, 0, 0, going ? shakeSlot(s, a.twists, 1) : 0, 0); a.anim.needsUpdate = true;
+    a.st.shake.s = s; if (going && dt) shakeSpray(drops.trailFx, random, { x: a.x, y: a.z }, a.st, a.def, dt);
+  }
+  updateFootfalls(drops, dt);
+  const view = $('view').value, all = shown.length > 1, L = shown[0].def.sprite.len * shown[0].sc;
+  const [az, el] = { side: [90, 6], quarter: [48, 20], front: [0, 10], back: [180, 14], top: [90, 80], game: [45, 34] }[view].map(d => d * Math.PI / 180), half = view === 'game' ? H / 2 / (46 * 4.5) : all ? 0.72 : L * 0.72;
+  const at = new THREE.Vector3(0, view === 'game' ? 0.3 : all ? 0.12 : L * 0.42, 0), dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+  camera.left = -half * W / H; camera.right = half * W / H; camera.top = half; camera.bottom = -half; camera.position.copy(at).addScaledVector(dir, 100); camera.lookAt(at); camera.updateProjectionMatrix();
+  gl.render(scene, camera); $('clock').textContent = t.toFixed(2) + ' s';
+}
+let playing = q.get('t') == null, last = performance.now(); if (!playing) $('time').value = q.get('t');
+for (const id of ['animal', 'model', 'flat']) $(id).onchange = () => { build(); draw(); };
+$('view').onchange = () => draw();
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; }; $('time').oninput = () => { playing = false; $('play').textContent = 'Play'; drops.trailFx.length = 0; draw(); };
+(function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.1, ((now ?? last) - last) / 1000) * +$('speed').value; last = now ?? last; if (playing && dt > 0) { $('time').value = (+$('time').value + dt) % 3; draw(dt); } })();
+build(); draw();
+// for tools/water-shake-shots.mjs: a still, run up to with its drops in the air
+window.stillAt = (animal, view, t, model = 'close', flat = false) => { playing = false; $('animal').value = animal; $('view').value = view; $('model').value = model; $('flat').checked = flat; build(); for (let k = 1; k <= Math.round(t * 60); k++) { $('time').value = k / 60; if (k > t * 60 - 40) draw(1 / 60); } $('time').value = t; draw(1e-6); return $('c').toDataURL('image/jpeg', .9); };
+// for tools/water-shake-browser-check.mjs: every vertex moved by the production vertex shader, for `slots`
+window.measure = (key, model, slots) => {
+  const def = defs.find(d => d.key === key), { geo, motion } = buildSpecies(def, { close: model === 'close', far: model === 'far' }), n = geo.attributes.position.count, len = def.sprite.len, out = [];
+  const g = new OffscreenCanvas(1, 1).getContext('webgl2'), dst = g.createBuffer(), got = slots.map(() => new Float32Array(n * 3));
+  g.bindBuffer(g.TRANSFORM_FEEDBACK_BUFFER, dst); g.bufferData(g.TRANSFORM_FEEDBACK_BUFFER, n * 8, g.STREAM_READ);
+  for (const axes of ['xy', 'zy']) {
+    const { source, uniforms } = vertexProbe(faunaMaterial(motion, geo), axes), program = g.createProgram();
+    for (const [type, code] of [[g.VERTEX_SHADER, '#define attribute in\n#define instanceMatrix mat4(1.0)\n#define varying out\n#define texture2D texture\nin vec3 position, normal; in vec2 uv; out vec2 foot;\n' + source], [g.FRAGMENT_SHADER, 'out vec4 color; void main(){color=vec4(0.0);}']]) {
+      const sh = g.createShader(type); g.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + code); g.compileShader(sh); if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(sh)); g.attachShader(program, sh);
+    }
+    g.transformFeedbackVaryings(program, ['foot'], g.INTERLEAVED_ATTRIBS); g.linkProgram(program); if (!g.getProgramParameter(program, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(program)); g.useProgram(program);
+    for (const [k, v] of Object.entries(uniforms)) { const at = g.getUniformLocation(program, k); if (Array.isArray(v)) g.uniform4f(at, ...v); else g.uniform1f(at, v); }
+    for (let i = 0; i < 16; i++) g.disableVertexAttribArray(i);
+    for (const [name, a] of Object.entries(geo.attributes)) { const i = g.getAttribLocation(program, name); if (i < 0 || a.isInstancedBufferAttribute) continue; const f = new Float32Array(n * a.itemSize); for (let v = 0; v < n; v++) for (let c = 0; c < a.itemSize; c++) f[v * a.itemSize + c] = a.getComponent(v, c); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, f, g.STATIC_DRAW); g.enableVertexAttribArray(i); g.vertexAttribPointer(i, a.itemSize, g.FLOAT, false, 0, 0); }
+    const anim = g.getAttribLocation(program, 'aAnim'); g.enable(g.RASTERIZER_DISCARD); g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, dst);
+    slots.forEach((slot, k) => { g.vertexAttrib4f(anim, 0, 0, slot, 0); g.beginTransformFeedback(g.POINTS); g.drawArrays(g.POINTS, 0, n); g.endTransformFeedback(); const b = new Float32Array(n * 2); g.getBufferSubData(g.TRANSFORM_FEEDBACK_BUFFER, 0, b); for (let v = 0; v < n; v++) { got[k][v * 3 + (axes === 'xy' ? 0 : 2)] = b[v * 2] / len; got[k][v * 3 + 1] = b[v * 2 + 1] / len; } });
+  }
+  // (all in body lengths) the first slot is the animal at rest
+  const rest = got[0], part = geo.attributes.aPart, index = geo.index?.array ?? Uint32Array.from({ length: n }, (_, i) => i), far = (p, i, r, j) => Math.hypot(p[i * 3] - r[j * 3], p[i * 3 + 1] - r[j * 3 + 1], p[i * 3 + 2] - r[j * 3 + 2]);
+  const seam = new Map(), twins = []; for (let v = 0; v < n; v++) { const k = [0, 1, 2].map(c => Math.round(rest[v * 3 + c] * 2e4)).join(); if (seam.has(k)) twins.push([v, seam.get(k)]); else seam.set(k, v); }
+  const edges = []; for (let i = 0; i < index.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const l = far(rest, index[i + a], rest, index[i + b]); if (l > 0.008) edges.push([index[i + a], index[i + b], l]); }
+  const r = { n, edges: edges.length, paws: 0, slide: 0, stretch: 0, where: null, seam: 0, low: 0, step: 0, moved: 0 }, base = Math.min(...Array.from({ length: n }, (_, v) => rest[v * 3 + 1]));
+  for (let v = 0; v < n; v++) if (part.getX(v) > 0.5 && part.getX(v) < 4.5 && rest[v * 3 + 1] < 0.045) r.paws++;
+  for (let k = 1; k < got.length; k++) {
+    const p = got[k];
+    for (let v = 0; v < n; v++) { const d = far(p, v, rest, v); r.moved = Math.max(r.moved, d); if (part.getX(v) > 0.5 && part.getX(v) < 4.5 && rest[v * 3 + 1] < 0.045) r.slide = Math.max(r.slide, d); r.low = Math.min(r.low, p[v * 3 + 1] - base); if (k > 1) r.step = Math.max(r.step, far(p, v, got[k - 1], v)); }
+    for (const [a, b] of twins) r.seam = Math.max(r.seam, far(p, a, p, b) - far(rest, a, rest, b));
+    for (const [a, b, l] of edges) { const s = Math.abs(far(p, a, p, b) / l - 1); if (s > r.stretch) { r.stretch = s; r.where = [0, 1, 2].map(c => +rest[a * 3 + c].toFixed(2)); } }
+  }
+  return r;
+};
+document.body.dataset.ready = '1';
+</script></html>

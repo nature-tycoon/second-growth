@@ -26,6 +26,7 @@ import { BirdNests, nestSpot } from './bird-nests.js';
 import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, finishAnimal } from './actors-common.js';
 import { roarPose } from './howler-roar.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose, rubPose } from './actors-ground.js';
+import { shakePose } from './animals/water-shake.js';
 import { earPose } from './animals/ear-mood.js';
 import { crownHeight, canopyHeight, branchPose, climbSupport, grips } from './actors-climb.js';
 import { snagBank, trunkCling, restCling, seaFlightHeight, crownPerch, snagPerch, birdHeight, plungePose, anchorPose, dabblePose, flightPose, mantlePose, splashPose, perchLimb } from './actors-fly.js';
@@ -207,6 +208,7 @@ export class Actors {
       stumblePose(c);
       slopePose(c);
       rubPose(c);
+      shakePose(c);
       reachPose(this, c);
       earPose(c, time);
       plungePose(c);

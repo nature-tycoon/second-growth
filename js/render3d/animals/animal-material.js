@@ -21,6 +21,7 @@ import { applyBeaverCoat } from './beaver-sculpt.js';
 import { applyBearCoat } from './bear-sculpt.js';
 import { BEAR_WALK } from './bear-gait.js';
 import { BEAR_RUB, REAR } from './bear-rub.js';
+import { shakeFit, shakeGLSL, SHAKE_SLOT } from './water-shake.js';
 import { cougarMaterial, COUGAR_SKIN } from './cougar.js';
 import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
 import { ELK_SKIN, elkUniforms } from './elk.js';
@@ -532,6 +533,7 @@ export const skyRim = { value: 2.4 };
 export function faunaMaterial(motion, geo, sharedCarcass) {
   // A continuous hide bridges the torso and limbs even after each has shrunk to a line.
   // Only these rigs need a cutout. Keep discard out of the other animal programs.
+  const shake = shakeFit(motion);
   const hide = motion.elk || motion.cougarSkin || motion.bearReady || motion.otterReady ||
     motion.coyoteSkin || motion.beaverSkin || motion.raccoonSkin || motion.bobcatSkin;
   const skinEdge = hide ? 'varying float vSkinLeft;\n' : '';
@@ -815,6 +817,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       ${motion.cougarSkin ? COUGAR_SKIN : ''}
       ${motion.elk ? ELK_SKIN : ''}
       ${motion.bobcatSkin ? BOBCAT_DIP : ''}
+      ${shake ? shakeGLSL(shake) : ''}
       ${motion.bearReady ? BEAR_WALK + BEAR_RUB : motion.prowlWalk || ''}
       ${motion.rabbitSkin ? RABBIT_MOTION : ''}
       ${motion.frogMotion || ''}
@@ -844,6 +847,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         // (below -1.5 the fly slot carries a crouching walker's drop instead, + 2: actors-ground.js headPose)
         // (further below, a resting grazer: lying, each end folded by its own amount, or dozing on three legs: lie-pose.js)
         float lieF = 0.0, lieH = 0.0, cock = 0.0, cockSide = 0.0;
+        ${shake ? `if (fly < -${SHAKE_SLOT}.0) fly = 0.0; // (shaking off water: water-shake.js, after everything else)` : ''}
         ${motion.bearReady ? `if (fly < -${REAR}.0) fly = 0.0; // (up on its hind legs: bear-rub.js, after everything else)` : ''}
         if (fly < -${(COCK - 0.5).toFixed(1)}) { float q = -fly - ${COCK}.0; cockSide = q > 63.5 ? 1.0 : -1.0; cock = (q - step(63.5, q) * 64.0) / 63.0; fly = 0.0; }
         else if (fly < -${(LIE - 0.5).toFixed(1)}) { float q = -fly - ${LIE}.0, f = floor(q / 64.0 + 0.001); lieF = f / 63.0; lieH = (q - f * 64.0) / 63.0; fly = 0.0; }
@@ -1119,6 +1123,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         ${motion.bearReady || motion.prowlWalk ? 'rollingWalk(faunaPosition, objectNormal);' : ''}
         ${motion.canopyFeet ? '' : 'turnBend(faunaPosition, objectNormal);'}
         ${motion.bearReady ? 'bearRub(faunaPosition, objectNormal);' : ''}
+        ${shake ? 'waterShake(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)

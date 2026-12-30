@@ -28,6 +28,7 @@ import { pluckTug } from './eating-pose.js';
 import { Terrain, buildAtlas, waterSurfaceY } from './terrain.js';
 import { Flora, windGust, floraVersion } from './flora.js';
 import { Pollinators } from './pollinators.js';
+import { shakeSpray } from './animals/water-shake.js';
 import { footfallMesh, kickDust, splash, updateFootfalls } from './footfall.js';
 import { WaterLife } from './water-life.js';
 import { Actors } from './actors.js';
@@ -1889,6 +1890,7 @@ Renderer.prototype.updateTrails = function (game, dt) {
       else if (plunging || st.plunging === 'under') impact(a.x, a.y, 0.35, 0.8, 0);
       st.plunging = plunging;
     }
+    if (st.shake) shakeSpray(fx, random, a, st, animalDef(a, game.catalog), dt);
     if (a.flying) continue;
     const xi = Math.floor(a.x), yi = Math.floor(a.y);
     if (!w.inb(xi, yi)) continue;

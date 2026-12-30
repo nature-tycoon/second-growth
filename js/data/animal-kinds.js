@@ -165,6 +165,8 @@
 //                 livesAlone); unset, any walker that arrives by ones and twos with no herd or dam
 //   backRub       a grown one now and then stands up with its back to a thick tree and scratches, most in
 //                 May-July (sim/tree-rub.js); it needs the standing pose (render3d/animals/bear-rub.js)
+//   shakesWater   out of the water after a swim or a deep wade it stops and shakes itself dry: the height of its belly,
+//                 in body lengths (sim/water-shake.js); it needs a fit in render3d/animals/water-shake.js
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
 //                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
 //                 England, not at home in America (sim/bark-stripping.js, decision 0067)
