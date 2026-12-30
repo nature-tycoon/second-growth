@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeItem() {} };
 const { Game } = await import('../js/game.js');
 const { T, F } = await import('../js/config.js');
+const { ToolActions } = await import('../js/tool-actions.js');
 const { TOOLS } = await import('../js/tools.js');
 const { tileWaterLevel, swimDepth, FISH_DEPTH } = await import('../js/sim/waterline.js');
 const { waterModel } = await import('../js/sim/hollis-water.js');
@@ -162,6 +163,21 @@ for (const [name, first, feeder, widen] of [
   assert.deepEqual(creekBed(w, pond), again, 'a second pass leaves the creek as it is');
   assert.equal(w.hv, hv, 'a second pass moves no corner');
   assert.ok(Math.abs(g.water.level(at()) - L) < .02, 'nor the water');
+});
+
+// (GitHub 164: started from the creek at the top of the farm, the stroke ran level out over the falling
+// land, 5 levels up after 35 tiles, then dropped off a cliff; from dry ground it followed the slope)
+check('A creek dug downhill out of the creek follows the land, and never stands over it', () => {
+  const g = farm(), w = g.world, land = Float32Array.from({ length: w.n }, (_, i) => Math.max(...w.corners(i % w.w, (i / w.w) | 0)));
+  g.money = 1e9;
+  const actions = new ToolActions(g, { refreshEnvironment: false }), s = actions.begin('creek');
+  for (let y = 6; y <= 74; y++) { const t = (y - 6) / 69; actions.paint(s, Math.round(69 - 15 * t - Math.sin(Math.PI * t) * 14), y); }
+  actions.end(s);
+  assert.ok(s.changed.length > 60, `a long creek (${s.changed.length} tiles)`);
+  const bed = s.changed.map(i => Math.min(...w.corners(i % w.w, (i / w.w) | 0)));
+  s.changed.forEach((i, k) => assert.ok(bed[k] < land[i], `tile ${k}: bed ${bed[k].toFixed(2)} under the land ${land[i].toFixed(2)}`));
+  const drop = Math.max(...bed.slice(1).map((b, k) => bed[k] - b));
+  assert.ok(drop < 1, `no cliff (${drop.toFixed(2)} levels at most from tile to tile)`);
 });
 
 console.log(`dug-creek-check: ${checks} checks passed`);

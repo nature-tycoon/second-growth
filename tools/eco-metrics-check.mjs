@@ -136,6 +136,14 @@ check('About this place: every map has its place, realm, tree ages, top species 
   assert.deepEqual([...untranslated], []);
 });
 
+check('Every map has enough native plants to reach its native plant target, with some to spare (GitHub 100)', () => {
+  for (const { id } of BIOME_LIST) {
+    const g = new Game(); g.newGame(1987, undefined, undefined, id, 1);
+    const natives = g.catalog.plants.filter(p => p?.native).length, target = g.catalog.definition.plantSpeciesTarget || 26;
+    assert.ok(target <= natives * 0.85, `${id}: target ${target} of ${natives} native plants`);
+  }
+});
+
 check('Red List status is a label only: nothing in the sim reads it (0001)', () => {
   const dir = new URL('../js/sim/', import.meta.url);
   for (const f of readdirSync(dir)) assert.ok(!/\biucn\b|redList/.test(readFileSync(new URL(f, dir), 'utf8')), `js/sim/${f} reads the Red List status`);

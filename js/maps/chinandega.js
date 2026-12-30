@@ -229,6 +229,7 @@ export default {
   farm: 'Finca El Guanacaste',
   income: ['coop'], // (its own money rows: see the money panel)
   region: 'Chinandega, Nicaragua',
+  plantSpeciesTarget: 20, // (of the 26 native plants this map has: the default 26 could never be reached, or only with every one)
   blurb: 'A cattle finca running from the slopes of the San Cristóbal volcano down to the Pacific: burned-over pasture where the dry forest was, a bare quebrada, shrimp ponds in the mangroves, and a beach the sea turtles stopped using.',
   campaign: true,
   // no tourists here: the finca pays its way by farming and fishing (and a small conservation grant)

@@ -388,7 +388,7 @@ export function createTools(catalog) {
   // ---------------------------------------------------------------- visitors
   const openLand = (w, i) => !isWater(w.terrain[i]) && w.terrain[i] !== T.ROAD && w.struct[i] < 0;
   tool({ key: 'trail', cat: 'visitors', name: 'Nature trail', cost: 6, icon: { terrain: T.TRAIL }, size: 0,
-    desc: 'A packed-earth footpath. Connect it to a trailhead parking lot. Trails also act as firebreaks, but people on them disturb shy wildlife nearby.',
+    desc: 'A packed-earth footpath. Connect it to a trailhead parking lot. The crew clears fallen logs and stumps in the way. Trails also act as firebreaks, but people on them disturb shy wildlife nearby.',
     apply: (game, i) => {
       const w = game.world;
       if (biome.buoyTrails) { // (the reef: a line of buoys at the surface; the reef underneath is left alone)
@@ -398,8 +398,9 @@ export function createTools(catalog) {
       }
       if (!openLand(w, i) || w.terrain[i] === T.TRAIL) return null;
       const f = w.feature[i];
-      if (f && f !== F.FENCE && f !== F.BRUSH && f !== F.ROCKS) return null;
-      w.terrain[i] = T.TRAIL; w.feature[i] = 0;
+      // (a trail crew cuts through a fallen log or a stump in the way; standing snags stay: owls and woodpeckers live in them)
+      if (f && ![F.FENCE, F.BRUSH, F.ROCKS, F.LOG, F.STUMP].includes(f)) return null;
+      w.terrain[i] = T.TRAIL; w.feature[i] = 0; w.deadwoodId[i] = 0; w.marks[i] &= ~PLACED;
       w.ground[i] = 0; w.groundG[i] = 0; w.shrub[i] = 0; w.shrubG[i] = 0;
       if (w.tree[i] && w.treeG[i] < 0.6) removeTree(w, i, 'player', null, { deadwood: false });
       return true;
@@ -413,7 +414,7 @@ export function createTools(catalog) {
       return true;
     } });
   tool({ key: 'blind', cat: 'visitors', name: 'Viewing blind', cost: 900, brush: false, icon: { feature: F.BLIND },
-    desc: 'A screened hide beside a trail. Visitors see more wildlife and bother it far less.',
+    desc: 'A screened hide beside a trail. Visitors see more wildlife and bother it far less. Its keepers clear the brush round it, so wildfire passes it by.',
     apply: (game, i) => {
       const w = game.world;
       if (!openLand(w, i) || w.feature[i] || w.terrain[i] === T.TRAIL) return null;

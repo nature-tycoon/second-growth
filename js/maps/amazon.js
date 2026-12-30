@@ -70,6 +70,7 @@ export default {
   name: 'Amazon rainforest',
   farm: 'Fazenda Esperança',
   region: 'Pará, Brazil',
+  plantSpeciesTarget: 18, // (of the 24 native plants this map has: the default 26 could never be reached, or only with every one)
   blurb: 'An old cattle ranch cut from the rainforest: pasture grass that burns every dry season, a trampled stream, lone Brazil nut trees and a scrap of forest to grow from.',
   campaign: true,
   // eco-tourists come a long way to see the Amazon and give more per visit

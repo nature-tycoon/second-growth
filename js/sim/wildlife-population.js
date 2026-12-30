@@ -538,7 +538,9 @@ export class WildlifePopulation {
       const cause = st.lostCause = lossCause(def, st);
       if (game.day - (st.lostNoted ?? -1e9) < DAYS_PER_YEAR) continue; // (one note a year for a species that comes and goes)
       st.lostNoted = game.day;
-      if (cause === 'natural') {
+      if (cause === 'natural' && def.intro && !(def.mig > 0)) {
+        game.notify(`The ${many(def)} here have died out. Their habitat is still here, but no wild ones live near enough to find it: release more from the Wildlife tools.`, 'warn');
+      } else if (cause === 'natural') {
         game.notify(`The ${many(def)} here have died out for now. Their numbers rise and fall on their own, and their habitat is still here, so new ones will move in.`, 'info', null, { journal: true });
       } else if (cause === 'prey') {
         const food = (def.prey || def.needs || []).filter(k => cat.animal[k]).map(k => many(cat.animal[k]));
@@ -740,6 +742,7 @@ export class WildlifePopulation {
     if (!passable(w, i, def) || !canLand(w, i, def) || (def.move === 'swim' && !isWater(w.terrain[i]))) return def.move === 'swim' ? 'Fish need to be released into water.' : 'They can\'t be released here.';
     this.computeSuitability();
     const st = this.state[def.index];
+    if (def.season && !def.season.includes(this.game.month)) return `${cap(many(def))} are away at this time of year. Release them in spring, when they would be arriving.`;
     if (st.K < def.minK * 0.8) return `There isn't enough habitat yet (room for ${st.K.toFixed(1)}; needs ${def.minK}). ${def.hint}`;
     return null;
   }

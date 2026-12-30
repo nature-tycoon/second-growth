@@ -10,6 +10,7 @@
 - Saved state: `stats.eco = { start, blue, badges, streak }`; monthly `history` gains `c` and `v`.
 - Every report string except reef-only ones needs a Spanish entry in `js/lang/es.js`.
 - About this place (`aboutPlace` in eco-metrics.js, drawn at the end of the overview) runs only when the report opens, never monthly. Where grown oaks bear it has an Acorns row: mast, lean or ordinary crop (`mast`, from `mastKind`, sim/acorns.js). Each map's `realm` and `biome` (with its ecoregion) live in its reference; a new map needs both, with Spanish entries.
+- A map's `plantSpeciesTarget` (default 26) stays at or under 85% of its native plants, or full marks can't be reached (GitHub 100; `eco-metrics-check` tests it).
 - Checks: `node tools/eco-metrics-check.mjs`; `nice -n 15 node tools/eco-report-browser-check.mjs [--shots]` (812×375, 844×390, 1280×800).
 
 ## History

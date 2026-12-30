@@ -85,6 +85,7 @@ export default {
   // bare ground is crusted hardpan: nothing roots in it until it's loosened or pitted
   hardpan: true,
   // open savanna: trees stay scattered (see sim/plants.js), except along the water
+  plantSpeciesTarget: 17, // (of the 22 native plants this map has: the default 26 could never be reached, or only with every one)
   savanna: true,
   // Grazing pressure (sim/grazing.js) kept light: trampling, fire and dry-season drought already
   // keep the plains open, and giraffe and elephant need young acacias to browse, so herds add only a little.

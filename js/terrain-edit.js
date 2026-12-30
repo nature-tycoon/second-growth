@@ -157,7 +157,21 @@ export function digWater(w, i) {
   terrainEdit(w, [i], (vx, vy, h) => Math.min(h, target), { join: true });
   if (kind === T.POND) levelPond(w, i);
   // (a dug creek is graded toward the water it joins, so its fish can swim it both ways: 0048)
-  if (kind === T.CREEK) { w.dugBed[i] = Math.max(...w.corners(x, y)); gradeDugCreek(w, x, y, w.dugBed); }
+  if (kind === T.CREEK) { w.dugBed[i] = dugFloor(w, x, y); gradeDugCreek(w, x, y, w.dugBed); }
+}
+
+// The floor a creek dig gave tile (x, y): its highest corner, but at most CHANNEL_STEP over the highest that
+// is its own ground. The corners it shares with other water are that water's bed: going by those alone, a
+// creek dug downhill out of a creek took each tile's height from the one before, ran level out over the
+// falling land (5 levels up after 35 tiles), then dropped it all at once (0048). A tile with water on
+// every corner has no ground of its own: its highest.
+function dugFloor(w, x, y) {
+  const top = Math.max(...w.corners(x, y));
+  const own = C4.filter(([dx, dy]) => !ROUND.some(([ox, oy]) => {
+    const tx = x + dx + ox, ty = y + dy + oy;
+    return (tx !== x || ty !== y) && w.inb(tx, ty) && isWater(w.terrain[w.idx(tx, ty)]);
+  }));
+  return own.length ? Math.min(top, Math.max(...own.map(([dx, dy]) => w.vert(x + dx, y + dy))) + CHANNEL_STEP) : top;
 }
 
 // A dug pond is one body of water with one surface, so its whole floor goes down to its lowest
@@ -223,15 +237,16 @@ export function gradeDugCreek(w, x, y, dugBed) {
   const dug = i => w.terrain[i] === T.CREEK && Number.isFinite(dugBed[i]);
   const start = w.idx(x, y);
   if (!dug(start)) return false;
-  const top = i => Math.max(...w.corners(...xy(w, i)));
-  const comp = [start], b = new Map([[start, top(start)]]);
+  // (never over the floor its own ground gave it: a shared corner may still stand at the tile above's)
+  const floor = i => Math.min(dugBed[i], Math.max(...w.corners(...xy(w, i))));
+  const comp = [start], b = new Map([[start, floor(start)]]);
   let joined = false;
   for (let k = 0; k < comp.length; k++) {
     const [cx, cy] = xy(w, comp[k]);
     for (const [dx, dy] of N4) {
       if (!w.inb(cx + dx, cy + dy)) continue;
       const j = w.idx(cx + dx, cy + dy);
-      if (dug(j)) { if (!b.has(j)) { b.set(j, top(j)); comp.push(j); } }
+      if (dug(j)) { if (!b.has(j)) { b.set(j, floor(j)); comp.push(j); } }
       else if (isWater(w.terrain[j])) joined = true;
     }
   }
@@ -241,7 +256,7 @@ export function gradeDugCreek(w, x, y, dugBed) {
   // shares a corner with: a shortest-path relaxation, as each lowered tile may lower those above it.
   // First down (the floor comes down to the water it joins), then up (a floor cut deeper than the
   // water beside it comes back up), each within its bounds)
-  const was = new Map(b), lo = i => dugBed[i] - CHANNEL_CUT, hi = i => Math.max(dugBed[i], was.get(i));
+  const lo = i => dugBed[i] - CHANNEL_CUT, hi = i => dugBed[i];
   for (const sign of [1, -1]) {
     for (const i of comp) {
       const [cx, cy] = xy(w, i);

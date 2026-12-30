@@ -30,6 +30,9 @@ are still proposals. 2026-11-14, ideas batch water-fixes, session 2.
   the dug tiles round it, so its water (0.32 over its lowest corner) covers its whole bed by about 30 cm
   and fish swim it both ways. Floors go at most `CHANNEL_CUT` (0.6) under where `carve` put them and
   never above it. A dug creek joined to no other water is graded when it is joined.
+- **A dug creek's height comes from its own ground** (`dugFloor`): at most `CHANNEL_STEP`
+  over it, whatever the water it shares corners with stands at. Going by that water, a creek dug downhill out of a creek ran level out over the falling land,
+  then dropped off a cliff (GitHub 164, 2026-12-29). Creeks dug that way before stay until filled and re-dug.
 - `w.dugBed` marks the player's creek tiles (NaN on the map's own creeks, which grading never touches).
   It isn't saved: loading takes it from the creek tiles the map as generated doesn't have (`game.js`).
 - **A pond dug up to a creek or the river is joined to it** (an oxbow, a backwater). `levelPond` digs its
