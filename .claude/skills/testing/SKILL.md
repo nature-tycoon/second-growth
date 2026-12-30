@@ -25,6 +25,8 @@ Cole works on the same machine while agents test, and the 3D game is heavy.
 - A count taken while models are still built in idle time depends on the machine's speed. Wait for `Fauna`'s queues to empty first, as `release-scenes.mjs` does.
 - A first visit (no saved farm) goes straight into Free Play with no chooser (`main.js`, first-minutes-browser-check). A check that clicks `[data-m=free]` or expects `.startup-selector` must either seed a save or `second-growth-pending` first, or allow for it (`?.click()`). `ui.closeModal()` is safe with nothing open.
 - After a big merge, refresh the release check's references only after looking at `tools/release-output/*-current.png` against `tools/release-baselines/`: `node tools/release-browser-check.mjs --update-visuals`, locally, never on CI.
+- The game clock moves at most 0.1 s a drawn frame, and software graphics draw a frame every few seconds at first. To see the clock run, wait for frames, then compare `game.day + game.acc`, never whole days within a few seconds.
+- A check that waits on scheduled sound opens its browser with `speakers: false`. With the Mac's lid shut the sound hardware is off, so Chrome's audio clock most likely stands still (every night-time run of `field-audio` failed at the elk bugle, 2026-12-28).
 - "does not provide an export named …" means the browser cached an old module. Refetch with `cache: 'reload'` or clear the site's cache.
 - Animals small on screen draw from their species pool's distant model (`fauna.species.get(key).far`). Animals large on screen draw from its close-up model (`.close`, see 0018). A check that counts drawn animals must add `far.count` and `close.count` to `count`.
 
