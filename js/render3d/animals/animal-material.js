@@ -22,6 +22,7 @@ import { applyBearCoat } from './bear-sculpt.js';
 import { BEAR_WALK } from './bear-gait.js';
 import { BEAR_RUB, REAR } from './bear-rub.js';
 import { BEAVER_SLAP, SLAP } from './tail-slap-pose.js';
+import { TURTLE_BASK, BASK } from './bask-pose.js';
 import { shakeFit, shakeGLSL, SHAKE_SLOT } from './water-shake.js';
 import { cougarMaterial, COUGAR_SKIN } from './cougar.js';
 import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
@@ -822,6 +823,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       ${shake ? shakeGLSL(shake) : ''}
       ${motion.bearReady ? BEAR_WALK + BEAR_RUB : motion.prowlWalk || ''}
       ${motion.beaverSkin ? BEAVER_SLAP : ''}
+      ${motion.pondSkin ? TURTLE_BASK : ''}
       ${motion.rabbitSkin ? RABBIT_MOTION : ''}
       ${motion.frogMotion || ''}
       ${motion.birdSkin ? birdPose(motion.birdSkin.rig) : ''}
@@ -853,6 +855,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         ${shake ? `if (fly < -${SHAKE_SLOT}.0) fly = 0.0; // (shaking off water: water-shake.js, after everything else)` : ''}
         ${motion.bearReady ? `if (fly < -${REAR}.0) fly = 0.0; // (up on its hind legs: bear-rub.js, after everything else)` : ''}
         ${motion.beaverSkin ? `if (fly < -${SLAP}.0) fly = 0.0; // (its tail slap: tail-slap-pose.js)` : ''}
+        ${motion.pondSkin ? `if (fly < -${BASK}.0) fly = 0.0; // (basking on a log: bask-pose.js)` : ''}
         if (fly < -${(COCK - 0.5).toFixed(1)}) { float q = -fly - ${COCK}.0; cockSide = q > 63.5 ? 1.0 : -1.0; cock = (q - step(63.5, q) * 64.0) / 63.0; fly = 0.0; }
         else if (fly < -${(LIE - 0.5).toFixed(1)}) { float q = -fly - ${LIE}.0, f = floor(q / 64.0 + 0.001); lieF = f / 63.0; lieH = (q - f * 64.0) / 63.0; fly = 0.0; }
         ${motion.bobcatSkin ? 'lieH = 0.0; // the seated hindquarters use the planted rig in prowl.js' : ''}
@@ -1128,6 +1131,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         ${motion.canopyFeet ? '' : 'turnBend(faunaPosition, objectNormal);'}
         ${motion.bearReady ? 'bearRub(faunaPosition, objectNormal);' : ''}
         ${motion.beaverSkin ? 'beaverSlap(faunaPosition, objectNormal);' : ''}
+        ${motion.pondSkin ? 'turtleBask(faunaPosition, objectNormal);' : ''}
         ${shake ? 'waterShake(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));

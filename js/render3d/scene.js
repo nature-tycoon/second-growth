@@ -32,6 +32,7 @@ import { shakeSpray } from './animals/water-shake.js';
 import { footfallMesh, kickDust, splash, updateFootfalls } from './footfall.js';
 import { WaterLife } from './water-life.js';
 import { slapSplash } from './animals/tail-slap-pose.js';
+import { baskSplash } from './actors-bask.js';
 import { Actors } from './actors.js';
 import { sharePortraitModels } from './portraits.js';
 import { SeaSurface } from './sea.js';
@@ -1936,6 +1937,7 @@ Renderer.prototype.updateTrails = function (game, dt) {
     if (st.shake) shakeSpray(fx, random, a, st, animalDef(a, game.catalog), dt);
     if (a.flying) continue;
     slapSplash(a, st, impact, this.eyeOn ? 4.5 : this.zoom); // (a beaver's tail: animals/tail-slap-pose.js)
+    baskSplash(a, st, impact, this.eyeOn ? 4.5 : this.zoom); // (a turtle off its log: actors-bask.js)
     const xi = Math.floor(a.x), yi = Math.floor(a.y);
     if (!w.inb(xi, yi)) continue;
     const i = w.idx(xi, yi), t = w.terrain[i], def = animalDef(a, game.catalog);

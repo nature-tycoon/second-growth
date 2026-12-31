@@ -36,6 +36,7 @@ import { acornArrive, cacheUpdate } from './acorn-caching.js';
 import { rubUpdate } from './tree-rub.js';
 import { slapUpdate, slapWatch } from './tail-slap.js';
 import { waterShake, shakeUpdate } from './water-shake.js';
+import { baskUpdate, baskWatch } from './turtle-bask.js';
 import { thrashUpdate } from './antler-thrash.js';
 import { restStep, wake } from './lying-rest.js';
 export { passable, canLand } from './animal-terrain.js';
@@ -132,7 +133,7 @@ export class Wildlife {
       a.age += dt;
       if (this.lifePace < 1) a.lag = (a.lag || 0) + dt * (1 - this.lifePace); // (see lifeAge)
       if (a.gate && gateStep(this, a, def, dt)) continue; // (waiting at a boundary fence, or stepping in past it: fence-gate.js)
-      if (updateDormancy(this, a, def)) continue;
+      if (a.state !== 'bask' && updateDormancy(this, a, def)) continue; // (a turtle on a log gets off it first: turtle-bask.js)
       if (def.behavior?.dayRoost && dayRoostStep(this, a, def)) continue;
       // (a fish beats its tail faster the faster it swims, and only sculls gently while it hovers)
       a.phase += dt * (def.reef ? 2.5 + 5 * Math.min(1.6, (a.spd || 0) / def.speed) : 6 * clamp(a.run || 1, 0.45, 2.6)) * (def.sprite.beat ?? 1); // (beat: a big, slow swimmer's tail; a.run: legs going faster at a sprint, slower at a creep)
@@ -243,6 +244,9 @@ export class Wildlife {
         case 'shake':
           shakeUpdate(this, a, def, sp, dt);
           break;
+        case 'bask':
+          baskUpdate(this, a, def, sp, dt);
+          break;
         case 'thrash':
           thrashUpdate(this, a, def, sp, dt);
           break;
@@ -275,6 +279,7 @@ export class Wildlife {
     for (let k = this.carcasses.length - 1; k >= 0; k--) if ((this.carcasses[k].t -= dt) <= 0) this.carcasses.splice(k, 1);
     updateVigilance(this, dt);
     slapWatch(this, dt); // (a beaver's warning: tail-slap.js)
+    baskWatch(this, dt); // (turtles on a log: turtle-bask.js)
     this.spacing.rebuild(w, this.agents); this.spacingDirty = false;
     this.spacing.separate(dt, standable);
     settle(this); // (what it acts on, it faces; out of the wood; off the water: steering.js)
@@ -286,7 +291,7 @@ export class Wildlife {
   // -------------------------------------------------------------- persistence
   serialize() {
     return {
-      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, giveWayUntil, rub, slap, shake, thrash, fray, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
+      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, giveWayUntil, rub, slap, shake, thrash, bask, fray, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
       nextId: this.nextId,
       state: this.state.map(s => ({ discovered: s.discovered, lastYear: s.lastYear, blockedNotified: s.blockedNotified, births: s.births, residents: s.residents, since: s.since, lostNoted: s.lostNoted })),
       salmon: this.salmon, dams: this.dams,

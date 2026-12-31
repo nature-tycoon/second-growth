@@ -4,7 +4,6 @@ import { isMeadow } from '../sim/beaver-ponds.js';
 import { WALLOW_POOL } from '../sim/wallows.js';
 import { T, F, LEVEL, BORDER, PLACED, STONES, isWater, clamp } from '../config.js';
 import { plantPhase } from '../data/plants.js';
-import { rottenLog, DECAY } from '../sim/plants.js';
 import { hash2, valueNoise } from '../rng.js';
 import * as G from './geometry.js';
 import * as Botanical from './botanical.js';
@@ -31,7 +30,7 @@ import { GUARDED } from '../sim/tree-guard.js';
 import { stubble } from '../sim/hay.js';
 const STRAW = [0.82, 0.74, 0.48]; // (hay stubble, sim/hay.js)
 import { leanPose, leanShift } from '../sim/tree-lean.js';
-import { dryPoint, shrubSpot, SEA_SHAPES, trunkSpot, snagSpot, snagPose, logSpot } from '../sim/ground-obstacles.js';
+import { dryPoint, shrubSpot, SEA_SHAPES, trunkSpot, snagSpot, snagPose, logPose } from '../sim/ground-obstacles.js';
 import { createPlantMaterials } from './plant-materials.js';
 const SPROUT_G = 0.3; // the smallest a groundcover seedling is drawn (see the groundcover tufts)
 
@@ -988,15 +987,13 @@ export class Flora {
         }
         case F.LOG: {
           // a rotten log (0028 §5) has slumped into the ground under a coat of moss, and sinks into the grass
-          const soft = rottenLog(w, i), wet = isWater(w.terrain[i]);
-          const [lx, lz, yaw] = logSpot(w, x, y, bankTile);
-          const ly = wet ? w.tileH(x, y) * LEVEL + 0.02 : Math.min(hAt(lx + Math.cos(yaw) * 0.4, lz - Math.sin(yaw) * 0.4), hAt(lx - Math.cos(yaw) * 0.4, lz + Math.sin(yaw) * 0.4), hAt(lx, lz));
+          const { x: lx, z: lz, yaw, y: ly, tall, soft, age } = logPose(w, x, y, i, bankTile); // (shared with the turtles that bask on it: sim/turtle-bask.js)
           // a sound log weathers silver-grey and beds into the ground as it heads for rotten, so a
           // burn's fallen trees settle into the meadow rather than standing out as fresh timber
           // (its bark sloughs off within a few years, so the grey comes first: the tint pulls the warm
           // brown toward grey, less red and a little more blue; much more and the sculpted log, greyer to start with, turns blue)
-          const age = clamp(w.featureAge[i] / (DECAY.rotten * 120), 0, 1), bare = Math.min(1, age * 3);
-          this.pool('log', () => G.log(), this.bark).add(lx, ly - (soft ? 0.03 : 0.035 * age), lz, 1, soft ? 0.62 : 1 - 0.15 * age, 1, yaw,
+          const bare = Math.min(1, age * 3);
+          this.pool('log', () => G.log(), this.bark).add(lx, ly, lz, 1, tall, 1, yaw,
             soft ? (game.catalog.definition.savanna ? [0.7, 0.68, 0.62] : [0.62, 0.78, 0.56]) : [1 - 0.16 * bare, 1 - 0.04 * bare, 1 + 0.08 * bare]); // (no moss on the dry savanna)
           break;
         }

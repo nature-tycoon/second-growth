@@ -11,7 +11,8 @@ import { groundAt, visibleLevel } from './waterline.js';
 import { animalRadius } from './animal-positioning.js';
 import { passable } from './animal-terrain.js';
 import { isPrimate } from './primate-behavior.js';
-import { removeTree, snagLife } from './plants.js';
+import { removeTree, snagLife, rottenLog, DECAY } from './plants.js';
+import { trait } from '../data/animal-kinds.js';
 import { isMaleVariant } from '../data/animals.js';
 
 // Mature trunk radius at the base for the kinds whose shape gives none (see geometry/trees.js).
@@ -107,6 +108,15 @@ export function logSpot(w, x, y, bankTile) {
   cx = clamp(cx, x + 0.1, x + 0.9); cz = clamp(cz, y + 0.1, y + 0.9);
   if (bankTile) [cx, cz] = dryPoint(w, x, y, cx, cz);
   return [cx, cz, yaw];
+}
+
+// The log on tile i as drawn (flora.js): its spot and yaw, `y` the height of its underside (scene units) and `tall` how
+// much of the model's height is left. It beds into the ground as it ages, and slumps once rotten (0028 §5).
+export function logPose(w, x, y, i, bankTile) {
+  const soft = rottenLog(w, i), [lx, lz, yaw] = logSpot(w, x, y, bankTile), hAt = (px, pz) => w.heightAt(px, pz) * LEVEL;
+  const ly = isWater(w.terrain[i]) ? w.tileH(x, y) * LEVEL + 0.02 : Math.min(hAt(lx + Math.cos(yaw) * 0.4, lz - Math.sin(yaw) * 0.4), hAt(lx - Math.cos(yaw) * 0.4, lz + Math.sin(yaw) * 0.4), hAt(lx, lz));
+  const age = clamp(w.featureAge[i] / (DECAY.rotten * 120), 0, 1);
+  return { x: lx, z: lz, yaw, y: ly - (soft ? 0.03 : 0.035 * age), tall: soft ? 0.62 : 1 - 0.15 * age, soft, age };
 }
 
 // Drawn scale of a tree (flora.js): growth, a per-tile variation, the species' look and the grove's width.
@@ -211,7 +221,7 @@ function gather(w, a, def, x, y, body, wood = true) {
     }
     const f = feature[i];
     if (f === F.BLIND) { box(xx + 0.5, yy + 0.5, BLIND_HALF, BLIND_HALF, body, i); continue; }
-    if (!wood || isWater(terrain[i])) continue; // (mangrove roots and floating logs: the swimmers' business)
+    if (!wood || isWater(terrain[i]) && !(f === F.LOG && trait(def, 'basks'))) continue; // (mangrove roots and floating logs: the swimmers' business, but a turtle that basks on logs swims round them)
     const tid = tree[i];
     if (tid && !(big && treeG[i] < SAPLING) && i !== gap && i !== down) {
       const c = cachedTrunk(w, xx, yy, i, trunks ||= trunkCache(w)).xyr, r = c[i * 3 + 2];
