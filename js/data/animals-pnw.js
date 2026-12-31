@@ -182,7 +182,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ MATURE_FOREST: 1, YOUNG_FOREST: 0.7, RIPARIAN: 0.4 });
-    def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', iucn: 'LC', group: 'Birds', move: 'fly', caches: 30, eatsMast: 0.4,
+    def({ key: 'jay', name: "Steller's jay", sci: 'Cyanocitta stelleri', iucn: 'LC', group: 'Birds', move: 'fly', caches: 30, eatsMast: 0.4, mobs: ['hawk', 'owl'],
       speed: 3, hr: 25, max: 10, sources: ['N', 'E'], mig: 0.4, breed: [1, 2], litter: [2, 3], life: 6,
       suit: (W, i) => w[W.habitat[i]] * (W.conifer[i] || W.distForest[i] <= 1 ? 1 : 0.4),
       sprite: { kind: 'songbird', birdSculpt: 'jay', billShape: 'stout', posture: 0.4, legH: 0.25, tailLength: 0.58, tailGraduation: 0.15, size: 14, color: '#2a4a8a', breast: '#3a62a8', head: '#1c1c2a', crest: 'tall' },
@@ -381,7 +381,8 @@ export default function buildPnwAnimals(def) {
     def({ key: 'crow', name: 'American crow', sci: 'Corvus brachyrhynchos', iucn: 'LC', group: 'Birds', move: 'fly',
       nestType: 'platform', // (a stick nest high in a tall tree)
       speed: 2.8, hr: 40, max: 10, groupSize: [3, 6], sources: ['N', 'E', 'S', 'W'], mig: 0.5, breed: [1, 2], litter: [2, 4], life: 7,
-      // (a crow walks rather than hops, and mobs a hawk rather than fleeing it)
+      // (a crow walks rather than hops, and mobs a hawk rather than fleeing it: sim/mobbing.js)
+      mobs: ['hawk', 'owl', 'eagle'], mobsOnWing: true, flightStyle: 'steady', // (rowing steadily, never a finch's bounds)
       hops: false, restless: false, fearsHunters: false,
       suit: (W, i) => w[W.habitat[i]] * near(W.distPerch[i], 8, 0.35),
       sprite: { kind: 'songbird', birdSculpt: 'crow', billShape: 'corvid', posture: 0.22, legH: 0.3, headR: 0.17, headLong: 1.15, bodyR: [0.44, 0.24, 0.22], span: 0.78, size: 17, color: '#1c1c20', breast: '#1c1c20', head: '#18181c', bill: '#202024', beak: 0.24, legs: '#1c1c1e', tailLength: 0.45 },

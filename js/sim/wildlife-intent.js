@@ -363,6 +363,7 @@ export class WildlifeIntent {
     a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
     a.rub = null; // (or a trip to a rub tree: tree-rub.js)
     a.slap = null; // (or a run for the water: tail-slap.js)
+    a.mob = null; // (or a mob round a hawk: mobbing.js)
     a.thrash = null; // (or to a sapling to thrash: antler-thrash.js)
     a.slide = null; // (or to a bank to slide down: otter-slide.js)
     a.bask = null; // (or to a log to bask: turtle-bask.js)

@@ -11,6 +11,8 @@ import { music } from '../audio/music.js';
 import { sampleSoundLand } from '../audio/land.js';
 import { rutSounds } from '../audio/rut-events.js';
 import { waterSlaps } from '../audio/water-slap.js';
+import { mobCalls } from '../audio/mob-calls.js';
+import { mobbed } from '../sim/mobbing.js';
 import { thunderSounds } from '../audio/thunder.js';
 import { flightCalls } from '../audio/flight-calls.js';
 import { MUSIC_LICENSE } from '../audio/tracks.js';
@@ -841,6 +843,7 @@ export class UI {
     const familyStatus = a.mom != null ? (a.follow ? 'Following mother' : 'With a family herd') : grouped ? (isMaleVariant(def, a) ? 'With a bachelor group' : 'With a family herd') : null;
     return a.gate && !a.gate.entering ? 'Waiting at the forest edge, beyond the fence' : a.gate ? 'Coming in through the gap in the fence' : a.leaving ? 'Leaving the property' : dormancyStatus(a) || (roostingNow(a, def, this.renderer?.nightOut) ? 'Roosting until dusk' : null) || (a.fromFire && a.state === 'fly' ? 'Fleeing the fire' : a.state === 'hunt' ? hunt : a.state === 'flee' ? (a.play ? 'Playing' : a.fromFire ? 'Fleeing the fire' : 'Running from danger')
       : a.state === 'forage' ? ({ grass: 'Grazing', browse: 'Browsing leaves', leaves: 'Eating canopy leaves', fruit: 'Eating fruit', seeds: 'Foraging for seeds', insects: 'Catching insects', nectar: 'Feeding on nectar', seagrass: 'Grazing seagrass', sponge: 'Feeding on sponges', coral: 'Picking at coral', algae: 'Grazing algae', sediment: 'Deposit feeding', plankton: 'Feeding on plankton', dung: 'Feeding on dung', cleaning: 'Cleaning a reef fish', cleaned: 'Visiting a cleaning station' }[a.forage?.food] || 'Foraging') : a.forageGoal != null ? 'Moving to a feeding spot'
+      : a.mob ? (a.mob.phase === 'trail' ? 'Chasing a bird of prey' : a.mob.phase === 'home' ? 'Flying' : 'Mobbing a bird of prey') : a.state !== 'hunt' && mobbed(this.game.wildlife, a) ? 'Being mobbed'
       : a.slap ? (a.slap.phase === 'go' ? 'Hurrying to the water' : a.slap.phase === 'raise' ? 'Slapping its tail: danger is near' : a.slap.phase === 'heed' ? 'On the alert' : 'Diving from danger') : a.state === 'shake' ? 'Shaking off water'
       : a.bask ? (a.bask.phase === 'rest' ? 'Basking in the sun' : a.bask.phase === 'climb' ? 'Climbing onto a log' : a.bask.phase === 'go' || a.bask.phase === 'line' ? 'Off to a log to bask' : 'Slipping into the water')
       : a.state === 'thrash' ? (a.thrash?.shrub ? 'Thrashing a shrub with his antlers' : 'Thrashing a sapling with his antlers') : a.thrash ? 'Off to rub his antlers' : a.state === 'slide' ? 'Sliding down the bank' : a.slide ? 'Off to slide down a bank'
@@ -950,6 +953,7 @@ export class UI {
     this.refreshTop();
     rutSounds(this.game, this.renderer, music, this.renderer.time);
     waterSlaps(this.renderer, music);
+    mobCalls(this.game, this.renderer, music);
     flightCalls(this.game, this.renderer, music);
     thunderSounds(this.renderer, music);
     const now = performance.now();

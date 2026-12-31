@@ -165,6 +165,8 @@ addStrings({
   'Following mother': 'Siguiendo a su madre', 'With a bachelor group': 'En un grupo de machos', 'With a family herd': 'Con su grupo familiar', 'Approaching a rival': 'Acercándose a un rival', 'Watching an approaching neighbour': 'Observando a un vecino que se acerca',
   'Hurrying to the water': 'Corriendo al agua', 'Slapping its tail: danger is near': 'Golpeando el agua con la cola: hay peligro cerca', 'Diving from danger': 'Sumergiéndose para huir del peligro',
   'A beaver slapped its tail on the water: a predator is close by. The others hear it and dive for safety.': 'Un castor golpeó el agua con la cola: hay un depredador cerca. Los demás lo oyen y se sumergen para ponerse a salvo.',
+  'Mobbing a bird of prey': 'Acosando a un ave rapaz', 'Chasing a bird of prey': 'Persiguiendo a un ave rapaz', 'Being mobbed': 'Acosada por otras aves',
+  'Crows and jays are mobbing a bird of prey: calling and diving at it until it leaves.': 'Cuervos y charas acosan a un ave rapaz: le gritan y se lanzan sobre ella hasta que se va.',
   'Shaking off water': 'Sacudiéndose el agua',
   'Sliding down the bank': 'Deslizándose por la orilla', 'Off to slide down a bank': 'De camino a deslizarse por una orilla',
   'Basking in the sun': 'Asoleándose', 'Climbing onto a log': 'Subiéndose a un tronco', 'Off to a log to bask': 'Rumbo a un tronco para asolearse', 'Slipping into the water': 'Deslizándose al agua',
