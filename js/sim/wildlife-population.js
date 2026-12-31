@@ -553,7 +553,7 @@ export class WildlifePopulation {
 
   leave(a) {
     if (a.leaving) return;
-    a.bird = null; a.birdGoal = null; a.birdGround = false;
+    a.bird = null; a.birdGoal = null; a.birdGround = false; a.bask = null;
     a.socialWith = null; a.socialUntil = 0; a.greet = null;
     a.leaving = true;
     this.state[a.sp].pop = Math.max(0, this.state[a.sp].pop - 1);

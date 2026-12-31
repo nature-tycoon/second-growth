@@ -336,7 +336,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const w = habW({ POND: 1, MARSH: 0.6 });
-    def({ key: 'turtle', name: 'Western pond turtle', sci: 'Actinemys marmorata', iucn: 'VU', group: 'Amphibians & reptiles', move: 'semi',
+    def({ key: 'turtle', basks: true, name: 'Western pond turtle', sci: 'Actinemys marmorata', iucn: 'VU', group: 'Amphibians & reptiles', move: 'semi',
       speed: 0.3, hr: 20, max: 8, sources: ['S'], mig: 0.04, intro: 2500, breed: [3], litter: [1, 3], life: 40, mature: 6,
       suit: (W, i) => w[W.habitat[i]] * near(W.distLog[i], 2, 0.35),
       req: g => g.meadowTiles > 30 ? 1 : 0.5,

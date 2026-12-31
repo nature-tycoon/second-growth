@@ -21,6 +21,7 @@ import { wakeDormant } from './animal-dormancy.js';
 import { drinkEvery } from './home-range.js';
 import { markRisk } from './predation-risk.js';
 import { inWood, settleBody } from './ground-obstacles.js';
+import { baskBolt } from './turtle-bask.js';
 import { trait } from '../data/animal-kinds.js';
 import { simRandom } from './sim-random.js';
 import { rememberKill, travels, goRound } from './hunter-rounds.js';
@@ -643,6 +644,7 @@ function byCreek(w, x, y) {
 export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   const def = wl.game.catalog.animals[a.sp], w = wl.game.world;
   if (a.leaving) return;
+  if (baskBolt(wl, a, threat)) return; // (a turtle on a log slips off it: turtle-bask.js)
   if (a.dormancy || a.state === 'dormant') wakeDormant(a, 3);
   // a migrant swimming the crossing can't turn and run: it swims on for the bank, harder
   if (def.crossing && inRiver(wl, a)) { if (a.state === 'walk' && a.path?.length) a.run = Math.max(a.run || 1, speed / Math.max(0.01, def.speed)); return; }

@@ -173,6 +173,8 @@
 //                 (sim/otter-slide.js, decision 0087); it needs the pose (render3d/animals/otter-slide.js)
 //   antlerThrash  in the rut a male in hard antler now and then thrashes a sapling or tall shrub
 //                 (sim/antler-thrash.js); it needs the pose (render3d/animals/antler-thrash.js)
+//   basks         on a sunny day it climbs onto a log in or beside the water and lies there, slipping off when something
+//                 big comes close (sim/turtle-bask.js, decision 0088); it needs the pose (render3d/animals/bask-pose.js)
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
 //                 with `barkStrip`, about 10-40 years old, never in a wire guard): the grey squirrel in
 //                 England, not at home in America (sim/bark-stripping.js, decision 0067)
@@ -226,4 +228,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'antlerThrash backRub bankSlide hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';
+export const TRAIT_BOOLEANS = 'antlerThrash backRub bankSlide basks hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';

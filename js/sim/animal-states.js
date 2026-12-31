@@ -34,6 +34,7 @@ export const ANIMAL_STATES = Object.freeze({
   shake: { means: 'just out of the water, standing on the bank shaking itself dry; then on along the path it had', step: 'shakeUpdate (water-shake.js)', fields: ['shake'] },
   thrash: { means: 'a stag lining up at a sapling or shrub, raking his antlers on it, then lifting his head', step: 'thrashUpdate (antler-thrash.js)', fields: ['thrash'] },
   slide: { means: 'an otter lining up at the top of a bank, running, and sliding down it on its belly into the water', step: 'slideUpdate (otter-slide.js)', fields: ['slide', 'slideNext'] },
+  bask: { means: 'a turtle climbing onto a log, basking on it, slipping off it and, if it was frightened, away low in the water', step: 'baskUpdate (turtle-bask.js)', fields: ['bask'] },
   feed: { means: 'eating a kill, a carcass, fruit or a fish where it stands', step: 'Wildlife.update', fields: ['feedT', 'feedAt', 'carcass', 'prey'] },
   leave: { means: 'walking or flying off the map, then removed', step: 'Wildlife.update', fields: ['leaveWait', 'leaveDays', 'leaving', 'path', 'tx', 'ty'] },
   dormant: { means: 'hibernating or brumating in a winter shelter', step: 'updateDormancy (animal-dormancy.js), before the switch', fields: ['dormancy'] },

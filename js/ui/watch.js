@@ -63,7 +63,7 @@ const LAPSE = { zoom: 1.25, glide: 3, turn: 0.05, ease: 4 };
 function interest(a, def, out) {
   if (a.leaving || dormancyStatus(a) || roostingNow(a, def, out) || insideNest(a)) return 0; // (nor a bird inside its nest hole: bird-nests.js)
   let s = a.state === 'hunt' ? (a.hunt?.phase === 'rush' ? 9 : 6) : a.state === 'carry' ? 6 : a.state === 'fish' ? (['dive', 'under', 'touch'].includes(a.fishing?.phase) ? 7 : 4.5) : a.state === 'feed' ? (a.prey ? 6 : 2.5)
-    : a.state === 'spar' ? 6 : a.state === 'rub' || a.state === 'thrash' || a.state === 'shake' ? 5 : a.slap || a.state === 'slide' ? 7 : a.state === 'flee' ? 4 : a.state === 'play' ? 4 : a.drinkT > 0 ? 3.5 : a.bugleT > 0 ? 4
+    : a.state === 'spar' ? 6 : a.state === 'rub' || a.state === 'thrash' || a.state === 'shake' ? 5 : a.state === 'bask' ? 4.5 : a.slap || a.state === 'slide' ? 7 : a.state === 'flee' ? 4 : a.state === 'play' ? 4 : a.drinkT > 0 ? 3.5 : a.bugleT > 0 ? 4
     : a.state === 'forage' ? 2 : a.bird?.kind === 'trunk' || a.bird?.kind === 'fruit' || a.bird?.nest || a.bird?.kind === 'gather' || a.birdGoal?.load ? 3 : a.bird?.kind === 'soar' ? 2.5 : a.state === 'walk' || a.state === 'fly' ? 1.5 : 1;
   if (a.mom != null && a.follow) s += 1.5; // a young one at its mother's side
   if (withBrood(a)) s = Math.max(s, 4); // (a duck out with her ducklings: a few minutes of the year)

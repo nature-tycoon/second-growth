@@ -275,6 +275,7 @@ export class AnimalSpacing {
       if (a.state === 'rub' && a.rub?.phase !== 'turn') return false; // (up against its tree: others step round it)
       if (a.state === 'shake' && !a.shake?.to) return false; // (paws planted)
       if (a.state === 'thrash' && a.thrash?.phase !== 'turn') return false; // (his antlers on a stem: the same)
+      if (a.state === 'bask' && ['climb', 'rest', 'slip'].includes(a.bask?.phase)) return false; // (a turtle up on its log)
       if (a.state === 'spar') return false; // (rivals in a bout hold their ground; others step round them)
       // Drinking animals yield along the bank, not backwards away from the water.
       if (a.drinkT > 0 && a.drinkAt) {
