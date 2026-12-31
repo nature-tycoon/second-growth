@@ -79,7 +79,7 @@ export default function buildPnwAnimals(def) {
   }
   {
     const wt = habW({ POND: 1, CREEK: 0.85, MARSH: 0.6, RIVER: 0.8, RIPARIAN: 0.25 });
-    def({ key: 'otter', shakesWater: 0.2, name: 'North American river otter', sci: 'Lontra canadensis', iucn: 'LC', group: 'Mammals', move: 'semi',
+    def({ key: 'otter', shakesWater: 0.2, bankSlide: true, name: 'North American river otter', sci: 'Lontra canadensis', iucn: 'LC', group: 'Mammals', move: 'semi',
       speed: 1.6, hr: 70, max: 4, groupSize: [1, 2], sources: ['S'], mig: 0.3, breed: [1], litter: [1, 3], life: 10,
       suit: (W, i) => wt[W.habitat[i]] * (0.4 + 0.6 * W.waterQ[i]) * (W.connected[i] ? 1 : 0.5),
       req: g => g.fishIndex >= 4 ? 1 : g.fishIndex / 4,

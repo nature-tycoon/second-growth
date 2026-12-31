@@ -42,7 +42,7 @@ function goodSpot(w, a, def, on = 0) {
 }
 
 // Nothing more pressing: walking somewhere at an ordinary pace, or standing about.
-const calm = a => !a.leaving && !(a.alertT > 0) && !a.gate && !a.run && !a.dash && !(a.drinkT > 0) && !a.restPose && a.waitFam?.on == null &&
+const calm = a => !a.leaving && !(a.alertT > 0) && !a.gate && !a.run && !a.dash && !(a.drinkT > 0) && !a.restPose && a.waitFam?.on == null && !a.slide && !a.slideNext && // (sliding again: it shakes after the last, 0087)
   (a.state === 'walk' && a.path?.length > 0 || a.state === 'idle' && a.socialWith == null && !(a.greetT > 0));
 
 // Every step, before its state's own (Wildlife.update): how wet it is, and whether to stop and shake now.

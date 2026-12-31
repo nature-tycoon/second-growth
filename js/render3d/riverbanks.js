@@ -1,7 +1,8 @@
 // Small visual shoreline details. They never create ecological plants or habitat features.
 import * as THREE from 'three';
+import { STONE_TRIES, stonePatch, stoneSpot, stoneSize, midStone, midStoneSize } from './bank-stones.js';
 import { T, LEVEL } from '../config.js';
-import { hash2, valueNoise } from '../rng.js';
+import { hash2 } from '../rng.js';
 import { plantPhase } from '../data/plants.js';
 import { prep, merge } from './geometry/primitives.js';
 import { tuft } from './geometry/groundcover.js';
@@ -50,19 +51,16 @@ export function cellDetails(world, border, x, z, waterAt, terrainAt, month, out)
     const phase = gp ? plantPhase(gp, month) : '';
     const grassColor = gp && paletteLeafColor(gp, phase, world.catalog.definition.id);
     const plantGrowth = i < 0 ? 1 : world.groundG[i];
-    const patch = valueNoise(x + 47, z + 113, 3.8, 371);
-    for (let k = 0; k < 10; k++) {
-      const px = x + .04 + hash2(x, z, 372 + k * 2) * .92;
-      const pz = z + .04 + hash2(x, z, 373 + k * 2) * .92;
+    const patch = stonePatch(x, z);
+    for (let k = 0; k < STONE_TRIES; k++) {
+      const [px, pz] = stoneSpot(x, z, k);
       const water = waterAt(px, pz);
       if (!Number.isFinite(water)) continue;
       const ground = groundAt(px, pz), rise = ground - water;
       if (rise < -.055 || rise > .17) continue;
       const r = hash2(x, z, 401 + k), angle = hash2(x, z, 421 + k) * Math.PI * 2;
-      // Gravel collects in patches, with a few larger stones defining the bank.
-      // (fewer stones, big enough to read at the usual zoom)
-      if (!marshy && r < .03 + patch * .14 && rise < .12) {
-        const size = .05 + hash2(x, z, 441 + k) * .06;
+      const size = marshy ? 0 : stoneSize(x, z, k, patch, rise);
+      if (size) {
         out.stones.push({ x: px, y: ground + size * .2, z: pz, size, angle,
           tone: .46 + hash2(x, z, 461 + k) * .2, wet: rise < .018 });
       }
@@ -72,11 +70,11 @@ export function cellDetails(world, border, x, z, waterAt, terrainAt, month, out)
           size: (.45 + hash2(x, z, 481 + k) * .3) * plantGrowth, color: grassColor });
       }
     }
-    // A stone standing in a creek, clear of the water by a little, for the current to break on (water-life.js)
-    if (!marshy && terrainAt(x, z) === T.CREEK && hash2(x, z, 511) < .34) {
-      const px = x + .25 + hash2(x, z, 512) * .5, pz = z + .25 + hash2(x, z, 513) * .5, water = waterAt(px, pz), ground = groundAt(px, pz);
-      const deep = water - ground, size = (deep + .012 + hash2(x, z, 514) * .035) / .75; // (its top is .75 of its size over the bed)
-      if (deep > .055 && size < .21) out.stones.push({ x: px, y: ground + size * .2, z: pz, size,
+    const mid = !marshy && terrainAt(x, z) === T.CREEK && midStone(x, z);
+    if (mid) {
+      const [px, pz] = mid, water = waterAt(px, pz), ground = groundAt(px, pz);
+      const size = midStoneSize(x, z, water - ground);
+      if (size) out.stones.push({ x: px, y: ground + size * .2, z: pz, size,
         angle: hash2(x, z, 515) * Math.PI * 2, tone: .4 + hash2(x, z, 516) * .14, wet: true, mid: true });
     }
     // Short washed-up branches, sparse and restricted to wooded banks.

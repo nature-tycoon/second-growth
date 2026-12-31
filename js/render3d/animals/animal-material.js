@@ -23,6 +23,7 @@ import { BEAR_WALK } from './bear-gait.js';
 import { BEAR_RUB, REAR } from './bear-rub.js';
 import { BEAVER_SLAP, SLAP } from './tail-slap-pose.js';
 import { shakeFit, shakeGLSL, SHAKE_SLOT } from './water-shake.js';
+import { OTTER_SLIDE, SLIDE } from './otter-slide.js';
 import { cougarMaterial, COUGAR_SKIN } from './cougar.js';
 import { applyBobcatCoat, BOBCAT_DIP } from './bobcat-sculpt.js';
 import { ELK_SKIN, elkUniforms } from './elk.js';
@@ -820,6 +821,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       ${motion.elk ? ELK_SKIN : ''}
       ${motion.bobcatSkin ? BOBCAT_DIP : ''}
       ${shake ? shakeGLSL(shake) : ''}
+      ${motion.otterReady ? OTTER_SLIDE : ''}
       ${motion.bearReady ? BEAR_WALK + BEAR_RUB : motion.prowlWalk || ''}
       ${motion.beaverSkin ? BEAVER_SLAP : ''}
       ${motion.rabbitSkin ? RABBIT_MOTION : ''}
@@ -850,6 +852,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         // (below -1.5 the fly slot carries a crouching walker's drop instead, + 2: actors-ground.js headPose)
         // (further below, a resting grazer: lying, each end folded by its own amount, or dozing on three legs: lie-pose.js)
         float lieF = 0.0, lieH = 0.0, cock = 0.0, cockSide = 0.0;
+        ${motion.otterReady ? `if (fly <= -${SLIDE}.0 && fly > -${SLIDE + 256}.0) fly = 0.0; // (sliding on its belly: otter-slide.js, after everything else)` : ''}
         ${shake ? `if (fly < -${SHAKE_SLOT}.0) fly = 0.0; // (shaking off water: water-shake.js, after everything else)` : ''}
         ${motion.bearReady ? `if (fly < -${REAR}.0) fly = 0.0; // (up on its hind legs: bear-rub.js, after everything else)` : ''}
         ${motion.beaverSkin ? `if (fly < -${SLAP}.0) fly = 0.0; // (its tail slap: tail-slap-pose.js)` : ''}
@@ -1129,6 +1132,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         ${motion.bearReady ? 'bearRub(faunaPosition, objectNormal);' : ''}
         ${motion.beaverSkin ? 'beaverSlap(faunaPosition, objectNormal);' : ''}
         ${shake ? 'waterShake(faunaPosition, objectNormal);' : ''}
+        ${motion.otterReady ? 'bankSlide(faunaPosition, objectNormal);' : ''}
         if (uSlither > 0.0) slither(faunaPosition, objectNormal, aAnim.z);
         if (uPrimate > 2.5) objectNormal = rotZ(objectNormal, vec3(0.0), sin(animPhase()) * .12 * aAnim.y * (1.0 - aAnim.z));
       `)

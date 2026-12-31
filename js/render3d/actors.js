@@ -27,6 +27,7 @@ import { PX, TURN, turnToward, beginAnimal, crownTile, turnBody, bodyPhase, fini
 import { roarPose } from './howler-roar.js';
 import { slapPose } from './animals/tail-slap-pose.js';
 import { shakePose } from './animals/water-shake.js';
+import { slidePose } from './actors-slide.js';
 import { settleShaken, clearShaken } from './plant-shake.js';
 import { wadeOrSwim, gait, headPose, huntPose, liePose, sprawlSwim, stumblePose, slopePose, reachPose, rubPose, thrashPose } from './actors-ground.js';
 import { earPose } from './animals/ear-mood.js';
@@ -214,6 +215,7 @@ export class Actors {
       shakePose(c);
       reachPose(this, c);
       thrashPose(c); // (after reachPose, which sets the head slot)
+      slidePose(this, c); // (the same)
       earPose(c, time);
       plungePose(c);
       anchorPose(c);

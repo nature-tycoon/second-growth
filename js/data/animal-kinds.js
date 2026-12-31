@@ -169,6 +169,8 @@
 //                 May-July (sim/tree-rub.js); it needs the standing pose (render3d/animals/bear-rub.js)
 //   shakesWater   out of the water after a swim or a deep wade it stops and shakes itself dry: the height of its belly,
 //                 in body lengths (sim/water-shake.js); it needs a fit in render3d/animals/water-shake.js
+//   bankSlide     now and then it slides down a bank on its belly into the water, and others near it may join in
+//                 (sim/otter-slide.js, decision 0087); it needs the pose (render3d/animals/otter-slide.js)
 //   antlerThrash  in the rut a male in hard antler now and then thrashes a sapling or tall shrub
 //                 (sim/antler-thrash.js); it needs the pose (render3d/animals/antler-thrash.js)
 //   stripsBark    daily odds, in May-July, that it strips the bark off a young broadleaf near it (plants
@@ -224,4 +226,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'antlerThrash backRub hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';
+export const TRAIT_BOOLEANS = 'antlerThrash backRub bankSlide hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';
