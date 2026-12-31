@@ -92,7 +92,12 @@ are still proposals. 2026-11-14, ideas batch water-fixes, session 2.
 - Before building phase 3, read "Proposed model" below. A new tool or event that changes heights calls
   `terrainEdit` with the tiles it shapes; it never gets its own copy of the owner rules.
 
+- Keep the ground’s six vertices per tile in place for patch writes. `ground-view.js` selects whole 8×8 blocks for each camera in one draw. Update their height bounds in `writeGround`, including after partial edits. This assumes an untransformed ground mesh with no shader displacement or shadow casting.
+- Check edits and camera changes with `node tools/ground-view-check.mjs`. Compare pixels with the full mesh using `nice -n 15 node tools/ground-view-browser-check.mjs`. Set `GROUND_BENCH=1` for alternating hardware draws on a three-year PNW farm.
+
 ## History
+
+2026-12-31. Even close views submitted the full ground and border. The index buffer adds four bytes per ground vertex and uploads only when the set of visible blocks changes. Three.js r186 updates the element buffer after the mesh’s before-render callback.
 
 ### Why (Cole, 2026-11-14)
 

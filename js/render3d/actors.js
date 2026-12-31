@@ -1,6 +1,6 @@
 // Animals (instanced 3D models, see animals/animal-model.js), plus visitors and flames drawn as camera-facing sprites.
 
-import { animalModels, arrived, loadModels } from './models.js';
+import { animalModels, arrived, loadModels, waitingToRetry } from './models.js';
 import * as THREE from 'three';
 import { withMistFade } from './atmosphere.js';
 import { LEVEL, BORDER, isWater, F as FEAT, clamp } from '../config.js';
@@ -405,7 +405,7 @@ export class Actors {
         if (!here && other) continue;
         for (const look of e.looks) {
           const key = F.modelKey(look), id = here || ahead ? key : key + ':file';
-          if (done.has(id)) continue;
+          if (done.has(id) || waitingToRetry(look)) continue;
           if (here) return { look, id, here };
           other ||= { look, id, here };
         }
@@ -419,7 +419,7 @@ export class Actors {
       const job = next();
       if (!job) { again(3000); return; } // (a new kind, or a new season's looks)
       const { look, id, here } = job, build = here || ahead;
-      try { await loadModels(animalModels(look)); } catch { again(5000); return; } // (offline for a moment: ask again)
+      try { await loadModels(animalModels(look)); } catch { again(WARM_REST); return; } // (skip this file until its retry)
       if (build && !F.species.has(F.modelKey(look))) { await F.settle(F.pool(look)); again(here ? WARM_REST : WARM_REST_AHEAD); return; } // (its distant model on its next turn)
       if (build) await F.settle(F.pool(look).distant()); // (null while its file is still coming: built when first wanted)
       done.add(id);

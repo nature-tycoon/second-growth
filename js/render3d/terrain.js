@@ -2,6 +2,7 @@
 // diorama edges around the whole valley, the property line, and tile overlays.
 
 import * as THREE from 'three';
+import { groundView } from './ground-view.js';
 import { T, BORDER, LEVEL, isWater, clamp } from '../config.js';
 import { plantPhase } from '../data/plants.js';
 import { extTerrain } from '../world.js';
@@ -209,6 +210,8 @@ export class Terrain {
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 12), 2));
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.renderOrder = -2; // (first, so the water can stain it before anything stands on it: living-water.js)
+    this.groundView = groundView(g, this.TW, this.TH, this.X0, this.Y0);
+    this.mesh.onBeforeRender = this.groundView.select;
     this.mesh.receiveShadow = true;
     this.scene.add(this.mesh);
     this.tint = new Float32Array(n * 3);
@@ -291,6 +294,7 @@ export class Terrain {
         }
       }
     }
+    this.groundView.edited(tx0, ty0, tx1, ty1);
   }
 
   // the map's own height range, for shading hollows and rises (5th to 95th percentile, so one
