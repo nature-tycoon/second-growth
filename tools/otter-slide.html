@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Second Growth: the otter's bank slide</title>
+<!-- The river otter sliding down a typical PNW bank (js/sim/otter-slide.js, js/render3d/actors-slide.js), with the game's own model, shader, pose and speeds.
+ ?view=side|quarter|front|back|top|game &speed=1|0.5|0.2 &t=seconds (stopped there) &model=close|usual|far &flat=1 (the bare surface) -->
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>body{margin:0;padding:16px;background:#15231f;color:#edf2df;font:15px/1.5 system-ui}h1{font:400 24px Georgia;margin:0 0 4px}h2{font:400 20px Georgia;margin:24px 0 8px}p{margin:0 0 8px;max-width:70ch;color:#c4cfb8}canvas{display:block;width:100%;max-width:1200px;border-radius:6px}label{margin-right:14px;white-space:nowrap}select,button{font:inherit;padding:4px 8px}input[type=range]{width:min(420px,50vw);vertical-align:middle}.bar{margin:10px 0}.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px;max-width:1200px}.shots img{width:100%;border-radius:6px}figure{margin:0}figcaption{color:#c4cfb8;font-size:13px}</style>
+<h1>The otter's bank slide</h1>
+<p>A short run on the level top, a flop onto its belly, down the bank and out over the water, over and over. The bank is the usual height and slope of a PNW riverbank. Slow it down, change the view, or drag the slider to stop it anywhere.</p>
+<div class="bar"><label>View <select id="view"><option value="quarter">Three-quarter</option><option value="side">Side</option><option value="front">Front</option><option value="back">From behind</option><option value="top">From above</option><option value="game">Play zoom</option></select></label>
+<label>Speed <select id="speed"><option value="1">Normal</option><option value="0.5">Half</option><option value="0.2">Slow motion</option></select></label>
+<label>Model <select id="model"><option value="close">Close-up</option><option value="usual">Usual</option><option value="far">Distant</option></select></label>
+<label><input type="checkbox" id="flat"> Bare surface</label></div>
+<canvas id="c" width="1200" height="640"></canvas>
+<div class="bar"><button id="play">Pause</button> <input id="time" type="range" min="0" max="3.6" step="0.005" value="0" aria-label="Time"> <span id="clock"></span></div>
+<div id="shots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px"><figure style="margin:0"><img src="/docs/ideas/2026-12-30-otter-slide/river-3-bank.jpg" alt="River: on its belly down the wet bank" style="width:100%;border-radius:6px"><figcaption>River: on its belly down the wet bank</figcaption></figure><figure style="margin:0"><img src="/docs/ideas/2026-12-30-otter-slide/river-4-in.jpg" alt="River: the splash" style="width:100%;border-radius:6px"><figcaption>River: the splash</figcaption></figure><figure style="margin:0"><img src="/docs/ideas/2026-12-30-otter-slide/river-5-glide.jpg" alt="River: gliding out" style="width:100%;border-radius:6px"><figcaption>River: gliding out</figcaption></figure><figure style="margin:0"><img src="/docs/ideas/2026-12-30-otter-slide/creek-2-belly.jpg" alt="Creek: the flop" style="width:100%;border-radius:6px"><figcaption>Creek: the flop</figcaption></figure><figure style="margin:0"><img src="/docs/ideas/2026-12-30-otter-slide/creek-4-in.jpg" alt="Creek: into the water" style="width:100%;border-radius:6px"><figcaption>Creek: into the water</figcaption></figure><figure style="margin:0"><img src="/docs/ideas/2026-12-30-otter-slide/river-4-in-play.jpg" alt="River, at play zoom: the otter is in the middle, at the water’s edge" style="width:100%;border-radius:6px"><figcaption>River, at play zoom: the otter is in the middle, at the water’s edge</figcaption></figure></div>
+<script>window.sgEveryModel = true;</script>
+<script type="module">
+import * as THREE from 'three';
+const { createAnimals } = await import('../js/data/animals.js');
+const { buildSpecies, faunaMaterial } = await import('../js/render3d/fauna.js');
+const { adultAnimalScale } = await import('../js/render3d/animal-scale.js');
+const { slidePose, slideSplash } = await import('../js/render3d/actors-slide.js');
+const { slideSpeed, RUN_UP, V0, STOP } = await import('../js/sim/otter-slide.js');
+const { ANIMAL_SPEEDS, LEVEL } = await import('../js/config.js');
+const { footfallMesh, updateFootfalls, splash } = await import('../js/render3d/footfall.js');
+const { mulberry32 } = await import('../js/rng.js');
+const { vertexProbe } = await import('./read-feet.mjs');
+const R = await import('../js/render3d/animals/ripple.js'); await Promise.all(['Close', 'Far'].map(l => R.loadOtterLevel(l)));
+const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+for (const id of ['view', 'speed', 'model']) if (q.get(id)) $(id).value = q.get(id);
+$('flat').checked = q.has('flat');
+const def = createAnimals((await import('../js/data/animals-pnw.js')).default, 'pnw').animals.find(d => d.key === 'otter'), sc = adultAnimalScale(def.sprite), W = 1200, H = 640, pace = ANIMAL_SPEEDS[1];
+const gl = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: true });
+gl.setSize(W, H, false); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.NeutralToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb9c6b4);
+const sun = new THREE.DirectionalLight(0xfff3dc, 2.5), hemi = new THREE.HemisphereLight(0xe4eeff, 0x5f6e3c, 1.5);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 160 }); sun.position.set(30, 48, 34); scene.add(sun, hemi);
+// The bank: level, then falling 0.24 in 1 (13.6 degrees, the usual PNW bank) into the water, whose edge is at 0.
+const bank = x => x < -0.58 ? 0.14 : x > 0.42 ? -0.1 : 0.14 - 0.24 * (x + 0.58), RUN = 1.3, OUT = 1.1;
+const world = { w: 1e3, h: 1e3, heightAt: x => bank(x - 500) / LEVEL, inb: () => false }, A = { terrain: { waterAt: () => 0, depthAt: x => Math.min(-bank(x - 500), 0.105 * (x - 500)) } };
+{ const g = new THREE.PlaneGeometry(6, 5, 300, 1).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, bank(p.getX(i))); g.computeVertexNormals();
+  const land = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x7c8f4e })); land.receiveShadow = true; scene.add(land);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(3, 5).rotateX(-Math.PI / 2).translate(1.5, 0, 0), new THREE.MeshLambertMaterial({ color: 0x4f7f86, transparent: true, opacity: 0.55, depthWrite: false })); scene.add(water); }
+const noise = new THREE.DataTexture(new Uint8Array(4).fill(128), 1, 1); noise.needsUpdate = true;
+const drops = { trailFx: [], footfalls: footfallMesh(noise), actors: { view: { visible: () => true } }, waterLife: { ring() {} }, seaY: null }, random = mulberry32(5); scene.add(drops.footfalls);
+let mesh, geo, motion, anim;
+function build() {
+  if (mesh) { scene.remove(mesh); geo.dispose(); }
+  const model = $('model').value; ({ geo, motion } = buildSpecies(def, { close: model === 'close', far: model === 'far' }));
+  anim = new THREE.InstancedBufferAttribute(new Float32Array(4), 4); geo.setAttribute('aAnim', anim);
+  const skin = faunaMaterial(motion, geo); if ($('flat').checked) { skin.flatShading = true; skin.needsUpdate = true; }
+  mesh = new THREE.InstancedMesh(geo, skin, 1); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+}
+// The slide from its start to `t` seconds, at 60 steps a second: how it is drawn at each, as Actors.update would.
+let run = null;
+function restart() { run = { t: 0, frame: null, a: { id: 1, x: 500 - RUN, y: 500, heading: 0, age: 1, state: 'slide', slide: { phase: 'turn', v: 0, t: 0 } }, st: { yaw: 0, gait: 0, graze: 0, foot: def.sprite.len * sc, sc }, phase: 0 }; drops.trailFx.length = 0; }
+function step(dt) {
+  const { a, st } = run, s = a.slide, d = dt * pace; run.t += dt; a.age += d;
+  if (s?.phase === 'turn' && run.t > 0.3) { s.phase = 'run'; s.v = V0; }
+  let v = 0;
+  if (s && s.phase !== 'turn') {
+    const along = a.x - 500 + RUN; if (s.phase === 'run' && along >= RUN_UP) s.phase = 'down';
+    slideSpeed(s, d, (bank(a.x - 500) - bank(a.x - 500 + 0.15)) / 0.15, a.x > 500, RUN + OUT - along); v = s.v;
+    if (s.phase === 'down' && v < STOP) { a.slide = null; a.state = 'idle'; v = 0; } else a.x += v * d;
+  }
+  st.gait += ((v ? 0.9 : 0) - st.gait) * Math.min(1, dt * 6); run.phase += v * d * 2 * Math.PI / (sc * motion.stride * Math.max(0.3, st.gait));
+  const x = a.x - 500, slope = Math.atan2(bank(x + 0.12) - bank(x - 0.12), 0.24), c = { a, st, w: world, mo: motion, sc, returning: false, y: bank(x), ground: bank(x), posePitch: slope, poseRoll: 0, headSlot: null, poseFly: 0 };
+  slidePose(A, c);
+  run.frame = { x, y: c.y, pitch: c.posePitch, anim: [run.phase, c.gaitSlot ?? st.gait, c.poseFly, c.headSlot ?? 0], slide: st.slide || 0, yy: st.slideY, m: st.slideM, k: st.slideK };
+  slideSplash(a, st, (px, pz, size, life, spray) => { if (spray) splash(drops.trailFx, random, px - 500, 0, pz - 500, spray); }, 4);
+}
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 300);
+function draw(dt = 0) {
+  const f = run.frame, view = $('view').value; if (!f) return;
+  anim.setXYZW(0, ...f.anim); anim.needsUpdate = true;
+  mesh.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(f.x, f.y, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), f.pitch), new THREE.Vector3(sc, sc, sc))); mesh.instanceMatrix.needsUpdate = true;
+  updateFootfalls(drops, dt);
+  const near = q.get('near'), [az, el] = { side: [90, 4], quarter: [48, 20], front: [8, 14], back: [172, 22], top: [90, 80], game: [45, 34] }[view].map(d => d * Math.PI / 180), half = view === 'game' ? H / 2 / (46 * 4.5) : near ? 0.26 : view === 'side' ? 0.62 : 0.75;
+  const at = new THREE.Vector3(near ? f.x : view === 'game' ? 0 : -0.1, 0.05, 0), dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+  camera.left = -half * W / H; camera.right = half * W / H; camera.top = half; camera.bottom = -half; camera.position.copy(at).addScaledVector(dir, 100); camera.lookAt(at); camera.updateProjectionMatrix();
+  gl.render(scene, camera); $('clock').textContent = run.t.toFixed(2) + ' s';
+}
+function goTo(t) { restart(); step(1 / 60); while (run.t < t) { step(1 / 60); updateFootfalls(drops, 1 / 60); } $('time').value = t; draw(1e-6); }
+let playing = q.get('t') == null, last = performance.now(), owed = 0;
+for (const id of ['model', 'flat']) $(id).onchange = () => { build(); goTo(run.t); };
+$('view').onchange = () => draw();
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('time').oninput = () => { playing = false; $('play').textContent = 'Play'; goTo(+$('time').value); };
+(function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.1, ((now ?? last) - last) / 1000) * +$('speed').value; last = now ?? last; if (!playing || !(dt > 0)) return; if (run.t + dt > 3.6) restart(); step(dt); $('time').value = run.t; draw(dt); })();
+build(); goTo(+(q.get('t') ?? 0));
+// for tools/otter-slide-shots.mjs
+window.stillAt = (view, t, model = 'close', flat = false) => { playing = false; $('view').value = view; $('model').value = model; $('flat').checked = flat; build(); goTo(t); return $('c').toDataURL('image/jpeg', .9); };
+// for tools/otter-slide-shots.mjs: every vertex moved by the production vertex shader, for each [phase, gait, fly, head]
+const skinned = (model, slots) => {
+  const { geo, motion } = buildSpecies(def, { close: model === 'close', far: model === 'far' }), n = geo.attributes.position.count, len = def.sprite.len, out = [];
+  const g = new OffscreenCanvas(1, 1).getContext('webgl2'), dst = g.createBuffer(), got = slots.map(() => new Float32Array(n * 3));
+  g.bindBuffer(g.TRANSFORM_FEEDBACK_BUFFER, dst); g.bufferData(g.TRANSFORM_FEEDBACK_BUFFER, n * 8, g.STREAM_READ);
+  for (const axes of ['xy', 'zy']) {
+    const { source, uniforms } = vertexProbe(faunaMaterial(motion, geo), axes), program = g.createProgram();
+    for (const [type, code] of [[g.VERTEX_SHADER, '#define attribute in\n#define instanceMatrix mat4(1.0)\n#define varying out\n#define texture2D texture\nin vec3 position, normal; in vec2 uv; out vec2 foot;\n' + source], [g.FRAGMENT_SHADER, 'out vec4 color; void main(){color=vec4(0.0);}']]) {
+      const sh = g.createShader(type); g.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + code); g.compileShader(sh); if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(sh)); g.attachShader(program, sh);
+    }
+    g.transformFeedbackVaryings(program, ['foot'], g.INTERLEAVED_ATTRIBS); g.linkProgram(program); if (!g.getProgramParameter(program, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(program)); g.useProgram(program);
+    for (const [k, v] of Object.entries(uniforms)) { const at = g.getUniformLocation(program, k); if (Array.isArray(v)) g.uniform4f(at, ...v); else g.uniform1f(at, v); }
+    for (let i = 0; i < 16; i++) g.disableVertexAttribArray(i);
+    for (const [name, a] of Object.entries(geo.attributes)) { const i = g.getAttribLocation(program, name); if (i < 0 || a.isInstancedBufferAttribute) continue; const f = new Float32Array(n * a.itemSize); for (let v = 0; v < n; v++) for (let c = 0; c < a.itemSize; c++) f[v * a.itemSize + c] = a.getComponent(v, c); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, f, g.STATIC_DRAW); g.enableVertexAttribArray(i); g.vertexAttribPointer(i, a.itemSize, g.FLOAT, false, 0, 0); }
+    const anim = g.getAttribLocation(program, 'aAnim'); g.enable(g.RASTERIZER_DISCARD); g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, dst);
+    slots.forEach((slot, k) => { g.vertexAttrib4f(anim, ...slot); g.beginTransformFeedback(g.POINTS); g.drawArrays(g.POINTS, 0, n); g.endTransformFeedback(); const b = new Float32Array(n * 2); g.getBufferSubData(g.TRANSFORM_FEEDBACK_BUFFER, 0, b); for (let v = 0; v < n; v++) { got[k][v * 3 + (axes === 'xy' ? 0 : 2)] = b[v * 2] / len; got[k][v * 3 + 1] = b[v * 2 + 1] / len; } });
+  }
+  return { got, n, geo };
+};
+// The whole slide, frame by frame: how far the skin is into the ground, how near its belly and tail lie, its seams and its stretch.
+window.measure = model => {
+  $('model').value = model; build(); restart(); const frames = []; for (let k = 0; k < 216; k++) { step(1 / 60); frames.push(run.frame); }
+  const { got, n } = skinned(model, [[0, 0, 0, 0], ...frames.map(f => f.anim)]), rest = got[0], L = def.sprite.len * sc, index = geo.index?.array ?? Uint32Array.from({ length: n }, (_, i) => i), far = (p, i, j) => Math.hypot(p[i * 3] - p[j * 3], p[i * 3 + 1] - p[j * 3 + 1], p[i * 3 + 2] - p[j * 3 + 2]);
+  const seam = new Map(), twins = []; for (let v = 0; v < n; v++) { const k = [0, 1, 2].map(c => Math.round(rest[v * 3 + c] * 2e4)).join(); if (seam.has(k)) twins.push([v, seam.get(k)]); else seam.set(k, v); }
+  const edges = []; for (let i = 0; i < index.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const l = far(rest, index[i + a], index[i + b]); if (l > 0.008) edges.push([index[i + a], index[i + b], l]); }
+  const r = { n, deepest: 0, deepAt: null, gap: 0, gapAt: 0, tailGap: 0, stepY: 0, stepPitch: 0, seam: 0, stretch: 0, stretchAt: null, down: 0 };
+  frames.forEach((f, k) => {
+    const p = got[k + 1], c = Math.cos(f.pitch), s = Math.sin(f.pitch), was = frames[k - 1];
+    if (was) { r.stepY = Math.max(r.stepY, Math.abs(f.y - was.y)); r.stepPitch = Math.max(r.stepPitch, Math.abs(f.pitch - was.pitch)); }
+    if (f.slide < 1) return; r.down++;
+    let belly = Infinity, tail = Infinity;
+    for (let v = 0; v < n; v++) {
+      const x = f.x + (p[v * 3] * c - p[v * 3 + 1] * s) * L, y = f.y + (p[v * 3] * s + p[v * 3 + 1] * c) * L, over = y - Math.max(bank(x), x > -0.02 ? -0.07 : -9), X = rest[v * 3];
+      if (y - bank(x) < r.deepest) { r.deepest = y - bank(x); r.deepAt = [k, X.toFixed(2), rest[v * 3 + 1].toFixed(2), rest[v * 3 + 2].toFixed(2)]; }
+      if (Math.abs(rest[v * 3 + 2]) < 0.04) { if (X > -0.3 && X < 0.2) belly = Math.min(belly, over); if (X < -0.5) tail = Math.min(tail, over); }
+    }
+    if (belly > r.gap) { r.gap = belly; r.gapAt = k; } r.tailGap = Math.max(r.tailGap, tail);
+    for (const [a, b] of twins) r.seam = Math.max(r.seam, far(p, a, b));
+    for (const [a, b, l] of edges) { const e = Math.abs(far(p, a, b) - l); if (e / Math.max(l, 0.03) > r.stretch) { r.stretch = e / Math.max(l, 0.03); r.stretchAt = [k, rest[a * 3].toFixed(2), rest[a * 3 + 1].toFixed(2), rest[a * 3 + 2].toFixed(2)]; } }
+  });
+  return r;
+};
+document.body.dataset.ready = '1';
+</script></html>

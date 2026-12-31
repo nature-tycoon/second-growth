@@ -659,6 +659,7 @@ export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   a.fishing = null; a.stoop = 0; a.acorn = null; a.slap = null;
   if (a.rub) { if (a.state === 'rub' && a.rub.phase === 'rub') delay = Math.max(delay, 0.25); a.rub = null; } // (standing at a tree: down on all fours first)
   if (a.thrash) { if (a.state === 'thrash' && a.thrash.phase === 'rake') delay = Math.max(delay, 0.15); a.thrash = null; } // (antlers on a stem: head up first)
+  a.slide = a.slideNext = null; // (sliding down a bank: otter-slide.js)
   if (a.state === 'hunt' || a.state === 'feed' || a.state === 'carry') { endHunt(a); a.feedAt = null; a.carcass = null; a.carry = null; a.prey = null; }
   if (def.reef || def.move === 'swim') {
     a.path = null; a.state = 'idle'; a.wait = 0.2;
