@@ -35,7 +35,7 @@ const SCULPTS = {
 };
 const FILES = { ...LAND, ...ANIMALS };
 
-const have = new Map(), coming = new Map(), failed = new Map(); // (by file: the module, its request, and how many requests failed)
+const have = new Map(), coming = new Map(), failed = new Map(); // (by file: the module, its request, and retry state)
 
 let used = null;
 /** Which models a function draws from (tools/model-loading-check.mjs). */
@@ -50,17 +50,34 @@ export function model(name) {
   return have.get(file);
 }
 
-function load(file) {
-  if (!coming.has(file)) {
-    // (a new address after a failure: a browser may remember that a module failed and never ask again)
-    const tries = failed.get(file) || 0;
-    coming.set(file, import(file + (tries ? '?again=' + tries : '')).then(m => { have.set(file, m); }, error => {
-      failed.set(file, tries + 1); coming.delete(file);
+// Keep a single promise through two short retries. Later requests (during
+// play) back off per file, so a missing bird never stalls the other models.
+async function fetchModel(file, tries) {
+  for (;;) {
+    try {
+      const m = await import(file + (tries ? '?again=' + tries : ''));
+      have.set(file, m); failed.delete(file);
+      return;
+    } catch (error) {
+      tries++;
+      if (error instanceof TypeError && tries <= 2) {
+        await new Promise(resolve => setTimeout(resolve, tries === 1 ? 250 : 1000));
+        continue;
+      }
+      failed.set(file, { tries, error, until: Date.now() + Math.min(60000, 5000 * 2 ** Math.max(0, tries - 3)) });
+      coming.delete(file);
       throw error;
-    }));
+    }
   }
+}
+function load(file) {
+  const failure = failed.get(file);
+  if (failure && Date.now() < failure.until) return Promise.reject(failure.error);
+  if (!coming.has(file)) coming.set(file, fetchModel(file, failure?.tries || 0));
   return coming.get(file);
 }
+function coolingDown(file) { return failed.get(file)?.until > Date.now(); }
+export const waitingToRetry = def => animalModels(def).some(name => coolingDown(FILES[name]));
 export const loadModels = names => Promise.all([...new Set(names.map(n => FILES[n]))].map(load));
 
 /** The models a map's plants and buildings are drawn from. */
@@ -81,16 +98,19 @@ export function animalModels({ sprite }) {
   return names;
 }
 
-/** Can this look be drawn yet? If not, it's sent for (again in a few seconds, if that fails). */
+/** Can this look be drawn yet? If not, it's sent for (with per-file backoff on failure). */
 export function arrived(def) {
   const names = animalModels(def);
-  for (let i = 0; i < names.length; i++) if (!have.has(FILES[names[i]])) { sendFor(names); return false; }
-  return true;
-}
-let resting = 0;
-function sendFor(names) {
-  if (Date.now() < resting) return;
-  loadModels(names).catch(error => { resting = Date.now() + 5000; console.warn('An animal model did not load yet', error); });
+  let ready = true;
+  for (const name of names) {
+    const file = FILES[name];
+    if (have.has(file)) continue;
+    ready = false;
+    if (!coming.has(file) && !coolingDown(file)) {
+      load(file).catch(error => console.warn('An animal model did not load yet', error));
+    }
+  }
+  return ready;
 }
 
 export const asNeeded = typeof document !== 'undefined' && document.documentElement?.dataset?.models === 'as-needed' && !globalThis.sgEveryModel;

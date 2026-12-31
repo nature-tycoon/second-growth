@@ -113,6 +113,7 @@ async function boot() {
     // The plants, the buildings and the animals already here; the rest arrive during play (render3d/models.js)
     const present = () => loadModels(game.wildlife.agents.flatMap(a => animalModels(game.catalog.animals[a.sp])));
     const land = loadModels(landModels(game.catalog)), residents = present();
+    land.catch(() => {}); // handled below after the loading screen paints
     residents.catch(() => {}); // (asked again below)
     stage('Growing the landscape', 52);
     await nextPaint();
@@ -257,16 +258,35 @@ async function boot() {
     // The scene gets its first frame before the loading page fades away: built, then its shaders
     // compiled together while the bar moves (Renderer.prepareFirstFrame), then drawn.
     window.secondGrowth = { game, renderer, ui, diagnostics }; // (handy for debugging from the console)
+    const interrupted = () => renderer.contextLost || renderer.gl.getContext().isContextLost();
+    async function waitForGraphics() {
+      const start = performance.now();
+      while (interrupted()) {
+        if (performance.now() - start > 10000) throw new Error('WebGL context did not recover');
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+    if (interrupted()) await waitForGraphics();
     renderer.prepareFirstFrame(game, ui.state);
     if (intro) intro.onHandOver = (scale, holdMs) => renderer.openFromFilm(scale, holdMs); // (the film's framing, then the start zoom)
     stage('Catching the light', 90);
     await nextPaint();
+    if (interrupted()) await waitForGraphics();
     await renderer.readyResidents(game, f => setProgress(90 + 4 * f));
+    if (interrupted()) await waitForGraphics();
     await renderer.warmShaders(f => setProgress(94 + 5 * f));
-    requestAnimationFrame(now => {
+    requestAnimationFrame(async function firstFrame(now) {
       try {
+        // A lost context makes draw return without painting. Keep the loading
+        // screen until a fresh frame can actually be presented.
+        if (interrupted()) {
+          await waitForGraphics();
+          requestAnimationFrame(firstFrame);
+          return;
+        }
         // Startup failures still show the loading error instead of opening a blank farm.
         renderer.draw(game, ui.state, 0);
+        if (interrupted()) { requestAnimationFrame(firstFrame); return; }
         ui.frame(0);
         frame(now);
         stage('Ready', 100); loaded = true; loadState.loaded = true;

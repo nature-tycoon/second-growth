@@ -7,12 +7,22 @@ import { openBrowser, pause } from './browser-session.mjs';
 
 const browser = await openBrowser({ label: 'model-loading', everyModel: false });
 const { send, evaluate, waitFor } = browser, asked = new Set();
-browser.on(m => { if (m.method === 'Network.requestWillBeSent') asked.add(new URL(m.params.request.url).pathname.slice(1)); });
+// The outgoing farm can still warm a coat between navigate() and the
+// next document taking over. Attribute requests to the page that made them.
+let loader;
+browser.on(m => {
+  if (m.method !== 'Network.requestWillBeSent') return;
+  const { type, loaderId, request } = m.params;
+  if (type === 'Document' && request.url === browser.origin + '/') { loader = loaderId; asked.clear(); }
+  if (loaderId === loader) asked.add(new URL(request.url).pathname.slice(1));
+});
 const open = async map => {
   await evaluate(`localStorage.setItem('second-growth-settings', JSON.stringify({ quality: 'fast', qualityChosen: true, shadows: false, autosave: false, music: false, nature: false, analytics: false, v: 2 }));
     sessionStorage.setItem('second-growth-pending', JSON.stringify({ map: '${map}', mode: 'free', difficulty: 'standard', runSeed: 7 }))`);
-  asked.clear(); await browser.navigate('/');
-  await waitFor('!!window.secondGrowth && document.getElementById("loading-screen")?.classList.contains("done")', `${map} opens`);
+  const previous = loader;
+  await browser.navigate('/');
+  await waitFor('!!window.secondGrowth && !document.querySelector("#loading-screen:not(.done)")', `${map} opens`);
+  assert.ok(loader && loader !== previous && asked.has('js/main.js'), 'recording the new farm’s requests');
 };
 const models = () => [...asked].filter(f => /-data\.js$|^assets\/(elk|otter|bear|beaver|bobcat|coyote|cougar|raccoon)\//.test(f) && !/(rockpile|deadwood|nests|beaverdam|built|fallstone)-data/.test(f));
 try {
