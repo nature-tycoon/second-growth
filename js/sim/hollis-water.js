@@ -87,6 +87,7 @@ export class HollisWater {
     this.base = w.terrain.slice(); this.published = w.terrain.slice();
     this.wetDays = new Uint16Array(w.n);
     w.waterLevel = new Float32Array(w.n).fill(NaN);
+    w.waterFull = new Float32Array(w.n).fill(NaN); // (its level when the basin is full, whatever the season: where logs lie goes by it)
     w.waterDepth = new Float32Array(w.n);
     w.waterManaged = new Uint8Array(w.n);
     w.waterOwner = new Int32Array(w.n).fill(-1);
@@ -486,7 +487,7 @@ export class HollisWater {
   }
   publish() {
     const w = this.w, last = w.terrain.slice();
-    w.waterLevel.fill(NaN); w.waterDepth.fill(0); w.waterManaged.fill(0); w.waterOwner.fill(-1);
+    w.waterLevel.fill(NaN); w.waterFull.fill(NaN); w.waterDepth.fill(0); w.waterManaged.fill(0); w.waterOwner.fill(-1);
     w.terrain.set(this.base);
     for (let k = 0; k < this.basins.length; k++) {
       // (the level shown, in sim and drawing alike, moves only once the water has risen or fallen
@@ -498,6 +499,7 @@ export class HollisWater {
         const i = v.i, t = this.base[i];
         if (w.waterOwner[i] >= 0) continue;
         w.waterOwner[i] = k; w.waterManaged[i] = 1;
+        if (v.threshold <= b.crest) w.waterFull[i] = t === T.CREEK ? Math.max(b.crest, this.nominal(i)) : b.crest;
         const volume = v.threshold <= L ? tileWaterVolume(v.c, L) : 0;
         const depth = Math.max(0, L - groundCentre(v.c));
         if (volume > .002) w.waterLevel[i] = L;

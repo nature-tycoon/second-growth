@@ -28,11 +28,12 @@ export function groundAt(w, fx, fy) {
 // The highest water surface drawn over tile (x, y): its own, or carried onto it from water up to
 // two tiles away (the renderer gives the bank ring the water's level, and shares each corner's
 // highest level with every tile touching it). null where no water reaches.
-export function visibleLevel(w, x, y) {
+// (full: with its ponds brim full, whatever the season)
+export function visibleLevel(w, x, y, full = false) {
   let L = null;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
     if (!w.inb(x + dx, y + dy)) continue;
-    const l = tileWaterLevel(w, w.idx(x + dx, y + dy));
+    const i = w.idx(x + dx, y + dy), l = full && w.waterFull && !Number.isNaN(w.waterFull[i]) ? w.waterFull[i] : tileWaterLevel(w, i);
     if (l != null && (L == null || l > L)) L = l;
   }
   return L;

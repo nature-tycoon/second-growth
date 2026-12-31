@@ -553,7 +553,7 @@ export class WildlifePopulation {
 
   leave(a) {
     if (a.leaving) return;
-    a.bird = null; a.birdGoal = null; a.birdGround = false;
+    a.bird = null; a.birdGoal = null; a.birdGround = false; a.bask = null;
     a.socialWith = null; a.socialUntil = 0; a.greet = null;
     a.leaving = true;
     this.state[a.sp].pop = Math.max(0, this.state[a.sp].pop - 1);
@@ -564,7 +564,7 @@ export class WildlifePopulation {
     else if (edge === 'S') { a.tx = a.x; a.ty = w.h + 3; }
     else if (edge === 'E') { a.tx = w.w + 3; a.ty = a.y; }
     else { a.tx = -3; a.ty = a.y; }
-    a.state = 'leave'; a.path = null; a.thrash = null;
+    a.state = 'leave'; a.path = null; a.thrash = null; a.slide = null;
     for (const o of this.agents) if (o.mom === a.id && !o.leaving) { this.leave(o); o.tx = a.tx + (simRandom() - 0.5); o.ty = a.ty + (simRandom() - 0.5); }
     if (def.herd) { // a herd moves off in dribs and drabs (not one in the water, though), the young and the old dropping back
       const years = lifeAge(a) / DAYS_PER_YEAR, prime = years >= (def.mature || 0) && !(def.life && years > def.life * 0.7);

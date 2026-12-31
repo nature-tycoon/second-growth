@@ -21,6 +21,7 @@ import { wakeDormant } from './animal-dormancy.js';
 import { drinkEvery } from './home-range.js';
 import { markRisk } from './predation-risk.js';
 import { inWood, settleBody } from './ground-obstacles.js';
+import { baskBolt } from './turtle-bask.js';
 import { trait } from '../data/animal-kinds.js';
 import { simRandom } from './sim-random.js';
 import { rememberKill, travels, goRound } from './hunter-rounds.js';
@@ -643,6 +644,7 @@ function byCreek(w, x, y) {
 export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   const def = wl.game.catalog.animals[a.sp], w = wl.game.world;
   if (a.leaving) return;
+  if (baskBolt(wl, a, threat)) return; // (a turtle on a log slips off it: turtle-bask.js)
   if (a.dormancy || a.state === 'dormant') wakeDormant(a, 3);
   // a migrant swimming the crossing can't turn and run: it swims on for the bank, harder
   if (def.crossing && inRiver(wl, a)) { if (a.state === 'walk' && a.path?.length) a.run = Math.max(a.run || 1, speed / Math.max(0.01, def.speed)); return; }
@@ -656,9 +658,10 @@ export function bolt(wl, a, threat, speed, time, delay = 0, range = 4) {
   a.fruitMeal = null; a.fruitGoal = null; a.forage = null; a.forageGoal = null;
   a.socialWith = null; a.socialUntil = 0; a.sparPath = null;
   a.greet = null; a.goal = null; a.sparT = 0; a.sparLight = false; a.sparWith = null; a.sparAt = null; a.greetT = 0; a.play = false; a.fromFire = false;
-  a.fishing = null; a.stoop = 0; a.acorn = null; a.slap = null;
+  a.fishing = null; a.stoop = 0; a.acorn = null; a.slap = null; a.mob = null;
   if (a.rub) { if (a.state === 'rub' && a.rub.phase === 'rub') delay = Math.max(delay, 0.25); a.rub = null; } // (standing at a tree: down on all fours first)
   if (a.thrash) { if (a.state === 'thrash' && a.thrash.phase === 'rake') delay = Math.max(delay, 0.15); a.thrash = null; } // (antlers on a stem: head up first)
+  a.slide = a.slideNext = null; // (sliding down a bank: otter-slide.js)
   if (a.state === 'hunt' || a.state === 'feed' || a.state === 'carry') { endHunt(a); a.feedAt = null; a.carcass = null; a.carry = null; a.prey = null; }
   if (def.reef || def.move === 'swim') {
     a.path = null; a.state = 'idle'; a.wait = 0.2;

@@ -16,7 +16,9 @@ import { raidChoose } from './nest-raids.js';
 import { acornChoose } from './acorn-caching.js';
 import { rubChoose } from './tree-rub.js';
 import { slapChoose } from './tail-slap.js';
+import { baskChoose } from './turtle-bask.js';
 import { thrashChoose } from './antler-thrash.js';
+import { slideChoose } from './otter-slide.js';
 import { crossingLimits, crownsJoin, groundCrossing, finishCrossing, SMALL_PATCH } from './canopy-links.js';
 import { fishChoose, fishing, fishFed } from './fishing.js';
 import { cervidLeader, keepCervidGroup, followCervid, inRut } from './cervid-groups.js';
@@ -361,7 +363,10 @@ export class WildlifeIntent {
     a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
     a.rub = null; // (or a trip to a rub tree: tree-rub.js)
     a.slap = null; // (or a run for the water: tail-slap.js)
+    a.mob = null; // (or a mob round a hawk: mobbing.js)
     a.thrash = null; // (or to a sapling to thrash: antler-thrash.js)
+    a.slide = null; // (or to a bank to slide down: otter-slide.js)
+    a.bask = null; // (or to a log to bask: turtle-bask.js)
     if (a.climb === 'raid') { a.climb = null; a.raid = null; } // (a nest raid cut short: nest-raids.js)
     const w = this.game.world;
     const map = this.suit[a.sp];
@@ -401,6 +406,7 @@ export class WildlifeIntent {
     ensureHome(this, a, def);
     // the young play-chase each other, and otherwise stay close to their mother until they're old
     // enough to go their own way
+    if (slideChoose(this, a, def)) return; // an otter off to slide down a bank, when it's due or drawn in (otter-slide.js)
     if (!a.leaving && play(this, a, def)) return;
     if (a.mom != null && !a.leaving && this.keepWithMom(a, def)) return;
     if (a.disperse && !a.leaving && a.mom == null && lifeAge(a) >= independentAge(def)) { a.disperse = false; if (this.disperse(a, def)) return; }
@@ -436,6 +442,7 @@ export class WildlifeIntent {
     if (!a.leaving && scavenge(this, a, def)) return; // a fresh kill nearby
     if (!a.leaving && prowl(this, a, def)) return;    // predators: lie up after a meal, go looking when hungry
     if (!a.leaving && fishChoose(this, a, def)) return; // kingfishers, eagles and otters go fishing (fishing.js)
+    if (baskChoose(this, a, def)) return; // a turtle off to a log in the sun, when it's due (turtle-bask.js)
     if (thrashChoose(this, a, def)) return; // a stag in the rut off to thrash a sapling, when it's due (antler-thrash.js)
     if (!a.leaving && harem(this, a, def)) return;    // elk in the rut: bulls gather and guard harems
     if (this.drinks(def) && !a.leaving && this.waterhole(a, def)) return;

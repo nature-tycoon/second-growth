@@ -292,6 +292,8 @@ function threatRow(wl, def) {
   if (!row) { row = rows[def.index] = new Uint8Array(animals.length); for (let k = 0; k < animals.length; k++) row[k] = threatens(wl, animals[k], def) ? 1 : 0; }
   return row;
 }
+// (a bird mobbing hawks takes no fright at one: mobbing.js)
+const braves = (wl, a, p) => !!trait(wl.game.catalog.animals[a.sp], 'mobs')?.includes(wl.game.catalog.animals[p.sp].key);
 // A flock lifts together when one notices a close predator. Pollinators and
 // airborne passersby are not recruited.
 export function birdAlarm(wl, a, def) {
@@ -302,11 +304,11 @@ export function birdAlarm(wl, a, def) {
   for (const p of wl.agents) {
     if (row[p.sp] !== 1) continue;
     const d = (a.x - p.x) ** 2 + (a.y - p.y) ** 2;
-    if (d >= best || p === a || p.leaving || p.state === 'feed') continue;
+    if (d >= best || p === a || p.leaving || p.state === 'feed' || a.mob && braves(wl, a, p)) continue;
     best = d; threat = p;
   }
   if (!threat) return false;
-  for (const b of wl.agents) if (b.sp === a.sp && !b.leaving && !b.flying && b.state !== 'hunt' &&
+  for (const b of wl.agents) if (b.sp === a.sp && !b.leaving && !b.flying && b.state !== 'hunt' && !(b.mob && braves(wl, b, threat)) &&
     (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 16) {
     b.bird = null; b.birdGoal = null; b.birdGround = false;
     bolt(wl, b, threat, def.speed * 2, 1, 0, 5);

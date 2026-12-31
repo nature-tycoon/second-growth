@@ -31,6 +31,7 @@ export const CANOPY_GAP = 0.2, PASSAGE_GAP = 0.8;
 // catch to, or the one it flies to as it gives up a hunt (sim/raptor-swoop.js); null when it isn't.
 export function landingGoal(a) {
   if (a.state === 'fly') return a.tx == null ? null : [a.tx, a.ty];
+  if (a.state === 'mob') return a.flying && (a.mob?.phase === 'go' || a.mob?.phase === 'home') ? a.mob.at ?? null : null;
   if (a.state === 'carry') return a.carry?.phase === 'lift' && !a.carry.low ? [a.carry.tx, a.carry.ty] : null;
   return a.state === 'hunt' && a.hunt?.phase === 'leave' ? a.hunt.to : null;
 }
