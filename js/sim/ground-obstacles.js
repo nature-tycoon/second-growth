@@ -33,8 +33,8 @@ export function trunkRadius(p) {
 }
 
 // A land tile beside a carved channel draws its plants on the dry side of the waterline.
-export function dryPoint(w, x, y, px, pz) {
-  const L = visibleLevel(w, x, y), margin = 0.12;
+export function dryPoint(w, x, y, px, pz, L = visibleLevel(w, x, y)) {
+  const margin = 0.12;
   if (L == null || groundAt(w, px, pz) > L + margin) return [px, pz];
   let best = null, bd = Infinity, high = [px, pz], hh = groundAt(w, px, pz);
   for (let v = 0; v < 5; v++) for (let u = 0; u < 5; u++) {
@@ -91,8 +91,11 @@ export function snagTop(w, x, y, i, bankTile) {
   const x1 = -h * Math.sin(rz) * Math.cos(ry), z1 = h * Math.sin(rz) * Math.sin(ry), y1 = h * Math.cos(rz);
   return [bx + x1, bz + y1 * Math.sin(rx) + z1 * Math.cos(rx), y1 * Math.cos(rx) - z1 * Math.sin(rx)];
 }
+// Is a log on tile i in the water? By its pond's full level, not today's: a log doesn't shift as a pond falls and
+// rises through the year (the turtles lying on it would be left in the air).
+const sunk = (w, x, y, i) => w.waterFull && !Number.isNaN(w.waterFull[i]) ? w.waterFull[i] - w.tileH(x, y) > 0.05 : isWater(w.terrain[i]);
 // The log on tile (x, y): its centre [x, z] and yaw (its axis runs (cos yaw, -sin yaw) in x, y).
-export function logSpot(w, x, y, bankTile) {
+export function logSpot(w, x, y, bank = !sunk(w, x, y, w.idx(x, y))) {
   const [bx, bz] = trunkSpot(w, x, y, NOT_AQUATIC, false);
   const hx = (w.tileH(Math.min(w.w - 1, x + 1), y) - w.tileH(Math.max(0, x - 1), y)) * LEVEL / 2;
   const hz = (w.tileH(x, Math.min(w.h - 1, y + 1)) - w.tileH(x, Math.max(0, y - 1))) * LEVEL / 2;
@@ -106,15 +109,15 @@ export function logSpot(w, x, y, bankTile) {
   const dx = Math.cos(yaw), dz = -Math.sin(yaw), out = 0.18 + hash2(x, y, 49) * 0.12; // (the root end at the stump)
   let cx = bx + dx * out, cz = bz + dz * out;
   cx = clamp(cx, x + 0.1, x + 0.9); cz = clamp(cz, y + 0.1, y + 0.9);
-  if (bankTile) [cx, cz] = dryPoint(w, x, y, cx, cz);
+  if (bank) [cx, cz] = dryPoint(w, x, y, cx, cz, visibleLevel(w, x, y, true));
   return [cx, cz, yaw];
 }
 
 // The log on tile i as drawn (flora.js): its spot and yaw, `y` the height of its underside (scene units) and `tall` how
 // much of the model's height is left. It beds into the ground as it ages, and slumps once rotten (0028 §5).
-export function logPose(w, x, y, i, bankTile) {
-  const soft = rottenLog(w, i), [lx, lz, yaw] = logSpot(w, x, y, bankTile), hAt = (px, pz) => w.heightAt(px, pz) * LEVEL;
-  const ly = isWater(w.terrain[i]) ? w.tileH(x, y) * LEVEL + 0.02 : Math.min(hAt(lx + Math.cos(yaw) * 0.4, lz - Math.sin(yaw) * 0.4), hAt(lx - Math.cos(yaw) * 0.4, lz + Math.sin(yaw) * 0.4), hAt(lx, lz));
+export function logPose(w, x, y, i) {
+  const soft = rottenLog(w, i), [lx, lz, yaw] = logSpot(w, x, y), hAt = (px, pz) => w.heightAt(px, pz) * LEVEL;
+  const ly = sunk(w, x, y, i) ? w.tileH(x, y) * LEVEL + 0.02 : Math.min(hAt(lx + Math.cos(yaw) * 0.4, lz - Math.sin(yaw) * 0.4), hAt(lx - Math.cos(yaw) * 0.4, lz + Math.sin(yaw) * 0.4), hAt(lx, lz));
   const age = clamp(w.featureAge[i] / (DECAY.rotten * 120), 0, 1);
   return { x: lx, z: lz, yaw, y: ly - (soft ? 0.03 : 0.035 * age), tall: soft ? 0.62 : 1 - 0.15 * age, soft, age };
 }
@@ -175,7 +178,7 @@ function cachedDeadwood(w, x, y, i, c) {
   const f = w.feature[i], dw = Math.min(w.distWater[i], 3);
   if (c.f[i] !== f || c.dw[i] !== dw) {
     const bank = !isWater(w.terrain[i]) && w.distWater[i] <= 2 && visibleLevel(w, x, y) != null;
-    const s = f === F.LOG ? logSpot(w, x, y, bank) : [...snagSpot(w, x, y, bank), 0];
+    const s = f === F.LOG ? logSpot(w, x, y) : [...snagSpot(w, x, y, bank), 0];
     c.f[i] = f; c.dw[i] = dw; c.xyr[i * 3] = s[0]; c.xyr[i * 3 + 1] = s[1]; c.xyr[i * 3 + 2] = s[2];
     // (a log's half axis, as gather pushes it: worked out from the yaw as stored, so the same doubles)
     const rot = c.xyr[i * 3 + 2]; c.axis[i * 2] = Math.cos(rot) * LOG_HALF; c.axis[i * 2 + 1] = -Math.sin(rot) * LOG_HALF;

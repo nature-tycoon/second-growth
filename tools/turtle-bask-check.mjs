@@ -15,6 +15,7 @@ import { SPEEDS, DAYS_PER_YEAR, F, T, LEVEL, PLACED, isWater } from '../js/confi
 import { trait } from '../js/data/animal-kinds.js';
 import { baskChoose, baskWatch, baskWeather } from '../js/sim/turtle-bask.js';
 import { logTop, onLog, LOG_WIDE, LOG_LONG, LOG_ACROSS } from '../js/data/bask.js';
+import { logPose } from '../js/sim/ground-obstacles.js';
 import { swimDepth, visibleLevel } from '../js/sim/waterline.js';
 import { bolt } from '../js/sim/animal-life.js';
 import { forceSimRandom, forcedSimRandom } from '../js/sim/sim-random.js';
@@ -223,26 +224,45 @@ function fit(st, at) {
   }
 }
 
-// a log on the bank
+// a log in or by the pond lies in the one place all year, however low the water
 {
-  let tried = 0, did = 0, dry = 0;
+  const { g, w } = farm(1, 0), tiles = [];
+  const at = share => { for (const b of g.water.basins) if (b.kind === 'pond') b.volume = b.capacity * share; g.water.publish(); g.world.computeHydrology?.(); return tiles.map(j => logPose(w, j % w.w, j / w.w | 0, j)); };
+  for (let j = 0; j < w.n; j++) if (w.waterOwner[j] >= 0 || [1, -1, w.w, -w.w].some(d => w.waterOwner[j + d] >= 0)) tiles.push(j);
+  const full = at(1), low = at(0.2), most = Math.max(...full.map((p, k) => hyp(p.x - low[k].x, p.z - low[k].z) + Math.abs(p.y - low[k].y) + Math.abs(p.yaw - low[k].yaw)));
+  ok(tiles.length > 20 && most < 1e-6, `a log by the pond moves ${most.toFixed(2)} tiles as the water falls`);
+}
+
+// logs on the bank, one at a time with two turtles in the water near it: with the pond full, and drawn down as in late summer
+for (const [when, share] of [['full', 1], ['low', 0.25]]) {
+  let tried = 0, did = 0, both = 0, dry = 0;
   for (const seed of [1, 2, 3]) {
     const s = farm(seed, 0), { w, g, wl } = s;
-    const edge = []; for (let j = 0; j < w.n; j++) if (!isWater(w.terrain[j]) && [1, -1, w.w, -w.w].some(d => w.terrain[j + d] === T.POND)) edge.push(j);
-    for (let k = 0; k < 6; k++) { const j = edge[Math.floor(s.rng() * edge.length)]; w.tree[j] = 0; w.shrub[j] = 0; w.feature[j] = F.LOG; w.featureAge[j] = 0; }
-    w.hydroDirty = true; g.update(0.05 / SPEEDS[1]);
-    const j = edge.find(q => w.feature[q] === F.LOG), by = s.pond.slice().sort((p, q) => hyp(p % w.w - j % w.w, (p / w.w | 0) - (j / w.w | 0)) - hyp(q % w.w - j % w.w, (q / w.w | 0) - (j / w.w | 0)))[0];
-    const a = s.add('turtle', by % w.w + 0.5, (by / w.w | 0) + 0.5); a.baskAfter = 0; tried++;
-    let up = false;
-    for (let k = 0; k < 1500 && !up; k++) { g.weather = 'clear'; g.snow = 0; g.todU = 0.3; g.update(1 / 30); up = resting(a); }
-    if (!up) continue;
-    did++;
-    a.bask.slipAt = a.age; a.bask.by = { id: 0, x: a.x + 1, y: a.y + 1 };
-    for (let k = 0; k < 400 && a.state === 'bask'; k++) g.update(1 / 30);
-    if (a.state === 'bask' || !(visibleLevel(w, Math.floor(a.x), Math.floor(a.y)) != null)) dry++;
+    const level = () => { for (const b of g.water.basins) if (b.kind === 'pond') b.volume = b.capacity * share; };
+    level(); g.weather = 'clear'; for (let k = 0; k < 60; k++) { level(); g.update(0.05 / SPEEDS[1]); }
+    const edge = []; for (let j = 0; j < w.n; j++) if (!isWater(w.terrain[j]) && !w.tree[j] && w.nbCanopy[j] < 0.5 && [1, -1, w.w, -w.w].some(d => w.terrain[j + d] === T.POND)) edge.push(j);
+    for (let k = 0; k < 4; k++) {
+      const j = edge.splice(Math.floor(s.rng() * edge.length), 1)[0], x = j % w.w + 0.5, y = (j / w.w | 0) + 0.5, two = [];
+      w.shrub[j] = 0; w.feature[j] = F.LOG; w.featureAge[j] = 300; wl.agents.length = 0;
+      for (let r = 0.8; r < 4 && two.length < 2; r += 0.3) for (let q = 0; q < 12 && two.length < 2; q++) {
+        const px = x + Math.cos(q * 0.5236) * r, py = y + Math.sin(q * 0.5236) * r;
+        if (w.inb(px | 0, py | 0) && swimDepth(w, px, py) > 0.16 && two.every(t => hyp(t.x - px, t.y - py) > 0.4)) { const t = s.add('turtle', px, py); t.baskAfter = 0; two.push(t); }
+      }
+      if (two.length < 2) { w.feature[j] = 0; continue; } // (no water left near it)
+      tried++;
+      let up = 0;
+      for (let f = 0; f < 700 && up < 2; f++) { g.weather = 'clear'; g.snow = 0; g.todU = 0.3; level(); g.update(1 / 30); up = Math.max(up, two.filter(resting).length); }
+      if (up) did++; if (up > 1) both++;
+      const on = two.filter(resting);
+      for (const a of on) { a.bask.slipAt = a.age; a.bask.by = { id: 0, x: a.x + 1, y: a.y + 1 }; }
+      const wet = new Set();
+      for (let f = 0; f < 500 && wet.size < on.length; f++) { level(); g.update(1 / 30); for (const a of on) if (swimDepth(w, a.x, a.y) > 0.05 && a.bask?.phase !== 'rest') wet.add(a); }
+      dry += on.length - wet.size;
+      w.feature[j] = 0;
+    }
   }
-  console.log(`logs on the bank: ${did} of ${tried} farms' turtles basked on one`);
-  ok(did >= 2, `only ${did} of ${tried} basked on a log on the bank`); ok(!dry, 'one never got back to the water');
+  console.log(`logs on the bank, pond ${when}: turtles basked on ${did} of ${tried}, two together on ${both}`);
+  ok(tried >= 5, `pond ${when}: only ${tried} logs to try`); ok(did >= tried * 0.7, `pond ${when}: only ${did} of ${tried} bank logs were used`); ok(both >= tried * 0.7, `pond ${when}: two shared only ${both} of ${tried}`); ok(!dry, `pond ${when}: ${dry} never got back to the water`);
 }
 
 // 4. interrupted

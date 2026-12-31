@@ -987,7 +987,7 @@ export class Flora {
         }
         case F.LOG: {
           // a rotten log (0028 §5) has slumped into the ground under a coat of moss, and sinks into the grass
-          const { x: lx, z: lz, yaw, y: ly, tall, soft, age } = logPose(w, x, y, i, bankTile); // (shared with the turtles that bask on it: sim/turtle-bask.js)
+          const { x: lx, z: lz, yaw, y: ly, tall, soft, age } = logPose(w, x, y, i); // (shared with the turtles that bask on it: sim/turtle-bask.js)
           // a sound log weathers silver-grey and beds into the ground as it heads for rotten, so a
           // burn's fallen trees settle into the meadow rather than standing out as fresh timber
           // (its bark sloughs off within a few years, so the grey comes first: the tint pulls the warm

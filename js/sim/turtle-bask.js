@@ -24,6 +24,7 @@ const REST = [10, 22], AGAIN = [4, 8], AFRAID = [6, 14], RETRY = 4; // days: a b
 const PLACES = [-0.3, -0.1, 0.1, 0.3], ROOM = 0.15;      // along the log (tiles from its middle), and the least between two turtles
 const NEAR = 8, WAY = 240;                               // tiles: how far it goes for a log; and how much water it searches for the way
 const FOOT = 0.25, CLEAR = 0.03;                         // tiles off the log's axis where it climbs from; how far its top must stand clear
+const ASHORE = 2.5;                                      // tiles: the most it walks between a log and the water
 const FLOAT = 0.14;                                      // water to float in (height levels)
 const WARY = 3.5, PEOPLE = 3, BIG = 22;                  // tiles: from animals and from visitors; body length of the smallest land mammal it minds (a raccoon)
 const BEAT = 0.4;                                        // days between one turtle going and the next
@@ -57,19 +58,22 @@ export const baskWeather = (game, def) => game.weather === 'clear' && daylight(g
 // The log on tile j as drawn, if a turtle can lie on it: its top clear of the water, nothing growing through it.
 function logAt(w, j) {
   if (w.feature[j] !== F.LOG || w.fire[j]) return null;
-  const x = j % w.w, y = j / w.w | 0, wet = isWater(w.terrain[j]), L = w.distWater[j] <= 2 ? visibleLevel(w, x, y) : null;
-  const at = logPose(w, x, y, j, !wet && L != null);
+  const x = j % w.w, y = j / w.w | 0, L = w.distWater[j] <= 2 ? visibleLevel(w, x, y) : null;
+  const at = logPose(w, x, y, j);
   return L != null && at.y + logTop(0, 0) * at.tall < L * LEVEL + CLEAR ? null : at;
 }
 const open = (w, j) => !w.tree[j] && !(w.shrub[j] && w.shrubG[j] > 0.35) && w.nbCanopy[j] < 0.75;
 const floats = (w, x, y) => w.inb(Math.floor(x), Math.floor(y)) && swimDepth(w, x, y) >= FLOAT;
 // Ground the log's top stands well clear of, so it can climb from it (or lie with nothing cutting into it).
 const below = (w, at, x, y, by) => w.inb(Math.floor(x), Math.floor(y)) && w.heightAt(x, y) * LEVEL < at.y + logTop(0, 0) * at.tall - by;
-// The nearest water to float in, off this side of the log at u: [x, y, how far], or null.
+// The nearest water to float in from this side of the log at u, straight out or slantwise: [x, y, how far], or null. (A
+// log on a bank fell downhill, so it lies end on to the water; and in late summer a pond draws back from its edge.)
+const ASLANT = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5];
 function waterOff(w, at, u, side) {
-  for (let v = FOOT; v <= 1.15; v += 0.1) {
-    const [x, y] = offLog(at, u, v * side);
-    if (floats(w, x, y)) return [x, y, v];
+  for (let r = 0; r <= ASHORE; r += 0.1) for (const q of ASLANT) {
+    const [x, y] = offLog(at, u + r * Math.sin(q), side * (FOOT + r * Math.cos(q)));
+    if (floats(w, x, y)) return [x, y, FOOT + r];
+    if (!r) break;
   }
   return null;
 }
@@ -207,8 +211,9 @@ export function baskWatch(wl, dt) {
       if (w.feature[s.log] === F.LOG && !w.fire[s.log]) slip(wl, a, null); else finish(a, AGAIN);
       continue;
     }
-    s.at.y = at.y; s.at.tall = at.tall;
     if (s.slipAt != null) continue;
+    if (Math.hypot(at.x - s.at.x, at.z - s.at.z) > 0.02 || Math.abs(at.yaw - s.at.yaw) > 0.05) { slip(wl, a, null); continue; } // (the land dug or a dam risen: it lies elsewhere now)
+    s.at.y = at.y; s.at.tall = at.tall;
     const by = danger(wl, a.x, a.y);
     if (by) alarm(wl, a, by);
     else if (s.phase === 'rest' && (wl.baskRain > SHOWER || !daylight(wl.game, wl.game.catalog.animals[a.sp]))) s.T = Math.min(s.T, s.t + 0.3 + (a.id % 5) * 0.5); // (in, one by one)
@@ -259,7 +264,7 @@ export function baskUpdate(wl, a, def, sp, dt) {
     if (t < 1) return;
     if (floats(w, a.x, a.y) || !s.water) wetNow(wl, a); else { s.phase = 'dash'; s.t = 0; }
   } else if (s.phase === 'dash') {
-    if (wl.stepToward(a, s.water[0], s.water[1], sp * (s.by ? 3 : 1)) || floats(w, a.x, a.y) || s.t > 6) wetNow(wl, a);
+    if (wl.stepToward(a, s.water[0], s.water[1], sp * (s.by ? 3 : 1)) || floats(w, a.x, a.y) || s.t > 12) wetNow(wl, a);
   } else { // under
     if (dist(a, s.x, s.y) > 0.08) wl.stepToward(a, s.x, s.y, sp * 1.8);
     if (s.t >= s.T) finish(a, AFRAID);

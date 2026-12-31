@@ -9,6 +9,7 @@ export async function stageBask(S) {
   g.visitors.daily = () => {}; wl.daily = () => {}; wl.monthlyWork = function* () {}; // (nobody comes, goes or dies)
   Object.defineProperty(g, 'weather', { configurable: true, get: () => 'clear', set() {} });
   Object.defineProperty(g, 'todU', { configurable: true, get: () => 0.3, set() {} });
+  const step = g.water.step; g.water.step = function (...a) { for (const b of this.basins) if (b.kind === 'pond') b.volume = b.capacity; return step.apply(this, a); }; // (endless sun would dry the pond out)
   if (r.dayCycleOn !== undefined) r.dayCycleOn = false;
   const pond = i => w.terrain[i] === T.POND, all = [...Array(w.n).keys()], xy = i => [i % w.w + 0.5, (i / w.w | 0) + 0.5];
   const round = (i, q) => { let n = 0; for (let dy = -q; dy <= q; dy++) for (let dx = -q; dx <= q; dx++) n += pond(i + dy * w.w + dx); return n; };
@@ -36,7 +37,7 @@ export async function stageBask(S) {
       }
       wl.recount();
     },
-    hold() { for (const a of P.turtles) if (a.bask?.phase === 'rest') a.bask.T = Math.max(a.bask.T, a.bask.t + 5); }, // (kept up there while it is looked at)
+    hold() { if (g.month > 4) g.day -= 40; for (const a of P.turtles) if (a.bask?.phase === 'rest') a.bask.T = Math.max(a.bask.T, a.bask.t + 5); }, // (kept up there while it is looked at, and winter, when they sleep, kept off)
     // a deer walks up to the bank
     scare() {
       const [lx, ly] = xy(P.log()); let best = null, near = 9;
