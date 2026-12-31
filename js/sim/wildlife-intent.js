@@ -361,6 +361,7 @@ export class WildlifeIntent {
     a.acorn = null; // (an acorn errand cut short: acorn-caching.js)
     a.rub = null; // (or a trip to a rub tree: tree-rub.js)
     a.slap = null; // (or a run for the water: tail-slap.js)
+    a.mob = null; // (or a mob round a hawk: mobbing.js)
     a.thrash = null; // (or to a sapling to thrash: antler-thrash.js)
     if (a.climb === 'raid') { a.climb = null; a.raid = null; } // (a nest raid cut short: nest-raids.js)
     const w = this.game.world;

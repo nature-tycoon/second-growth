@@ -11,6 +11,7 @@ import { seaPlunge, dabbleTip } from './eating-pose.js';
 import { treeHeight, treeLevel } from './tree-stature.js';
 import { treeTrunk, snagSpot, snagTop as snagTopAt } from '../sim/ground-obstacles.js';
 import { perchPoint } from './bird-perch.js';
+import { mobDive, mobFold, perchShare, treetopPoint } from './mobbing-flight.js';
 import { crownTile, playPace } from './actors-common.js';
 import { HOLE_H } from '../sim/bird-nests.js';
 import { leanShift } from '../sim/tree-lean.js';
@@ -102,7 +103,7 @@ export function seaFlightHeight(c) {
 // up in its crown
 export function crownPerch(A, c) {
   const { game, w } = c;
-  const ci = crownTile(A, c); c.perchSite = A.flora?.treeSites.get(ci); c.y += treeHeight(game.catalog.plants[w.tree[ci]]) * w.treeG[ci] * 0.55;
+  const ci = crownTile(A, c); c.perchSite = A.flora?.treeSites.get(ci); c.y += treeHeight(game.catalog.plants[w.tree[ci]]) * w.treeG[ci] * perchShare(c.a, ci);
 }
 
 // on the snag's broken top (flora.js draws it where its tree stood, 1.68 tall at full height,
@@ -152,7 +153,7 @@ export function birdHeight(A, c) {
     const x = Math.floor(settling ? a.x : to[0]), z = Math.floor(settling ? a.y : to[1]);
     const i = w.inb(x, z) ? w.idx(x, z) : -1;
     const perch = w.tree[i] && w.treeG[i] > 0.5 && !a.birdGround && trait(def, 'sitsInCrowns') !== false
-      ? treeHeight(game.catalog.plants[w.tree[i]]) * w.treeG[i] * 0.55 : 0;
+      ? treeHeight(game.catalog.plants[w.tree[i]]) * w.treeG[i] * perchShare(a, i) : 0;
     y -= c.lift;
     c.lift = settling ? 0 : Math.min(Math.max(0, c.lift - perch), goal * 0.6);
     y += perch + c.lift;
@@ -191,6 +192,7 @@ export function birdHeight(A, c) {
       st.birdVy = (to - st.birdY) / Math.max(1 / 120, frameDt); st.birdY = holdCruise(st, to, false, 0);
     }
     else if (swooping) swoopHeight(A, c);
+    else if (mobDive(A, c, y, 6, Math.hypot(a.x - st.px, a.y - st.py) / Math.max(1 / 120, frameDt))) { /* (past a hawk: mobbing-flight.js) */ }
     // (every change of height is a slant capped by its speed: easeBirdHeight; breaking off a dive low
     // down, it pulls out over the ground rather than sinking through it)
     else {
@@ -331,9 +333,10 @@ export function perchLimb(A, c) {
   const { game, w, a, st, k, returning, perchSite, snagTop, canopySites } = c;
   let { ax, az, y } = c;
   const tracked = a === A.followAgent || a === game.selectedAgent;
-  const spot = perchSite && tracked ? perchPoint(perchSite, a.x, a.y, A.perchGoal, st.limbSite === perchSite ? st.limbSpot : -1) : -1;
-  const onLimb = spot >= 0;
-  st.limbSite = onLimb ? perchSite : null; st.limbSpot = spot; // (it keeps its limb until it leaves the tree)
+  const atop = !!perchSite && perchShare(a, st.ctile) > 0.9 && treetopPoint(perchSite, A.perchGoal); // (on the very top, mobbing or mobbed: mobbing-flight.js)
+  const spot = perchSite && tracked && !atop ? perchPoint(perchSite, a.x, a.y, A.perchGoal, st.limbSite === perchSite ? st.limbSpot : -1) : -1;
+  const onLimb = atop || spot >= 0;
+  st.limbSite = spot >= 0 ? perchSite : null; st.limbSpot = spot; // (it keeps its limb until it leaves the tree)
   if (onLimb) { ax = A.perchGoal.x; az = A.perchGoal.z; y = A.perchGoal.y; }
   if (st.sc != null && !returning && (onLimb !== !!st.onLimb || onLimb && st.limbAt.distanceToSquared(A.perchGoal) > 1e-4))
     (st.perchOffset ||= new THREE.Vector3()).set(st.x - ax, st.y - y, st.z - az);
@@ -342,7 +345,7 @@ export function perchLimb(A, c) {
   if (onLimb) (st.limbAt ||= new THREE.Vector3()).copy(A.perchGoal);
   const off = st.perchOffset;
   if (off && off.lengthSq() > 1e-6) { ax += off.x; y += off.y; az += off.z; off.multiplyScalar(1 - Math.min(1, k * 1.2)); }
-  if (onLimb && tracked) A.perchBough.show(perchSite, spot, A.perchGoal); // (a conifer's bough under it: bird-perch.js)
+  if (spot >= 0) A.perchBough.show(perchSite, spot, A.perchGoal); // (a conifer's bough under it: bird-perch.js)
   // (the focus window opens everything in front of the bird being tracked: keep the snag it's on solid, as a tree's wood is)
   if (snagTop && tracked) { const site = A.snagSite(w, Math.floor(snagTop[0]), Math.floor(snagTop[1])); if (site) canopySites.add(site); }
   if (onLimb) {
@@ -417,7 +420,7 @@ export function flightPose(c) {
   // Hovering over its prey before the drop (a buzzard, trait hovers; a kingfisher over the water, trait billFisher): beating hard, body raised.
   st.hover = (st.hover || 0) + ((a.hunt?.hover || a.fishing?.phase === 'watch' && trait(def, 'billFisher') ? 1 : 0) - (st.hover || 0)) * Math.min(1, k * 3);
   // Stooping on its prey: eased in, and out quickly once it has struck or broken off.
-  const down = a.state === 'hunt' && a.hunt?.phase === 'rush' && flying && !trait(def, 'billFisher') ? a.stoop || 0 : 0;
+  const down = a.state === 'hunt' && a.hunt?.phase === 'rush' && flying && !trait(def, 'billFisher') ? a.stoop || 0 : mobFold(a);
   const strikeTo = smooth(...STRIKE, down), stoopTo = smooth(0, 0.6, down) * (1 - strikeTo);
   st.stoop = (st.stoop || 0) + (stoopTo - (st.stoop || 0)) * Math.min(1, k * 3);
   st.strike = (st.strike || 0) + (strikeTo - (st.strike || 0)) * Math.min(1, k * (strikeTo > (st.strike || 0) ? 5 : 3));

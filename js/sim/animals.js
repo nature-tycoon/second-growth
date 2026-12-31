@@ -35,6 +35,7 @@ import { isAnimalState } from './animal-states.js';
 import { acornArrive, cacheUpdate } from './acorn-caching.js';
 import { rubUpdate } from './tree-rub.js';
 import { slapUpdate, slapWatch } from './tail-slap.js';
+import { mobUpdate, mobWatch } from './mobbing.js';
 import { waterShake, shakeUpdate } from './water-shake.js';
 import { thrashUpdate } from './antler-thrash.js';
 import { restStep, wake } from './lying-rest.js';
@@ -240,6 +241,9 @@ export class Wildlife {
         case 'slap':
           slapUpdate(this, a, def, sp, dt);
           break;
+        case 'mob':
+          mobUpdate(this, a, def, sp, dt);
+          break;
         case 'shake':
           shakeUpdate(this, a, def, sp, dt);
           break;
@@ -275,6 +279,7 @@ export class Wildlife {
     for (let k = this.carcasses.length - 1; k >= 0; k--) if ((this.carcasses[k].t -= dt) <= 0) this.carcasses.splice(k, 1);
     updateVigilance(this, dt);
     slapWatch(this, dt); // (a beaver's warning: tail-slap.js)
+    mobWatch(this, dt); // (crows and jays round a hawk or owl: mobbing.js)
     this.spacing.rebuild(w, this.agents); this.spacingDirty = false;
     this.spacing.separate(dt, standable);
     settle(this); // (what it acts on, it faces; out of the wood; off the water: steering.js)
@@ -286,7 +291,7 @@ export class Wildlife {
   // -------------------------------------------------------------- persistence
   serialize() {
     return {
-      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, giveWayUntil, rub, slap, shake, thrash, fray, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
+      agents: this.agents.map(({ moveProgress, pushX, pushY, course, woodLost, squeeze, trampled, dodge, dodgeOff, fleeHd, jink, settleKey, headUp, headUpKey, grazeWalk, detour, pressT, waitFam, swimHeld, noDeep, noWriggle, giveWayUntil, rub, slap, mob, shake, thrash, fray, ...a }) => saved({ ...a, territory: a.territory ? { ...a.territory } : a.territory, dormancy: a.dormancy ? { ...a.dormancy } : a.dormancy, range: a.range ? { ...a.range, route: a.range.route?.slice() } : a.range, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : a.home, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds.slice() } : a.rounds, acorn: a.acorn ? { ...a.acorn } : a.acorn, nest: a.nest ? { ...a.nest } : a.nest, path: null })),
       nextId: this.nextId,
       state: this.state.map(s => ({ discovered: s.discovered, lastYear: s.lastYear, blockedNotified: s.blockedNotified, births: s.births, residents: s.residents, since: s.since, lostNoted: s.lostNoted })),
       salmon: this.salmon, dams: this.dams,
@@ -295,7 +300,7 @@ export class Wildlife {
   load(d) {
     this.spacingDirty = true;
     this.risk = null; // (a few weeks' memory of danger, not saved)
-    this.carcasses = [];
+    this.carcasses = []; this.mobs = null;
     this.flyovers = []; this.passageWait = 8 + simRandom() * 10;
     this.agents = d.agents.map(oldFacing).map(a => Object.assign(new Animal(), a, { territory: a.territory ? { ...a.territory } : undefined, dormancy: a.dormancy ? { ...a.dormancy } : undefined, range: a.range ? { ...a.range, route: a.range.route?.slice() } : undefined, home: a.home ? { ...a.home, waterRoute: a.home.waterRoute?.slice() } : undefined, rounds: a.rounds ? { ...a.rounds, beds: a.rounds.beds?.slice() ?? [] } : undefined, acorn: a.acorn ? { ...a.acorn } : undefined, nest: a.nest ? { ...a.nest } : undefined, moveProgress: null, fruitGoal: null, forageGoal: null, forage: null, state: a.state === 'walk' || a.state === 'forage' ? 'idle' : a.state, greet: null, socialWith: null, socialUntil: 0,
       wait: a.state === 'idle' ? Math.max(0.5, a.drinkT || 0) : 0.5,

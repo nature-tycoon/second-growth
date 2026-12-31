@@ -31,6 +31,7 @@ export const ANIMAL_STATES = Object.freeze({
   stash: { means: 'a jay or squirrel picking up an acorn at an oak, or burying it at its cache (between, it flies or walks)', step: 'cacheUpdate (acorn-caching.js)', fields: ['acorn'] },
   rub: { means: 'a bear lining up at a tree, standing with its back to it and scratching, then coming down', step: 'rubUpdate (tree-rub.js)', fields: ['rub'] },
   slap: { means: 'a beaver in the water slapping its tail at a predator, or answering a slap: diving, under water, surfacing', step: 'slapUpdate (tail-slap.js)', fields: ['slap'] },
+  mob: { means: 'a crow or jay mobbing a hawk or owl: flying in, perched round it, diving past it, trailing it, or off to a perch after', step: 'mobUpdate (mobbing.js)', fields: ['mob'] },
   shake: { means: 'just out of the water, standing on the bank shaking itself dry; then on along the path it had', step: 'shakeUpdate (water-shake.js)', fields: ['shake'] },
   thrash: { means: 'a stag lining up at a sapling or shrub, raking his antlers on it, then lifting his head', step: 'thrashUpdate (antler-thrash.js)', fields: ['thrash'] },
   feed: { means: 'eating a kill, a carcass, fruit or a fish where it stands', step: 'Wildlife.update', fields: ['feedT', 'feedAt', 'carcass', 'prey'] },

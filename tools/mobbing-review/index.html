@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Second Growth: birds mobbing a hawk</title>
+<!-- The real game, staged (stage.js): one hawk, owl or eagle in a tree and a few crows or jays. Nothing is saved. -->
+<style>html,body{height:100%;margin:0;background:#15231f;color:#edf2df;font:15px/1.5 system-ui}body{display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px}h1{font:400 20px Georgia,serif;margin:0 8px 0 0}
+button{font:inherit;padding:5px 12px;border:0;border-radius:6px;background:#dbe8c4;color:#1c2b22;cursor:pointer}button:disabled{opacity:.5}button[aria-pressed=true]{background:#f0c869}iframe{flex:1;border:0;width:100%}</style>
+<div class="bar"><h1>Birds mobbing a hawk</h1>
+<button data-k="hawk,crow" disabled>Crows and a hawk</button><button data-k="owl,jay" disabled>Jays and an owl</button><button data-k="hawk,crow,soar" disabled>Crows trail a flying hawk</button><button data-k="eagle,crow" disabled>Crows and an eagle</button>
+<button id="again" disabled>Play again</button><button id="slow" disabled>Slow motion</button>
+<button data-z="0.62" disabled>Default zoom</button><button data-z="1.4" disabled>Nearer</button><button data-z="2.6" disabled>Closest</button><button id="turn" disabled>Turn the view</button><span id="say">Loading the farm…</span></div>
+<iframe id="f" title="The game"></iframe>
+<script type="module">
+const $ = id => document.getElementById(id), f = $('f'), old = localStorage.getItem('second-growth-settings');
+sessionStorage.setItem('second-growth-pending', JSON.stringify({ map: 'pnw', mode: 'free', difficulty: 'standard' }));
+localStorage.setItem('second-growth-settings', JSON.stringify({ ...JSON.parse(old || '{}'), analytics: false, autosave: false }));
+f.src = '../../index.html';
+const wait = async () => { for (;;) { const S = f.contentWindow?.secondGrowth, l = f.contentDocument?.getElementById('loading-screen'); if (S && (!l || l.classList.contains('done'))) return S; await new Promise(r => setTimeout(r, 200)); } };
+// A script tag in the game's own page: its safety policy blocks eval, and importing here would load a second copy of the game.
+const S = await wait(), { stageMob } = await new Promise((done, fail) => { const w = f.contentWindow, s = w.document.createElement('script'); s.type = 'module'; s.src = '/tools/mobbing-review/stage.js'; s.onload = () => done(w.mobStage); s.onerror = fail; w.document.head.append(s); });
+if (old == null) localStorage.removeItem('second-growth-settings'); else localStorage.setItem('second-growth-settings', old);
+const P = await stageMob(S), says = { air: 'They are chasing it through the air.', down: 'It is coming down to a treetop.', sit: 'They gather round and take turns to dive at it.', off: 'It has had enough and is leaving.' };
+let zoom = 1.4, az = Math.PI / 4, slow = false, scene = 'hawk,crow', timer, seen;
+const pace = () => { S.game.speed = slow ? 4 : 1; };
+const go = () => { const [kind, key, soar] = scene.split(','); clearTimeout(timer); seen = false; P.lay(kind, key, 5, !!soar); P.look(zoom, az); pace(); $('say').textContent = 'The birds are about to notice…'; timer = setTimeout(() => P.begin(), 1500);
+  document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === scene)); };
+document.querySelectorAll('button').forEach(b => { b.disabled = false; if (b.dataset.z) b.onclick = () => { zoom = +b.dataset.z; P.look(zoom, az); }; if (b.dataset.k) b.onclick = () => { scene = b.dataset.k; go(); }; });
+$('again').onclick = go; $('turn').onclick = () => { az += Math.PI / 3; P.look(zoom, az); };
+$('slow').onclick = () => { slow = !slow; $('slow').textContent = slow ? 'Normal speed' : 'Slow motion'; pace(); };
+setInterval(() => { const p = P.phase(); if (p) { seen = true; $('say').textContent = says[p]; } else if (seen) $('say').textContent = 'Over. Click Play again to replay it.'; }, 250);
+go(); document.body.dataset.ready = '1';
+</script></html>

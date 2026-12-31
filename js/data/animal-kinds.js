@@ -165,6 +165,8 @@
 //                 livesAlone); unset, any walker that arrives by ones and twos with no herd or dam
 //   tailSlap      the animals (keys) it warns the others of by slapping the water with its tail, then diving
 //                 (js/sim/tail-slap.js, decision 0083). Needs the pose in animals/tail-slap-pose.js
+//   mobs          the hawks and owls (keys) it gathers with others to call and dive at until they leave
+//                 (js/sim/mobbing.js, decision 0089); mobsOnWing: it also trails one in the air
 //   backRub       a grown one now and then stands up with its back to a thick tree and scratches, most in
 //                 May-July (sim/tree-rub.js); it needs the standing pose (render3d/animals/bear-rub.js)
 //   shakesWater   out of the water after a swim or a deep wade it stops and shakes itself dry: the height of its belly,
@@ -224,4 +226,4 @@ export const NEST_TYPES = ['cup', 'platform', 'hole', 'ground', 'bank'];
 export const climbStyle = def => def.sprite?.ape ? 'swing' : trait(def, 'climb');
 
 // The fields above a species may set (contracts.js checks them).
-export const TRAIT_BOOLEANS = 'antlerThrash backRub hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';
+export const TRAIT_BOOLEANS = 'mobsOnWing antlerThrash backRub hoverFeeds loner floats dabbles alwaysFlying flitsLow sitsInCrowns hops firmSkin groundFeed perches nestHole flocks bathes trunkFeed restless fearsHunters scaresSmallBirds leaps ranges carrionSoar cleans jinks hovers billFisher freezes kneelsToGraze surfaceFish bottomDweller breathesAir wades fastWater bobs crossesGround tumbles talons gulps leadsBrood colonial snagNest dawnRoar walksToWater travels mouser mousePrey';
