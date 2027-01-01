@@ -26,6 +26,7 @@ const AGAIN = 0.65, MOST = 3;                  // the chance of another go, and 
 const ROOM = 0.45;                             // tiles it stops short of another in the water
 const RUNS = [1.6, 1.3, 1.05, 0.9], LIP = 0.5; // tiles from the start to the water; the stretch that must be steep
 export const STEEP = Math.tan(8 * Math.PI / 180);
+const SHEER = Math.tan(28 * Math.PI / 180);    // steeper than this into flat water is a corner its belly can't bend round
 const RISE_MOST = 0.004, DEEP = 0.075;         // scene units: a bump it still slides over; water to glide in
 const GLIDE = [0.65, 1.1];                     // tiles out over the water
 export const RUN_UP = 0.35, V0 = 0.9, V1 = 1.9; // tiles; tiles a day at the first step and at the flop
@@ -65,7 +66,7 @@ function cluttered(w, x, y, seen) {
 // tiles from its start to the water), steeply over the last stretch, then has `out` tiles of clear water.
 export function slideLine(w, a, def, ex, ey, h, seen = new Map()) {
   const c = Math.cos(h), s = Math.sin(h), lip = ground(w, ex - c * LIP, ey - s * LIP) - ground(w, ex, ey);
-  if (lip < STEEP * LIP) return null;
+  if (lip < STEEP * LIP || lip > SHEER * LIP) return null;
   let out = 0;
   for (let r = 0.1; r <= GLIDE[1] + 0.15; r += 0.1) {
     if (!w.inb(Math.floor(ex + c * r), Math.floor(ey + s * r))) break;

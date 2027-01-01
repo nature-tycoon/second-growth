@@ -4,7 +4,7 @@
 
 - **The trait is `bankSlide`** (`js/data/animal-kinds.js`). Only the PNW river otter has it. The pose is fitted to its sculpt (`js/render3d/animals/otter-slide.js`), so another otter needs that model first. Animals without the trait draw no random numbers for it: keep it so.
 - **`js/sim/otter-slide.js` owns it.** The errand is `a.slide` (go, turn, run, down); the next go, its own or a friend's, waits in `a.slideNext`. Neither is saved. Every step goes through `stepToward`.
-- **It meets the water where the water is drawn**, not where the simulation has it: up to a tile of bare wet mud lies between. Use `drawnDepth` (`js/sim/drawn-water.js`). It reads the river's line (0075) and the creek's ribbon (0055), so a change to either follows by itself. `refreshDrawnWater` costs a few milliseconds when the water's tiles have changed: call it where a bank is chosen, never every step.
+- **It meets the water where the water is drawn**, not where the simulation has it: up to a tile of bare wet mud lies between. Use `drawnDepth` (`js/sim/drawn-water.js`). It reads the river's line (0075) and the creek's ribbon (0055), so a change to either follows by itself (the sheet's level: 0091). A lip steeper than `SHEER` is refused: the belly can't bend round it. `refreshDrawnWater` costs a few milliseconds when the water's tiles have changed: call it where a bank is chosen, never every step.
 - Stones on the bank come from `js/render3d/bank-stones.js`, shared by `riverbanks.js` and the slide, so it goes clear of the ones really drawn. No Three.js in that file.
 - `EVERY` is 90 days: a day is about 1.4 s, so a short sight takes a real share of an otter's time. Keep it under 4% sliding.
 - The body is fitted to one curve, the drawn ground (`groundAt`, not `heightAt`) or a little under the water. Don't split bank and water into two cases: that is where a jump would come from.
@@ -23,4 +23,4 @@ Over a year on four restored farms: 1.6 slides per otter, 3.3% of its time (7.1%
 
 First tries: the simulated waterline left it lying on mud short of the river with no splash; every 40 days took 7% of its time; hind paws tore until the leg mask was tightened; a second otter waited for ever behind one floating at the end of the line.
 
-Still open: the skin stretches about 1.4 times at the folded elbow, hidden under the body. The simulation's idea of the drawn waterline differs from the drawn sheet at about 1 point in 70 by the water. Atlanta's river otter should get the trait with the PNW sculpt.
+Still open: the skin stretches about 1.4 times at the folded elbow, hidden under the body. (The simulation's drawn waterline was brought to the drawn sheet in 0091.) Atlanta's river otter should get the trait with the PNW sculpt.

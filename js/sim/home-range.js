@@ -3,6 +3,7 @@
 // hold, so a population spreads over its habitat, and each animal's "nearest water" starts from
 // its own home rather than from wherever it happens to stand. Water trips follow a remembered
 // route, so repeated trips wear a trail. Decision 0013.
+import { drinkable, inReach } from './animal-positioning.js';
 import { clamp, F } from '../config.js';
 import { hash2 } from '../rng.js';
 import { passable } from './animal-terrain.js';
@@ -132,7 +133,7 @@ function settle(wl, a, def, r) {
 
 // The home's drinking place: the nearest bank reachable from the home's center within the
 // species' reach, or -1 when there is none (rechecked now and then: the player may dig a pond).
-const bankOk = (wl, a, j) => j >= 0 && wl.game.world.distWater[j] <= 1 && passable(wl.game.world, j, a) && !!wl.bankSpot(a, j);
+const bankOk = (wl, a, j) => j >= 0 && wl.game.world.distWater[j] <= 1 && passable(wl.game.world, j, a) && inReach(wl.bankSpot(a, j));
 export function homeWater(wl, a, def) {
   const h = a.home, w = wl.game.world;
   if (!h) return -1;
@@ -195,7 +196,7 @@ export function walkToWater(wl, a, def) {
   const [wx, wy] = at(w, water), visit = j => !w.fire[j];
   if (Math.hypot(a.x - wx, a.y - wy) < 3) {
     // At its drinking place but the spot is taken: a free spot along the same stretch, or wait a turn.
-    if (wl.pathTo(a, j => dist(w, j, water) <= 3 && w.distWater[j] <= 1 && (wl.bankSpot(a, j)?.crowd ?? Infinity) < 0.08, 120, null, visit)) { a.waterTrip = true; return true; }
+    if (wl.pathTo(a, j => dist(w, j, water) <= 3 && w.distWater[j] <= 1 && drinkable(wl.bankSpot(a, j)), 120, null, visit)) { a.waterTrip = true; return true; }
     a.wait = 0.5 + simRandom(); return true;
   }
   if (followRoute(wl, a, h.waterRoute, true, Math.max(6, h.r))) { a.waterTrip = true; return true; }

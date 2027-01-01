@@ -6,7 +6,7 @@ import { T, isWater, clamp, DAYS_PER_YEAR, lifeAge } from '../config.js';
 import { cap, preyFor, isMaleVariant } from '../data/animals.js';
 import { huntHunger } from '../data/animal-activity.js';
 import { predationCatchChance, preyCover } from './ecological-pressure.js';
-import { animalRadius } from './animal-positioning.js';
+import { animalRadius, drinkable } from './animal-positioning.js';
 import { onTheWing, huntStyle, stalkCoverAt, canHuntPrey, canStartHunt, huntSpent, beginHunt, endHunt, huntStep, pressOn, letGo, catchOdds, startFeed, missed, watch, prowl, scavenge, play, greet, harem, socialHold } from './animal-life.js';
 import { birdChoose, carryCatch, birdAlarm } from './bird-behavior.js';
 import { breakOff, leaveStep } from './raptor-swoop.js';
@@ -666,7 +666,7 @@ export class WildlifeIntent {
     if (lead.drinkT > 0 && a.thirst > 1) {
       const w = this.game.world;
       if (this.pathTo(a, (j, x, y) => w.distWater[j] <= 1 && Math.abs(x - lead.x) + Math.abs(y - lead.y) < 7 &&
-        (this.bankSpot(a, j)?.crowd ?? Infinity) < 0.08, 900)) { a.follow = true; a.trip = null; return true; }
+        drinkable(this.bankSpot(a, j)), 900)) { a.follow = true; a.trip = null; return true; }
     }
     if (followLeaderTrip(this, a, lead)) return true; // (single file behind the leader on its trip)
     // Large herds need more area than a small family. Retain each slot as the herd grows,

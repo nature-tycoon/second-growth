@@ -18,6 +18,7 @@ import { paceNow } from './climb-pace.js';
 import { hoverStep } from './animal-territory.js';
 import { dayRoostStep, updateDormancy } from './animal-dormancy.js';
 import { settle, aimDrink } from './steering.js';
+import { refreshDrawnWater } from './drawn-water.js';
 import { recordTrailStep, rangePaces, waitForFamily } from './animal-trails.js';
 import { updatePassage } from './bird-passage.js';
 import { passable, canLand, wader, shallowsFor } from './animal-terrain.js';
@@ -117,6 +118,7 @@ export class Wildlife {
     updatePassage(this, dt);
     const w = this.game.world;
     this.spacing.rebuild(w, this.agents); this.spacingDirty = false;
+    refreshDrawnWater(w); // (where the water is drawn to, for drinkers: drawn-water.js)
     // Spawn, removal, load and undo maintain the ID map. Movement changes the
     // existing agents in place, so their lookups remain current without a rebuild.
     // (a fire is noticed within a few hours of game time)

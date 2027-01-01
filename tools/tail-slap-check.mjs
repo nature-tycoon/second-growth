@@ -22,7 +22,7 @@ const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
 
 const fails = [], ok = (v, m) => { if (!v && fails.length < 15) fails.push(m); };
-const FARMS = [1, 2, 3, 4, 5, 6];
+const FARMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; // (six swung from 7 to 16 slaps by luck alone: over 7 to 18 the count is the same)
 const GROWN = 4 * DAYS_PER_YEAR, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // a restored landscape emptied of animals; `deep` lists tiles a beaver can dive in, well inside the map

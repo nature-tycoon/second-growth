@@ -5,7 +5,7 @@
 
 import { T, clamp } from '../config.js';
 import { isMaleVariant } from '../data/animals.js';
-import { facePoint } from './animal-positioning.js';
+import { facePoint, drinkable } from './animal-positioning.js';
 import { endHunt, arrive } from './animal-life.js';
 import { birdArrive } from './bird-behavior.js';
 import { climberArrive } from './climbers.js';
@@ -75,7 +75,7 @@ export class WildlifeMove {
     }
     if (a.path.length === 1 && a.restSpot?.[0] !== j) {
       const bank = !a.dormancy && this.drinks(def) && a.thirst > drinkEvery(this, a, def) * 0.5 ? this.bankSpot(a, j) : null;
-      const drink = bank && bank.crowd < 0.08;
+      const drink = drinkable(bank);
       a.restSpot = [j, ...(a.dormancy ? [j % w.w + 0.5, (j / w.w | 0) + 0.5] : drink ? [bank.x, bank.y] : this.spacing.restSpot(a, j, ox, oy))];
       // (a river fish moved aside from the others still rests in water it can swim in)
       if (a.move === 'swim' && !def.reef && swimDepth(w, a.restSpot[1], a.restSpot[2]) < fishDepth(def)) a.restSpot = [j, j % w.w + 0.5 + ox, (j / w.w | 0) + 0.5 + oy];

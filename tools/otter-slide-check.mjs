@@ -148,15 +148,15 @@ for (const [name, [s, act, most]] of Object.entries(cases)) {
   ok(k - over < 60 && !drawn(s.frame()), `${name}: stayed on its belly`);
 }
 { // trees grown on lines it chose (where a trunk does stand on the line); someone on it; the young
-  let blocked = 0;
-  for (const seed of [1, 3, 5, 8]) {
+  let blocked = 0; const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  for (const seed of seeds) {
     const { a, w, d, g, L } = atBank(seed), c = Math.cos(L.h), q = Math.sin(L.h), alder = g.catalog.plants.find(p => p?.key === 'alder');
     ok(slideLine(w, a, d, L.x + c * L.run, L.y + q * L.run, L.h), 'the line it chose does not check out');
     for (let r = 0; r < L.run; r += 0.2) { const j = w.idx(Math.floor(L.x + c * r), Math.floor(L.y + q * r)); if (w.distWater[j] > 0 && !w.tree[j]) { w.setPlant(j, alder, 1); w.treeAge[j] = 3000; } }
     let hit = false; for (let r = Math.max(0, L.run - 0.9); r < L.run; r += 0.1) hit ||= inWood(w, a, d, L.x + c * r, L.y + q * r, L.h);
     if (hit) { blocked++; ok(!slideLine(w, a, d, L.x + c * L.run, L.y + q * L.run, L.h), 'a line through a trunk counts as clear'); }
   }
-  console.log(`trees planted on 4 lines: ${blocked} blocked`); ok(blocked > 0, 'no trunk landed on a line');
+  console.log(`trees planted on ${seeds.length} lines: ${blocked} blocked`); ok(blocked > 0, 'no trunk landed on a line');
   const t = atBank(5, 0, 1), o = t.wl.agents[1];
   Object.assign(o, { x: t.L.x + Math.cos(t.L.h) * 0.8, y: t.L.y + Math.sin(t.L.h) * 0.8, state: 'idle', wait: 1e6, path: null });
   ok(!t.run(() => t.a.slide?.phase === 'run', 90), 'it set off with another in the way');

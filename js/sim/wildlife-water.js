@@ -3,9 +3,10 @@
 
 import { T, isWater } from '../config.js';
 import { preyFor } from '../data/animals.js';
-import { facePoint, shoreSpot } from './animal-positioning.js';
+import { facePoint, shoreSpot, drinkable } from './animal-positioning.js';
 import { restless } from './animal-life.js';
 import { fishStrike, fishing, fishFed } from './fishing.js';
+import { refreshDrawnWater } from './drawn-water.js';
 import { aimDrink } from './steering.js';
 import { walkToWater, drinkEvery, homeEligible, waterReach } from './home-range.js';
 import { passable, canLand, shallowsFor, overWater } from './animal-terrain.js';
@@ -48,7 +49,7 @@ export class WildlifeWater {
   bankSpot(a, j = null) {
     const w = this.game.world;
     if (this.spacing.w !== w || this.spacingDirty) {
-      this.spacing.rebuild(w, this.agents); this.spacingDirty = false;
+      this.spacing.rebuild(w, this.agents); this.spacingDirty = false; refreshDrawnWater(w);
     }
     if (j == null) {
       if (!w.inb(Math.floor(a.x), Math.floor(a.y))) return null;
@@ -77,7 +78,7 @@ export class WildlifeWater {
     const held = this.heldBank(a) && Math.hypot(a.x - a.bankGoal.x, a.y - a.bankGoal.y) < 1.5 ? a.bankGoal : null;
     const bank = held || this.bankSpot(a, here);
     if (!held) a.bankGoal = null;
-    if (bank && bank.crowd < 0.08 && a.thirst > every * 0.5) {
+    if (drinkable(bank) && a.thirst > every * 0.5) {
       // (arrived where its approach can reach: beside a trunk at the spot, stepToward's clearSpot,
       // not the spot itself. Measured from the spot, a longhorn stood a quarter tile off it, flipping
       // approach and idle each frame for the rest of the day without ever drinking, 2026-12-06)
@@ -114,7 +115,7 @@ export class WildlifeWater {
     if (a.home && a.haremOf == null) return walkToWater(this, a, def); // (a cow in a harem drinks where her bull does)
     if (homeEligible(this, def) && !def.herd && !def.familyHerd && a.mom == null && !a.leaving) return false; // still settling
     const reach = waterReach(def);
-    const goal = this.pathTo(a, j => w.distWater[j] <= 1 && (this.bankSpot(a, j)?.crowd ?? Infinity) < 0.08, Math.ceil(Math.PI * reach * reach));
+    const goal = this.pathTo(a, j => w.distWater[j] <= 1 && drinkable(this.bankSpot(a, j)), Math.ceil(Math.PI * reach * reach));
     if (!goal) { a.thirst = 0; return false; } // no water it can reach: it gets by on dew and green grass
     a.waterTrip = true;
     return true;

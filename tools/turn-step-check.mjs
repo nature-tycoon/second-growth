@@ -54,7 +54,11 @@ export function turning(map, { seed = 1987, speed = 1, seconds = 40 } = {}) {
       if (!p || !onFeet || f < FPS) continue;
       const yaw = wrap(st.yaw - p.yaw), turn = Math.abs(yaw);
       if (turn * FPS < MIN_RATE) continue;
-      const doing = a.run > 1 || a.state === 'flee' ? 'running' : a.state === 'walk' || a.state === 'approach' ? (since < SET_OFF ? 'setting off' : 'walking') : st.graze > 0.5 ? 'grazing' : 'standing';
+      // (a turn on the spot counts whole, by where its head was as it began: a startled grazer's first frame, its feet not
+      // yet moving, went down as grazing and the steps that followed as standing)
+      const spot = p.spot || (st.graze > 0.5 ? 'grazing' : 'standing');
+      const doing = a.run > 1 || a.state === 'flee' ? 'running' : a.state === 'walk' || a.state === 'approach' ? (since < SET_OFF ? 'setting off' : 'walking') : spot;
+      if (doing === spot) last.get(a.id).spot = spot;
       const row = ((out[walkerType(def, mo)] ||= {})[doing] ||= { turn: 0, still: 0, dragged: 0, slide: 0, fast: 0, by: {} });
       const carried = Math.min(1, stepShare(st, yaw)), drag = turn * (1 - carried);
       row.turn += turn; row.dragged += drag; row.slide += drag * 0.32; row.fast = Math.max(row.fast, turn * FPS);
