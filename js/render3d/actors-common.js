@@ -253,6 +253,8 @@ export function gulpBulge(game, a, def) {
   return amp > 0.02 ? Math.round(at * 1000) + Math.min(0.99, amp / 2) : 0;
 }
 
+const GATHER = 16; // tiles round an animal whose neighbours are all posed as its eye-level view starts (a giraffe's eye stands about 15 back)
+
 // One animal's set-up for this frame: null when it isn't drawn (dormant, roosting, out of view).
 // Its record `c` carries the frame's values, what's known of it, and what the drawers work out on
 // the way (its height y, where it's drawn ax/az, its pose); fr is the frame (Actors.update).
@@ -287,7 +289,8 @@ export function beginAnimal(A, fr, a) {
   const seaY = game.catalog.definition.look.underwater ? game.catalog.definition.look.underwater.level * LEVEL : null;
   // A located animal must acquire a fresh pose even before the camera has
   // reached it. Otherwise an offscreen canopy animal can never be followed.
-  if (A.view.enabled && a !== A.followAgent) {
+  // (and as an eye-level view starts, so must those round the animal, whichever way the last view looked: bodiesNear)
+  if (A.view.enabled && a !== A.followAgent && !(A.gather && Math.hypot(a.x - A.gather.x, a.y - A.gather.y) < GATHER)) {
     let low = ground, high = ground;
     if (onWater || def.move === 'swim' || def.move === 'fly' && isWater(t)) {
       const surface = waterSurfaceY(w, a.x, a.y) ?? ground;

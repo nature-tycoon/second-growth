@@ -948,6 +948,7 @@ export class UI {
     if (this.introBegin) { const how = this.introBegin; this.introBegin = null; this.beginPlay(this.game.mode, true, how !== 'failed'); }
     this.watch.frame(dt);
     this.opening.frame();
+    if (this.introP && this.panelOpen()) this.clearIntroLine();
     this.timelapse.frame();
     if (this.storyPending) this.maybeOfferStory();
     this.refreshTop();
@@ -972,9 +973,10 @@ export class UI {
     if (this.holdInFirstMinutes(n)) return;
     const box = $('#toasts');
     const icon = { good: 'good', warn: 'warn', discover: 'star', goal: 'star', season: 'leaf', info: 'info', fire: 'fire', flood: 'rain' }[n.kind] || 'info';
-    const t = el('div', `toast ${n.kind}` + (n.loc ? ' clickable' : ''), `<span class="ti">${ICONS[icon]}</span><span class="toast-text">${n.text}</span>${n.action ? `<button type="button" class="btn toast-act">${n.action.label}</button>` : ''}<button type="button" class="notice-close" aria-label="Dismiss notification" title="Dismiss notification">×</button>`);
+    const t = el('div', `toast ${n.kind}` + (n.loc ? ' clickable' : ''), `<span class="ti">${ICONS[icon]}</span><span class="toast-text">${n.text}</span>${n.action ? `<button type="button" class="btn toast-act">${n.action.label}</button>` : ''}${n.also ? `<button type="button" class="btn secondary toast-act toast-also">${n.also.label}</button>` : ''}<button type="button" class="notice-close" aria-label="Dismiss notification" title="Dismiss notification">×</button>`);
     t.querySelector('.notice-close').addEventListener('click', e => { e.stopPropagation(); t.remove(); n.onClose?.(); });
-    t.querySelector('.toast-act')?.addEventListener('click', e => { e.stopPropagation(); t.remove(); n.action.run(); });
+    t.querySelector('.toast-act:not(.toast-also)')?.addEventListener('click', e => { e.stopPropagation(); t.remove(); n.action.run(); });
+    t.querySelector('.toast-also')?.addEventListener('click', e => { e.stopPropagation(); n.also.run(); }); // (a second offer: the notice itself stays)
     if (n.loc) t.addEventListener('click', () => {
       this.follow = null;
       const lx = n.loc.x ?? 0, ly = n.loc.y ?? 0;
@@ -985,6 +987,7 @@ export class UI {
     else t.addEventListener('click', () => {
       const text = t.querySelector('.toast-text');
       if (!t.classList.contains('open') && text.scrollHeight > text.clientHeight + 2) { t.classList.add('open'); return; }
+      if (n.sticky) { t.classList.remove('open'); return; } // (a prompt goes by its buttons only: a tap that misses one must not lose it)
       t.classList.add('fade'); setTimeout(() => t.remove(), 500);
     });
     // Compact screens show just the first notice. Keep the planting choice
@@ -995,14 +998,15 @@ export class UI {
     // keep the land in view (everything is in the journal): routine notes go first, so a warning
     // isn't pushed off the screen by two bits of news that came in just after it
     if (n.sticky) t.classList.add('sticky'); // (a prompt waiting on the player: ui/opening.js)
-    while (box.children.length > 2) {
+    const room = 2 + (this.opening?.followOffer ? 1 : 0); // (the follow offer can stay for minutes: it takes no one's place)
+    while (box.children.length > room) {
       const kids = [...box.children], routine = kids.slice(1).reverse().find(c => /\b(info|season|good)\b/.test(c.className));
       const old = routine || [...kids].reverse().find(c => !c.classList.contains('sticky') && c !== t);
       if (!old) break;
       old.remove();
     }
     const life = n.life || (n.kind === 'discover' || n.kind === 'goal' || n.kind === 'fire' || n.kind === 'flood' ? 10000 : n.kind === 'warn' ? 8000 : 5500);
-    setTimeout(() => { if (!t.isConnected) return; t.classList.add('fade'); setTimeout(() => t.remove(), 600); if (n.sticky) n.onClose?.(); }, life); // (a prompt left to time out counts as closed)
+    if (life !== Infinity) setTimeout(() => { if (!t.isConnected) return; t.classList.add('fade'); setTimeout(() => t.remove(), 600); if (n.sticky) n.onClose?.(); }, life); // (a prompt left to time out counts as closed)
     return t;
   }
 
@@ -1855,13 +1859,23 @@ export class UI {
     if (afterIntro) { this.introLine(); setTimeout(() => { if (!this.opening.start()) this.plantingTip(); }, INTRO_LINE_MS); }
     else if (!this.opening.start()) this.plantingTip();
   }
+  // (never over a panel: not shown with one open, gone as soon as one opens: ui.frame)
+  panelOpen() { return this.modalOpen || !!document.querySelector('#toolpanel:not(.hidden), #infopanel:not(.hidden), #legend:not(.hidden)'); }
   introLine() {
-    const p = document.createElement('p');
+    if (this.panelOpen()) return;
+    const p = this.introP = document.createElement('p');
     p.className = 'intro-line'; p.setAttribute('role', 'status');
     p.textContent = INTRO_LINE;
     document.body.append(p);
     setTimeout(() => p.classList.add('out'), INTRO_LINE_MS);
-    setTimeout(() => p.remove(), INTRO_LINE_MS + 1200);
+    setTimeout(() => { p.remove(); if (this.introP === p) this.introP = null; }, INTRO_LINE_MS + 1200);
+  }
+  clearIntroLine() {
+    const p = this.introP;
+    this.introP = null;
+    p.style.opacity = getComputedStyle(p).opacity; // (from wherever its entrance has got to)
+    p.classList.add('out', 'quick');
+    setTimeout(() => p.remove(), 300);
   }
   // A first visit's first planting tip (after the opening, when there is one).
   plantingTip() {

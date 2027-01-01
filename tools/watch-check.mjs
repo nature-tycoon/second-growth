@@ -3,6 +3,7 @@
 // never under the ground, and what it can't see costs nothing: animals past the haze or behind it
 // are culled, and distant ones draw their simple models. The sky at eye level (render3d/eye-sky.js)
 // goes with the eye and carries the weather, and lightning (render3d/lightning.js) strikes in storms.
+// A view starting in a herd opens where nobody is in the way, and the usual view comes close to small animals.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./three-loader.mjs', import.meta.url);
@@ -10,7 +11,7 @@ const THREE = await import('three');
 const { EyeCamera, EYE_FAR, WATER_FAR } = await import('../js/render3d/eye-camera.js');
 const { ActorView, perspectiveScale, pixelsPerUnit } = await import('../js/render3d/actor-view.js');
 const { Fauna } = await import('../js/render3d/fauna.js');
-const { ANIMALS, loadAnimals } = await import('../js/data/animals.js');
+const { ANIMALS, loadAnimals, drawDef } = await import('../js/data/animals.js');
 const { adultAnimalScale } = await import('../js/render3d/animal-scale.js');
 const { EyeSky, SKY_RADIUS } = await import('../js/render3d/eye-sky.js');
 const { Lightning, boltPath, BOLT_TOP } = await import('../js/render3d/lightning.js');
@@ -190,6 +191,55 @@ check('Big animals are framed from further off: a giraffe and an elephant whole,
   assert.ok(giraffe / 1.42 > 3 && ostrich / 0.76 >= 2.6 - 1e-6, `a giraffe ${giraffe.toFixed(2)}, an ostrich ${ostrich.toFixed(2)}`);
 });
 
+// --- a view starting in a herd (EyeCamera.clearStart): neighbours are boxes as Actors.bodiesNear gives them
+const body = (x, z, yaw = 0, k = 1) => ({ x, y: 0, z, yaw, x0: -0.35 * k, x1: 0.35 * k, y0: 0, y1: 0.7 * k, half: 0.12 * k });
+const start = (bodies, id = 1) => { const e = new EyeCamera(); e.update(pose(10, 0, 10, 0), id, 16 / 9, 1 / 60, flat, null, null, () => bodies); return e; };
+// how near the sight line (eye to just short of the animal) comes to a body's middle, on the ground
+const nearest = (e, b) => { let d = Infinity; for (let t = 0; t <= 0.85; t += 0.01) d = Math.min(d, Math.hypot(e.pos.x + (10 - e.pos.x) * t - b.x, e.pos.z + (10 - e.pos.z) * t - b.z)); return d; };
+
+check('A clear eye-level start is straight behind, whoever stands to the side or ahead', () => {
+  const plain = new EyeCamera(); plain.update(pose(10, 0, 10, 0), 1, 16 / 9, 1 / 60, flat);
+  for (const bodies of [[], [body(10, 11.2), body(10, 8.8)], [body(11.2, 10)], [body(8.9, 11.5, 1)]]) {
+    const e = start(bodies);
+    assert.ok(Math.abs(e.orbit) < 1e-9 && e.pos.distanceTo(plain.pos) < 1e-9 && e.look.distanceTo(plain.look) < 1e-9, `moved ${e.orbit}`);
+  }
+});
+
+check('A start inside a neighbour, or with one across the view, opens at the nearest clear angle', () => {
+  const back = 10 - start([]).pos.x;
+  for (const [what, b] of [['round the lens', body(10 - back, 10)], ['across the view', body(10 - back * 0.55, 10, Math.PI / 2)], ['just to one side', body(10 - back, 10.15)]]) {
+    const e = start([b]), turn = Math.abs(e.orbit);
+    assert.ok(turn > 0.2 && turn < Math.PI / 2, `${what}: ${(turn * 57.3).toFixed(0)} degrees round`);
+    assert.ok(nearest(e, b) > 0.25, `${what}: the line of sight is clear by ${nearest(e, b).toFixed(2)}`);
+    assert.ok(Math.abs(Math.hypot(e.pos.x - 10, e.pos.z - 10) - back) < 1e-6, 'as far off as ever');
+    const seen = new THREE.Vector3(10, 0.25, 10).project(e.camera);
+    assert.ok(Math.abs(seen.x) < 0.1 && Math.abs(seen.y) < 0.75, 'the animal still in the middle');
+  }
+  assert.ok(start([body(10 - back, 10.15)]).pos.z < 10, 'away from the one beside it, not past it');
+  // one low enough to look over is no bother
+  assert.equal(Math.abs(start([body(10 - back * 0.5, 10, 0, 0.2)]).orbit), 0);
+});
+
+check('Hemmed in all round, the start takes the least blocked angle', () => {
+  const ring = (gap) => Array.from({ length: 16 }, (_, k) => k * Math.PI / 8).filter(h => h !== gap).map(h => body(10 - Math.cos(h) * 1.2, 10 - Math.sin(h) * 1.2, -h, 1.6));
+  const e = start(ring(null));
+  for (const v of [...e.pos.toArray(), ...e.camera.quaternion.toArray(), e.orbit]) assert.ok(Number.isFinite(v));
+  // (a gap too narrow to be clear is still the best of them)
+  const g = start(ring(Math.PI / 2));
+  assert.ok(Math.abs(g.orbit - Math.PI / 2) < 0.3, `through the gap a quarter round: ${(g.orbit * 57.3).toFixed(0)}`);
+});
+
+check('Neighbours are looked at only as a view starts, and a drag still swings it from there', () => {
+  const e = new EyeCamera(); let asked = 0;
+  const near = () => { asked++; return [body(8.4, 10)]; };
+  e.update(pose(10, 0, 10, 0), 1, 1.5, 1 / 60, flat, null, null, near);
+  const from = e.orbit; assert.notEqual(from, 0);
+  for (let k = 0; k < 60; k++) e.update(pose(10, 0, 10, 0), 1, 1.5, 1 / 60, flat, null, { yaw: 0.01, pitch: 0 }, near);
+  assert.equal(asked, 1); assert.ok(Math.abs(e.orbit - from - 0.6) < 1e-9);
+  e.update(pose(20, 0, 20, 0), 2, 1.5, 1 / 60, flat, null, null, near);
+  assert.equal(asked, 2); assert.equal(Math.abs(e.orbit), 0, 'a new animal in the open starts behind');
+});
+
 check('Upright on a phone, the view widens rather than cropping the animal', () => {
   const e = new EyeCamera();
   e.update(pose(5, 0, 5, 0), 1, 16 / 9, 1 / 60, flat); const wide = e.camera.fov;
@@ -338,5 +388,81 @@ check('Lightning strikes only in a thunderstorm, every few seconds, in both view
   for (let k = 0; k < 60; k++) L.update(1 / 60, false, at, 800, 600);
   assert.ok(!L.mesh.visible);
 });
+
+// --- the usual view's zoom, and the real neighbours round an animal (real game, real models)
+{
+  globalThis.localStorage ||= { getItem() { return null; }, setItem() {}, removeItem() {} };
+  globalThis.window ||= { addEventListener() {} };
+  const { Watch } = await import('../js/ui/watch.js');
+  const { Actors } = await import('../js/render3d/actors.js');
+  const { BASE_PPU } = await import('../js/render3d/actor-view.js');
+  const { Game } = await import('../js/game.js');
+  const { ANIMAL } = await import('../js/data/animals.js');
+  const { T } = await import('../js/config.js');
+  const g = new Game(); g.newGame(1987, 'free', 'standard', 'pnw');
+  const w = g.world, wl = g.wildlife;
+  wl.agents = []; wl.recount(); w.vh.fill(0); w.tree.fill(0); w.ground.fill(0); w.shrub.fill(0); w.terrain.fill(T.SOIL); w.feature.fill(0);
+  const actors = new Actors(new THREE.Scene()), right = new THREE.Vector3(1, 0, 0);
+  const spawn = (key, x, y) => { const a = wl.spawn(ANIMAL[key], x, y, { silent: true, age: 2000 }); a.x = x; a.y = y; a.wait = 100; a.heading = 0; return a; };
+  // a renderer with the real glide, follow and zoom, and no graphics
+  const r = Object.assign(Object.create(Renderer.prototype), { actors, zoom: 1.1, az: 0, azTarget: 0, target: new THREE.Vector3(30, 0, 30), world: w,
+    eye: new EyeCamera(), groundCamera() {}, clampCam() {}, updateCamera() {}, centerOn(x, z) { this.target.set(x, 0, z); } });
+  const glide = () => { if (r.fly) { r.zoom = r.fly.zoom1; r.fly = null; } };
+  const ui = { state: {}, closeInfo() {}, setSpeed() {}, quietNow: () => false };
+  const watch = new Watch(g, r, ui); watch.caption = () => {};
+  const random = Math.random, later = globalThis.setTimeout;
+  const framed = (key) => { const a = spawn(key, 30, 30); watch.frameAnimal(a); glide(); return a; };
+  const pixels = (a) => { const d = g.catalog.animals[a.sp]; return actors.fauna.extent(drawDef(d, a, g.month, g.day)) * adultAnimalScale(d.sprite) * r.zoom * BASE_PPU; };
+
+  Math.random = () => 0.4; // (the shot's own variation at its middle: × 1)
+  let follow = null; globalThis.setTimeout = (fn) => { follow = fn; return 0; };
+  try {
+    check('Small animals are zoomed in on: a vole about 100 pixels long; bigger ones framed as ever', () => {
+      const vole = framed('vole'), px = pixels(vole);
+      assert.ok(px > 90 && px < 115, `vole ${px.toFixed(0)} pixels`);
+      for (const key of ['deer', 'elk']) { const p = pixels(framed(key)); assert.ok(Math.abs(p - 3.3 * BASE_PPU) < 1 || r.zoom === 2.3, `${key} ${p.toFixed(0)} pixels at ${r.zoom}`); }
+    });
+    check('Following on after the glide keeps the close zoom, and leaving puts the old one back', () => {
+      r.zoom = 1.1; r.fly = null;
+      watch.prev = { x: 30, z: 30, zoom: r.zoom, az: 0 };
+      const vole = framed('vole'), close = r.zoom;
+      assert.ok(close > 8);
+      actors.update(g, right, 1); follow();
+      assert.equal(ui.follow, vole);
+      r.followAgent = vole;
+      for (let k = 0; k < 90; k++) r.updateAnimalCamera(1 / 60);
+      assert.equal(r.zoom, close, 'the same zoom once it follows');
+      globalThis.document = { body: { classList: { add() {}, remove() {}, toggle() {} } } };
+      watch.el = { classList: { add() {}, remove() {}, toggle() {} } }; watch.on = true; watch.closeMenu = () => {};
+      watch.stop();
+      assert.equal(r.fly.zoom1, 1.1, 'back out to where it was');
+      // watching again before that glide is over still goes back to the first view, not one on the way
+      r.zoom = 6;
+      for (const f of ['build', 'showSpecies', 'showShuffle', 'showDate', 'showPace', 'showControls']) watch[f] = () => {};
+      watch.el.querySelector = () => ({ classList: { toggle() {} } });
+      globalThis.requestAnimationFrame = () => {};
+      watch.start(); assert.equal(watch.prev.zoom, 1.1);
+      watch.stop(); glide(); r.zoom = 0.7;
+      watch.start(); assert.equal(watch.prev.zoom, 0.7, 'but a view since then is the new one');
+    });
+    check('An eye-level start sees the real neighbours, antlers and all, even out of the last view', () => {
+      wl.agents = []; wl.recount();
+      const a = spawn('elk', 60, 60), b = spawn('elk', 58, 60), far = spawn('elk', 90, 60);
+      const camera = new THREE.OrthographicCamera(-3, 3, 2, -2, 0.01, 300); // (looking at the far side of the map)
+      camera.position.set(10, 50, 10); camera.lookAt(10, 0, 10); camera.updateMatrixWorld();
+      actors.followAgent = a; actors.gather = null; actors.update(g, right, 2, camera, 600);
+      assert.equal(actors.bodiesNear(a.id, 60, 60, 4).length, 0, 'culled from the last view');
+      actors.gather = a; actors.update(g, right, 2.1, camera, 600);
+      const near = actors.bodiesNear(a.id, 60, 60, 4);
+      assert.equal(near.length, 1); assert.ok(Math.abs(near[0].x - 58) < 0.3);
+      const st = actors.pose.get(b.id);
+      assert.ok(Math.abs(near[0].y1 - near[0].y0 - st.tall) < 1e-9, 'as tall as it is drawn');
+      assert.ok(!actors.pose.get(far.id)?.visible, 'the rest of the map stays culled');
+      const e = new EyeCamera();
+      e.update(actors.pose.get(a.id), a.id, 1.78, 1 / 60, flat, null, null, (x, z, d) => actors.bodiesNear(a.id, x, z, d));
+      assert.ok(Math.abs(e.orbit) > 0.2, 'so the view starts round from the one behind');
+    });
+  } finally { Math.random = random; globalThis.setTimeout = later; }
+}
 
 console.log(`${checks} watch checks passed`);

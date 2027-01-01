@@ -12,6 +12,7 @@
 // its own clock, no animals drawn, the camera over the planting, then a newcomer at normal speed and
 // one line (from the menu it ends on any key, or when money runs low: session 4). A hawk and a party
 // of crows are in that first picture (session 5). A player with a saved farm gets the short start menu (session 9). FIRST_MINUTES_SHOTS=<dir> also saves screenshots of the sown strip.
+// FIRST_MINUTES_WIDTH=812 or 1280 runs one size alone (the two don't depend on each other).
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { openBrowser } from './browser-session.mjs';
@@ -21,7 +22,7 @@ const settings = `localStorage.setItem('second-growth-settings',JSON.stringify({
   window.events=[]; window.posthog={__SV:1,init(){},register(){},capture(event,props){window.events.push({event,props});}};`;
 const booted = '!!window.secondGrowth && (!document.getElementById("loading-screen") || document.getElementById("loading-screen").classList.contains("done"))';
 
-for (const [width, height] of [[812, 375], [1280, 800]]) {
+for (const [width, height] of [[812, 375], [1280, 800]].filter(([w]) => !process.env.FIRST_MINUTES_WIDTH || w === +process.env.FIRST_MINUTES_WIDTH)) {
   const b = await openBrowser({ label: 'first-minutes', width, height });
   try {
     await b.send('Page.enable');
@@ -69,6 +70,32 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     assert.ok(view.tz < 10, `the view is at the north fence (target y ${view.tz.toFixed(1)})`);
     assert.ok(view.onScreen >= 1, `the waiting deer are in the picture (${view.onScreen} of ${view.n})`);
 
+    // the line over the farm after the film (introLine; the film itself is intro-browser-check's):
+    // gone promptly once any panel opens, and never put over one already open
+    const line = await b.evaluate(`(async()=>{ const {ui}=window.secondGrowth, wait=ms=>new Promise(r=>setTimeout(r,ms)), find=()=>document.querySelector('.intro-line'), res={};
+      const shut=()=>{ ui.openCategory('inspect'); ui.closeInfo(); ui.closeModal(); document.getElementById('legend').classList.add('hidden'); };
+      const open={ plant:()=>ui.openCategory('plants'), info:()=>ui.inspectTile(ui.game.world.idx(20,20)), menu:()=>ui.openMenu() };
+      shut();
+      // (its entrance finished by hand: a busy machine draws too few frames to wait for it)
+      const put=()=>{ find()?.remove(); ui.introLine(); const p=find(); p?.getAnimations().forEach(a=>a.finish()); return p; };
+      for (const [k,f] of Object.entries(open)) {
+        const p=put(), shown=!!p&&+getComputedStyle(p).opacity>0.9;
+        f(); ui.frame(0); for(let n=0;n<250&&p?.isConnected&&!p.classList.contains('out');n++) await wait(20);
+        const quick=!!p&&p.classList.contains('quick'); for(let n=0;n<250&&p?.isConnected;n++) await wait(20);
+        res[k]={ shown, quick, gone:!p?.isConnected };
+        ui.introLine(); res[k].over=!!find(); shut();
+      }
+      // (left alone it fades: the entrance animation, held at its end, used to keep it opaque until it was removed)
+      const p=put(); getComputedStyle(p).opacity; p.classList.add('out');
+      res.fades=p.getAnimations().some(a=>a.animationName==='intro-line-out'); p.remove(); ui.introP=null;
+      ui.game.flags.inspected=false; return res; })()`, 60000);
+    for (const k of ['plant', 'info', 'menu']) {
+      assert.ok(line[k].shown, `the line shows with no panel open (${k}: ${JSON.stringify(line)})`);
+      assert.ok(line[k].quick && line[k].gone, `opening the ${k} panel clears the line at once (${JSON.stringify(line)})`);
+      assert.equal(line[k].over, false, `no line over an open ${k} panel`);
+    }
+    assert.ok(line.fades, 'left alone, it fades rather than cutting out');
+
     // one click: the fence comes out, the deer walk onto the field within about 10 s
     const t0 = Date.now(), day0 = await b.evaluate(`window.secondGrowth.game.day`);
     await b.evaluate(`[...document.querySelectorAll('#toasts .toast-act')].find(x=>/^Tear out the fence/.test(x.textContent)).click()`);
@@ -101,6 +128,47 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     assert.equal(await b.evaluate(`window.secondGrowth.ui.watch.eyeLevel`), false, 'the eye setting goes back after');
     // then the culvert, one short prompt
     await b.waitFor(`[...document.querySelectorAll('#toasts .toast-act')].some(x=>/^Pull it out/.test(x.textContent))`, 'culvert prompt', 20000);
+    // the offer left alone (2027-01-01): it stays until clicked or closed, and the culvert prompt comes
+    // beside it after 12 s. Where one notice shows at a time, the prompt carries the Follow button.
+    const offerAgain = () => b.evaluate(`(()=>{ const {game:g,ui}=window.secondGrowth, o=ui.opening; o.prompt?.remove(); o.prompt=null; o.culvertShown=false; g.flags.opening.followOffered=false; })()`);
+    const offerNow = `(()=>{ const {ui}=window.secondGrowth, o=ui.opening;
+      const seen=x=>{ if(!x?.isConnected) return null; const r=x.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2; return r.width>0 && x.contains(document.elementFromPoint(cx,cy)) ? {x:cx,y:cy,w:r.width,h:r.height} : null; };
+      return { offer:o.followOffer, own:seen(o.followToast?.querySelector('.toast-act')), also:!!o.prompt?.querySelector('.toast-also'), inside:seen(o.prompt?.querySelector('.toast-also')),
+        pull:seen(o.prompt?.querySelector('.toast-act:not(.toast-also)')), culvert:/^Pull it out/.test(o.prompt?.querySelector('.toast-act')?.textContent||''), watch:ui.watch.on }; })()`;
+    const besideOffer = async () => {
+      await offerAgain();
+      await b.waitFor(`window.secondGrowth.ui.opening.followOffer`, 'the follow offer', 20000);
+      await b.waitFor(`/^Pull it out/.test(window.secondGrowth.ui.opening.prompt?.querySelector('.toast-act')?.textContent||'')`, 'the culvert prompt beside the offer', 30000);
+      const alone = await b.evaluate(`performance.now()-window.secondGrowth.ui.opening.followAt`);
+      assert.ok(alone >= 12000, `the offer has the screen to itself for 12 s first (${Math.round(alone)} ms)`);
+      await new Promise(r => setTimeout(r, 800)); // (the prompt's entrance, and the old fade-out)
+      const s = await b.evaluate(`(()=>{ document.querySelectorAll('#toasts .toast:not(.sticky)').forEach(t=>t.remove()); return ${offerNow}; })()`); // (news has the front place for a few seconds on a phone)
+      assert.ok(s.offer && s.culvert && s.pull, `both are up, the culvert button in reach (${JSON.stringify(s)})`);
+      assert.ok(width < 1000 ? s.inside && !s.own : s.own && !s.inside, `exactly one Follow button to press (${JSON.stringify(s)})`);
+      return s;
+    };
+    const both = await besideOffer();
+    if (shots) await writeFile(`${shots}/follow-beside-${width}x${height}.png`, Buffer.from((await b.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+    const kept = await b.evaluate(`(async()=>{ const {game:g,ui}=window.secondGrowth, o=ui.opening;
+      o.prompt.querySelector('.toast-text').click(); o.followToast.querySelector('.toast-text').click();
+      for (const k of ['discover','info','warn','goal']) g.notify('Later '+k,k);
+      await new Promise(r=>setTimeout(r,800)); const n=document.querySelectorAll('#toasts .toast').length;
+      document.querySelectorAll('#toasts .toast:not(.sticky)').forEach(t=>t.remove());
+      return { n, offer:o.followOffer, culvert:o.prompt.isConnected }; })()`);
+    assert.ok(kept.offer && kept.culvert && kept.n <= 3, `a stray tap or later notices take neither away, and notices don't pile up (${JSON.stringify(kept)})`);
+    const at = both.inside || both.own;
+    for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+    await b.waitFor(`window.secondGrowth.ui.watch.on`, 'watch mode from the Follow button beside the culvert prompt', 5000);
+    const gone = await b.evaluate(offerNow);
+    assert.ok(!gone.offer && !gone.also && gone.culvert, `once used, the offer goes and the culvert prompt stays (${JSON.stringify(gone)})`);
+    assert.equal(await b.evaluate(`window.secondGrowth.ui.watch.locked?.key`), 'deer', 'it follows a deer');
+    await b.evaluate(`window.secondGrowth.ui.watch.stop()`);
+    // no deer left on the farm: nothing to follow, so the offer goes, and the prompt's copy of it
+    await besideOffer();
+    const none = await b.evaluate(`(async()=>{ const o=window.secondGrowth.ui.opening; o.deerOnFarm=()=>null; for(let k=0;k<50&&o.followOffer;k++) await new Promise(r=>setTimeout(r,100)); delete o.deerOnFarm; return ${offerNow}; })()`);
+    assert.ok(!none.offer && !none.also && none.culvert, `with no deer left the offer goes (${JSON.stringify(none)})`);
+    await besideOffer(); // (left up through the planting below, which must still be doable)
+    assert.equal(await b.evaluate(`window.events.filter(e=>e.event==='opening_prompt'&&e.props.step==='culvert').length`), 1, 'opening_prompt once for the culvert');
     await b.evaluate(`[...document.querySelectorAll('#toasts .toast-act')].find(x=>/^Pull it out/.test(x.textContent)).click()`);
     await b.waitFor(`window.events.some(e=>e.event==='farm_opened'&&e.props.how==='culvert')`, 'culvert pulled', 8000);
     // then the guided planting (timelapse-2): three short prompts, each one button with a result at once
@@ -115,7 +183,7 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     const touch = width < 1000;
     const guideNow = `(()=>{ const {ui}=window.secondGrowth, G=ui.state.guide; return G ? { step:G.step, need:G.need, got:G.got, n:G.list.length, tool:ui.state.tool,
       panel:!document.getElementById('toolpanel').classList.contains('hidden'), text:ui.opening.prompt?.querySelector('.toast-text')?.textContent||'',
-      button:!!ui.opening.prompt?.querySelector('.toast-act') } : null; })()`;
+      button:!!ui.opening.prompt?.querySelector('.toast-act:not(.toast-also)') } : null; })()`;
     // one stroke along the visible part of the guide's line, as a finger or the mouse does it
     let lastPts = 0;
     const dragAlong = async () => {
@@ -147,6 +215,9 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
       assert.ok(touch || g0.panel, 'with the Plant panel open');
       assert.ok(g0.n >= 30 && g0.need > 0 && /0 of \d+/.test(g0.text), `the ground to plant glows, with a count (${g0.n} tiles, "${g0.text.slice(-12)}")`);
       assert.equal(g0.button, false, 'no button plants it for the player');
+      const s = await b.evaluate(`(()=>{ document.querySelectorAll('#toasts .toast:not(.sticky)').forEach(t=>t.remove()); return ${offerNow}; })()`);
+      assert.ok(s.offer && (s.own || s.inside), `the follow offer is still in reach in the ${step} step (${JSON.stringify(s)})`);
+      if (shots) await writeFile(`${shots}/${step}-${width}x${height}.png`, Buffer.from((await b.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
       let strokes = 0;
       while (strokes < 12 && await b.evaluate(`window.secondGrowth.ui.state.guide?.step==='${step}'`)) { assert.ok(await dragAlong(), `the ${step} line is on screen to drag along`); strokes++; }
       assert.equal(await b.evaluate(`window.secondGrowth.ui.state.guide?.step==='${step}'`), false, `${strokes} strokes finish the ${step} step (${JSON.stringify(await b.evaluate(guideNow))}, last stroke over ${lastPts} points)`);
@@ -164,6 +235,8 @@ for (const [width, height] of [[812, 375], [1280, 800]]) {
     console.log(`  guided planting: ${treeStrokes} strokes of trees, ${meadowStrokes} of meadow (${touch ? 'touch' : 'mouse'}), from day ${d0}`);
     const steps = await b.evaluate(`window.events.filter(e=>e.event==='opening_step').map(e=>e.props.step+':'+e.props.how).join(' ')`);
     assert.equal(steps, 'pull:button trees:drag meadow:drag', 'opening_step for each step');
+    await b.evaluate(`window.secondGrowth.ui.opening.followToast.querySelector('.notice-close').click()`);
+    assert.equal(await b.evaluate(`window.secondGrowth.ui.opening.followOffer`), false, 'its × closes the offer');
     const after = await b.evaluate(`(()=>{ const g=window.secondGrowth.game; let c=0; for(let i=0;i<g.world.n;i++) if(g.world.feature[i]===7) c++; return { money:g.money, culverts:c, stage:g.flags.opening?.stage, tip:[...document.querySelectorAll('#toasts .toast-text')].some(t=>/^Try it: open Plant/.test(t.textContent)) }; })()`);
     assert.equal(after.culverts, 0, 'the culvert is out');
     assert.equal(after.stage, 'done');
