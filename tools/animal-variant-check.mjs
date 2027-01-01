@@ -8,9 +8,10 @@ const { buildSpecies } = await import('../js/render3d/fauna.js');
 const { Box3, Vector3, Color } = await import('three');
 const targets = { serengeti: ['lion', 'impala', 'ostrich'], pnw: ['deer', 'elk', 'woodduck', 'mallard', 'hummingbird'], atlanta: ['deer', 'woodduck', 'hummingbird', 'cardinal', 'goldfinch'], chinandega: ['deer'], sumatra: ['sambar', 'sunbird'] };
 // (above: only vertices higher than this, e.g. a crest rather than the neck under it)
+const { RACK_PART } = await import('../js/render3d/animals/rack-shape.js'); // (a sculpted rack is part of the head)
 function bounds(model, part, above = -Infinity) {
   const box = new Box3(), p = model.geo.attributes.position, parts = model.geo.attributes.aPart;
-  for (let i = 0; i < p.count; i++) if (parts.getX(i) === part && p.getY(i) > above) box.expandByPoint(new Vector3().fromBufferAttribute(p, i));
+  for (let i = 0; i < p.count; i++) if ((parts.getX(i) === part || part === 8 && parts.getX(i) === RACK_PART) && p.getY(i) > above) box.expandByPoint(new Vector3().fromBufferAttribute(p, i));
   assert(!box.isEmpty());
   return box;
 }

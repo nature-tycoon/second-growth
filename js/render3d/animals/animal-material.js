@@ -33,6 +33,7 @@ import { turnGLSL } from '../stride.js';
 import { bendGLSL } from './turn-bend.js';
 import { EAR_BACK, EAR_FWD } from './ear-mood.js';
 import { SHADE_VERTEX, SHADE_COAT } from './individual.js';
+import { RACK_GLSL } from './rack-shape.js';
 import { rakeTurns } from './antler-thrash.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
@@ -800,14 +801,15 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       // EAR_FLAG long). aEar.x lays it back (+) or pricks it up and forward (-), its tip kept between EAR_FWD
       // ahead of upright and EAR_BACK behind; aEar.y turns its hollow forward (+) or out and back (-); aEar.z
       // swivels one ear back on its own (+ the right ear, z > 0; - the left).
+      float earOnly(float v) { return v - 4.0 * floor(v * 0.25 + 0.5); } // (in fours on x and y: its coat shade and its rack, individual.js, rack-shape.js)
       vec3 earSpin(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
       void earTurn(inout vec3 p, inout vec3 n) {
         if (dot(aExtN, aExtN) < ${(EAR_FLAG * EAR_FLAG / 2).toFixed(1)} || dot(aEar.xyz, aEar.xyz) < 1e-6) return;
         vec3 R = ${motion.otterReady ? 'vec3(366.0, 515.0, sign(position.z) * 88.0) * (uLength / 960.0)' : motion.raccoonSkin ? RACCOON.earRoot : 'aExt'}, Y = normalize(aExtN); float side = R.z < 0.0 ? -1.0 : 1.0;
-        float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (aEar.y - sw) * side;
+        float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (earOnly(aEar.y) - sw) * side;
         p = R + earSpin(p - R, Y, t); n = earSpin(n, Y, t);
         float pl = length(Y.yz); if (pl < 1e-3) return;
-        vec3 A = vec3(0.0, -Y.z, Y.y) / pl; float phi = atan(-Y.x, pl), want = aEar.x - 4.0 * floor(aEar.x * 0.25 + 0.5) + sw * 0.3; // (in fours: its coat shade, individual.js)
+        vec3 A = vec3(0.0, -Y.z, Y.y) / pl; float phi = atan(-Y.x, pl), want = earOnly(aEar.x) + sw * 0.3;
         float b = want > 0.0 ? min(want, max(0.0, ${EAR_BACK.toFixed(2)} - phi)) : max(want, min(0.0, -${EAR_FWD.toFixed(2)} - phi));
         p = R + earSpin(p - R, A, b); n = earSpin(n, A, b);
       }`}
@@ -820,7 +822,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       float hindLag(float gait) { return -0.32 * (1.0 - smoothstep(1.0, 1.3, gait)); }
       ${motion.felineWalk ? FELINE_WALK : ''}
       ${motion.cougarSkin ? COUGAR_SKIN : ''}
-      ${motion.elk ? ELK_SKIN + SHADE_VERTEX : ''}
+      ${motion.elk ? ELK_SKIN + SHADE_VERTEX + RACK_GLSL : ''}
       ${motion.bobcatSkin ? BOBCAT_DIP : ''}
       ${shake ? shakeGLSL(shake) : ''}
       ${motion.otterReady ? OTTER_SLIDE : ''}
@@ -833,7 +835,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       void animatePart(inout vec3 p, inout vec3 n) {
         ${motion.bobcatSkin ? 'if (dipR() > 0.0) { springDip(p, n, dipR()); return; }' : ''}
         ${motion.cougarSkin ? 'if (aAnim.z > 0.0) { earTurn(p,n); cougarMove(p,n); return; }' : ''}
-        ${motion.elk ? `elkUV=uv; coatShade=shadeOf(aEar.x);
+        ${motion.elk ? `elkUV=uv; coatShade=shadeOf(aEar.x); rackShape(p,n);
         if (aAnim.z == 0.) { elkMove(p,n); return; }` : ''}
         animateRest(p, n);
         ${motion.bobcatSkin || motion.bearReady ? `

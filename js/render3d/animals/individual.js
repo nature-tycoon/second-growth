@@ -17,8 +17,9 @@ export const packEar = (back, shade) => back + 4 * shade;
 
 // (LIGHT and WARM: the most a coat strays, as a share of its linear light)
 const LIGHT = 0.26, WARM = 0.1;
+// (the half: a graphics chip may round an exact division to just under a whole number)
 export const SHADE_VERTEX = `
   varying vec2 coatShade;
-  vec2 shadeOf(float packed) { float n = floor(packed * 0.25 + 0.5), warm = floor((n + ${STEPS}.0) / ${SPAN}.0); return vec2(n - ${SPAN}.0 * warm, warm) / ${STEPS}.0; }
+  vec2 shadeOf(float packed) { float n = floor(packed * 0.25 + 0.5), warm = floor((n + ${STEPS}.5) / ${SPAN}.0); return vec2(n - ${SPAN}.0 * warm, warm) / ${STEPS}.0; }
 `;
 export const SHADE_COAT = `diffuseColor.rgb *= (1.0 + ${LIGHT} * coatShade.x) * (1.0 + ${WARM} * coatShade.y * vec3(1.0, 0.0, -1.0));`;

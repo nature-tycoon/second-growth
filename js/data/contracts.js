@@ -197,7 +197,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {number} [bachelorR]
  * @property {number} [bachelorJoin]
  * @property {number} [bachelorSoloAge]
- * @property {{ size: number, coat?: boolean }} [varies]
+ * @property {{ size: number, coat?: boolean, rack?: boolean }} [varies]
  * @property {number} [herdMax]
  * @property {string} [special]
  * @property {{x?:number}} [crossing]
@@ -396,7 +396,7 @@ export function assertAnimalSpec(a, path = 'animal') {
   optional(a, 'fishes', path, (v, q) => choice(v, q, FISHING_STYLES));
   optional(a, 'flightBout', path, (v, q) => choice(v, q, FLIGHT_BOUTS));
   optional(a, 'nestType', path, (v, q) => v === false || choice(v, q, NEST_TYPES));
-  if (a.varies) { number(a.varies.size, `${path}.varies.size`, 0, 0.1); if (a.varies.coat != null && typeof a.varies.coat !== 'boolean') throw new TypeError(`${path}.varies.coat must be true or false`); }
+  if (a.varies) { number(a.varies.size, `${path}.varies.size`, 0, 0.1); for (const k of ['coat', 'rack']) if (a.varies[k] != null && typeof a.varies[k] !== 'boolean') throw new TypeError(`${path}.varies.${k} must be true or false`); }
   if (a.antlerYear) list(a.antlerYear, `${path}.antlerYear`, (v, q) => number(v, q, 0, 119), 3);
   if (a.sprite.winterCoat) { object(a.sprite.winterCoat, `${path}.sprite.winterCoat`); for (const k of ['on', 'off']) number(a.sprite.winterCoat[k], `${path}.sprite.winterCoat.${k}`, 0, 119); }
   if (a.wallow) { object(a.wallow, `${path}.wallow`); number(a.wallow.size, `${path}.wallow.size`, Number.MIN_VALUE); optional(a.wallow, 'rut', `${path}.wallow`, boolean); }

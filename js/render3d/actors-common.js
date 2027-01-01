@@ -12,6 +12,7 @@ import { roostingNow, activityProfileFor } from '../data/animal-activity.js';
 import { treeHeight } from './tree-stature.js';
 import { adultAnimalScale } from './animal-scale.js';
 import { individualScale, coatShade } from './animals/individual.js';
+import { rackNumber } from './animals/rack-shape.js';
 import { waterSurfaceY } from './terrain.js';
 import { siamangSwing } from './siamang-swing.js';
 import { canopyTile } from './canopy-support.js';
@@ -419,7 +420,7 @@ export function finishAnimal(A, c) {
   } else if (st.callLength) st.callLength = 0;
   const clip = mo.cougarSkin && cougarPose(c);
   const gait = clip?.weight ?? c.gaitSlot ?? st.gait * (c.gaitScale ?? 1);
-  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, gait, clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear, packTurn(st.turnQ || 0, st.lead || 0), coatShade(def, a.id));
+  F.add(def, ax, y, az, st.yaw + branchYaw, sc, phase, gait, clip?.row ?? (mo.primate ? eatPose : mo.slither ? st.slither : poseFly ?? st.fly), mo.primate === 2 ? 0 : mo.bend ? st.bend : mo.slither ? gulpBulge(game, a, def) : c.roar && grips ? -(1 + c.roar) : clip?.lift ?? c.headSlot ?? st.graze, branchPitch + posePitch + (st.pitch || 0) + (fight?.pitch || 0) + (st.bugle = (st.bugle || 0) + ((bugling && !mo.elk ? 0.14 : 0) - (st.bugle || 0)) * k), branchRoll + poseRoll + (fight?.roll || (bathing ? Math.sin(a.phase * 2.1) * 0.12 : (st.bank || 0))), grips, a === A.followAgent || a === game.selectedAgent, null, c.ear, packTurn(st.turnQ || 0, st.lead || 0), coatShade(def, a.id), rackNumber(def, a.id));
   st.drawFly = poseFly ?? st.fly; st.drawPhase = phase; // (as drawn: the checks read them)
   st.sc = sc; st.eye = mo.eye; st.eyePivot = mo.eyePivot; st.neckX = mo.turnRig?.neck[0]; st.bob = Math.abs(Math.sin(phase)) * (mo.bob || 0) * st.gait * (1 - st.fly);
   // (the marker lies on the ground under a flyer, at the surface under a swimmer, else at its feet)
