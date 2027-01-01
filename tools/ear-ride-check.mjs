@@ -32,7 +32,7 @@ const src = readFileSync(new URL('../js/render3d/animals/animal-material.js', im
 ok(/uHead \* \(aPivot\.z > 0\.5 \? 1\.0 : smoothstep\(/.test(src), 'animal-material.js: the old nod no longer turns skull pieces (aPivot.z > 0.5) fully');
 // (and turns an ear by mood first, about its own root, as earPoint does: the same clamp)
 ok(/\} else if \(aPart > 7\.5\) \{\s*\$\{motion\.canopyFeet \? '' : 'earTurn\(p, n\);'\}/.test(src), 'animal-material.js: earTurn no longer runs first in the head branch (before the nod or dip)');
-for (const bit of ['float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (aEar.y - sw) * side;', 'vec3 A = vec3(0.0, -Y.z, Y.y) / pl; float phi = atan(-Y.x, pl), want = aEar.x + sw * 0.3;',
+for (const bit of ['float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (aEar.y - sw) * side;', 'vec3 A = vec3(0.0, -Y.z, Y.y) / pl; float phi = atan(-Y.x, pl), want = aEar.x - 4.0 * floor(aEar.x * 0.25 + 0.5) + sw * 0.3;',
   'float b = want > 0.0 ? min(want, max(0.0, ${EAR_BACK.toFixed(2)} - phi)) : max(want, min(0.0, -${EAR_FWD.toFixed(2)} - phi));'])
   ok(src.includes(bit), `animal-material.js earTurn no longer matches earPoint (ear-mood.js): missing \`${bit}\``);
 const moody = new Set();
