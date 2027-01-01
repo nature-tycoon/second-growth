@@ -11,6 +11,9 @@
 //   styles    by trait flightStyle: 'bound' birds fold their wings for part of each flight and dip;
 //             'steady' birds never fold, dip or hold their wings still; 'soar' birds glide on still
 //             wings part of the way; a passing swallow flock ('swoop') banks harder than geese
+//   flock     each bird in a passing flock beats at its own steady rate, 95 to 105% of its kind's, so
+//             none stay in step; the rate comes from its id: same places, same random draws, and
+//             storks still glide on level wings (before 2027-01-01 all beat at exactly one rate)
 //   legs      a flying bird's legs stay tucked (wings folded in a bound, a stoop, a plunge: the fly slot's
 //             AIR band) except while it reaches them out to land or, at the end of a stoop, to strike
 //             (before 2026-12-06 a bounding jay hung its legs straight down every time it folded)
@@ -23,7 +26,8 @@ import { passable, canLand } from '../js/sim/animal-terrain.js';
 import { trait } from '../js/data/animal-kinds.js';
 import { PASSAGE_SPECIES } from '../js/data/bird-passage.js';
 import { insideNest } from '../js/sim/bird-nests.js';
-import { spawnPassage } from '../js/sim/bird-passage.js';
+import { spawnPassage, updatePassage } from '../js/sim/bird-passage.js';
+import { forceSimRandom } from '../js/sim/sim-random.js';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
 const { wingsOpen, AIR, anchorPose } = await import('../js/render3d/actors-fly.js');
@@ -176,6 +180,48 @@ for (const map of ['pnw', 'atlanta']) {
   }
   console.log(`passing flocks: steepest bank, swallows ${(maxBank.barn_swallow || 0).toFixed(2)}, geese ${(maxBank.canada_goose || 0).toFixed(2)}`);
   if (!((maxBank.barn_swallow || 0) > 0.3 && (maxBank.barn_swallow || 0) > 2 * (maxBank.canada_goose || 0))) fail('passing swallows don\'t bank harder than geese');
+}
+
+// Each bird of a passing flock keeps its own wingbeat rate. The same flock flown under other ids
+// (so other rates) must be in the same places and leave the random sequence at the same point.
+{
+  const g = restoredGame('pnw', 5), wl = g.wildlife, STEPS = 200, dt = 0.05;
+  const fly = (key, firstId) => {
+    const draw = mulberry32(7); let draws = 0;
+    forceSimRandom(() => (draws++, draw()));
+    wl.agents = []; wl.flyovers = []; wl.passageWait = 1e6; wl.nextId = firstId;
+    const def = PASSAGE_SPECIES[key], flock = spawnPassage(wl, def, { x: 50, y: 50, angle: 0.4, n: 7 }), spawned = draws;
+    const beat = 6 * (def.sprite.beat ?? 1), rates = flock.map(() => []), places = [];
+    let level = 0, glides = 0;
+    for (let s = 0; s < STEPS; s++) {
+      const was = flock.map(a => a.phase), soared = flock.map(a => a.soaring);
+      updatePassage(wl, dt);
+      flock.forEach((a, k) => {
+        if (!a.soaring) {
+          rates[k].push((a.phase - was[k]) / dt / beat);
+          // (a glide just ended: its wings had settled level, a whole number of 1/0.9 phases)
+          if (soared[k]) { glides++; if (Math.abs(was[k] * 0.9 - Math.round(was[k] * 0.9)) < 0.01) level++; }
+        }
+        places.push(a.x, a.y, a.heading, a.flightY);
+      });
+    }
+    forceSimRandom(null);
+    return { rates, places: places.join(), spawned, draws, next: draw(), glides, level };
+  };
+  const goose = fly('canada_goose', 1000), other = fly('canada_goose', 1003), stork = fly('white_stork', 1000);
+  const mean = goose.rates.map(r => r.reduce((x, y) => x + y, 0) / r.length), sorted = [...mean].sort((x, y) => x - y);
+  const gap = Math.min(...sorted.slice(1).map((r, k) => r - sorted[k]));
+  // (along an arm of the V a bird's neighbour is two places on in the order they were made)
+  const beside = Math.min(...mean.slice(2).map((r, k) => Math.abs(r - mean[k])), Math.abs(mean[1] - mean[0]));
+  console.log(`passing flocks: wingbeat rates ${sorted.map(r => r.toFixed(3)).join(' ')}, neighbours at least ${(beside * 100).toFixed(1)}% apart; storks level after ${stork.level} of ${stork.glides} glides`);
+  if ([...goose.rates, ...stork.rates].flat().some(r => r < 0.95 - 1e-6 || r > 1.05 + 1e-6)) fail('a passing bird beats outside 95 to 105% of its kind\'s rate');
+  if (goose.rates.some((r, k) => r.some(v => Math.abs(v - mean[k]) > 1e-6))) fail('a passing goose\'s wingbeat rate isn\'t steady');
+  if (gap < 0.001 || beside < 0.02) fail('birds in a passing flock beat at the same rate');
+  if (mean.join() === other.rates.map(r => r[0]).join()) fail('the wingbeat rate doesn\'t follow the bird\'s id');
+  if (goose.places !== other.places) fail('a passing flock\'s places change with its wingbeat rates');
+  // (two draws a goose, its starting phase and its glide's: a third would shift every seeded run)
+  if (goose.spawned !== 14 || goose.draws !== goose.spawned || goose.next !== other.next) fail(`a passing flock of 7 geese drew ${goose.spawned} random numbers at the start and ${goose.draws - goose.spawned} on the way, not 14 and 0`);
+  if (!stork.glides || stork.level !== stork.glides) fail('a passing stork\'s wings don\'t settle level in a glide');
 }
 
 if (failed) process.exit(1);

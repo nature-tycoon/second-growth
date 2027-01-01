@@ -8,6 +8,10 @@ import { trait } from '../data/animal-kinds.js';
 
 const WEAVE = 2.6; // (a weave's rate, radians a day)
 
+// Each bird's own wingbeat rate, 95 to 105% of its kind's, so birds that start a crossing in step
+// drift apart. From its id, not a random draw: seeded runs stay the same. Wings only, never speed.
+export const beatRate = a => 0.95 + ((a.id * 0.618) % 1) * 0.1;
+
 const rand = (lo, hi) => lo + simRandom() * (hi - lo);
 export function passageChoices(game) {
   const routes = PASSAGE_ROUTES[game.map] || {};
@@ -81,7 +85,7 @@ export function updatePassage(wl, dt) {
       // Ease to the neutral, spread-wing pose between short bouts of flapping.
       const neutral = Math.round(a.phase * 0.9) / 0.9;
       a.phase += (neutral - a.phase) * Math.min(1, dt * 5);
-    } else a.phase += dt * 6 * (a.passageDef.sprite.beat ?? 1);
+    } else a.phase += dt * 6 * (a.passageDef.sprite.beat ?? 1) * beatRate(a);
     // (swallows weave from side to side, about ±20° off their line: decision 0012, flightStyle 'swoop')
     const bend = p.swoop ? (Math.sin(p.t * WEAVE + p.phase) - Math.sin((p.t - dt) * WEAVE + p.phase)) * 0.5 : 0;
     const nx = a.x + p.ux * step - p.uy * bend, ny = a.y + p.uy * step + p.ux * bend;
