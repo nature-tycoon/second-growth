@@ -180,7 +180,7 @@ export class Fauna {
   extent(def) { const b = this.box(def); return Math.max(b.height, b.len); }
   box(def) {
     const p = this.pool(def);
-    if (!p.box) { p.geo.computeBoundingBox(); const b = p.geo.boundingBox; p.box = { height: b.max.y - b.min.y, len: b.max.x - b.min.x }; }
+    if (!p.box) { p.geo.computeBoundingBox(); const b = p.geo.boundingBox; p.box = { height: b.max.y - b.min.y, len: b.max.x - b.min.x, x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, half: Math.max(b.max.z, -b.min.z) }; }
     return p.box;
   }
   // pixelsPerUnit: screen pixels per scene unit this frame (Infinity draws every animal in detail).

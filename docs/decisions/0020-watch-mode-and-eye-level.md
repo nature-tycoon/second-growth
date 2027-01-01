@@ -5,6 +5,8 @@
 - Watch mode is `js/ui/watch.js` (`C`); the director picks by `interest()` and `pick()`. The caption reuses `UI.agentStatus`. Clicks, drags and wheel in watch mode never reach the map. Shuffle (`Watch.shuffle`) is off at eye level, on in the usual view.
 - Keystone moments leave the eye camera (`Cinematics.play` calls `setEyeLevel(null)`) and the next shot returns to eye level; a click during a moment does nothing. Check `tools/moment-camera-browser-check.mjs`.
 - Eye level is a ride-along camera (`js/render3d/eye-camera.js`), never closer than 0.3 tiles to the ground. Framing comes from the drawn model (`Fauna.height`/`st.tall`, `Fauna.extent`), not sprite numbers. `EyeCamera.forward` is where the eye looks; `heading` follows the animal’s settled course. Keep automatic turns delayed and rate-limited, independent of manual orbit. Bound horizontal tracking lag so a reversing animal stays in frame (see `watch-check`).
+- An eye-level view starts straight behind the animal, or, when another animal is round the lens or across the line of sight, at the nearest clear angle round it in 15° steps, else the least blocked (`EyeCamera.clearStart`, kept as the ordinary `orbit`). Only on a fresh start, never per frame. Bodies are boxes round the drawn models, antlers included (`Actors.bodiesNear`, `Fauna.box`); `Actors.gather` poses the neighbours for that one frame even where the last view culled them.
+- The usual view's zoom is `FILL / drawn length`, between 2.3 and `CLOSEST` (13.5: a vole about 100 pixels long, a deer 150). Small animals never switch to eye level by themselves (Cole, 2027-01-01). Leaving puts back the zoom from before, also when watching starts again during the glide out (`glideOut`).
 - In free eye view, hold + or − (or the on-screen arrows) to leave the animal and change altitude. Hold world height over dips within 12 tiles of walking height so the land stays inside daytime haze. Landing resumes terrain following. Vertical drag overrides the automatic downward tilt. Keep swimming below the reef surface. N returns to animals.
 - Apply only one distance haze per camera. Eye level uses perspective fog (clear daytime 15–34 tiles, cloud 10–31). Keep the overhead gradient easing separately and switch it off after selecting the eye camera, or turning above the land reveals a second veil tied to the map azimuth. Check `tools/horizon-browser-check.mjs` and `tools/eye-angle-browser-check.mjs`. The latter isolates the close coat and plants within two tiles, since whole-frame averages can hide a pale foreground.
 - Fog stays in every shader permanently (pushed to ~1e5 in the usual view) so switching to eye level never recompiles materials. Keep it that way.
@@ -260,3 +262,14 @@ pinch. A twist only counts past about 11°, so a pinch's wobble never turns the 
 tilted, so a turned point doesn't stay exactly under the finger (it's foreshortened), but it goes the
 fingers' way.
 
+### Closer on small animals, a clear start at eye level (2027-01-01)
+
+A playtester's notes (`docs/ideas/outside/2027-01-01-playtester.md`): a vole was a dot in the usual
+view, and the first eye-level view of some bucks was antlers across the lens.
+
+- `CLOSEST` was 8, which held back anything under 0.41 tiles long. Compared at 8, 11, 13.5 and 15 in
+  the real game on a vole, a robin and a mallard: at 13.5 the vole goes from 62 to 104 pixels, and the
+  painted ground is soft, but hardly softer than at 8. Animals of 0.41 tiles and up are framed as before.
+- Seeded restore (Northwest, 2 years, 2 seeds, every 5 days): 9 to 14% of elk starts and 0 to 2% of deer
+  starts move, most by 15 or 30 degrees, none by more than 75. That is more than the 4% first estimated,
+  which left out the antlers and the room kept round the lens. It takes about 0.25 ms, once per start.

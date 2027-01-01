@@ -51,7 +51,7 @@ import { insideNest, withBrood } from '../sim/bird-nests.js';
 
 const SHOT = { follow: 16, eye: 18, wide: 11 }; // seconds a shot lasts
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; // (as the thumbstick shows)
-const FILL = 3.3, CLOSEST = 8;                   // a followed animal's longest side × zoom (about 150 pixels), and the nearest zoom
+const FILL = 3.3, CLOSEST = 13.5;                // a followed animal's longest side × zoom (about 150 pixels), and the nearest zoom (a vole is about 100)
 const LONGEST = 40;                              // a hunt or a chase keeps the camera, up to this long
 // the time-lapse's one shot: its zoom (close enough to see the planting grow), the glide there (s), the
 // turn round it (radians a second, about 3°: the ground at the screen's edge moves well under a tenth of
@@ -120,7 +120,8 @@ export class Watch {
     // watch pace while watching (not in the time-lapse, which runs its own clock); stop() puts this back
     this.speedBefore = this.game.speedOutside = lapse ? null : this.game.speed; // (a save meanwhile stores this: Game.save)
     if (!lapse && this.game.speed !== WATCH_PACE) ui.setSpeed(WATCH_PACE);
-    this.prev = { x: r.target.x, z: r.target.z, zoom: r.zoom, az: r.azTarget };
+    // (back in before the last watch's glide out is over: still the view from before that one)
+    if (!r.fly || r.fly !== this.glideOut) this.prev = { x: r.target.x, z: r.target.z, zoom: r.zoom, az: r.azTarget };
     ui.state.clean = true;
     document.body.classList.add('watch-mode');
     document.body.classList.toggle('watch-eye', this.eyeLevel);
@@ -164,6 +165,7 @@ export class Watch {
     r.setEyeLevel(null);
     ui.follow = null; this.game.selectedAgent = null;
     r.flyTo(this.prev.x, this.prev.z, this.prev.zoom, 1.4); r.azTarget = this.prev.az;
+    this.glideOut = r.fly;
     ui.state.clean = !!ui.photo || !!ui.moment;
     document.body.classList.remove('watch-mode', 'watch-eye');
     this.el.classList.remove('bars', 'show', 'lapse');
