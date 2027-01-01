@@ -7,6 +7,7 @@ import { trait } from '../data/animal-kinds.js';
 import { PLANT, SHAKE, AFTER } from '../data/water-shake.js';
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { visibleLevel, groundAt, wetTest } from './waterline.js';
+import { drawnDepth } from './drawn-water.js';
 import { inWood } from './ground-obstacles.js';
 import { passable } from './animal-terrain.js';
 
@@ -51,7 +52,8 @@ export function waterShake(wl, a, def, dt) {
   if (a.shake && a.state !== 'shake') a.shake = null; // (startled, or sent elsewhere: over at once)
   if (a.state === 'shake') return;
   const w = wl.game.world;
-  if (waterDepth(w, a, def) > trait(def, 'shakesWater') * DEEP) { a.soak = Math.min(SOAK, (a.soak || 0) + dt); a.wetAt = a.age; return; }
+  if (waterDepth(w, a, def) > trait(def, 'shakesWater') * DEEP && drawnDepth(w, a.x, a.y) > 0) { // (not one drinking on the bare mud between the simulated waterline and the drawn one)
+    a.soak = Math.min(SOAK, (a.soak || 0) + dt); a.wetAt = a.age; return; }
   if (!a.soak) return;
   if (a.age - a.wetAt > DRIP) { a.soak = 0; return; }
   if (a.soak < SOAK - 1e-6 || a.age < (a.shakeAfter ?? 0) || !calm(a)) return;

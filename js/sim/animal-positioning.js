@@ -5,6 +5,7 @@ import { activeCatalog } from '../data/catalog.js';
 import { T, F, isWater, clamp, DAYS_PER_YEAR, lifeAge } from '../config.js';
 import { adultAnimalScale } from '../render3d/animal-scale.js';
 import { lastDry } from './waterline.js';
+import { drawnWet } from './drawn-water.js';
 import { inWood, past } from './ground-obstacles.js';
 import { trait } from '../data/animal-kinds.js';
 
@@ -357,40 +358,65 @@ export class AnimalSpacing {
   }
 }
 
+// How far a drinker's middle stands from the drawn water, in body lengths. Every model's forefeet are about 0.3 of its
+// length ahead of its middle, and with its head down its muzzle is further on than that: so the feet stay on the bank
+// and the muzzle is over the water, whatever its size (drink-reach-check measures every species).
+export const DRINK_STAND = 0.33;
+const OUT = 1.1, INSET = 0.4; // (tiles out from the bank tile's middle: how far it looks for the drawn water, and stands at most, clear of the water tile by more than waterhole's arrival)
+const SPREAD = [-1, -0.5, 0.5, 1].map(s => [Math.cos(s) * 0.9, Math.sin(s) * 0.9]);
+// A bank to drink at: the drawn water in reach from it (a river's can lie most of a tile out from its bank tile), and room.
+export const inReach = bank => !!bank && !(bank.short > 0.05);
+export const drinkable = bank => inReach(bank) && bank.crowd < 0.08;
+
 // A real shoreline edge and several places along it. Distance-to-water fields alone can
 // describe a dry diagonal corner; the animal needs an actual water tile to face.
 export function shoreSpot(w, a, j, spacing, canStand) {
   if (!canStand(w, j, a) || w.struct[j] >= 0) return null;
-  const dry = a.move === 'ground' && !w.catalog.animals[a.sp]?.reef; // (a land walker drinks from the bank, never standing in the water: 0025)
-  if (dry && isWater(w.terrain[j])) return null;
+  const land = a.move === 'ground' && !w.catalog.animals[a.sp]?.reef; // (a land walker drinks from the bank, never standing in the water: 0025)
+  if (land && isWater(w.terrain[j])) return null;
   if (a.move === 'fly' && w.tree[j] && w.treeG[j] > 0.5 &&
     !offCrowns(w.catalog.animals[a.sp])) return null;
   const x = j % w.w, y = (j / w.w) | 0;
+  // (a walker goes by the drawn water; a bird, which bathes and wades here too, by the simulated waterline)
+  const wet = a.move !== 'fly' ? drawnWet(w) : null, stand = animalRadius(a, w.catalog) / 0.65 * DRINK_STAND;
   let best = null, score = Infinity;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     if (!w.inb(x + dx, y + dy)) continue;
     const water = w.idx(x + dx, y + dy);
     if (!isWater(w.terrain[water]) || w.feature[water] === F.CULVERT || w.struct[water] >= 0) continue;
     for (let k = 0; k < 5; k++) {
-      const t = 0.18 + k * 0.16;
-      // Stand at the drawn waterline, not the tile edge: a carved creek's water reaches part-way
-      // up the bank tile, so walk from the landward side toward the water and stop where it's
-      // still dry (up to most of a tile further back, where the bank is low).
-      // (where the water covers the near approach, start further back: up to two tiles from the water)
-      let sx = dx ? x + 0.5 - dx * 0.9 : x + t, sy = dy ? y + 0.5 - dy * 0.9 : y + t;
-      const ex = dx ? x + 0.5 + dx * 0.55 : sx, ey = dy ? y + 0.5 + dy * 0.55 : sy;
-      let dry = lastDry(w, sx, sy, ex, ey, 18);
-      if (!dry) { sx -= dx * 0.9; sy -= dy * 0.9; dry = lastDry(w, sx, sy, ex, ey, 30); }
-      if (!dry) continue;
-      const back = Math.min(0.12, Math.hypot(dry[0] - sx, dry[1] - sy)); // (the body stands a little up the bank; its head reaches the water)
-      const px = dry[0] - dx * back, py = dry[1] - dy * back;
+      const t = 0.18 + k * 0.16, cx = dx ? x + 0.5 : x + t, cy = dy ? y + 0.5 : y + t; // (t along the edge; distances from here, out toward the water)
+      const wx = cx + dx * 0.55, wy = cy + dy * 0.55; // (faces the water tile itself, straight ahead)
+      let px, py, short = 0;
+      if (wet) {
+        // Out from the landward side to the first drawn water, then back by its reach.
+        // (past any other water behind: a neck of land between two)
+        let out = -0.9;
+        while (out < OUT && wet(cx + dx * out, cy + dy * out)) out += 0.06;
+        if (out >= OUT) continue;
+        while (out < OUT && !wet(cx + dx * out, cy + dy * out)) out += 0.06;
+        for (const b of [0.03, 0.015]) if (out < OUT && wet(cx + dx * (out - b), cy + dy * (out - b))) out -= b;
+        let at = Math.min(out - stand, INSET);
+        // (a shore on the slant or a bend: back until the water to either side isn't nearer than that either)
+        for (let n = 0; n < 12 && SPREAD.some(([c, s]) => wet(cx + dx * (at + stand * c) - dy * s * stand, cy + dy * (at + stand * c) + dx * s * stand)); n++) at -= 0.025;
+        px = cx + dx * at; py = cy + dy * at; short = Math.max(0, out - INSET - stand);
+      } else {
+        // Stand at the simulated waterline, not the tile edge: a carved creek's water reaches part-way
+        // up the bank tile, so walk from the landward side toward the water and stop where it's
+        // still dry (where the water covers the near approach, start further back).
+        let sx = cx - dx * 0.9, sy = cy - dy * 0.9, dry = lastDry(w, sx, sy, wx, wy, 18);
+        if (!dry) { sx -= dx * 0.9; sy -= dy * 0.9; dry = lastDry(w, sx, sy, wx, wy, 30); }
+        if (!dry) continue;
+        const back = Math.min(0.12, Math.hypot(dry[0] - sx, dry[1] - sy)); // (the body stands a little up the bank)
+        px = dry[0] - dx * back; py = dry[1] - dy * back;
+      }
       if (!w.inb(Math.floor(px), Math.floor(py))) continue;
       const pj = w.idx(Math.floor(px), Math.floor(py));
-      if (pj !== j && (!canStand(w, pj, a) || w.struct[pj] >= 0 || dry && isWater(w.terrain[pj]))) continue;
-      const wx = ex, wy = ey; // (faces the water tile itself, straight ahead)
-      const crowd = spacing.crowd(a, px, py);
-      const s = crowd * 8 + Math.hypot(a.x - px, a.y - py);
-      if (s < score) { score = s; best = { x: px, y: py, water: [wx, wy], crowd }; }
+      if (pj !== j && (!canStand(w, pj, a) || w.struct[pj] >= 0 || (land || !wet) && isWater(w.terrain[pj]))) continue;
+      const crowd = spacing.crowd(a, px, py), spot = { x: px, y: py, water: [wx, wy], crowd, short };
+      // (one it can drink at before any it can't: a full place in reach mustn't hide a free one)
+      const s = crowd * 8 + short * 4 + Math.hypot(a.x - px, a.y - py) + (drinkable(spot) ? 0 : 100);
+      if (s < score) { score = s; best = spot; }
     }
   }
   return best;

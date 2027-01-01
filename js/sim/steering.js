@@ -12,7 +12,8 @@
 import { isWater, clamp } from '../config.js';
 import { facePoint, animalRadius, standsStill } from './animal-positioning.js';
 import { settleBody, groundWalker } from './ground-obstacles.js';
-import { wetTest, swimDepth, deepWaterNear, fishDepth, upstreamAt } from './waterline.js';
+import { swimDepth, deepWaterNear, fishDepth, upstreamAt } from './waterline.js';
+import { drawnWet } from './drawn-water.js';
 import { runDepth } from './swim-routes.js';
 import { reefMoveSafe } from './animal-terrain.js';
 import { trait } from '../data/animal-kinds.js';
@@ -47,15 +48,15 @@ export function reefStep(w, a, dist) {
 export const landWalker = (def, a) => a.move === 'ground' && !def.reef && !a.leaving;
 
 // Where to put its head to drink from (x, y), within `reach`, as [x, y], or null: the drawn water,
-// not the tile grid (a carved creek's water reaches part-way up its bank tiles, and at a bend the
-// nearest water can lie off to one side of the bank tile's edge). Of each direction's nearest water
+// neither the tile grid nor the simulated waterline, which runs up the bank past it (drawn-water.js; and at a
+// bend the nearest water can lie off to one side of the bank tile's edge). Of each direction's nearest water
 // it takes the closest, preferring `prefer` (an angle: square on to the bank) unless water to one
 // side is clearly nearer, since a drawn waterline runs a little crooked across a bank tile.
 // (The point returned is on along that line into the water tile itself, where there is one within
 // a tile: the same way to face, and a drinker's water is a water tile, as everything else expects.)
 export function nearestWater(w, x, y, reach = 2, prefer = null) {
   let best = null, score = Infinity;
-  const underWater = wetTest(w);
+  const wet = drawnWet(w);
   for (let k = 0; k < 48; k++) { // (every 7.5°)
     const ang = k * Math.PI / 24, c = Math.cos(ang), s = Math.sin(ang);
     const off = prefer == null ? 0 : Math.abs(wrap(ang - prefer)), bias = off * 0.2;
@@ -63,7 +64,7 @@ export function nearestWater(w, x, y, reach = 2, prefer = null) {
     for (let d = 0.04; d < reach && d + bias < score; d += 0.04) {
       const px = x + c * d, py = y + s * d;
       if (!w.inb(Math.floor(px), Math.floor(py))) break;
-      if (underWater(px, py)) { score = d + bias; best = [px, py, c, s]; break; }
+      if (wet(px, py)) { score = d + bias; best = [px, py, c, s]; break; }
     }
   }
   if (!best) return null;
@@ -82,11 +83,13 @@ function backToWater(w, wl, a) {
   if (a.headUpKey === key) return;
   a.headUpKey = key; a.headUp = false;
   const L = animalRadius(a, wl.game.catalog) / 0.65 + 0.1, step = Math.min(0.1, L / 6); // (finer for a small body)
-  const underWater = wetTest(w);
+  const x = Math.floor(a.x), y = Math.floor(a.y);
+  if (w.inb(x, y) && w.distWater[w.idx(x, y)] > 3) return;
+  const wet = drawnWet(w); // (as drawn: a drinker stands on mud the simulation calls wet, and must be able to graze there)
   for (let k = -2; k <= 2; k++) {
     const ang = h + Math.PI + k * 0.26, c = Math.cos(ang), s = Math.sin(ang);
     // (from half a step back: water lapping at its heels, under its rump, was missed)
-    for (let d = step / 2; d <= L; d += step) if (underWater(a.x + c * d, a.y + s * d)) { a.headUp = true; return; }
+    for (let d = step / 2; d <= L; d += step) if (wet(a.x + c * d, a.y + s * d)) { a.headUp = true; return; }
   }
 }
 const wrap = d => d - Math.round(d / (Math.PI * 2)) * Math.PI * 2;

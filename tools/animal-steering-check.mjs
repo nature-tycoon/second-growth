@@ -26,7 +26,7 @@ import { restoredGame } from './map-audit-fixtures.mjs';
 import { mulberry32, hash2 } from '../js/rng.js';
 import { T, isWater, DAYS_PER_YEAR } from '../js/config.js';
 import { passable, canLand } from '../js/sim/animal-terrain.js';
-import { underWater } from '../js/sim/waterline.js';
+import { drawnDepth } from '../js/sim/drawn-water.js';
 import { animalRadius } from '../js/sim/animal-positioning.js';
 import { treeTrunk, groundWalker } from '../js/sim/ground-obstacles.js';
 import { trait } from '../js/data/animal-kinds.js';
@@ -65,8 +65,8 @@ export function populate(g, rng) {
   }
 }
 
-// The nearest drawn water (the visible waterline, not the tile grid: a carved creek's water reaches
-// part-way up its bank tiles) within two tiles of (x, y), as [x, y, distance], or null.
+const underWater = (w, x, y, seen) => drawnDepth(w, x, y, seen) > 0;
+// The nearest drawn water (the visible waterline, not the tile grid or the simulated one: drawn-water.js) within two tiles of (x, y), as [x, y, distance], or null.
 function nearestWater(w, x, y) {
   let best = null;
   for (let k = 0; k < 32; k++) {
