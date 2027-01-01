@@ -197,6 +197,7 @@ import { FISHING_STYLES } from './animal-fishing.js';
  * @property {number} [bachelorR]
  * @property {number} [bachelorJoin]
  * @property {number} [bachelorSoloAge]
+ * @property {{ size: number, coat?: boolean, rack?: boolean }} [varies]
  * @property {number} [herdMax]
  * @property {string} [special]
  * @property {{x?:number}} [crossing]
@@ -360,7 +361,7 @@ export function assertSeedMix(m, plant, path = 'mix') {
 
 const ANIMAL_BOOLEANS = `herd familyHerd fixedMax strictMax notPrey patrol soar ambush huntsAshore activeForager noDrink quick domestic reef benthic frugivore fenced damBuilder tramples roots ${TRAIT_BOOLEANS}`;
 const ANIMAL_NUMBERS = 'minK mig intro life mature preyPer speed max hr familySize herdR bachelorSize bachelorR bachelorJoin bachelorSoloAge herdMax needsPer shy browseRate challengePreyPer kg crownHeight seagrassBite fishDepth shakesWater restShare caches eatsMast browseShare crownLeap groundForage stripsBark berryMeal raidsNests stalker';
-const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat drinkPose climb wallow eatsFruit fishes flightStyle flightBout nestType tailSlap mobs ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
+const ANIMAL_FIELDS = keys(`key name sci iucn wiki desc group move antlerYear sources suit sprite req hint mapId index nouns behavior groupSize breed litter season prey challengePrey huntsFirst fewerWith carries needs special crossing surfaceEscape idleEat drinkPose climb wallow eatsFruit fishes flightStyle flightBout nestType tailSlap mobs varies ${ANIMAL_BOOLEANS} ${ANIMAL_NUMBERS}`);
 export const IUCN_CATEGORIES = Object.freeze(['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD']);
 export const ANIMAL_MOVES = Object.freeze(['ground', 'semi', 'tree', 'fly', 'swim']);
 
@@ -395,6 +396,7 @@ export function assertAnimalSpec(a, path = 'animal') {
   optional(a, 'fishes', path, (v, q) => choice(v, q, FISHING_STYLES));
   optional(a, 'flightBout', path, (v, q) => choice(v, q, FLIGHT_BOUTS));
   optional(a, 'nestType', path, (v, q) => v === false || choice(v, q, NEST_TYPES));
+  if (a.varies) { number(a.varies.size, `${path}.varies.size`, 0, 0.1); for (const k of ['coat', 'rack']) if (a.varies[k] != null && typeof a.varies[k] !== 'boolean') throw new TypeError(`${path}.varies.${k} must be true or false`); }
   if (a.antlerYear) list(a.antlerYear, `${path}.antlerYear`, (v, q) => number(v, q, 0, 119), 3);
   if (a.sprite.winterCoat) { object(a.sprite.winterCoat, `${path}.sprite.winterCoat`); for (const k of ['on', 'off']) number(a.sprite.winterCoat[k], `${path}.sprite.winterCoat.${k}`, 0, 119); }
   if (a.wallow) { object(a.wallow, `${path}.wallow`); number(a.wallow.size, `${path}.wallow.size`, Number.MIN_VALUE); optional(a.wallow, 'rut', `${path}.wallow`, boolean); }

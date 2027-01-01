@@ -22,6 +22,7 @@ import { passable } from '../js/sim/animal-terrain.js';
 import { rubSapling } from '../js/sim/herbivory.js';
 import { thrashChoose, thrashStem } from '../js/sim/antler-thrash.js';
 import { RAKE, TWIST_MOST, rakePoint, rakeSlot } from '../js/render3d/animals/antler-thrash.js';
+import { rackNumber, rackOf, rackPoint, RACK_PART } from '../js/render3d/animals/rack-shape.js';
 const THREE = await import('three');
 const { Actors } = await import('../js/render3d/actors.js');
 const { plantShake, stemBend, clearShaken } = await import('../js/render3d/plant-shake.js');
@@ -142,19 +143,23 @@ function rack(actors, look) {
   for (let i = 0; i < at.count; i++) {
     let on = 0;
     for (const v of [skin.getX(i), skin.getY(i), skin.getZ(i), skin.getW(i)]) { const id = Math.floor(v / 256); if (id === 2 || id === 15) on += v % 256 / 255; }
-    if (on > 0.98) pts.push([at.getX(i), at.getY(i), at.getZ(i)]);
+    if (on > 0.98) pts.push([at.getX(i), at.getY(i), at.getZ(i), geo.attributes.aPart.getX(i) === RACK_PART]);
   }
   racks.set(geo, pts);
   return pts;
 }
+const ENDS = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [-1, 1].flatMap(c => [-1, 1].map(d => [a, b, c, d]))));
+let endNear = Infinity, endFar = -Infinity;
 const drawn = { down: 0, twist: 0, lead: 0 }, q = [0, 0, 0];
 // Where the rack is as drawn, against the stem as bent: [clearance to the bark, height of the lowest point], in tiles
-function meet(s, st, stem) {
+// (shape: his own rack's, or one to try on him: rack-shape.js)
+function meet(s, st, stem, shape = rackOf(rackNumber(st.look, s.a.id))) {
   const mo = s.actors.fauna.motion(st.look), v = -s.last.slot - RAKE, k = Math.floor(v / 2), P = new THREE.Vector3(), m = s.actors.fauna.m;
   drawn.down = Math.min(1, v - 2 * k); drawn.twist = (k / 128 - 1) * TWIST_MOST; drawn.lead = Math.round(st.lead * 200) / 200;
   const by = plantShake.uShakeBy.value[0], foot = s.w.heightAt(stem[0], stem[1]) * LEVEL;
   let gap = Infinity, low = Infinity;
-  for (const [x, y, z] of rack(s.actors, st.look)) {
+  for (let [x, y, z, hard] of rack(s.actors, st.look)) {
+    if (hard && shape.some(v => v)) [x, y, z] = rackPoint(mo.elk.unit, x, y, z, shape);
     rakePoint(mo, x, y, z, drawn, q); P.set(q[0], q[1], q[2]).applyMatrix4(m);
     const b = stemBend((P.y - foot) / by.z);
     gap = Math.min(gap, Math.hypot(P.x - stem[0] - by.x * b, P.z - stem[1] - by.y * b) - stem[2]);
@@ -185,6 +190,8 @@ if (does('drawn')) for (const [key, shrub] of [['elk', false], ['deer', false], 
         if (a.state === 'thrash' && a.thrash.phase === 'rake' && on === 1) {
           const [gap, under] = meet(s, st, stem); frames++;
           nearest = Math.min(nearest, gap); furthest = Math.max(furthest, gap); low = Math.min(low, under);
+          // (and now and then, with each rack at the ends of its range)
+          if (key === 'elk' && frames % 12 === 0) for (const shape of ENDS) { const [g1, u1] = meet(s, st, stem, shape); if (!shrub) { endNear = Math.min(endNear, g1); endFar = Math.max(endFar, g1); } low = Math.min(low, u1); }
           const by = plantShake.uShakeBy.value[0]; sway = Math.max(sway, Math.hypot(by.x, by.y));
           if (Math.hypot(plantShake.uShakeAt.value[0].x - stem[0], plantShake.uShakeAt.value[0].z - stem[1]) > 1e-3) fail(`${key} ${seed}: another plant shakes`);
         }
@@ -208,6 +215,7 @@ if (does('drawn')) for (const [key, shrub] of [['elk', false], ['deer', false], 
   console.log(`${key} at a ${shrub ? 'shrub' : 'young tree'}: ${done} of ${went} got to it; ${frames} frames, rack to bark ${nearest.toFixed(3)}..${furthest.toFixed(3)} tiles, lowest point ${low.toFixed(3)} off the ground; body moved ${moved.toFixed(4)}, turned ${turned.toFixed(4)}; stem pushed ${sway.toFixed(3)}; most the nose moves in a frame ${jump.toFixed(3)}`);
   ok(done >= 3, `${key}: only ${done} got to thrash`);
   ok(shrub || nearest > -0.02 && furthest < 0.045, `${key}: antlers ${nearest.toFixed(3)}..${furthest.toFixed(3)} from the bark`);
+  if (key === 'elk' && !shrub) { console.log(`  any rack: ${endNear.toFixed(3)}..${endFar.toFixed(3)} tiles from the bark`); ok(endNear > -0.03 && endFar < 0.045, `elk: a rack at the end of its range is ${endNear.toFixed(3)}..${endFar.toFixed(3)} from the bark`); }
   ok(low > 0, `${key}: his head goes into the ground (${low.toFixed(3)})`);
   ok(moved < 0.005 && turned < 0.03, `${key}: he slides (${moved.toFixed(4)}) or turns (${turned.toFixed(3)})`);
   ok(jump < 0.08, `${key}: his head jumps ${jump.toFixed(3)} in a frame`);

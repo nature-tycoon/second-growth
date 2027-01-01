@@ -11,6 +11,7 @@ import { buildSpecies } from './animal-model.js';
 import { faunaMaterial } from './animal-material.js';
 import { withLookShift } from '../look-through.js';
 import { arrived, asNeeded } from '../models.js';
+import { packEar } from './individual.js';
 import { CLOSE_PIXELS, FAR_PIXELS, simplifyAnimal } from './animal-lod.js';
 
 // ---------------------------------------------------------------- instanced pools
@@ -256,7 +257,7 @@ export class Fauna {
   // { strip, wither, dry } (see carcassDecay in render3d/carcass-decay.js): its flesh drawn back onto
   // its bones, and its coat dulled as it dries.
   // ear: [back, turn, swivel] (ear-mood.js), or null for ears at rest. turn: its step's turn and its head's lead in one number (turn-bend.js packTurn).
-  add(def, x, y, z, yaw, scale, phase, gait, fly, graze, pitch = 0, roll = 0, grips = null, detail = false, remains = null, ear = null, turn = 0) {
+  add(def, x, y, z, yaw, scale, phase, gait, fly, graze, pitch = 0, roll = 0, grips = null, detail = false, remains = null, ear = null, turn = 0, shade = 0, rack = 0) {
     const near = this.pool(def);
     const e = this.eye, ppu = e ? e.scale / Math.max(0.05, Math.hypot(x - e.x, y - e.y, z - e.z)) : this.pixelsPerUnit;
     const pixels = near.motion.len * scale * ppu;
@@ -280,7 +281,7 @@ export class Fauna {
     p.mesh.setMatrixAt(k, this.m);
     const a = p.anim.array;
     a[k * 4] = remains ? carcassPhase(remains) : phase; a[k * 4 + 1] = gait; a[k * 4 + 2] = fly; a[k * 4 + 3] = grips ? Math.min(-1, graze) : graze; // (on a branch -1 says gripping; a howler's roar rides below it: howler-roar.js)
-    if (p.ears) { const e = p.ears.array; e[k * 4] = ear ? ear[0] : 0; e[k * 4 + 1] = ear ? ear[1] : 0; e[k * 4 + 2] = ear ? ear[2] : 0; e[k * 4 + 3] = turn; }
+    if (p.ears) { const e = p.ears.array; e[k * 4] = packEar(ear ? ear[0] : 0, shade); e[k * 4 + 1] = packEar(ear ? ear[1] : 0, rack); e[k * 4 + 2] = ear ? ear[2] : 0; e[k * 4 + 3] = turn; }
     if (p.grips) {
       // Four xyz offsets occupy three attributes, staying within WebGL's
       // minimum attribute budget. Primates do not use the grazing slot.

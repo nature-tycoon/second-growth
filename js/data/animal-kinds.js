@@ -125,6 +125,10 @@
 //                 elk), `rut` only in the rut (the bulls' wallows) (wallows.js, decision 0034)
 //   leaps         a canopy walker that leaps the gap between crowns in an arc (canopy-motion.js; tree
 //                 squirrels by kind, the leaping monkeys by species)
+//   varies        { size, coat, rack }: grown animals differ a little, `size` how far either way (0.05 is 95% to
+//                 105%), `coat` lighter or darker, warmer or greyer. Drawing only, from the animal's id; coat
+//                 needs a model on the elk's shader (render3d/animals/individual.js, decision 0092); `rack` each male's
+//                 antlers a little larger, wider, more swept or uneven (the sculpted elk's: rack-shape.js)
 //   ranges        a hunter whose range runs over the neighbouring land too: while none live here,
 //                 one crosses the farm now and then, hunts a few days and moves on (wildlife-population.js)
 //   travels       a hunter whose home range is bigger than the farm: it keeps no core but goes from one

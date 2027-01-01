@@ -13,6 +13,8 @@ import { contactShadow } from './geometry/features.js';
 import { AnimalShadows } from './animal-shadows.js';
 import { Fauna, PERSON_LOOKS, SNORKEL_LOOKS } from './animals/animal-pools.js';
 import { adultAnimalScale } from './animal-scale.js';
+import { individualScale, coatShade } from './animals/individual.js';
+import { rackNumber, rackStandoff } from './animals/rack-shape.js';
 import { boutCycle, CRASH } from './bout-clock.js';
 import { CanopySite } from './canopy-support.js';
 import { hash2 } from '../rng.js';
@@ -260,20 +262,20 @@ export class Actors {
       const def = drawDef(cdef, c, game.month); // (no day: a kill keeps hard antlers rather than regrowing them as it rots)
       if (!this.fauna.shown(def)) continue;
       const ageF = def.mature > 0 ? clamp(0.55 + 0.45 * c.age / (def.mature * 120), 0.55, 1) : 1;
-      const sc = adultAnimalScale(def.sprite) * ageF, ground = w.heightAt(clamp(c.x, -BORDER, w.w + BORDER - 0.001), clamp(c.y, -BORDER, w.h + BORDER - 0.001)) * LEVEL; // (a kill out in the border lies on the border land)
+      const sc = adultAnimalScale(def.sprite) * ageF * individualScale(def, c.id), ground = w.heightAt(clamp(c.x, -BORDER, w.w + BORDER - 0.001), clamp(c.y, -BORDER, w.h + BORDER - 0.001)) * LEVEL; // (a kill out in the border lies on the border land)
       const yaw = -c.yaw, roll = c.side * Math.PI / 2;
       if (this.view.enabled && !this.view.visible(c.x, ground - 0.2, ground + 0.6, c.y, animalViewRadius(def))) continue;
       const h = (def.sprite.h || 10) * sc, len = (def.sprite.len || 10) * sc, lift = h * 0.32;
       if (!this.decayOn) {
         const left = clamp(c.t / (c.max * 0.3), 0, 1); // (the last stretch: sinking away)
-        F.add(def, c.x, ground + lift * left - (1 - left) * h * 0.2, c.y, yaw, sc, 0, 0, 0, 0.6, 0, roll);
+        F.add(def, c.x, ground + lift * left - (1 - left) * h * 0.2, c.y, yaw, sc, 0, 0, 0, 0.6, 0, roll, null, false, null, null, 0, coatShade(def, c.id), rackNumber(def, c.id));
         shadow(c.x, ground, c.y, len * 0.55);
         continue;
       }
       const d = carcassDecay(c);
       const pool = F.pool(def);
       fitCarcass(pool);
-      if (d.body) F.add(def, c.x, ground + lift, c.y, yaw, sc, 0, 0, 0, 0, 0, roll, null, false, d);
+      if (d.body) F.add(def, c.x, ground + lift, c.y, yaw, sc, 0, 0, 0, 0, 0, roll, null, false, d, null, 0, coatShade(def, c.id), rackNumber(def, c.id));
       if (d.bones) this.remains.add(F.modelKey(def), pool.anatomy, c.x, ground + lift, c.y, yaw, roll, sc, lift, d);
       // (the model stands on its origin, so on its side the torso lies off toward its back)
       const a = pool.anatomy, mx = (a.x0 + a.x1) / 2 * sc, mz = c.side * (a.spineY + a.bellyY) / 2 * sc;
@@ -468,7 +470,8 @@ export class Actors {
     const reach = F.headReach(def) * (st.sc || 0) + F.headReach(oDef) * (oSt?.sc || st.sc || 0);
     // (how far the racks interlock: a small whitetail or mule deer rack meets close in; an elk's
     // long, sweeping beams would reach right past the other bull's face, so elk stand further off)
-    const span = reach * (SPAR_FIT[def.sprite.antlers] ?? 0.8);
+    const span = reach * (SPAR_FIT[def.sprite.antlers] ?? 0.8)
+      + rackStandoff(def, a.id) * (st.sc || 0) + rackStandoff(oDef, o.id) * (oSt?.sc || st.sc || 0); // (each for his own rack)
     const fit = (d - span) / 2;
     // The sculpted bull nods from the neck base, extending the beams beyond
     // headReach's pivot estimate. Leave room for the extra lean at impact.

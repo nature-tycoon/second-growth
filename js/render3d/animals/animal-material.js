@@ -32,6 +32,8 @@ import { EAR_FLAG } from './model-core.js';
 import { turnGLSL } from '../stride.js';
 import { bendGLSL } from './turn-bend.js';
 import { EAR_BACK, EAR_FWD } from './ear-mood.js';
+import { SHADE_VERTEX, SHADE_COAT } from './individual.js';
+import { RACK_GLSL } from './rack-shape.js';
 import { rakeTurns } from './antler-thrash.js';
 
 // How the sun and sky light an animal (in place of three's plain Lambert): fur and feathers let
@@ -799,14 +801,15 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       // EAR_FLAG long). aEar.x lays it back (+) or pricks it up and forward (-), its tip kept between EAR_FWD
       // ahead of upright and EAR_BACK behind; aEar.y turns its hollow forward (+) or out and back (-); aEar.z
       // swivels one ear back on its own (+ the right ear, z > 0; - the left).
+      float earOnly(float v) { return v - 4.0 * floor(v * 0.25 + 0.5); } // (in fours on x and y: its coat shade and its rack, individual.js, rack-shape.js)
       vec3 earSpin(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a)); }
       void earTurn(inout vec3 p, inout vec3 n) {
         if (dot(aExtN, aExtN) < ${(EAR_FLAG * EAR_FLAG / 2).toFixed(1)} || dot(aEar.xyz, aEar.xyz) < 1e-6) return;
         vec3 R = ${motion.otterReady ? 'vec3(366.0, 515.0, sign(position.z) * 88.0) * (uLength / 960.0)' : motion.raccoonSkin ? RACCOON.earRoot : 'aExt'}, Y = normalize(aExtN); float side = R.z < 0.0 ? -1.0 : 1.0;
-        float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (aEar.y - sw) * side;
+        float sw = aEar.z * side > 0.0 ? abs(aEar.z) : 0.0, t = (earOnly(aEar.y) - sw) * side;
         p = R + earSpin(p - R, Y, t); n = earSpin(n, Y, t);
         float pl = length(Y.yz); if (pl < 1e-3) return;
-        vec3 A = vec3(0.0, -Y.z, Y.y) / pl; float phi = atan(-Y.x, pl), want = aEar.x + sw * 0.3;
+        vec3 A = vec3(0.0, -Y.z, Y.y) / pl; float phi = atan(-Y.x, pl), want = earOnly(aEar.x) + sw * 0.3;
         float b = want > 0.0 ? min(want, max(0.0, ${EAR_BACK.toFixed(2)} - phi)) : max(want, min(0.0, -${EAR_FWD.toFixed(2)} - phi));
         p = R + earSpin(p - R, A, b); n = earSpin(n, A, b);
       }`}
@@ -819,7 +822,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       float hindLag(float gait) { return -0.32 * (1.0 - smoothstep(1.0, 1.3, gait)); }
       ${motion.felineWalk ? FELINE_WALK : ''}
       ${motion.cougarSkin ? COUGAR_SKIN : ''}
-      ${motion.elk ? ELK_SKIN : ''}
+      ${motion.elk ? ELK_SKIN + SHADE_VERTEX + RACK_GLSL : ''}
       ${motion.bobcatSkin ? BOBCAT_DIP : ''}
       ${shake ? shakeGLSL(shake) : ''}
       ${motion.otterReady ? OTTER_SLIDE : ''}
@@ -832,7 +835,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       void animatePart(inout vec3 p, inout vec3 n) {
         ${motion.bobcatSkin ? 'if (dipR() > 0.0) { springDip(p, n, dipR()); return; }' : ''}
         ${motion.cougarSkin ? 'if (aAnim.z > 0.0) { earTurn(p,n); cougarMove(p,n); return; }' : ''}
-        ${motion.elk ? `elkUV=uv;
+        ${motion.elk ? `elkUV=uv; coatShade=shadeOf(aEar.x); rackShape(p,n);
         if (aAnim.z == 0.) { elkMove(p,n); return; }` : ''}
         animateRest(p, n);
         ${motion.bobcatSkin || motion.bearReady ? `
@@ -1175,7 +1178,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
         ${coats.map((c, k) => `if (k == ${k}) return ${COAT_FN[c.kind]}(vCoat.xyz, vCoatP, base, uCoatA[${k}], uCoatB[${k}], uCoatDark[${k}], uCoatMid[${k}]);`).join('\n        ')}
         return base;
       }\n` : '';
-    shader.fragmentShader = skinEdge + (motion.birdSkin ? motion.birdSkin.coat(ink, birdFeathers) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutCoat || '') + (motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' + motion.frogCoat : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
+    shader.fragmentShader = skinEdge + (motion.birdSkin ? motion.birdSkin.coat(ink, birdFeathers) : '') + (motion.pondSkin ? POND_TURTLE_COAT : '') + (motion.troutCoat || '') + (motion.frogSkin ? 'varying vec3 frogP; varying vec3 frogW; varying float frogN;' + motion.frogCoat : '') + (motion.rabbitSkin ? 'varying vec3 rabbitP;' + RABBIT_COAT : '') + (motion.townsendSkin ? 'varying vec3 townsendP;' + TOWNSEND_COAT : '') + (motion.douglasSkin ? "varying vec4 douglasP;"+douglasCoat : "") + (motion.elk ? 'varying vec2 elkUV; varying vec2 coatShade; uniform sampler2D elkCoat; uniform bool elkReady;\n' : '') + 'varying float vMeat; varying float vDry; varying float vLight; varying float vShine; varying float vUnder; uniform float uFur, uSkyRim;\n' + coatHead + shader.fragmentShader
       .replace('#include <lights_lambert_pars_fragment>', FAUNA_LIGHT)
       .replace('#include <map_fragment>', COAT_MAP)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -1186,7 +1189,7 @@ export function faunaMaterial(motion, geo, sharedCarcass) {
       ${motion.birdSkin ? 'diffuseColor.rgb = birdCoat(diffuseColor.rgb);' : ''}
       ${motion.frogSkin ? `diffuseColor.rgb = ${motion.frogSkin}Coat(diffuseColor.rgb);` : ''}
       ${motion.troutSkin ? `diffuseColor.rgb = ${motion.troutSkin}Coat(diffuseColor.rgb);` : ''}
-      ${motion.elk ? `if (elkReady) diffuseColor.rgb = ${COAT_LIGHT}(texture2D(elkCoat,elkUV)).rgb;` : ''}
+      ${motion.elk ? `if (elkReady) diffuseColor.rgb = ${COAT_LIGHT}(texture2D(elkCoat,elkUV)).rgb; ${SHADE_COAT}` : ''}
       ${coats ? 'if (vCoat.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, faunaCoat(diffuseColor.rgb), clamp((vCoat.w - floor(vCoat.w + 0.5)) * 2.2 + 1.0, 0.0, 1.0)); // (a slot a little under its number fades the markings out: Model.add, coatFade)' : ''}
       ${motion.douglasSkin ? 'diffuseColor.rgb = douglasCoat(douglasP);' : ''}
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.268, 0.218, 0.164), vDry); // (the coat dulls as it dries: 0.55, 0.5, 0.44 on screen)

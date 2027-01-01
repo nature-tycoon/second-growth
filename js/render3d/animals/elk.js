@@ -7,6 +7,7 @@ import { bakeSurface } from './animal-surface.js';
 import { neckDip } from './neck-dip.js';
 import { RUN_GAIT, FULL_GAIT } from '../stride.js';
 import { ELK_RAKE } from './antler-thrash.js';
+import { RACK_PART, rackRoot } from './rack-shape.js';
 
 // Usual is synchronous for portraits and spawning. Other levels arrive
 // independently, and a failed request leaves the usual herd visible.
@@ -105,7 +106,7 @@ function geometry(stage, level, rig) {
     uv.setXY(i,d.getUint16(j+12,true)/65535,d.getUint16(j+14,true)/65535);
     const k=raw[j+16], a=raw[j+17], b=raw[j+18], w=raw[j+19], u=raw[j+20], v=raw[j+21];
     skin.setXYZW(i,(a>>4)*256+255-w-u-v,(a&15)*256+w,(b>>4)*256+u,(b&15)*256+v);
-    part.setX(i,Math.min(k,8));
+    part.setX(i,k===10?RACK_PART:Math.min(k,8));
     ext.setXYZ(i,x,y,z);
     en.setXYZ(i,axis.x,axis.y,axis.z);
     const side=z<0?-1:1;
@@ -170,7 +171,7 @@ export function elkUniforms(rig, geo) {
   }
   const unit=geo?.userData.foldUnit;
   const fold=unit?folded(elkStage,level,unit):null;
-  return { btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,rig.canter?.row||0)}, coatReady:coat.ready, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkHoof:{value:new THREE.Vector4(rig.bind[5][0],rig.bind[11][0],.96*rig.unit,(rig.canter?.stride??rig.runStride)*rig.unit)}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
+  return { uRack:{value:new THREE.Vector4(...rackRoot(rig.unit))}, btFold:{value:fold?.texture||rig.texture}, btParams:{value:new THREE.Vector4(unit||0,fold?.count||0,elkStage==='btcow'?-551.31:-545.34,rig.canter?.row||0)}, coatReady:coat.ready, elkCoat:coat.elkCoat, elkReady:coat.elkReady, elkFrames:{value:rig.texture}, elkHoof:{value:new THREE.Vector4(rig.bind[5][0],rig.bind[11][0],.96*rig.unit,(rig.canter?.stride??rig.runStride)*rig.unit)}, elkPoll:{value:new THREE.Vector2(...rig.bind[2])} };
 }
 
 export function loadedCoats() {
