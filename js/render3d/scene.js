@@ -951,7 +951,8 @@ export class Renderer {
       // following: a drag or Q / E (eyeOrbit, -1..1 from Input) swings the eye round the animal
       const L = this.eyeLook, turn = (this.eyeOrbit || 0) * 1.7 * dt;
       if (L.yaw || L.pitch || turn) this.eyeOrbitAt = this.time;
-      this.eyeOn = !!a && this.eye.update(this.actors.pose.get(a.id), a.id, aspect, dt, ground, seaY, { yaw: L.yaw + turn, pitch: L.pitch });
+      this.eyeOn = !!a && this.eye.update(this.actors.pose.get(a.id), a.id, aspect, dt, ground, seaY, { yaw: L.yaw + turn, pitch: L.pitch },
+        (x, z, r) => this.actors.bodiesNear(a.id, x, z, r));
       L.yaw = 0; L.pitch = 0;
     }
     const fog = this.scene.fog;
@@ -1658,6 +1659,7 @@ export class Renderer {
     this.actors.clean = !!ui.clean;
     this.actors.nightOut = this.nightOut;
     this.actors.followAgent = this.followAgent || this.eyeAgent;
+    this.actors.gather = this.eyeAgent && this.eye.agentId !== this.eyeAgent.id ? this.eyeAgent : null; // (a view starting: updateEye)
     // bees and butterflies over the flowers in view (pollinators.js), drawn with the animals
     this.pollinators.update(game, wdt, this.eyeOn ? [this.eye.pos.x - 8, this.eye.pos.x + 8, this.eye.pos.z - 8, this.eye.pos.z + 8] : this.viewTiles(),
       this.weatherOn !== false && (this.eyeOn || this.zoom > 0.5));

@@ -162,6 +162,19 @@ export class Actors {
     this.snagSites.set(key, site);
     return site;
   }
+  // The other animals drawn within r of a spot, as boxes round their models (antlers and all), for an
+  // eye-level view to start clear of (EyeCamera.clearStart). `gather` is set for the frame it starts.
+  bodiesNear(id, x, z, r) {
+    const out = [];
+    for (const a of this.visibleWildlife) {
+      const st = this.pose.get(a.id);
+      if (a.id === id || !st?.visible || !st.look || !st.sc) continue;
+      const b = this.fauna.box(st.look), k = st.sc;
+      if (Math.hypot(st.x - x, st.z - z) > r + Math.max(b.len, b.half) * k) continue;
+      out.push({ x: st.x, y: st.y, z: st.z, yaw: st.yaw, x0: b.x0 * k, x1: b.x1 * k, y0: b.y0 * k, y1: b.y1 * k, half: b.half * k });
+    }
+    return out;
+  }
   update(game, camRight, time, camera = null, viewportHeight = 0) {
     this.catalog = game.catalog;
     const w = game.world;

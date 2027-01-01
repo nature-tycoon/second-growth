@@ -8,7 +8,8 @@
 //
 // While it follows, a drag or Q / E swings it round the animal (orbit): the angle is kept relative
 // to the way the animal faces, so a side-on view becomes side-on again after a sustained turn. A new animal starts
-// behind again.
+// behind again, or, when another animal stands in the way there, at the nearest clear angle round it
+// (clearStart: worked out once, as the view starts, never while it follows).
 //
 // It can also walk about on its own (WASD at eye level, see walk()): from wherever it was, at about
 // a person's eye height until the player climbs. Once aloft it holds altitude over dips.
@@ -25,6 +26,8 @@ const WALK = 3, RUN = 9; // walking and running (Shift) speeds, tiles a second
 const SETTLE = 0.55; // seconds on one course before the eye starts to follow a turn
 const COURSE = Math.cos(Math.PI / 15); // tolerate 12 degrees of body sway
 const FOLLOW_TURN = 0.45; // radians a second, automatic orbit only
+const START_STEP = Math.PI / 12; // a blocked start tries angles this far apart, either way round
+const START_ROOM = 0.14; // the room a start keeps round the lens, as a share of the distance to the animal (it narrows to nothing there)
 const TURN = 1.7;        // radians a second with Q / E
 
 export class EyeCamera {
@@ -43,8 +46,10 @@ export class EyeCamera {
   // seaY: the sea surface on an underwater map. The eye stays on the animal's side of it, so a
   // manta near the top or a booby on the water isn't seen half through air, half through water.
   // orbit: { yaw, pitch } radians to swing round the animal since last frame (a drag, or Q / E).
+  // bodiesNear(x, z, r): the other animals drawn within r of there (Actors.bodiesNear), asked only as a
+  // view starts.
   // Returns false when there's nothing to look at (the animal is gone or not drawn).
-  update(pose, id, aspect, dt, groundAt, seaY = null, orbit = null) {
+  update(pose, id, aspect, dt, groundAt, seaY = null, orbit = null, bodiesNear = null) {
     if (!pose?.visible) return false;
     const fresh = this.agentId !== id;
     this.agentId = id;
@@ -54,7 +59,8 @@ export class EyeCamera {
       // (dragging down lifts the eye to look down on it; up, down to its level and no lower)
       this.rise = Math.max(-0.15, Math.min(1.1, this.rise - orbit.pitch));
     }
-    const c = pose.center, size = this.size = Math.max(pose.h || 0, pose.foot || 0, 0.12);
+    const c = pose.center;
+    this.size = Math.max(pose.h || 0, pose.foot || 0, 0.12);
     // Hold the view through short turns. Measure against the start of the course,
     // so even a smooth circle resets the timer and sway across ±π doesn't.
     if (fresh || Math.cos(pose.yaw - this.course) < COURSE) {
@@ -73,25 +79,9 @@ export class EyeCamera {
       this.heading.set(Math.cos(next), 0, Math.sin(next));
     }
     // swung round by the orbit: the direction the eye looks along, through the animal
-    const h = Math.atan2(this.heading.z, this.heading.x) + this.orbit;
-    const f = this.forward.set(Math.cos(h), 0, Math.sin(h));
-    const flying = (pose.fly || 0) > 0.5;
-    // big animals get more room: past a deer's height (0.6 tiles) the eye steps back three times as
-    // far again as the animal is taller, so an elephant or a giraffe is seen whole, in its
-    // surroundings, rather than filling the view; and never nearer than 2.6 times the animal's
-    // height, so an ostrich's head and neck stay in the frame
-    const tall = pose.tall || size;
-    const reach = Math.max(0.55 + size * (flying ? 3.2 : 2.4) + 3 * Math.max(0, tall - 0.6), tall * 2.6), back = reach * Math.cos(this.rise);
-    const up = Math.max(size * (flying ? 1.4 : 0.9), tall * 0.6) + 0.06 + reach * Math.sin(this.rise);
-    this.goal.set(c.x - f.x * back, c.y + up, c.z - f.z * back);
-    // never under the ground (behind an animal on a slope, or a fish's tail-end over a reef), and
-    // never right down in the grass
-    const under = this.under = seaY != null && c.y < seaY;
-    // (under the water, just below the surface but still clear of the seabed in the shallows)
-    const side = (y, ground) => !under ? (seaY != null ? Math.max(y, seaY + 0.15) : y) : Math.max(ground + 0.05, Math.min(y, seaY - 0.1));
-    const g0 = groundAt(this.goal.x, this.goal.z);
-    this.goal.y = side(Math.max(this.goal.y, g0 + LOWEST), g0);
-    this.aim.set(c.x + f.x * size * 4, c.y + size * 0.25, c.z + f.z * size * 4);
+    const facing = Math.atan2(this.heading.z, this.heading.x);
+    if (fresh && bodiesNear) this.orbit += this.clearStart(pose, facing + this.orbit, groundAt, seaY, bodiesNear);
+    const back = this.place(pose, facing + this.orbit, groundAt, seaY);
     if (fresh) { this.pos.copy(this.goal); this.look.copy(this.aim); this.track.copy(c); }
     else {
       const ease = 1 - Math.exp(-dt * 3);
@@ -109,10 +99,54 @@ export class EyeCamera {
         this.look.x += dx * catchUp; this.look.z += dz * catchUp;
       }
       const g = groundAt(this.pos.x, this.pos.z);
-      this.pos.y = side(Math.max(this.pos.y, g + LOWEST), g);
+      this.pos.y = this.side(Math.max(this.pos.y, g + LOWEST), g, seaY);
     }
     this.apply(aspect);
     return true;
+  }
+
+  // Where the eye wants to be (goal) and look (aim) to see the animal along heading h, and how far
+  // back that is.
+  place(pose, h, groundAt, seaY) {
+    const f = this.forward.set(Math.cos(h), 0, Math.sin(h));
+    const c = pose.center, size = this.size, flying = (pose.fly || 0) > 0.5;
+    // big animals get more room: past a deer's height (0.6 tiles) the eye steps back three times as
+    // far again as the animal is taller, so an elephant or a giraffe is seen whole, in its
+    // surroundings, rather than filling the view; and never nearer than 2.6 times the animal's
+    // height, so an ostrich's head and neck stay in the frame
+    const tall = pose.tall || size;
+    const reach = Math.max(0.55 + size * (flying ? 3.2 : 2.4) + 3 * Math.max(0, tall - 0.6), tall * 2.6), back = reach * Math.cos(this.rise);
+    const up = Math.max(size * (flying ? 1.4 : 0.9), tall * 0.6) + 0.06 + reach * Math.sin(this.rise);
+    this.goal.set(c.x - f.x * back, c.y + up, c.z - f.z * back);
+    // never under the ground (behind an animal on a slope, or a fish's tail-end over a reef), and
+    // never right down in the grass
+    this.under = seaY != null && c.y < seaY;
+    const g0 = groundAt(this.goal.x, this.goal.z);
+    this.goal.y = this.side(Math.max(this.goal.y, g0 + LOWEST), g0, seaY);
+    this.aim.set(c.x + f.x * size * 4, c.y + size * 0.25, c.z + f.z * size * 4);
+    return back;
+  }
+
+  // (under the water, just below the surface but still clear of the seabed in the shallows)
+  side(y, ground, seaY) {
+    return !this.under ? (seaY != null ? Math.max(y, seaY + 0.15) : y) : Math.max(ground + 0.05, Math.min(y, seaY - 0.1));
+  }
+
+  // A view starting behind an animal in a herd could open inside its neighbour, or with antlers across
+  // the lens. How far round from h to start instead: 0 if that view is clear, else the nearest clear
+  // angle, else the least blocked.
+  clearStart(pose, h, groundAt, seaY, bodiesNear) {
+    const reach = this.place(pose, h, groundAt, seaY), bodies = bodiesNear(pose.center.x, pose.center.z, reach * (1 + START_ROOM));
+    if (!bodies.length) return 0;
+    let best = 0, least = Infinity;
+    for (let k = 0; k < 24; k++) {
+      const turn = Math.ceil(k / 2) * (k % 2 ? 1 : -1) * START_STEP;
+      this.place(pose, h + turn, groundAt, seaY);
+      const b = blocked(this.goal, pose.center, this.size, bodies);
+      if (b < least) { least = b; best = turn; }
+      if (!b) break;
+    }
+    return best;
   }
 
   // Walking about on foot, from wherever the eye is now. move: { fwd, side, turn, lift } each -1..1 and
@@ -176,4 +210,26 @@ export class EyeCamera {
   }
 
   reset() { this.agentId = null; }
+}
+
+// How much bodies get in the way of the view from eye to an animal's middle (0: clear). Each is the
+// box round an animal as drawn, antlers and all: { x, y, z } its feet, yaw, and x0..x1 along it,
+// y0..y1 up and half its width. The line stops short of the animal itself, so one standing against its
+// far side doesn't count, and nearer the lens a body hides more.
+function blocked(eye, at, size, bodies) {
+  const dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z, far = Math.hypot(dx, dy, dz);
+  const end = Math.max(0.3, 1 - size * 0.5 / far), n = Math.min(80, Math.ceil(far * end / 0.06));
+  let sum = 0;
+  for (const b of bodies) {
+    const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+    for (let k = 0; k <= n; k++) {
+      const t = end * k / n, x = eye.x + dx * t - b.x, y = eye.y + dy * t - b.y, z = eye.z + dz * t - b.z;
+      const along = x * c - z * s, across = Math.abs(x * s + z * c);
+      const ox = Math.max(b.x0 - along, along - b.x1), oy = Math.max(b.y0 - y, y - b.y1), oz = across - b.half;
+      const gap = Math.hypot(Math.max(0, ox), Math.max(0, oy), Math.max(0, oz)) + Math.min(0, Math.max(ox, oy, oz)); // (below 0 inside it)
+      const room = START_ROOM * far * (1 - t / end);
+      if (gap < room) sum += (room - gap) / (0.2 + t) / n;
+    }
+  }
+  return sum;
 }
