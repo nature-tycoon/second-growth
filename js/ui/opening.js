@@ -5,7 +5,8 @@
 // of deer stands at the forest edge beyond it (the real wander-in rule, its first try made at once:
 // sim/fence-gate.js), and the one prompt is to tear the fence out. The deer walk in within seconds.
 // Once a deer is on the field, one button to follow it at eye level (watch mode, locked on: Done or
-// Esc comes back); then one short prompt for the culvert. Then a first planting, guided in three
+// Esc comes back), which stays until it's clicked or closed; 12 s later, or once it's been used, one
+// short prompt for the culvert beside it. Then a first planting, guided in three
 // short prompts (timelapse-2.md): the invasive shrubs out by one button (PNW: Himalayan blackberry,
 // every stand on the farm); then the player's own strokes, the mix in hand and the ground to plant
 // glowing (ui.state.guide, drawn by render3d/guide.js), with a count toward done: trees along a
@@ -33,7 +34,7 @@ import { many, cap, aOne } from '../data/animals.js';
 
 const CULVERT_AFTER_DAYS = 11; // the culvert prompt waits for a deer to be well in, or this long (about 15 s at normal speed; game
                                // days, so a slow frame rate doesn't run the clock out before the deer get there)
-const FOLLOW_LIFE_MS = 12e3;   // the "Follow a deer" offer, before the culvert prompt takes its place
+const FOLLOW_ALONE_MS = 12e3;  // the "Follow a deer" offer has the screen to itself this long, then the culvert prompt comes beside it
 const ZOOM = 1.1;
 const HINT_AFTER_MS = 20e3;    // a planting step with no stroke this long shows the drag (a finger along the glowing ground)
 
@@ -82,7 +83,7 @@ export class Opening {
     this.game.on('tool', stroke => { this.onTool(stroke); this.onStepTool(stroke); });
     this.game.on('day', () => { if (this.creek) observeCoho(this.game, this.creek); });
     // (a farm loaded in the middle of its opening carries on: the stage is saved with it)
-    this.game.on('reset', () => { this.creek = null; this.t0 = performance.now(); this.prompt?.remove(); this.prompt = null; this.followToast?.remove(); this.followToast = null; this.openedDay = null; this.opened = null; this.clearGuide(); this.culvertShown = false; this.pullAt = null; setTimeout(() => this.resume(), 1200); });
+    this.game.on('reset', () => { this.creek = null; this.t0 = performance.now(); this.prompt?.remove(); this.prompt = null; this.endFollowOffer(); this.finishAt = null; this.openedDay = null; this.opened = null; this.clearGuide(); this.culvertShown = false; this.pullAt = null; setTimeout(() => this.resume(), 1200); });
   }
 
   get stage() { return this.game.flags.opening?.stage; }
@@ -145,29 +146,55 @@ export class Opening {
   }
 
   // One button, no reading: follow a deer that just walked in, at eye level. Once per first visit.
-  followPrompt(a) {
-    const g = this.game, def = this.def;
+  // It stays until it's clicked or closed (Cole, 2027-01-01), or no deer is left to follow (frame).
+  followPrompt() {
+    const g = this.game;
     g.flags.opening.followOffered = true;
+    this.followAt = performance.now();
     this.followToast = this.ui.toast({
-      text: `They're in.`, kind: 'tip', date: g.dateString(), life: FOLLOW_LIFE_MS, sticky: true,
-      action: { label: `Follow ${aOne(def)}`, run: () => { const d = this.deerInside() || a; if (g.wildlife.hasAgent(d)) this.ui.watch.follow(d, 'follow_deer'); } },
+      text: `They're in.`, kind: 'tip', date: g.dateString(), life: Infinity, sticky: true,
+      action: this.followAction(), onClose: () => this.endFollowOffer(),
     });
+  }
+
+  followAction() {
+    return { label: `Follow ${aOne(this.def)}`, run: () => {
+      const d = this.deerInside() || this.deerOnFarm();
+      this.endFollowOffer();
+      if (d) this.ui.watch.follow(d, 'follow_deer');
+    } };
+  }
+
+  get followOffer() { return !!this.followToast?.isConnected; }
+
+  // The offer, and its copy inside the prompt on screen (ask).
+  endFollowOffer() {
+    this.followToast?.remove(); this.followToast = null;
+    this.prompt?.querySelector('.toast-also')?.remove();
+  }
+
+  // One of the opening's prompts. While the follow offer is up it carries that button too, shown only
+  // on screens with room for one notice (styles.css .toast-also), where the offer itself is behind it.
+  ask(n) {
+    return this.ui.toast({ kind: 'tip', date: this.game.dateString(), life: 10 * 60e3, sticky: true, also: this.followOffer ? this.followAction() : null, ...n });
   }
 
   deerInside() {
     const g = this.game, key = g.flags.opening?.species;
     return g.wildlife.agents.find(a => a.key === key && !a.leaving && !a.gate && a.y > 4) || null;
   }
+  deerOnFarm() { // (anywhere on it, the strip by the fence too)
+    const g = this.game, key = this.def?.key;
+    return g.wildlife.agents.find(a => a.key === key && !a.leaving && !a.gate) || null;
+  }
 
   culvertPrompt() {
     const g = this.game, i = culvertTile(g.world);
     if (i < 0) { this.finish(); return; }
     const t = g.catalog.definition.text || {};
-    this.followToast?.remove();
-    this.prompt = this.ui.toast({
+    this.prompt = this.ask({
       text: this.creek ? 'Water gets through this culvert. Fish can’t. Could salmon reach the creek above the road without it?'
         : `${this.opened && !g.flags.opening.followOffered ? 'They\'re in. ' : ''}Next, the road culvert: it keeps ${t.culvertBlocks || 'fish'} out of the creek.`,
-      kind: 'tip', date: g.dateString(), life: 10 * 60e3, sticky: true,
       action: { label: `Pull it out (${money(costOf(g, [i]))})`, run: () => this.pullCulvert() },
       onClose: () => { this.skipped('culvert'); this.finish(); },
     });
@@ -202,7 +229,7 @@ export class Opening {
       if (this.site) this.ui.renderer.flyTo(this.site.x, this.site.y, ZOOM, 1.6);
       const onClose = () => this.stepDone(key, 'skipped');
       if (!plan.need) { // (the pull: one button)
-        this.prompt = this.ui.toast({ text: plan.text, kind: 'tip', date: g.dateString(), life: 10 * 60e3, sticky: true, onClose,
+        this.prompt = this.ask({ text: plan.text, onClose,
           action: { label: `${plan.label} (${money(plan.cost)})`, run: () => this.doStep(key, 'button') } });
         this.shown(key);
         return;
@@ -219,7 +246,7 @@ export class Opening {
       this.choose(plan.tool);
       this.guide = { step: key, tiles: new Set(plan.tiles), list: plan.tiles, path: plan.path, need: plan.need, got: 0, text: plan.text, last: performance.now(), hint: false };
       this.ui.state.guide = this.guide;
-      this.prompt = this.ui.toast({ text: this.guideText(), kind: 'tip', date: g.dateString(), life: 10 * 60e3, sticky: true, onClose });
+      this.prompt = this.ask({ text: this.guideText(), onClose });
       this.shown(key);
       return;
     }
@@ -279,15 +306,16 @@ export class Opening {
   // Each frame while the opening runs: the culvert prompt once a deer is in, and the delayed pull.
   frame() {
     const s = this.stage;
+    if (this.followOffer && !this.deerOnFarm()) this.endFollowOffer(); // (nobody left to follow; not offered again)
     if (!s || s === 'done') return;
     const g = this.game, now = performance.now();
     // (stuck: no stroke for a while, and a finger shows the drag along the glowing ground)
     if (this.guide && !this.guide.hint && now - this.guide.last > HINT_AFTER_MS) this.guide.hint = true;
     if (s === 'culvert' && this.opened && !this.culvertShown) {
       const o = g.flags.opening, inside = this.deerInside();
-      if (inside && !o.followOffered && !this.ui.watch.on) this.followPrompt(inside);
-      // (the culvert prompt waits while the follow offer is up or the deer is being followed)
-      const waiting = this.followToast?.isConnected || this.ui.watch.on;
+      if (inside && !o.followOffered && !this.ui.watch.on) this.followPrompt();
+      // (the culvert prompt gives the follow offer its first seconds alone, and waits while the deer is being followed)
+      const waiting = this.followOffer && now - this.followAt < FOLLOW_ALONE_MS || this.ui.watch.on;
       if (this.openedDay == null) this.openedDay = g.day;
       if (!waiting && (o.followOffered || g.day - this.openedDay > CULVERT_AFTER_DAYS)) { this.culvertShown = true; this.culvertPrompt(); }
     }
@@ -297,8 +325,10 @@ export class Opening {
       const stroke = i >= 0 ? this.ui.actions.apply('demolish', [i]) : null;
       if (stroke?.count) this.ui.renderer.markTileDirty?.(i % g.world.w, Math.floor(i / g.world.w));
       this.ui.refreshUndo?.();
-      setTimeout(() => this.finish(), 2500);
+      this.finishAt = now + 2500;
     }
+    // (not under a deer being followed: the next step moves the view and opens the Plant panel)
+    if (this.finishAt && now >= this.finishAt && !this.ui.watch.on) { this.finishAt = null; this.finish(); }
   }
 
   // A farm reload in the middle of the opening (the stage is saved with the farm).
@@ -326,7 +356,7 @@ export class Opening {
     if (!done.fence && opened) send('fence');
     // (a hand Demolish during the opening moves it on as the button would)
     if (this.stage === 'fence' && opened && !this.opened) { this.stage = 'culvert'; this.opened = performance.now(); this.prompt?.remove(); }
-    if (this.stage === 'culvert' && stroke.culvert && !this.pullAt) { this.prompt?.remove(); setTimeout(() => this.finish(), 2500); }
+    if (this.stage === 'culvert' && stroke.culvert && !this.pullAt) { this.prompt?.remove(); this.finishAt = performance.now() + 2500; }
   }
 
   // A guided step done by the player: Pull invasives in the pull step (by hand rather than the button);
