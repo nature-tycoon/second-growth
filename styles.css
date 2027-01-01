@@ -433,6 +433,8 @@ button:focus-visible, select:focus-visible, .tool-card:focus-visible { outline: 
 .toast.sticky > .toast-text { flex-basis: calc(100% - 80px); }
 .toast.sticky .notice-close { order: 1; }
 .toast.sticky .toast-act { order: 2; margin-left: 28px; }
+/* the opening's follow offer inside another prompt (ui/opening.js ask): only where one notice shows at a time */
+.toast .toast-also { display: none; }
 @media (pointer: coarse) {
   .notice-close { width: 44px; min-width: 44px; height: 44px; }
   .toast .toast-act { min-height: 44px; }
@@ -1228,6 +1230,7 @@ body.moment-on #joystick, body.moment-on #view-ctrls, body.moment-on #toolpanel,
   /* notifications: one at a time, two lines, out of the way (the field journal has them in full) */
   #toasts { width: min(320px, 40vw); }
   #toasts .toast:nth-child(n+2) { display: none; }
+  .toast .toast-also { display: inline-flex; }
   .toast > .toast-text, .toast.season > .toast-text { -webkit-line-clamp: 2; }
   .toast .ti { width: 16px; height: 16px; }
 }
@@ -1235,6 +1238,7 @@ body.moment-on #joystick, body.moment-on #view-ctrls, body.moment-on #toolpanel,
 #toolbar button.undo:disabled { opacity: 0.38; cursor: default; }
 .toast.open > .toast-text, .toast.season.open > .toast-text { -webkit-line-clamp: unset; display: block; max-height: 50vh; overflow-y: auto; }
 .toast:not(.clickable) { cursor: pointer; }
+.toast.sticky { cursor: default; }
 #btn-undo-float { display: none; }
 @media (max-height: 520px) {
   #toolbar button.undo, #toolbar .sep:last-of-type { display: none; }
@@ -1310,6 +1314,7 @@ body.moment-on #joystick, body.moment-on #view-ctrls, body.moment-on #toolpanel,
 }
 @media (min-width: 800px) and (max-width: 1100px) and (min-height: 521px) {
   #toasts .toast:nth-child(n+2) { display: none; }
+  .toast .toast-also { display: inline-flex; }
   .toast:not(.open) > .toast-text { -webkit-line-clamp: 3; }
 }
 
@@ -1470,8 +1475,10 @@ body.menu-effects-off :is(#watch .w-bar, #watch .w-expand, #watch .w-menu, #mome
 /* the one line over the farm as the film gives way to it */
 .intro-line { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); z-index: 60; margin: 0; width: max-content; max-width: calc(100vw - 32px);
   text-align: center; font: 700 clamp(22px, 3.4vw, 38px)/1.2 var(--display); color: #fbf6e7; text-shadow: 0 2px 14px rgba(0, 0, 0, .55), 0 1px 3px rgba(0, 0, 0, .6);
-  pointer-events: none; animation: intro-line-in 1s ease both; transition: opacity 1.1s ease; }
-.intro-line.out { opacity: 0; }
+  pointer-events: none; animation: intro-line-in 1s ease both; }
+.intro-line.out { animation: intro-line-out 1.1s ease both; } /* (an animation, not a transition: the entrance, held at its end, outranks those) */
+.intro-line.quick { animation-duration: .25s; } /* a panel opened */
+@keyframes intro-line-out { to { opacity: 0; } }
 @keyframes intro-line-in { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @media (prefers-reduced-motion: reduce) { .intro-line { animation: none; } }
 .start-menu .btn .small { color: inherit; opacity: .8; font-weight: 600; }
